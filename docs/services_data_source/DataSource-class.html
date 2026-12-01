@@ -167,7 +167,19 @@
 
 </dt>
 <dd>
-  true = ListenBrainz mode
+  true = ListenBrainz is the main service
+  <div class="features"><span class="feature">getter/setter pair</span></div>
+
+</dd>
+
+        <dt id="merge" class="property">
+  <span class="name"><a href="../services_data_source/DataSource/merge.html">merge</a></span>
+  <span class="signature">&#8596; <a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span>
+  
+
+</dt>
+<dd>
+  true = history of both services is merged
   <div class="features"><span class="feature">getter/setter pair</span></div>
 
 </dd>
@@ -178,6 +190,32 @@
   <section class="summary offset-anchor" id="static-methods">
     <h2>Static Methods</h2>
     <dl class="callables">
+        <dt id="accounts" class="callable">
+  <span class="name"><a href="../services_data_source/DataSource/accounts.html">accounts</a></span><span class="signature">(<wbr>)
+    <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-async/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">(<span class="field">{<span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span> <span class="field-name">lbToken</span>, </span><span class="field"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span> <span class="field-name">lbUser</span>, </span><span class="field"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span> <span class="field-name">lfmUser</span>}</span>)</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Both accounts known? (Last.fm name + ListenBrainz name and token)
+  
+
+</dd>
+
+        <dt id="canMerge" class="callable">
+  <span class="name"><a href="../services_data_source/DataSource/canMerge.html">canMerge</a></span><span class="signature">(<wbr>)
+    <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-async/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
         <dt id="load" class="callable">
   <span class="name"><a href="../services_data_source/DataSource/load.html">load</a></span><span class="signature">(<wbr>)
     <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-async/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
@@ -186,16 +224,39 @@
 
 </dt>
 <dd>
-  Reads the saved choice (call once at startup).
-Update from a version without the service choice: whoever is already
-logged in is recorded as a Last.fm user, with no logout. main.dart then
-opens the dashboard directly; only logged-out people see the login page.
+  
+  
+
+</dd>
+
+        <dt id="mergeActive" class="callable">
+  <span class="name"><a href="../services_data_source/DataSource/mergeActive.html">mergeActive</a></span><span class="signature">(<wbr>)
+    <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-async/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Merge is switched on AND both accounts exist.
   
 
 </dd>
 
         <dt id="set" class="callable">
   <span class="name"><a href="../services_data_source/DataSource/set.html">set</a></span><span class="signature">(<wbr>{<span class="parameter" id="set-param-listenbrainz"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">listenbrainz</span></span>})
+    <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-async/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd>
+  
+  
+
+</dd>
+
+        <dt id="setMerge" class="callable">
+  <span class="name"><a href="../services_data_source/DataSource/setMerge.html">setMerge</a></span><span class="signature">(<wbr><span class="parameter" id="setMerge-param-on"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">on</span></span>)
     <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-async/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
   </span>
   
@@ -234,7 +295,7 @@ opens the dashboard directly; only logged-out people see the login page.
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.5.2+33
+      4.5.2+34
   </span>
   
 </footer>

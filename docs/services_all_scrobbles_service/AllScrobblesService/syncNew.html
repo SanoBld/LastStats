@@ -176,6 +176,30 @@ Fusionne avec les records existants.</p>
     &#47;&#47; &quot;last timestamp&quot; forward and leave a permanent hole in the history.
     if (!syncOk) newRecords.clear();
 
+    &#47;&#47; Both services linked: also read the other one. If it fails, the
+    &#47;&#47; start of the gap is remembered and retried at the next sync.
+    if (syncOk &amp;&amp; await DataSource.mergeActive()) {
+      final prefs = await SharedPreferences.getInstance();
+      final pending = prefs.getInt(&#39;ls_merge_pending&#39;) ?? 0;
+      final from = (pending &gt; 0 &amp;&amp; pending &lt; lastTs + 1) ? pending : lastTs + 1;
+      try {
+        final other = await HistoryMerge.fetchOther(from: from);
+        if (other.isNotEmpty) {
+          final base = &lt;ScrobbleRecord&gt;[...newRecords];
+          for (var y = DateTime.fromMillisecondsSinceEpoch(from * 1000).year;
+              y &lt;= now.year; y++) {
+            base.addAll((getRecordsForYear(y) ?? const &lt;ScrobbleRecord&gt;[])
+                .where((r) =&gt; r.ts &gt;= from - HistoryMerge.tolerance));
+          }
+          newRecords.addAll(HistoryMerge.fill(base, other));
+        }
+        await prefs.remove(&#39;ls_merge_pending&#39;);
+      } catch (e) {
+        debugPrint(&#39;[AllScrobbles] merge sync : $e&#39;);
+        if (pending == 0) await prefs.setInt(&#39;ls_merge_pending&#39;, lastTs + 1);
+      }
+    }
+
     &#47;&#47; Distribuer les nouveaux records par année et fusionner
     if (newRecords.isNotEmpty) {
       final byYear = &lt;int, List&lt;ScrobbleRecord&gt;&gt;{};
@@ -243,7 +267,7 @@ Fusionne avec les records existants.</p>
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.5.2+33
+      4.5.2+34
   </span>
   
 </footer>

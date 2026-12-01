@@ -61,12 +61,6 @@
 
     </section>
     
-<section class="desc markdown">
-  <p>Reads the saved choice (call once at startup).
-Update from a version without the service choice: whoever is already
-logged in is recorded as a Last.fm user, with no logout. main.dart then
-opens the dashboard directly; only logged-out people see the login page.</p>
-</section>
 
 
     
@@ -83,6 +77,7 @@ opens the dashboard directly; only logged-out people see the login page.</p>
     }
   }
   lb = p.getString(&#39;ls_source&#39;) == &#39;lb&#39;;
+  merge = p.getBool(&#39;ls_merge&#39;) ?? false;
 }</code></pre>
 </section>
 
@@ -111,7 +106,7 @@ opens the dashboard directly; only logged-out people see the login page.</p>
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.5.2+33
+      4.5.2+34
   </span>
   
 </footer>

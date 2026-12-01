@@ -169,6 +169,18 @@ Stocke les records complets (ts + track + artist + album).</p>
     final seen = &lt;int&gt;{};
     records.retainWhere((r) =&gt; seen.add(r.ts));
     records.sort((a, b) =&gt; a.ts.compareTo(b.ts));
+    &#47;&#47; Both services linked: fill the holes with the other service.
+    if (await DataSource.mergeActive()) {
+      try {
+        final other = await HistoryMerge.fetchOther(
+            from: from.millisecondsSinceEpoch ~&#47; 1000,
+            to:   to.millisecondsSinceEpoch ~&#47; 1000);
+        records.replaceRange(0, records.length, HistoryMerge.combine(records, other));
+      } catch (e) {
+        debugPrint(&#39;[AllScrobbles] merge year=$year : $e&#39;);
+        finishedOk = false;
+      }
+    }
     await ScrobblesFileCache.setYear(year, records, complete: finishedOk);
     &#47;&#47; Always list the year in meta so its file gets re-read at app start,
     &#47;&#47; even if broken -- the &quot;ok&quot; flag inside the file itself (see above)
@@ -206,7 +218,7 @@ Stocke les records complets (ts + track + artist + album).</p>
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.5.2+33
+      4.5.2+34
   </span>
   
 </footer>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">
+  <meta name="description" content="API docs for the fill method from the HistoryMerge class, for the Dart programming language.">
+  <title>fill method - HistoryMerge class - history_merge library - Dart API</title>
+
+
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../../static-assets/github.css?v1">
+  <link rel="stylesheet" href="../../static-assets/styles.css?v1">
+  <link rel="icon" href="../../static-assets/favicon.png?v1">
+  
+</head>
+
+<body data-base-href="../../" data-using-base-href="false" class="light-theme">
+<div id="overlay-under-drawer"></div>
+<header id="title">
+  <span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span>
+  <ol class="breadcrumbs gt-separated dark hidden-xs">
+    <li><a href="../../index.html">laststats_mobile</a></li>
+    <li><a href="../../services_history_merge/">services&#47;history_merge.dart</a></li>
+    <li><a href="../../services_history_merge/HistoryMerge-class.html">HistoryMerge</a></li>
+    <li class="self-crumb">fill static method</li>
+  </ol>
+  <div class="self-name">fill</div>
+  <form class="search navbar-right" role="search">
+    <input type="text" id="search-box" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+  <button class="toggle" id="theme-button" title="Toggle between light and dark mode" aria-label="Light and dark mode toggle">
+    <span id="dark-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      dark_mode
+    </span>
+    <span id="light-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      light_mode
+    </span>
+  </button>
+</header>
+<main>
+<div
+    id="dartdoc-main-content"
+    class="main-content"
+    data-above-sidebar="services_history_merge&#47;HistoryMerge-class-sidebar.html"
+    data-below-sidebar="">
+    <div>
+<h1><span class="kind-method">fill</span> static method 
+</h1></div>
+
+    <section class="multi-line-signature">
+      
+<span class="returntype"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="../../services_scrobbles_file_cache/ScrobbleRecord-class.html">ScrobbleRecord</a></span>&gt;</span></span>
+<span class="name ">fill</span>(<wbr><ol class="parameter-list single-line"> <li><span class="parameter" id="fill-param-base"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="../../services_scrobbles_file_cache/ScrobbleRecord-class.html">ScrobbleRecord</a></span>&gt;</span></span> <span class="parameter-name">base</span>, </span></li>
+<li><span class="parameter" id="fill-param-extra"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="../../services_scrobbles_file_cache/ScrobbleRecord-class.html">ScrobbleRecord</a></span>&gt;</span></span> <span class="parameter-name">extra</span></span></li>
+</ol>)
+
+      
+
+    </section>
+    
+<section class="desc markdown">
+  <p>The records of <code>extra</code> that are NOT already in <code>base</code> (sorted by ts).</p>
+</section>
+
+
+    
+<section class="summary source-code" id="source">
+  <h2><span>Implementation</span></h2>
+  <pre class="language-dart"><code class="language-dart">static List&lt;ScrobbleRecord&gt; fill(List&lt;ScrobbleRecord&gt; base, List&lt;ScrobbleRecord&gt; extra) {
+  final b = List&lt;ScrobbleRecord&gt;.of(base)..sort((x, y) =&gt; x.ts.compareTo(y.ts));
+  final ts = &lt;String, List&lt;int&gt;&gt;{};
+  final art = &lt;String, List&lt;String&gt;&gt;{};
+  final used = &lt;String, List&lt;bool&gt;&gt;{};
+  for (final r in b) {
+    final k = _title(r.track);
+    (ts[k] ??= []).add(r.ts);
+    (art[k] ??= []).add(_artist(r.artist));
+    (used[k] ??= []).add(false);
+  }
+  final e = List&lt;ScrobbleRecord&gt;.of(extra)..sort((x, y) =&gt; x.ts.compareTo(y.ts));
+  final out = &lt;ScrobbleRecord&gt;[];
+  for (final r in e) {
+    final k = _title(r.track);
+    final t = ts[k];
+    var hit = -1;
+    if (t != null) {
+      var lo = 0, hi = t.length;
+      while (lo &lt; hi) {
+        final m = (lo + hi) &gt;&gt; 1;
+        if (t[m] &lt; r.ts - tolerance) { lo = m + 1; } else { hi = m; }
+      }
+      final a = _artist(r.artist);
+      var best = 1 &lt;&lt; 30;
+      for (var i = lo; i &lt; t.length &amp;&amp; t[i] &lt;= r.ts + tolerance; i++) {
+        if (used[k]![i] || !_sameArtist(art[k]![i], a)) continue;
+        final d = (t[i] - r.ts).abs();
+        if (d &lt; best) { best = d; hit = i; }
+      }
+    }
+    if (hit &gt;= 0) {
+      used[k]![hit] = true;
+    } else {
+      out.add(r);
+    }
+  }
+  return out;
+}</code></pre>
+</section>
+
+
+  </div> <!-- /.main-content -->
+  <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+<header id="header-search-sidebar" class="hidden-l">
+  <form class="search-sidebar" role="search">
+    <input type="text" id="search-sidebar" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+</header>
+<ol class="breadcrumbs gt-separated dark hidden-l" id="sidebar-nav">
+    <li><a href="../../index.html">laststats_mobile</a></li>
+    <li><a href="../../services_history_merge/">history_merge</a></li>
+    <li><a href="../../services_history_merge/HistoryMerge-class.html">HistoryMerge</a></li>
+    <li class="self-crumb">fill static method</li>
+</ol>
+
+    <h5>HistoryMerge class</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div><!--/.sidebar-offcanvas-->
+  <div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+</div><!--/.sidebar-offcanvas-->
+</main>
+<footer>
+  <span class="no-break">
+    laststats_mobile
+      4.5.2+34
+  </span>
+  
+</footer>
+
+
+<script src="../../static-assets/highlight.pack.js?v1"></script>
+<script src="../../static-assets/docs.dart.js"></script>
+
+</body>
+</html>
+
