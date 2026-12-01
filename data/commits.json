@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-01T13:12:06Z",
+  "updated": "2026-12-01T13:15:51Z",
   "commits": [
+    {
+      "sha": "1a2764956cdf87adae7be6bda4d816159c38d0f8",
+      "message": "chore: sync pubspec version with changelog [skip ci]",
+      "date": "2026-12-01T13:15:34Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/1a2764956cdf87adae7be6bda4d816159c38d0f8",
+      "tags": []
+    },
+    {
+      "sha": "f542303e081a03168edbe415c0f765ab0f6dc7bd",
+      "message": "chore: mettre à jour la version dans le changelog à v4.5.2",
+      "date": "2026-12-01T13:15:20Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/f542303e081a03168edbe415c0f765ab0f6dc7bd",
+      "tags": []
+    },
     {
       "sha": "9073750bfad5ae9e4d4fec00644a5f125fdf4e94",
       "message": "feat: ajouter la gestion des secrets partagés pour l'authentification des favoris",
@@ -2697,24 +2715,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/8839c544a3a16d4e3f909d0ca925a2b7b6194220",
-      "tags": []
-    },
-    {
-      "sha": "4803527850db1805f3433d630fbef61033fd6a83",
-      "message": "Add French translations and implement Material 3 carousel for screenshot gallery\n\n- Created a new French translation file (fr.js) with complete translations for various UI strings and help content.\n- Added a Material 3 hero carousel (carousel.js) for the screenshot gallery, featuring mouse dragging, keyboard support, and size/opacity falloff effects.",
-      "date": "2026-10-01T19:20:02Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/4803527850db1805f3433d630fbef61033fd6a83",
-      "tags": []
-    },
-    {
-      "sha": "434427d1b48fb23205a1147582585c5c6b143284",
-      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
-      "date": "2026-10-01T17:17:16Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/434427d1b48fb23205a1147582585c5c6b143284",
       "tags": []
     }
   ]
