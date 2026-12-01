@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "id": "news_1796143369",
+      "title": "Last.fm API is back & Upcoming Update!",
+      "body": "Great news! **Last.fm** has officially restored my access to their API. This API key will be reopened to everyone, allowing you to access your listening data for free.\n\nBecause of this, an update for **LastStats** is coming soon to bring back **Last.fm integration**, along with several new options and features. Stay tuned!",
+      "type": "info",
+      "emoji": "🚀",
+      "date": "01/12"
+    },
+    {
       "id": "news_1795078638",
       "title": "Back Up Your Last.fm History on ListenBrainz Now",
       "body": "Before Last.fm's API becomes paid on December 1st, it is strongly recommended that you back up all your listening history to ListenBrainz (https://listenbrainz.org/).  Creating a free account and importing your Last.fm scrobbles now ensures your music data remains safe, accessible, and ready for future free open-source integrations in LastStats.",
