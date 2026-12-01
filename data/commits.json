@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-01T13:09:29Z",
+  "updated": "2026-12-01T13:12:06Z",
   "commits": [
+    {
+      "sha": "9073750bfad5ae9e4d4fec00644a5f125fdf4e94",
+      "message": "feat: ajouter la gestion des secrets partagés pour l'authentification des favoris",
+      "date": "2026-12-01T13:10:01Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/9073750bfad5ae9e4d4fec00644a5f125fdf4e94",
+      "tags": []
+    },
     {
       "sha": "4eeb8ed29b79a99e6ef1582a05cbff544f8cf4eb",
       "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
@@ -2706,15 +2715,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/434427d1b48fb23205a1147582585c5c6b143284",
-      "tags": []
-    },
-    {
-      "sha": "1b343fab209df2cb06270fe60e29b779200a8035",
-      "message": "feat: améliorer le style des éléments d'interface et mettre à jour les mentions légales pour clarifier la gestion des données",
-      "date": "2026-10-01T17:17:08Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/1b343fab209df2cb06270fe60e29b779200a8035",
       "tags": []
     }
   ]
