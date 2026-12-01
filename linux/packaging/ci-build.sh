@@ -9,13 +9,18 @@ ZIP="$2"
 RUN="${RUN_NUMBER:-0}"
 VERSION="${APP_VERSION:-0.0.0-dev.$RUN}"   # dev build: never claim to be a release
 
-sudo apt-get update
-sudo apt-get install -y \
-  clang cmake ninja-build pkg-config \
-  libgtk-3-dev liblzma-dev libstdc++6 \
+# The CI container runs as root and has no sudo.
+SUDO=""
+if [ "$(id -u)" != 0 ]; then SUDO="sudo"; fi
+
+$SUDO apt-get update
+$SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y \
+  clang cmake ninja-build pkg-config build-essential file \
+  libgtk-3-dev liblzma-dev libstdc++6 libstdc++-12-dev \
   libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-  gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav \
-  curl dpkg-dev rpm
+  gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+  gstreamer1.0-libav gstreamer1.0-alsa gstreamer1.0-pulseaudio \
+  curl zip dpkg-dev rpm
 
 flutter build linux --release --dart-define=LS_KEYS="${LS_KEYS:-}" --dart-define=LS_SECRETS="${LS_SECRETS:-}" --build-name="$VERSION" --build-number="$RUN"
 

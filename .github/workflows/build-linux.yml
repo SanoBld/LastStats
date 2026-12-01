@@ -5,6 +5,10 @@ name: Build Linux
 # Builds x64 and ARM64 natively (Flutter can't cross-compile Linux). Per arch:
 # a .zip (used by the in-app updater), a .deb, an .rpm and an .AppImage.
 # The x64 job also publishes install-linux.sh (picks the right package).
+#
+# Built inside Ubuntu 22.04 (glibc 2.35): a binary only runs on systems at
+# least as recent as the one that built it. Each AppImage is then started on a
+# bare system, without network, like the AppImage catalog test does.
 on:
   workflow_call:
     inputs:
@@ -28,28 +32,28 @@ jobs:
       matrix:
         include:
           - arch: x64
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             zip: laststats-linux.zip            # name kept: used by UpdateService
           - arch: arm64
             runner: ubuntu-24.04-arm            # GitHub-hosted native ARM64 runner
             zip: laststats-linux-arm64.zip
     runs-on: ${{ matrix.runner }}
+    container: ubuntu:22.04
     steps:
+      # Needed by checkout and Flutter: the bare container has almost nothing.
+      - name: Install base tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl git unzip xz-utils zip
+
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      # Cloned directly (same for x64 and ARM64): works inside the container.
       - name: Install Flutter
-        if: matrix.arch == 'x64'
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          cache: true
-
-      # subosito/flutter-action can't always resolve an arm64 SDK, so on ARM
-      # we clone Flutter directly (same approach as the Windows ARM64 job).
-      - name: Install Flutter (arm64)
-        if: matrix.arch == 'arm64'
         run: |
+          git config --global --add safe.directory "$HOME/flutter"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git clone https://github.com/flutter/flutter.git -b stable --depth 1 "$HOME/flutter"
           echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
 
@@ -88,3 +92,50 @@ jobs:
         with:
           name: laststats-linux-install-script
           path: install-linux.sh
+
+  # Same conditions as the AppImage catalog test: a desktop with GTK but none of
+  # the app's other libraries, and no network. The app must still be open after
+  # 20 seconds.
+  test-appimage:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - file: LastStats-x86_64.AppImage
+            runner: ubuntu-24.04
+            artifact: laststats-linux-x64-appimage
+          - file: LastStats-aarch64.AppImage
+            runner: ubuntu-24.04-arm
+            artifact: laststats-linux-arm64-appimage
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+
+      - name: Prepare a bare test system
+        run: |
+          docker build -t appimage-test - <<'DOCKERFILE'
+          FROM ubuntu:22.04
+          RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              libgtk-3-0 libegl1 libgl1 libgles2 libgl1-mesa-dri xvfb xauth dbus-x11 fonts-dejavu-core
+          DOCKERFILE
+
+      - name: Start the AppImage without network
+        run: |
+          chmod +x "${{ matrix.file }}"
+          set +e
+          docker run --rm --init --network none -v "$PWD:/app:ro" -e APPIMAGE_EXTRACT_AND_RUN=1 \
+            appimage-test dbus-launch --exit-with-session \
+            xvfb-run -a timeout 20 "/app/${{ matrix.file }}" > run.log 2>&1
+          code=$?
+          set -e
+          cat run.log
+          if grep -qE 'error while loading shared libraries|could not be loaded' run.log; then
+            echo "::error::A library is missing from the AppImage"; exit 1
+          fi
+          # 124 = still running when "timeout" stopped it
+          if [ "$code" != 124 ]; then
+            echo "::error::The app stopped by itself (exit code $code)"; exit 1
+          fi

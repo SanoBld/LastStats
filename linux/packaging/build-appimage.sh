@@ -16,8 +16,10 @@ cp -r "$BUNDLE/." "$APPDIR/usr/bin/"
 # --- Bundle the GStreamer libs and plugins (audio playback) so the AppImage is self-contained ---
 LIBDIR="$APPDIR/usr/lib"
 mkdir -p "$LIBDIR" "$APPDIR/usr/gst-plugins"
-# System libs that every distro has: never bundle these
-SKIP='linux-vdso|ld-linux|libc\.so|libm\.so|libdl|libpthread|librt|libutil|libresolv|libnss|libGL|libEGL|libX|libxcb|libdrm|libwayland|libvulkan|libgtk|libgdk|libgio|libglib|libgobject|libgmodule|libgthread|libpango|libcairo|libatk|libharfbuzz|libfontconfig|libfreetype|libepoxy|libstdc|libgcc_s'
+# System libs that every distro has: never bundle these.
+# Only the core X11 libs are skipped: the smaller ones (libXRes...) are missing
+# on some systems, which stopped the app from starting.
+SKIP='linux-vdso|ld-linux|libc\.so|libm\.so|libdl|libpthread|librt|libutil|libresolv|libnss|libGL|libEGL|libX11\.so|libX11-xcb|libxcb|libdrm|libwayland|libvulkan|libgtk|libgdk|libgio|libglib|libgobject|libgmodule|libgthread|libpango|libcairo|libatk|libharfbuzz|libfontconfig|libfreetype|libepoxy|libstdc|libgcc_s'
 copy_deps() {
   # Never fail here: "grep" finds nothing to copy once everything is bundled,
   # and with "set -e -o pipefail" that used to abort the whole build.
