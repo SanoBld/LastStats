@@ -443,13 +443,11 @@
   &#39;ui_please_fill_both_field&#39;: &#39;Please fill in both fields to continue.&#39;,
   &#39;svc_title&#39;: &#39;Choose your service&#39;,
   &#39;svc_sub&#39;: &#39;LastStats reads your listens from one of these two services.&#39;,
-  &#39;svc_lfm_s&#39;: &#39;Your Last.fm history. Note: the Last.fm API is becoming paid; an API key requires Last.fm Pro from December 1, 2026.&#39;,
-  &#39;svc_lfm_paid&#39;: &#39;Paid API&#39;,
+  &#39;svc_lfm_s&#39;: &#39;Your Last.fm history.&#39;,
+  &#39;svc_lfm_paid&#39;: &#39;Free&#39;,
   &#39;svc_lb_s&#39;: &#39;Free and open source (MetaBrainz). Easy sign-in with your user token.&#39;,
   &#39;svc_free&#39;: &#39;Free&#39;,
   &#39;svc_back&#39;: &#39;Change service&#39;,
-  &#39;svc_lfm_note&#39;: &#39;From December 1, 2026, a Last.fm API key requires a Last.fm Pro subscription (for the person who owns the key). Your account and history do not change.&#39;,
-  &#39;svc_lfm_pro&#39;: &#39;See Last.fm Pro&#39;,
   &#39;lb_title&#39;: &#39;ListenBrainz sign-in&#39;,
   &#39;lb_steps&#39;: &#39;1. Create a free ListenBrainz account or sign in. 2. Open your ListenBrainz settings. 3. Copy your user token and paste it here.&#39;,
   &#39;lb_token&#39;: &#39;User token&#39;,
@@ -687,7 +685,7 @@
   &#39;conn_test&#39;: &#39;Test Spotify&#39;,
   &#39;conn_testing&#39;: &#39;Testing…&#39;,
   &#39;conn_q_note&#39;: &#39;Spotify Canvas has a single quality. Quality settings only apply to Apple Music and YouTube.&#39;,
-  &#39;conn_lfm_desc&#39;: &#39;Your Last.fm history is read with your own API key (it requires Last.fm Pro from December 1, 2026).&#39;,
+  &#39;conn_lfm_desc&#39;: &#39;Your Last.fm history is read with your own API key.&#39;,
   &#39;conn_lfm_web&#39;: &#39;Sign in with Last.fm&#39;,
   &#39;lfm_login_t&#39;: &#39;Last.fm login&#39;,
   &#39;lfm_login_hint&#39;: &#39;Sign in on the Last.fm website. The app will detect your username, then close this window.&#39;,
@@ -795,6 +793,17 @@
   &#39;lbl_step3_t&#39;: &#39;Sign in&#39;,
   &#39;lbl_api_lb&#39;: &#39;Uses your ListenBrainz token. Limit: 1 request per second, handled automatically.&#39;,
   &#39;lbl_key_needed&#39;: &#39;Public keys are turned off: add your own Last.fm API key in Settings › Connections.&#39;,
+  &#39;lfm_lb_sec&#39;: &#39;Last.fm as backup (ListenBrainz mode)&#39;,
+  &#39;lfm_lb_img&#39;: &#39;Last.fm images&#39;,
+  &#39;lfm_lb_img_s&#39;: &#39;If no other source has an image, ask Last.fm.&#39;,
+  &#39;lfm_lb_meta&#39;: &#39;Last.fm details&#39;,
+  &#39;lfm_lb_meta_s&#39;: &#39;Fills missing info: listeners, play counts, tags, bio, similar artists.&#39;,
+  &#39;lfm_lb_charts&#39;: &#39;Last.fm charts and search&#39;,
+  &#39;lfm_lb_charts_s&#39;: &#39;Used only when ListenBrainz returns nothing.&#39;,
+  &#39;lfm_lb_note&#39;: &#39;ListenBrainz data always comes first. Last.fm only fills what is missing, using the built-in key. Your own listening history is never read from Last.fm.&#39;,
+  &#39;lfm_lb_nokey&#39;: &#39;This build has no built-in Last.fm key, so Last.fm cannot be used here.&#39;,
+  &#39;lfm_lb_card&#39;: &#39;Only used as a backup for images, details and charts (see the switches above).&#39;,
+  &#39;lfm_key_missing_build&#39;: &#39;This build has no built-in Last.fm key (the LS_KEYS secret was missing at build time). Please update to a newer build.&#39;,
   &#39;api_img_sec&#39;: &#39;Image sources&#39;,
   &#39;api_img_sub&#39;: &#39;Drag to sort. The first enabled source that finds an image is used.&#39;,
   &#39;api_vid_sec&#39;: &#39;Video sources&#39;,
@@ -812,10 +821,6 @@
   &#39;ap_cov_section&#39;: &#39;Covers and achievements&#39;,
   &#39;faq_lfm_q1&#39;: &#39;How do I get a Last.fm API key?&#39;,
   &#39;faq_lfm_a1&#39;: &#39;Sign in to Last.fm, open last.fm&#47;api&#47;account&#47;create, enter an application name and a short description (the callback URL can stay empty), then copy the &quot;API key&quot; shown on last.fm&#47;api&#47;accounts. Enter it in LastStats together with your Last.fm username. The key belongs to you: LastStats has no shared key.&#39;,
-  &#39;faq_lfm_q2&#39;: &#39;What changes on December 1, 2026?&#39;,
-  &#39;faq_lfm_a2&#39;: &#39;Last.fm announced that, from December 1, 2026, an API key only works while the Last.fm account that owns it has a Last.fm Pro subscription. Keys owned by free accounts stop working on that date. Only the owner of the key has to pay: your listening history and your account do not change. If you do not want to subscribe, you can use ListenBrainz instead, which is free.&#39;,
-  &#39;faq_lfm_q3&#39;: &#39;What happens if my key stops working?&#39;,
-  &#39;faq_lfm_a3&#39;: &#39;LastStats keeps showing the data already saved on your device, but new data can no longer be loaded and an error message is shown. Subscribe to Last.fm Pro (or enter a key owned by a Pro account) to make everything work again, or switch to ListenBrainz in Settings &gt; Account.&#39;,
   &#39;faq_lfm_q4&#39;: &#39;How do my listens reach Last.fm?&#39;,
   &#39;faq_lfm_a4&#39;: &#39;LastStats only displays your scrobbles; it does not record any. Use a scrobbler app or a music player with Last.fm support (for example Pano Scrobbler on Android), signed in to your Last.fm account.&#39;,
   &#39;faq_lfm_q5&#39;: &#39;Why are my latest scrobbles missing?&#39;,
@@ -868,7 +873,7 @@
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.6.0+32
+      4.5.2+33
   </span>
   
 </footer>

@@ -149,6 +149,19 @@
   <section class="summary offset-anchor" id="static-properties">
     <h2>Static Properties</h2>
     <dl class="properties">
+        <dt id="enabled" class="property">
+  <span class="name"><a href="../services_internal_keys/InternalKeys/enabled.html">enabled</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span>
+  
+
+</dt>
+<dd>
+  Built-in keys are ON (login choice, fallback, key swap).
+Without LS_KEYS at build time the pool is empty, so they stay unused.
+  <div class="features"><span class="feature">no setter</span></div>
+
+</dd>
+
         <dt id="poolSize" class="property">
   <span class="name"><a href="../services_internal_keys/InternalKeys/poolSize.html">poolSize</a></span>
   <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span>
@@ -233,6 +246,19 @@ and at the start of any background isolate.
 
 </dd>
 
+        <dt id="secretFor" class="callable">
+  <span class="name"><a href="../services_internal_keys/InternalKeys/secretFor.html">secretFor</a></span><span class="signature">(<wbr><span class="parameter" id="secretFor-param-key"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span> <span class="parameter-name">key</span></span>)
+    <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Shared secret of a built-in key, or '' if unknown.
+  
+
+</dd>
+
         <dt id="setFallback" class="callable">
   <span class="name"><a href="../services_internal_keys/InternalKeys/setFallback.html">setFallback</a></span><span class="signature">(<wbr><span class="parameter" id="setFallback-param-on"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">on</span></span>)
     <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-async/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
@@ -250,24 +276,6 @@ and at the start of any background isolate.
   </section>
     
 
-  <section class="summary offset-anchor" id="constants">
-    <h2>Constants</h2>
-    <dl class="properties">
-        <dt id="enabled" class="constant">
-    <span class="name "><a href="../services_internal_keys/InternalKeys/enabled-constant.html">enabled</a></span>
-  <span class="signature">&#8594; const <a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span>
-  
-
-</dt>
-<dd>
-  Public built-in keys are switched OFF (kept in the code, not deleted).
-Set to true to bring them back everywhere (login choice, fallback, key swap).
-  
-
-</dd>
-
-    </dl>
-  </section>
   </div> <!-- /.main-content -->
   <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
     <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
@@ -291,7 +299,7 @@ Set to true to bring them back everywhere (login choice, fallback, key swap).
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.6.0+32
+      4.5.2+33
   </span>
   
 </footer>

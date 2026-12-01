@@ -448,13 +448,11 @@
   &#39;ui_please_fill_both_field&#39;: &#39;Füllen Sie beide Felder aus, um fortzufahren.&#39;,
   &#39;svc_title&#39;: &#39;Wählen Sie Ihren Dienst&#39;,
   &#39;svc_sub&#39;: &#39;LastStats liest Ihre Wiedergaben von einem dieser beiden Dienste.&#39;,
-  &#39;svc_lfm_s&#39;: &#39;Ihr Last.fm-Verlauf. Achtung: Die Last.fm-API wird kostenpflichtig, ein API-Schlüssel erfordert ab dem 1. Dezember 2026 Last.fm Pro.&#39;,
-  &#39;svc_lfm_paid&#39;: &#39;Bezahl-API&#39;,
+  &#39;svc_lfm_s&#39;: &#39;Ihr Last.fm-Verlauf.&#39;,
+  &#39;svc_lfm_paid&#39;: &#39;Kostenlos&#39;,
   &#39;svc_lb_s&#39;: &#39;Kostenlos und Open Source (MetaBrainz). Einfache Anmeldung mit Ihrem Benutzer-Token.&#39;,
   &#39;svc_free&#39;: &#39;Kostenlos&#39;,
   &#39;svc_back&#39;: &#39;Dienst wechseln&#39;,
-  &#39;svc_lfm_note&#39;: &#39;Ab dem 1. Dezember 2026 erfordert ein Last.fm-API-Schlüssel ein Last.fm-Pro-Abo (für die Person, die den Schlüssel besitzt). Ihr Konto und Ihr Verlauf bleiben unverändert.&#39;,
-  &#39;svc_lfm_pro&#39;: &#39;Last.fm Pro ansehen&#39;,
   &#39;lb_title&#39;: &#39;ListenBrainz-Anmeldung&#39;,
   &#39;lb_steps&#39;: &#39;1. Erstellen Sie ein kostenloses ListenBrainz-Konto oder melden Sie sich an. 2. Öffnen Sie Ihre ListenBrainz-Einstellungen. 3. Kopieren Sie Ihr Benutzer-Token und fügen Sie es hier ein.&#39;,
   &#39;lb_token&#39;: &#39;Benutzer-Token&#39;,
@@ -692,7 +690,7 @@
   &#39;conn_test&#39;: &#39;Spotify testen&#39;,
   &#39;conn_testing&#39;: &#39;Test läuft…&#39;,
   &#39;conn_q_note&#39;: &#39;Spotify Canvas hat nur eine Qualität. Die Qualitätseinstellungen gelten nur für Apple Music und YouTube.&#39;,
-  &#39;conn_lfm_desc&#39;: &#39;Ihr Last.fm-Verlauf wird mit Ihrem eigenen API-Schlüssel gelesen (ab dem 1. Dezember 2026 ist dafür Last.fm Pro nötig).&#39;,
+  &#39;conn_lfm_desc&#39;: &#39;Ihr Last.fm-Verlauf wird mit Ihrem eigenen API-Schlüssel gelesen.&#39;,
   &#39;conn_lfm_web&#39;: &#39;Mit Last.fm anmelden&#39;,
   &#39;lfm_login_t&#39;: &#39;Last.fm-Anmeldung&#39;,
   &#39;lfm_login_hint&#39;: &#39;Melden Sie sich auf der Last.fm-Website an. Die App erkennt Ihren Benutzernamen und schließt dann das Fenster.&#39;,
@@ -795,6 +793,17 @@
   &#39;lbl_step3_t&#39;: &#39;Anmelden&#39;,
   &#39;lbl_api_lb&#39;: &#39;Verwendet Ihr ListenBrainz-Token. Limit: 1 Anfrage pro Sekunde, automatisch gesteuert.&#39;,
   &#39;lbl_key_needed&#39;: &#39;Öffentliche Schlüssel sind deaktiviert: Fügen Sie Ihren eigenen Last.fm-API-Schlüssel unter Einstellungen › Verbindungen hinzu.&#39;,
+  &#39;lfm_lb_sec&#39;: &#39;Last.fm als Reserve (ListenBrainz-Modus)&#39;,
+  &#39;lfm_lb_img&#39;: &#39;Last.fm-Bilder&#39;,
+  &#39;lfm_lb_img_s&#39;: &#39;Wenn keine andere Quelle ein Bild hat, bei Last.fm nachfragen.&#39;,
+  &#39;lfm_lb_meta&#39;: &#39;Last.fm-Details&#39;,
+  &#39;lfm_lb_meta_s&#39;: &#39;Ergänzt fehlende Infos: Hörer, Wiedergaben, Tags, Biografie, ähnliche Künstler.&#39;,
+  &#39;lfm_lb_charts&#39;: &#39;Last.fm-Charts und -Suche&#39;,
+  &#39;lfm_lb_charts_s&#39;: &#39;Nur genutzt, wenn ListenBrainz nichts liefert.&#39;,
+  &#39;lfm_lb_note&#39;: &#39;ListenBrainz-Daten haben immer Vorrang. Last.fm ergänzt nur Fehlendes, mit dem integrierten Schlüssel. Dein eigener Hörverlauf wird nie von Last.fm gelesen.&#39;,
+  &#39;lfm_lb_nokey&#39;: &#39;Diese Version hat keinen integrierten Last.fm-Schlüssel, Last.fm kann hier nicht genutzt werden.&#39;,
+  &#39;lfm_lb_card&#39;: &#39;Wird nur als Reserve für Bilder, Details und Charts genutzt (siehe Schalter oben).&#39;,
+  &#39;lfm_key_missing_build&#39;: &#39;Diese Version enthält keinen integrierten Last.fm-Schlüssel (das Secret LS_KEYS fehlte beim Build). Bitte auf eine neuere Version aktualisieren.&#39;,
   &#39;api_img_sec&#39;: &#39;Bildquellen&#39;,
   &#39;api_img_sub&#39;: &#39;Zum Sortieren ziehen. Die erste aktive Quelle mit einem Bild wird verwendet.&#39;,
   &#39;api_vid_sec&#39;: &#39;Videoquellen&#39;,
@@ -812,10 +821,6 @@
   &#39;ap_cov_section&#39;: &#39;Cover und Erfolge&#39;,
   &#39;faq_lfm_q1&#39;: &#39;Wie erhalte ich einen Last.fm-API-Schlüssel?&#39;,
   &#39;faq_lfm_a1&#39;: &#39;Melden Sie sich bei Last.fm an, öffnen Sie last.fm&#47;api&#47;account&#47;create, geben Sie einen Anwendungsnamen und eine kurze Beschreibung ein (die Callback-URL kann leer bleiben) und kopieren Sie den „API-Schlüssel“, der auf last.fm&#47;api&#47;accounts angezeigt wird. Geben Sie ihn zusammen mit Ihrem Last.fm-Benutzernamen in LastStats ein. Der Schlüssel gehört Ihnen: LastStats hat keinen gemeinsamen Schlüssel.&#39;,
-  &#39;faq_lfm_q2&#39;: &#39;Was ändert sich am 1. Dezember 2026?&#39;,
-  &#39;faq_lfm_a2&#39;: &#39;Last.fm hat angekündigt, dass ein API-Schlüssel ab dem 1. Dezember 2026 nur noch funktioniert, solange das Last.fm-Konto, dem er gehört, ein Last.fm-Pro-Abonnement hat. Schlüssel kostenloser Konten funktionieren ab diesem Tag nicht mehr. Nur der Besitzer des Schlüssels muss zahlen: Ihr Hörverlauf und Ihr Konto bleiben unverändert. Wenn Sie kein Abonnement abschließen möchten, können Sie stattdessen ListenBrainz nutzen, das kostenlos ist.&#39;,
-  &#39;faq_lfm_q3&#39;: &#39;Was passiert, wenn mein Schlüssel nicht mehr funktioniert?&#39;,
-  &#39;faq_lfm_a3&#39;: &#39;LastStats zeigt weiterhin die bereits auf Ihrem Gerät gespeicherten Daten an, neue Daten können jedoch nicht mehr geladen werden und es erscheint eine Fehlermeldung. Schließen Sie ein Last.fm-Pro-Abonnement ab (oder geben Sie einen Schlüssel eines Pro-Kontos ein), damit alles wieder funktioniert, oder wechseln Sie unter Einstellungen &gt; Konto zu ListenBrainz.&#39;,
   &#39;faq_lfm_q4&#39;: &#39;Wie gelangen meine Wiedergaben zu Last.fm?&#39;,
   &#39;faq_lfm_a4&#39;: &#39;LastStats zeigt Ihre Scrobbles nur an, es zeichnet selbst keine auf. Verwenden Sie eine Scrobbler-App oder einen Musikplayer mit Last.fm-Unterstützung (zum Beispiel Pano Scrobbler unter Android), der mit Ihrem Last.fm-Konto angemeldet ist.&#39;,
   &#39;faq_lfm_q5&#39;: &#39;Warum fehlen meine neuesten Scrobbles?&#39;,
@@ -868,7 +873,7 @@
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.6.0+32
+      4.5.2+33
   </span>
   
 </footer>

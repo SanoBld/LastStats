@@ -85,7 +85,7 @@
         &#39;musicbrainz&#39; =&gt; album.isEmpty ? &#39;&#39; : await _mbAlbum(album, artist),
         &#39;wikipedia&#39;   =&gt; await _wikipediaImage(&#39;$artist $track song&#39;, expectName: track),
         _             =&gt; &#39;&#39;,
-      });
+      }, lfmInLb: () =&gt; LfmInLb.image(type: &#39;track&#39;, artist: artist, track: track));
 }</code></pre>
 </section>
 
@@ -114,7 +114,7 @@
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.6.0+32
+      4.5.2+33
   </span>
   
 </footer>

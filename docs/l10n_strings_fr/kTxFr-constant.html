@@ -443,13 +443,11 @@
   &#39;ui_please_fill_both_field&#39;: &#39;Remplissez les deux champs pour continuer.&#39;,
   &#39;svc_title&#39;: &#39;Choisissez votre service&#39;,
   &#39;svc_sub&#39;: &#39;LastStats lit vos écoutes depuis l\&#39;un de ces deux services.&#39;,
-  &#39;svc_lfm_s&#39;: &#39;Votre historique Last.fm. Attention : l\&#39;API Last.fm devient payante, une clé API demande Last.fm Pro à partir du 1er décembre 2026.&#39;,
-  &#39;svc_lfm_paid&#39;: &#39;API payante&#39;,
+  &#39;svc_lfm_s&#39;: &#39;Votre historique Last.fm.&#39;,
+  &#39;svc_lfm_paid&#39;: &#39;Gratuit&#39;,
   &#39;svc_lb_s&#39;: &#39;Gratuit et open source (MetaBrainz). Connexion simple avec votre jeton utilisateur.&#39;,
   &#39;svc_free&#39;: &#39;Gratuit&#39;,
   &#39;svc_back&#39;: &#39;Changer de service&#39;,
-  &#39;svc_lfm_note&#39;: &#39;À partir du 1er décembre 2026, une clé API Last.fm demande un abonnement Last.fm Pro (pour la personne qui possède la clé). Votre compte et votre historique ne changent pas.&#39;,
-  &#39;svc_lfm_pro&#39;: &#39;Voir Last.fm Pro&#39;,
   &#39;lb_title&#39;: &#39;Connexion ListenBrainz&#39;,
   &#39;lb_steps&#39;: &#39;1. Créez un compte ListenBrainz gratuit ou connectez-vous. 2. Ouvrez vos réglages ListenBrainz. 3. Copiez votre jeton utilisateur et collez-le ici.&#39;,
   &#39;lb_token&#39;: &#39;Jeton utilisateur&#39;,
@@ -687,7 +685,7 @@
   &#39;conn_test&#39;: &#39;Tester Spotify&#39;,
   &#39;conn_testing&#39;: &#39;Test en cours…&#39;,
   &#39;conn_q_note&#39;: &#39;Canvas Spotify : une seule qualité. Les réglages de qualité ne s\&#39;appliquent qu\&#39;à Apple Music et YouTube.&#39;,
-  &#39;conn_lfm_desc&#39;: &#39;Votre historique Last.fm est lu avec votre propre clé API (elle demande Last.fm Pro à partir du 1er décembre 2026).&#39;,
+  &#39;conn_lfm_desc&#39;: &#39;Votre historique Last.fm est lu avec votre propre clé API.&#39;,
   &#39;conn_lfm_web&#39;: &#39;Se connecter avec Last.fm&#39;,
   &#39;lfm_login_t&#39;: &#39;Connexion à Last.fm&#39;,
   &#39;lfm_login_hint&#39;: &#39;Connectez-vous sur le site Last.fm. L\&#39;application détectera votre nom d\&#39;utilisateur, puis fermera la fenêtre.&#39;,
@@ -795,6 +793,17 @@
   &#39;lbl_step3_t&#39;: &#39;Connectez-vous&#39;,
   &#39;lbl_api_lb&#39;: &#39;Utilise votre jeton ListenBrainz. Limite : 1 requête par seconde, gérée automatiquement.&#39;,
   &#39;lbl_key_needed&#39;: &#39;Les clés publiques sont désactivées : ajoutez votre propre clé API Last.fm dans Réglages › Connexions.&#39;,
+  &#39;lfm_lb_sec&#39;: &#39;Last.fm en secours (mode ListenBrainz)&#39;,
+  &#39;lfm_lb_img&#39;: &#39;Images Last.fm&#39;,
+  &#39;lfm_lb_img_s&#39;: &#39;Si aucune autre source n\&#39;a d\&#39;image, demander à Last.fm.&#39;,
+  &#39;lfm_lb_meta&#39;: &#39;Détails Last.fm&#39;,
+  &#39;lfm_lb_meta_s&#39;: &#39;Complète les infos manquantes : auditeurs, écoutes, tags, bio, artistes similaires.&#39;,
+  &#39;lfm_lb_charts&#39;: &#39;Classements et recherche Last.fm&#39;,
+  &#39;lfm_lb_charts_s&#39;: &#39;Utilisés seulement si ListenBrainz ne renvoie rien.&#39;,
+  &#39;lfm_lb_note&#39;: &#39;Les données ListenBrainz passent toujours en premier. Last.fm ne complète que ce qui manque, avec la clé intégrée. Votre historique d\&#39;écoute n\&#39;est jamais lu depuis Last.fm.&#39;,
+  &#39;lfm_lb_nokey&#39;: &#39;Cette version n\&#39;a pas de clé Last.fm intégrée : Last.fm est inutilisable ici.&#39;,
+  &#39;lfm_lb_card&#39;: &#39;Utilisé uniquement en secours pour les images, les détails et les classements (voir les interrupteurs ci-dessus).&#39;,
+  &#39;lfm_key_missing_build&#39;: &#39;Cette version n\&#39;a pas de clé Last.fm intégrée (le secret LS_KEYS était absent à la compilation). Mettez à jour vers une version plus récente.&#39;,
   &#39;api_img_sec&#39;: &#39;Sources d\&#39;images&#39;,
   &#39;api_img_sub&#39;: &#39;Glissez pour trier. La première source activée qui trouve une image est utilisée.&#39;,
   &#39;api_vid_sec&#39;: &#39;Sources vidéo&#39;,
@@ -812,10 +821,6 @@
   &#39;ap_cov_section&#39;: &#39;Pochettes et succès&#39;,
   &#39;faq_lfm_q1&#39;: &#39;Comment obtenir une clé API Last.fm ?&#39;,
   &#39;faq_lfm_a1&#39;: &#39;Connectez-vous à Last.fm, ouvrez last.fm&#47;api&#47;account&#47;create, indiquez un nom d’application et une courte description (l’URL de rappel peut rester vide), puis copiez la « clé API » affichée sur last.fm&#47;api&#47;accounts. Saisissez-la dans LastStats avec votre nom d’utilisateur Last.fm. La clé vous appartient : LastStats n’a aucune clé partagée.&#39;,
-  &#39;faq_lfm_q2&#39;: &#39;Que change le 1er décembre 2026 ?&#39;,
-  &#39;faq_lfm_a2&#39;: &#39;Last.fm a annoncé qu’à partir du 1er décembre 2026, une clé API ne fonctionnera que tant que le compte Last.fm qui la possède a un abonnement Last.fm Pro. Les clés appartenant à des comptes gratuits cesseront de fonctionner à cette date. Seul le propriétaire de la clé doit payer : votre historique d’écoute et votre compte ne changent pas. Si vous ne souhaitez pas vous abonner, vous pouvez utiliser ListenBrainz, qui est gratuit.&#39;,
-  &#39;faq_lfm_q3&#39;: &#39;Que se passe-t-il si ma clé cesse de fonctionner ?&#39;,
-  &#39;faq_lfm_a3&#39;: &#39;LastStats continue d’afficher les données déjà enregistrées sur votre appareil, mais les nouvelles données ne peuvent plus être chargées et un message d’erreur s’affiche. Abonnez-vous à Last.fm Pro (ou saisissez une clé appartenant à un compte Pro) pour que tout refonctionne, ou passez à ListenBrainz dans Paramètres &gt; Compte.&#39;,
   &#39;faq_lfm_q4&#39;: &#39;Comment mes écoutes arrivent-elles sur Last.fm ?&#39;,
   &#39;faq_lfm_a4&#39;: &#39;LastStats se contente d’afficher vos scrobbles, elle n’en enregistre aucun. Utilisez une application de scrobbling ou un lecteur compatible Last.fm (par exemple Pano Scrobbler sur Android), connecté à votre compte Last.fm.&#39;,
   &#39;faq_lfm_q5&#39;: &#39;Pourquoi mes derniers scrobbles ne s’affichent-ils pas ?&#39;,
@@ -868,7 +873,7 @@
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.6.0+32
+      4.5.2+33
   </span>
   
 </footer>

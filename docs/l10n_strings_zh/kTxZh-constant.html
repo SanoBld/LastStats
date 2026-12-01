@@ -448,13 +448,11 @@
   &#39;ui_please_fill_both_field&#39;: &#39;请填写两个输入框后再继续。&#39;,
   &#39;svc_title&#39;: &#39;请选择您的服务&#39;,
   &#39;svc_sub&#39;: &#39;LastStats 会从这两个服务之一读取您的播放记录。&#39;,
-  &#39;svc_lfm_s&#39;: &#39;您的 Last.fm 历史记录。注意：Last.fm API 将收费，2026 年 12 月 1 日起 API 密钥需要 Last.fm Pro。&#39;,
-  &#39;svc_lfm_paid&#39;: &#39;API 收费&#39;,
+  &#39;svc_lfm_s&#39;: &#39;您的 Last.fm 历史记录。&#39;,
+  &#39;svc_lfm_paid&#39;: &#39;免费&#39;,
   &#39;svc_lb_s&#39;: &#39;免费且开源（MetaBrainz）。使用您的用户令牌即可轻松登录。&#39;,
   &#39;svc_free&#39;: &#39;免费&#39;,
   &#39;svc_back&#39;: &#39;更换服务&#39;,
-  &#39;svc_lfm_note&#39;: &#39;自 2026 年 12 月 1 日起，Last.fm API 密钥需要 Last.fm Pro 订阅（针对密钥所有者）。您的账户和历史记录不会改变。&#39;,
-  &#39;svc_lfm_pro&#39;: &#39;查看 Last.fm Pro&#39;,
   &#39;lb_title&#39;: &#39;登录 ListenBrainz&#39;,
   &#39;lb_steps&#39;: &#39;1. 创建免费的 ListenBrainz 账户或登录。2. 打开您的 ListenBrainz 设置。3. 复制您的用户令牌并粘贴到此处。&#39;,
   &#39;lb_token&#39;: &#39;用户令牌&#39;,
@@ -692,7 +690,7 @@
   &#39;conn_test&#39;: &#39;测试 Spotify&#39;,
   &#39;conn_testing&#39;: &#39;测试中…&#39;,
   &#39;conn_q_note&#39;: &#39;Spotify Canvas 只有一种画质。画质设置仅适用于 Apple Music 和 YouTube。&#39;,
-  &#39;conn_lfm_desc&#39;: &#39;您的 Last.fm 历史记录通过您自己的 API 密钥读取（2026 年 12 月 1 日起需要 Last.fm Pro）。&#39;,
+  &#39;conn_lfm_desc&#39;: &#39;您的 Last.fm 历史记录通过您自己的 API 密钥读取。&#39;,
   &#39;conn_lfm_web&#39;: &#39;使用 Last.fm 登录&#39;,
   &#39;lfm_login_t&#39;: &#39;登录 Last.fm&#39;,
   &#39;lfm_login_hint&#39;: &#39;请在 Last.fm 网站登录。应用会识别您的用户名，然后关闭此窗口。&#39;,
@@ -795,6 +793,17 @@
   &#39;lbl_step3_t&#39;: &#39;登录&#39;,
   &#39;lbl_api_lb&#39;: &#39;使用您的 ListenBrainz 令牌。限制：每秒 1 次请求，自动管理。&#39;,
   &#39;lbl_key_needed&#39;: &#39;公共密钥已停用：请在 设置 › 连接 中添加您自己的 Last.fm API 密钥。&#39;,
+  &#39;lfm_lb_sec&#39;: &#39;Last.fm 作为备用（ListenBrainz 模式）&#39;,
+  &#39;lfm_lb_img&#39;: &#39;Last.fm 图片&#39;,
+  &#39;lfm_lb_img_s&#39;: &#39;如果其他来源都没有图片，则向 Last.fm 查询。&#39;,
+  &#39;lfm_lb_meta&#39;: &#39;Last.fm 详细信息&#39;,
+  &#39;lfm_lb_meta_s&#39;: &#39;补全缺失的信息：听众数、播放次数、标签、简介、相似艺术家。&#39;,
+  &#39;lfm_lb_charts&#39;: &#39;Last.fm 排行榜和搜索&#39;,
+  &#39;lfm_lb_charts_s&#39;: &#39;仅在 ListenBrainz 没有返回结果时使用。&#39;,
+  &#39;lfm_lb_note&#39;: &#39;始终优先使用 ListenBrainz 的数据。Last.fm 只用内置密钥补充缺失的内容。您自己的收听记录绝不会从 Last.fm 读取。&#39;,
+  &#39;lfm_lb_nokey&#39;: &#39;此版本没有内置的 Last.fm 密钥，因此无法使用 Last.fm。&#39;,
+  &#39;lfm_lb_card&#39;: &#39;仅作为图片、详细信息和排行榜的备用（见上方开关）。&#39;,
+  &#39;lfm_key_missing_build&#39;: &#39;此版本没有内置的 Last.fm 密钥（构建时缺少 LS_KEYS 机密）。请更新到较新的版本。&#39;,
   &#39;api_img_sec&#39;: &#39;图片来源&#39;,
   &#39;api_img_sub&#39;: &#39;拖动排序。将使用第一个找到图片的已启用来源。&#39;,
   &#39;api_vid_sec&#39;: &#39;视频来源&#39;,
@@ -812,10 +821,6 @@
   &#39;ap_cov_section&#39;: &#39;封面与成就&#39;,
   &#39;faq_lfm_q1&#39;: &#39;如何获取 Last.fm API 密钥？&#39;,
   &#39;faq_lfm_a1&#39;: &#39;登录 Last.fm，打开 last.fm&#47;api&#47;account&#47;create，填写应用名称和简短说明（回调 URL 可以留空），然后复制 last.fm&#47;api&#47;accounts 上显示的“API 密钥”。将它与您的 Last.fm 用户名一起输入 LastStats。密钥属于您本人：LastStats 没有任何共享密钥。&#39;,
-  &#39;faq_lfm_q2&#39;: &#39;2026 年 12 月 1 日会有什么变化？&#39;,
-  &#39;faq_lfm_a2&#39;: &#39;Last.fm 已宣布，自 2026 年 12 月 1 日起，API 密钥只有在其所属的 Last.fm 账户订阅了 Last.fm Pro 时才能使用。免费账户拥有的密钥将在当天失效。只有密钥的所有者需要付费：您的收听历史和账户不会改变。如果您不想订阅，可以改用免费的 ListenBrainz。&#39;,
-  &#39;faq_lfm_q3&#39;: &#39;如果我的密钥失效了会怎样？&#39;,
-  &#39;faq_lfm_a3&#39;: &#39;LastStats 会继续显示已保存在您设备上的数据，但无法再加载新数据，并会显示错误提示。订阅 Last.fm Pro（或输入由 Pro 账户拥有的密钥）即可恢复正常，也可以在“设置”&gt;“账户”中切换到 ListenBrainz。&#39;,
   &#39;faq_lfm_q4&#39;: &#39;我的收听记录如何到达 Last.fm？&#39;,
   &#39;faq_lfm_a4&#39;: &#39;LastStats 只显示您的 Scrobble，自身不会记录任何内容。请使用已登录您的 Last.fm 账户的 Scrobble 应用或支持 Last.fm 的播放器（例如 Android 上的 Pano Scrobbler）。&#39;,
   &#39;faq_lfm_q5&#39;: &#39;为什么看不到我最新的 Scrobble？&#39;,
@@ -868,7 +873,7 @@
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.6.0+32
+      4.5.2+33
   </span>
   
 </footer>
