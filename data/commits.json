@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-01T18:58:16Z",
+  "updated": "2026-12-01T19:01:40Z",
   "commits": [
+    {
+      "sha": "223a9f12e20a9bb9c2f314299ecc4c734259ec07",
+      "message": "chore: sync pubspec version with changelog [skip ci]",
+      "date": "2026-12-01T19:01:29Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/223a9f12e20a9bb9c2f314299ecc4c734259ec07",
+      "tags": []
+    },
+    {
+      "sha": "7a4ef8710e24a596900cd721b2b29524d194a88d",
+      "message": "feat: Mettre à jour le changelog pour la version 4.5.2 et restaurer les clés API Last.fm",
+      "date": "2026-12-01T19:01:12Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/7a4ef8710e24a596900cd721b2b29524d194a88d",
+      "tags": []
+    },
     {
       "sha": "394355390bb1fac5dbae6fa1a49c96aec1c6fe78",
       "message": "feat: Mettre à jour les scripts de construction pour améliorer la compatibilité et ajouter des tests d'AppImage",
@@ -2699,24 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/014d4797d2abd89ded39d2aa04fcdfb8c7b94837",
-      "tags": []
-    },
-    {
-      "sha": "56c3117abdef26356edef73cd2f842a62e888f5e",
-      "message": "feat: améliorer la gestion des vidéos de couverture avec des corrections et des paramètres de configuration",
-      "date": "2026-10-05T20:45:29Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/56c3117abdef26356edef73cd2f842a62e888f5e",
-      "tags": []
-    },
-    {
-      "sha": "7ad890a1822dd878c3d614448496680041fd48bb",
-      "message": "feat: ajouter des chaînes de caractères pour la gestion des sources et qualités vidéo",
-      "date": "2026-10-05T16:43:48Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/7ad890a1822dd878c3d614448496680041fd48bb",
       "tags": []
     }
   ]
