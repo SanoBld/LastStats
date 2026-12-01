@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-01T18:33:21Z",
+  "updated": "2026-12-01T18:40:09Z",
   "commits": [
+    {
+      "sha": "05fe69534c6297cd1809290f498a780a5ff2692b",
+      "message": "feat: Mettre à jour les sources d'images pour utiliser Apple Music à la place d'iTunes",
+      "date": "2026-12-01T18:37:40Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/05fe69534c6297cd1809290f498a780a5ff2692b",
+      "tags": []
+    },
     {
       "sha": "77faedd3edcffca0f97af91cc206177908f3b2c5",
       "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/a5a145d52e87ba068c0c18c79c0eeadb43f5201c",
-      "tags": []
-    },
-    {
-      "sha": "06a100a44cbc7db01ccfffc7bf219ae1189f762c",
-      "message": "feat: ajouter un fallback YouTube pour les vidéos de piste et améliorer la gestion des vidéos",
-      "date": "2026-10-05T16:22:43Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/06a100a44cbc7db01ccfffc7bf219ae1189f762c",
       "tags": []
     }
   ]
