@@ -30,7 +30,9 @@
 -->
 
 
-## v4.6.0
+## v4.5.2
+
+- Last.fm API keys are back and available !
 
 - Settings > API now has two tabs: "Sources" and "All APIs"
 - Image sources, video sources and metadata sources are folded cards: tap to unfold
@@ -38,7 +40,3 @@
 - New login choice "Both services", in 3 steps: Last.fm, ListenBrainz, main service + merge option
 - Last.fm logo added on the login screen
 - Merge can be switched on or off later in Settings > API > Sources
-
-## v4.5.2
-
-- Last.fm API keys are back and available
