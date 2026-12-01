@@ -20,6 +20,7 @@ import '../services/data_source.dart';
 import '../services/source_switch.dart';
 import '../services/account_manager.dart';
 import '../services/lb_auth.dart';
+import '../services/internal_keys.dart';
 import '../widgets/brand_icon.dart';
 import 'package:flutter/services.dart' show Clipboard;
 
@@ -38,12 +39,8 @@ class _SetupScreenState extends State<SetupScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
 
   final _usernameCtrl = TextEditingController();
-  final _apikeyCtrl   = TextEditingController();
-  final _secretCtrl   = TextEditingController();
   final _displayNameCtrl = TextEditingController();
 
-  bool    _obscureApiKey   = true;
-  bool    _obscureSecret   = true;
   bool    _enableFavorites = false;
   bool    _rememberMe      = true;
   bool    _isLoading       = false;
@@ -126,8 +123,6 @@ class _SetupScreenState extends State<SetupScreen>
     localeNotifier.removeListener(_onLocale);
     _usernameCtrl.dispose();
     _lbTokenCtrl.dispose();
-    _apikeyCtrl.dispose();
-    _secretCtrl.dispose();
     _displayNameCtrl.dispose();
     _entryCtrl.dispose();
     _floatCtrl.dispose();
@@ -240,19 +235,15 @@ class _SetupScreenState extends State<SetupScreen>
       await _lbConnect();
       return;
     }
-    if ((result.username ?? '').isEmpty || (result.apiKey ?? '').isEmpty) {
+    if ((result.username ?? '').isEmpty) {
       setState(() => _errorMessage = tx('lbl_restore_bad'));
       return;
     }
     setState(() {
       _service           = 'lfm';
       _usernameCtrl.text = result.username!;
-      _apikeyCtrl.text   = result.apiKey!;
       _errorMessage      = null;
-      if (secretKeyNotifier.value.isNotEmpty) {
-        _secretCtrl.text   = secretKeyNotifier.value;
-        _enableFavorites   = true;
-      }
+      if (secretKeyNotifier.value.isNotEmpty) _enableFavorites = true;
     });
   }
 
@@ -386,8 +377,6 @@ class _SetupScreenState extends State<SetupScreen>
       icon: Icons.favorite_rounded,
       asset: 'assets/icons/listenbrainz.svg',
       title: 'ListenBrainz',
-      badge: '${tx('svc_recommended')} · ${tx('svc_free')}',
-      warn: false,
       subtitle: tx('svc_lb_s'),
       onTap: () => setState(() { _service = 'lb'; _errorMessage = null; _checkClipboard(); }),
     ),
@@ -395,8 +384,6 @@ class _SetupScreenState extends State<SetupScreen>
     _ServiceTile(
       icon: Icons.graphic_eq_rounded,
       title: 'Last.fm',
-      badge: tx('svc_lfm_paid'),
-      warn: false,
       subtitle: tx('svc_lfm_s'),
       onTap: () => setState(() { _service = 'lfm'; _errorMessage = null; }),
     ),
@@ -585,13 +572,14 @@ class _SetupScreenState extends State<SetupScreen>
   // Validate + connect
   Future<void> _launch() async {
     final username = _usernameCtrl.text.trim();
-    final apiKey   = _apikeyCtrl.text.trim();
-
-    if (username.isEmpty || apiKey.isEmpty) {
+    if (username.isEmpty) {
       setState(() => _errorMessage = tx('ui_please_fill_both_field'));
       return;
     }
-    if (apiKey.length != 32) {
+    // Key comes from the build secrets: one of the built-in keys, picked
+    // once at random and kept on this device.
+    final apiKey = await InternalKeys.pick();
+    if (apiKey.isEmpty) {
       setState(() => _errorMessage = tx('ui_api_key_must_be_32_cha'));
       return;
     }
@@ -637,10 +625,10 @@ class _SetupScreenState extends State<SetupScreen>
       }
 
       // Optional: authorize favorites (loved tracks) — doesn't block setup on failure.
-      if (_enableFavorites && _secretCtrl.text.trim().isNotEmpty) {
+      if (_enableFavorites) {
         if (!mounted) return;
         await connectFavorites(
-          context, username: username, apiKey: apiKey, secret: _secretCtrl.text,
+          context, username: username, apiKey: apiKey, secret: '',
         );
       }
 
@@ -810,11 +798,6 @@ class _SetupScreenState extends State<SetupScreen>
                                         color: scheme.onSurfaceVariant)),
                                 const SizedBox(height: 18),
 
-                                Text(tx('sm_key_s'),
-                                    style: text.bodySmall?.copyWith(
-                                        color: scheme.onSurfaceVariant)),
-                                const SizedBox(height: 18),
-
                                 // Fields (they grow / shrink with the method)
                                 AnimatedSize(
                                   duration: M3Motion.spatialFastDuration,
@@ -843,39 +826,6 @@ class _SetupScreenState extends State<SetupScreen>
                                             hint: L.settingsDisplayNameHint),
                                       ),
                                       ...[
-                                        const SizedBox(height: 12),
-                                        TextField(
-                                          controller: _apikeyCtrl,
-                                          onChanged: (_) => setState(() {}),
-                                          textInputAction: TextInputAction.done,
-                                          obscureText: _obscureApiKey,
-                                          autocorrect: false,
-                                          enableSuggestions: false,
-                                          onSubmitted: (_) => _launch(),
-                                          decoration: _dec(scheme,
-                                            L.setupApiKeyLabel, Icons.key_rounded,
-                                            hint: L.setupApiKeyHint,
-                                            suffix: IconButton(
-                                              icon: Icon(_obscureApiKey
-                                                  ? Icons.visibility_outlined
-                                                  : Icons.visibility_off_outlined),
-                                              onPressed: () => setState(() =>
-                                                  _obscureApiKey = !_obscureApiKey),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Row(children: [
-                                          Icon(Icons.shield_outlined, size: 14,
-                                              color: scheme.onSurfaceVariant),
-                                          const SizedBox(width: 6),
-                                          Expanded(child: Text(
-                                            L.setupApiKeyPrivacyNote,
-                                            style: text.bodySmall?.copyWith(
-                                                color: scheme.onSurfaceVariant),
-                                          )),
-                                        ]),
-                                        const SizedBox(height: 4),
                                         // Optional favorites (secret key)
                                         SwitchListTile(
                                           contentPadding: EdgeInsets.zero,
@@ -884,43 +834,6 @@ class _SetupScreenState extends State<SetupScreen>
                                               () => _enableFavorites = v),
                                           title: Text(L.setupEnableFavorites,
                                               style: text.bodyMedium),
-                                        ),
-                                        AnimatedSize(
-                                          duration: M3Motion.spatialFastDuration,
-                                          curve: M3Motion.emphasized,
-                                          alignment: Alignment.topCenter,
-                                          child: !_enableFavorites
-                                              ? const SizedBox(width: double.infinity)
-                                              : Padding(
-                                                  padding: const EdgeInsets.only(bottom: 8),
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment.start,
-                                                    children: [
-                                                      Text(L.setupFavoritesExplain,
-                                                          style: text.bodySmall?.copyWith(
-                                                              color: scheme.onSurfaceVariant)),
-                                                      const SizedBox(height: 10),
-                                                      TextField(
-                                                        controller: _secretCtrl,
-                                                        obscureText: _obscureSecret,
-                                                        autocorrect: false,
-                                                        enableSuggestions: false,
-                                                        decoration: _dec(scheme,
-                                                          L.setupSecretKeyLabel,
-                                                          Icons.favorite_border_rounded,
-                                                          suffix: IconButton(
-                                                            icon: Icon(_obscureSecret
-                                                                ? Icons.visibility_outlined
-                                                                : Icons.visibility_off_outlined),
-                                                            onPressed: () => setState(() =>
-                                                                _obscureSecret = !_obscureSecret),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
                                         ),
                                       ],
                                       SwitchListTile(
@@ -1018,23 +931,6 @@ class _SetupScreenState extends State<SetupScreen>
                                       color: scheme.onSurfaceVariant),
                             ]),
                           ),
-                          if (_service == 'lfm') ...[
-                            const SizedBox(height: 6),
-                            Center(
-                              child: M3LabelButton(
-                                kind: M3ButtonKind.text,
-                                height: 44,
-                                icon: Icons.open_in_new_rounded,
-                                label: L.setupGetApiKey,
-                                onTap: () async {
-                                  final uri = Uri.parse('https://www.last.fm/api/account/create');
-                                  if (await canLaunchUrl(uri)) {
-                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                  }
-                                },
-                              ),
-                            ),
-                          ],
                           const SizedBox(height: 12),
                         ],
                       )),
@@ -1178,8 +1074,7 @@ class _HeaderPill extends StatelessWidget {
 // ── Service choice tile (Last.fm / ListenBrainz) ──────────────────────
 class _ServiceTile extends StatelessWidget {
   final IconData icon;
-  final String title, subtitle, badge;
-  final bool warn; // true = warning color (paid), false = free
+  final String title, subtitle;
   final VoidCallback onTap;
   final String? asset; // real logo, tinted
   const _ServiceTile({
@@ -1187,8 +1082,6 @@ class _ServiceTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.badge,
-    required this.warn,
     required this.onTap,
   });
 
@@ -1213,17 +1106,6 @@ class _ServiceTile extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: warn ? scheme.errorContainer : scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(badge,
-                    style: text.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: warn ? scheme.onErrorContainer : scheme.onPrimaryContainer)),
-              ),
             ]),
             const SizedBox(height: 4),
             Text(subtitle,
