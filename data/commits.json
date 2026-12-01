@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-01T01:19:08Z",
+  "updated": "2026-12-01T13:09:29Z",
   "commits": [
+    {
+      "sha": "4eeb8ed29b79a99e6ef1582a05cbff544f8cf4eb",
+      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
+      "date": "2026-12-01T13:08:58Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/4eeb8ed29b79a99e6ef1582a05cbff544f8cf4eb",
+      "tags": []
+    },
+    {
+      "sha": "c4d1769006974ae5ddf6a28b8d79324c869860a1",
+      "message": "Refactor Last.fm API key handling and update localization strings\n\n- Removed references to Last.fm Pro subscription requirement in localization files for Russian and Chinese languages.\n- Updated Last.fm service description to indicate it is free in Russian and Chinese localization files.\n- Removed unnecessary warning display for Last.fm service selection in setup screen.\n- Cleaned up internal key management to ensure no public keys are hardcoded, relying solely on build-time secrets.\n- Updated help documentation to remove outdated information regarding Last.fm Pro subscription.\n- Adjusted various localization files (Arabic, German, English, Spanish, French, Italian, Japanese, Portuguese, Russian, Chinese) to reflect the removal of Last.fm Pro references.\n- Enhanced web build script to include LS_KEYS environment variable for better key management.",
+      "date": "2026-12-01T13:06:44Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/c4d1769006974ae5ddf6a28b8d79324c869860a1",
+      "tags": []
+    },
     {
       "sha": "385dda28ad548641e3a3d9299e5dc2275572c6e0",
       "message": "chore: bump version to 4.5.1 [skip ci]",
@@ -2698,26 +2716,6 @@
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/1b343fab209df2cb06270fe60e29b779200a8035",
       "tags": []
-    },
-    {
-      "sha": "cbfbc8c32e9f8a7362ce8d0fd7ef30fda090cc2c",
-      "message": "chore: bump version to 3.6.0-beta [skip ci]",
-      "date": "2026-09-30T20:15:59Z",
-      "author": "github-actions[bot]",
-      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/cbfbc8c32e9f8a7362ce8d0fd7ef30fda090cc2c",
-      "tags": []
-    },
-    {
-      "sha": "7dfd47933d691e363d49f282f74bccbef89b27b1",
-      "message": "feat: mise à jour du changelog pour refléter les nouvelles fonctionnalités et améliorations de l'interface utilisateur",
-      "date": "2026-09-30T20:14:52Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/7dfd47933d691e363d49f282f74bccbef89b27b1",
-      "tags": [
-        "v3.6.0-beta"
-      ]
     }
   ]
 }
