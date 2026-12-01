@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-01T13:15:51Z",
+  "updated": "2026-12-01T13:17:59Z",
   "commits": [
+    {
+      "sha": "e9f0e22541add3da39d6a642ffc626225f8c72d0",
+      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
+      "date": "2026-12-01T13:16:09Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/e9f0e22541add3da39d6a642ffc626225f8c72d0",
+      "tags": []
+    },
+    {
+      "sha": "64f18407f9278747a27c06853736abe046358223",
+      "message": "test",
+      "date": "2026-12-01T13:16:00Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/64f18407f9278747a27c06853736abe046358223",
+      "tags": []
+    },
     {
       "sha": "1a2764956cdf87adae7be6bda4d816159c38d0f8",
       "message": "chore: sync pubspec version with changelog [skip ci]",
@@ -2697,24 +2715,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/7d799f0324482e9df9b4a7776698050d7bc239ba",
-      "tags": []
-    },
-    {
-      "sha": "b28109836f42b1135e89b42c5d80bc2d3fd749cd",
-      "message": "feat: Enhance motion artwork functionality and improve settings UI\n\n- Added support for fetching artist motion videos in MotionArtworkService.\n- Updated _pushFullscreen to include a new motionIsArtist parameter for better handling of motion artwork.\n- Improved motion loading logic in _ItemDetailSheetState to differentiate between artists and other types.\n- Introduced SettingsStatusCard for better visual representation of feature statuses in settings pages.\n- Integrated SettingsStatusCard into Backup, Notifications, and Sync pages for consistent UI.\n- Enhanced taste comparison logic to provide a breakdown of compatibility scores by category.\n- Refactored compatibility badge into a more dynamic hero component with animations.",
-      "date": "2026-10-04T19:41:54Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/b28109836f42b1135e89b42c5d80bc2d3fd749cd",
-      "tags": []
-    },
-    {
-      "sha": "8839c544a3a16d4e3f909d0ca925a2b7b6194220",
-      "message": "feat: Enhance battery saver functionality and improve UI strings\n\n- Updated Chinese localization for battery saver FAQs and UI strings.\n- Added a new system toggle for battery saver mode in settings.\n- Refactored battery saver logic to include system battery saver detection.\n- Improved haptic feedback across various UI components for better user experience.\n- Cleaned up unused code related to spinning artwork in the now playing card.\n- Enhanced settings UI with clearer descriptions and improved layout.",
-      "date": "2026-10-04T19:18:07Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/8839c544a3a16d4e3f909d0ca925a2b7b6194220",
       "tags": []
     }
   ]
