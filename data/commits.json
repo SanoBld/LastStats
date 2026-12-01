@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-01T13:57:15Z",
+  "updated": "2026-12-01T16:25:18Z",
   "commits": [
+    {
+      "sha": "6de76722de418b5d2b5418779795df03ad32b8fe",
+      "message": "feat: Integrate Last.fm as a backup in ListenBrainz mode\n\n- Added support for Last.fm data retrieval while in ListenBrainz mode.\n- Implemented Last.fm key handling through build secrets.\n- Updated workflows for Linux, macOS, and Windows to pass Last.fm keys.\n- Enhanced Fastlane and CI scripts to include Last.fm keys during builds.\n- Introduced LfmInLb service to manage Last.fm data fetching and merging with ListenBrainz data.\n- Updated localization files to include new Last.fm related strings in multiple languages.\n- Modified API and image services to utilize Last.fm data when available.\n- Added settings in the API page to toggle Last.fm features.\n- Improved error handling for missing Last.fm keys during setup.",
+      "date": "2026-12-01T16:22:56Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/6de76722de418b5d2b5418779795df03ad32b8fe",
+      "tags": []
+    },
     {
       "sha": "ac1a0ce33ca75b601fa8838cf9a6894de227faef",
       "message": "refactor: simplifier la gestion des clés API et des secrets dans l'écran de configuration",
@@ -2706,15 +2715,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/fab1b25be80f78c6e325e8c7f73b096dbc13498f",
-      "tags": []
-    },
-    {
-      "sha": "06e85ea80a613b7d94011b82d478abb5c1d59bce",
-      "message": "feat: Refactor sharing functionality and improve web support",
-      "date": "2026-10-04T21:23:12Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/06e85ea80a613b7d94011b82d478abb5c1d59bce",
       "tags": []
     }
   ]
