@@ -1,6 +1,33 @@
 {
-  "updated": "2026-12-01T16:52:11Z",
+  "updated": "2026-12-01T18:01:32Z",
   "commits": [
+    {
+      "sha": "7bb6bd4dc6516754664777d3af39d2260238b8ad",
+      "message": "chore: sync pubspec version with changelog [skip ci]",
+      "date": "2026-12-01T18:01:17Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/7bb6bd4dc6516754664777d3af39d2260238b8ad",
+      "tags": []
+    },
+    {
+      "sha": "9800e204cfc04bb21a94ac643a98ff3cb33b81b4",
+      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
+      "date": "2026-12-01T18:01:04Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/9800e204cfc04bb21a94ac643a98ff3cb33b81b4",
+      "tags": []
+    },
+    {
+      "sha": "122ac0bb24303a5ca41be797718530e61ba58fc4",
+      "message": "feat: Implement dual service integration for Last.fm and ListenBrainz\n\n- Added support for merging listening history from Last.fm and ListenBrainz.\n- Introduced `HistoryMerge` service to handle the combination of scrobbles from both services.\n- Updated `DataSource` to manage the merge state and account retrieval.\n- Enhanced `AllScrobblesService` to fetch and merge records from both services.\n- Created `FoldCard` widget for better UI organization in settings.\n- Modified `SourceRanker` to support embedded mode for better integration within other UI components.\n- Expanded `SetupScreen` to guide users through setting up both services step-by-step.",
+      "date": "2026-12-01T18:00:58Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/122ac0bb24303a5ca41be797718530e61ba58fc4",
+      "tags": []
+    },
     {
       "sha": "08740f61a56e17957d447f9966e68490ef0d5c8f",
       "message": "chore: bump version to 4.5.2 [skip ci]",
@@ -2690,33 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/8a5f6950bf2f37003e6c5b975adebc1efccb3fc5",
-      "tags": []
-    },
-    {
-      "sha": "c6b0c326c1b94c758e817f19e530cb782e41b265",
-      "message": "feat: améliorer la prise en charge de la mise en page de bureau et ajouter des éléments de navigation personnalisés",
-      "date": "2026-10-05T10:47:10Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/c6b0c326c1b94c758e817f19e530cb782e41b265",
-      "tags": []
-    },
-    {
-      "sha": "395e12d6087e319eb84206dde40ff84b216ca3ff",
-      "message": "fix: update French, Spanish, German, Italian, Chinese, and Japanese translations for consistency and formality\n\nfix: ensure modal opens with CSS transition on first open by forcing reflow\n\nfix: improve event listener management for button press effects in expressive.js\n\nfix: ensure modal opens with animation by forcing reflow in web-version.js",
-      "date": "2026-10-05T10:33:22Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/395e12d6087e319eb84206dde40ff84b216ca3ff",
-      "tags": []
-    },
-    {
-      "sha": "4c876ec200c3eec8f4a8c2177a9fc31195974c57",
-      "message": "feat: Ajouter un bouton pour la version web avec avertissement bêta et traductions",
-      "date": "2026-10-04T21:53:49Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/4c876ec200c3eec8f4a8c2177a9fc31195974c57",
       "tags": []
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T16:52:08Z",
+  "updated": "2026-12-01T18:01:29Z",
   "stars": 6,
   "releases": [
     {
@@ -85,7 +85,7 @@
         {
           "name": "laststats-linux.zip",
           "size": 19673152,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.1/laststats-linux.zip"
         },
         {
