@@ -1,6 +1,6 @@
 // lib/services/image_service.dart
 //
-// Resolves artwork URLs from Last.fm → YouTube Music → iTunes → Deezer → MusicBrainz.
+// Resolves artwork URLs: Apple Music first, then the ranking in [defaultOrder].
 // Downloads and caches image bytes via OfflineImageCache for offline use.
 //
 // Main entry points:
@@ -28,6 +28,7 @@ class ImageService {
   static const _diskTtlMs   = 7 * 24 * 60 * 60 * 1000;
   static const _artistFixFlag = 'artistimgfix_v1';
   static const _titleFixFlag  = 'titleimgfix_v1';
+  static const _orderFlag     = 'imgorder_v2';
 
   // In-memory URL cache (session).
   // BUG FIX: this used to be a plain Map with no size limit. On a long
@@ -71,6 +72,15 @@ class ImageService {
     _diskLoaded = true;
     try {
       _prefs ??= await SharedPreferences.getInstance();
+      // One-time reset for the new source ranking (Apple Music first): drop
+      // the saved order and every URL resolved with the previous one.
+      if (_prefs!.getBool(_orderFlag) != true) {
+        await _prefs!.remove('ls_img_order');
+        for (final k in _prefs!.getKeys().toList()) {
+          if (k.startsWith(_diskPrefix)) await _prefs!.remove(k);
+        }
+        await _prefs!.setBool(_orderFlag, true);
+      }
       // One-time purge: artist photos resolved with the old, too-loose name
       // matching may be wrong (homonyms, "Drake" -> "Drake Bell"...). Drop
       // every cached artist photo once so they are re-resolved correctly.
@@ -182,17 +192,19 @@ class ImageService {
   // ── Public: resolve URL ───────────────────────────────────────────────────
 
   // ── Source order (chosen in Settings → API) ───────────────────────────────
-  // ids: apple (iTunes Search = Apple Music catalog), ytmusic, deezer,
-  // audiodb, musicbrainz, wikipedia, lastfm. Apple Music first by default.
+  // Ranking used for every image (artists, albums, tracks), best first:
+  //   1. apple        Apple Music: official artwork, highest resolution
+  //   2. deezer       official, 1000 px, very wide catalog
+  //   3. audiodb      curated artwork, smaller catalog
+  //   4. ytmusic      wide catalog, but crops artist photos badly
+  //   5. musicbrainz  reliable matches, many gaps
+  //   6. lastfm       small covers, no artist photos any more
+  //   7. wikipedia    plain text search, highest risk of a wrong picture
   static const defaultOrder = [
-    'apple', 'ytmusic', 'deezer', 'audiodb', 'musicbrainz', 'wikipedia', 'lastfm',
-  ];
-  // Artist photos: YouTube Music crops them badly, so it stays lower.
-  static const _artistDefault = [
-    'apple', 'deezer', 'audiodb', 'ytmusic', 'musicbrainz', 'wikipedia', 'lastfm',
+    'apple', 'deezer', 'audiodb', 'ytmusic', 'musicbrainz', 'lastfm', 'wikipedia',
   ];
 
-  static Future<List<String>> _order(bool artist) async {
+  static Future<List<String>> _order() async {
     try {
       final p = await SharedPreferences.getInstance();
       final raw = p.getString('ls_img_order');
@@ -201,14 +213,14 @@ class ImageService {
         if (l.isNotEmpty) return l;
       }
     } catch (_) {}
-    return artist ? _artistDefault : defaultOrder;
+    return defaultOrder;
   }
 
   // Runs the sources in the user's order; the first one with an image wins.
-  static Future<String> _run(String key, bool artist, String? lastfmUrl,
+  static Future<String> _run(String key, String? lastfmUrl,
       Future<String> Function(String id) fetch,
       {Future<String> Function()? lfmInLb}) async {
-    for (final id in await _order(artist)) {
+    for (final id in await _order()) {
       if (id == 'lastfm') {
         if (!DataSource.lb && _ok(lastfmUrl)) {
           _cacheBytes(lastfmUrl!);
@@ -240,8 +252,8 @@ class ImageService {
     await _ensureDiskCache();
     final mem = _getUrl(key);
     if (mem != null) return mem;
-    return _run(key, true, lastfmUrl, (id) async => switch (id) {
-          'apple'       => await _itunesSearch(artist, 'musicArtist', 'artistTerm', artist),
+    return _run(key, lastfmUrl, (id) async => switch (id) {
+          'apple'       => await _appleArtist(artist),
           'ytmusic'     => await _ytMusicSearch(artist, 'artist', expectArtist: artist),
           'deezer'      => await _deezerArtist(artist),
           'audiodb'     => await _audioDbArtist(artist),
@@ -256,7 +268,7 @@ class ImageService {
     await _ensureDiskCache();
     final mem = _getUrl(key);
     if (mem != null) return mem;
-    return _run(key, false, lastfmUrl, (id) async => switch (id) {
+    return _run(key, lastfmUrl, (id) async => switch (id) {
           'apple'       => await _itunesSearch('$artist $album', 'album', null, artist, album),
           'ytmusic'     => await _ytMusicSearch('$artist $album', 'album', expectArtist: artist, expectTitle: album),
           'deezer'      => await _deezerAlbum(album, artist),
@@ -273,7 +285,7 @@ class ImageService {
     await _ensureDiskCache();
     final mem = _getUrl(key);
     if (mem != null) return mem;
-    return _run(key, false, lastfmUrl, (id) async => switch (id) {
+    return _run(key, lastfmUrl, (id) async => switch (id) {
           'apple'       => await _itunesSearch('$artist $track', 'song', null, artist, track),
           'ytmusic'     => await _ytMusicSearch('$artist $track', 'song', expectArtist: artist, expectTitle: track),
           'deezer'      => await _deezerTrack(track, artist),
@@ -585,6 +597,63 @@ class ImageService {
     final newW = (w * scale).round();
     final newH = (h * scale).round();
     return url.replaceFirst(RegExp(r'=w\d+-h\d+.*$'), '=w$newW-h$newH');
+  }
+
+  // The iTunes Search API has no picture for artists: it only gives the link
+  // of their Apple Music page, whose share image (og:image) is the photo.
+  static Future<String> _appleArtist(String artist) async {
+    try {
+      final res = await http.get(Uri.https('itunes.apple.com', '/search', {
+        'term': artist, 'entity': 'musicArtist', 'attribute': 'artistTerm',
+        'media': 'music', 'limit': '8',
+      })).timeout(_timeout);
+      if (res.statusCode != 200) return '';
+      final results = (jsonDecode(utf8.decode(res.bodyBytes))['results'] as List?) ?? [];
+      // Only the first exact name (Apple's most relevant): trying the next
+      // ones would show the photo of a lesser-known homonym.
+      for (final r in results) {
+        if (r is! Map) continue;
+        if (!_sameArtist(artist, (r['artistName'] ?? '').toString())) continue;
+        final link = Uri.tryParse((r['artistLinkUrl'] ?? '').toString());
+        if (link == null || link.host != 'music.apple.com') return '';
+        return await _applePagePhoto(link.replace(query: '')).timeout(_timeout);
+      }
+      return '';
+    } catch (_) { return ''; }
+  }
+
+  // Reads the page only until the tag is found (it sits near the top).
+  static Future<String> _applePagePhoto(Uri page) async {
+    final client = http.Client();
+    try {
+      final res = await client.send(http.Request('GET', page)).timeout(_timeout);
+      if (res.statusCode != 200) return '';
+      var html = '';
+      final tag = RegExp(r'<meta property="og:image" content="([^"]+)"');
+      await for (final chunk in res.stream
+          .transform(const Utf8Decoder(allowMalformed: true))
+          .timeout(_timeout)) {
+        html += chunk;
+        final m = tag.firstMatch(html);
+        if (m != null) return appleArtistPhotoUrl(m.group(1)!);
+        if (html.contains('</head>')) break;
+      }
+      return '';
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Square, large version of an artist page's share image — or '' when it
+  /// is not a photo of the artist (Apple then shows an album cover or its
+  /// own logo, so the next source is a better choice).
+  @visibleForTesting
+  static String appleArtistPhotoUrl(String shared) {
+    final isPhoto = shared.contains('/AMCArtistImages') ||
+        shared.contains('/image/thumb/Features') ||
+        shared.contains('/pr_source.');
+    if (!isPhoto) return '';
+    return shared.replaceFirst(RegExp(r'/\d+x\d+[a-z]*\.\w+$'), '/1500x1500cc.jpg');
   }
 
   // Searches iTunes and only returns artwork if the result actually matches

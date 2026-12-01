@@ -1295,7 +1295,7 @@ const Map<String, String> kTxDe = {
   'qs_l7_t': 'Cache',
   'img_src_lastfm': 'Quelle: Last.fm',
   'img_src_ytmusic': 'Quelle: YouTube Music',
-  'img_src_itunes': 'Quelle: iTunes',
+  'img_src_itunes': 'Quelle: Apple Music',
   'img_src_deezer': 'Quelle: Deezer',
   'img_src_audiodb': 'Quelle: TheAudioDB',
   'img_src_musicbrainz': 'Quelle: MusicBrainz',

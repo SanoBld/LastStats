@@ -1319,7 +1319,7 @@ const Map<String, String> kTxFr = {
   'qs_l7_t': 'Cache',
   'img_src_lastfm': 'Source : Last.fm',
   'img_src_ytmusic': 'Source : YouTube Music',
-  'img_src_itunes': 'Source : iTunes',
+  'img_src_itunes': 'Source : Apple Music',
   'img_src_deezer': 'Source : Deezer',
   'img_src_audiodb': 'Source : TheAudioDB',
   'img_src_musicbrainz': 'Source : MusicBrainz',

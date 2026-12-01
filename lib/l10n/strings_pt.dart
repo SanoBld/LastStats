@@ -1324,7 +1324,7 @@ const Map<String, String> kTxPt = {
   'qs_l7_t': 'Cache',
   'img_src_lastfm': 'Fonte: Last.fm',
   'img_src_ytmusic': 'Fonte: YouTube Music',
-  'img_src_itunes': 'Fonte: iTunes',
+  'img_src_itunes': 'Fonte: Apple Music',
   'img_src_deezer': 'Fonte: Deezer',
   'img_src_audiodb': 'Fonte: TheAudioDB',
   'img_src_musicbrainz': 'Fonte: MusicBrainz',

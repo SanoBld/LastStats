@@ -1294,7 +1294,7 @@ const Map<String, String> kTxJa = {
   'qs_l7_t': 'キャッシュ',
   'img_src_lastfm': '提供元: Last.fm',
   'img_src_ytmusic': '提供元: YouTube Music',
-  'img_src_itunes': '提供元: iTunes',
+  'img_src_itunes': '提供元: Apple Music',
   'img_src_deezer': '提供元: Deezer',
   'img_src_audiodb': '提供元: TheAudioDB',
   'img_src_musicbrainz': '提供元: MusicBrainz',

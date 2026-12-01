@@ -1295,7 +1295,7 @@ const Map<String, String> kTxAr = {
   'qs_l7_t': 'الذاكرة المؤقتة',
   'img_src_lastfm': 'المصدر: Last.fm',
   'img_src_ytmusic': 'المصدر: YouTube Music',
-  'img_src_itunes': 'المصدر: iTunes',
+  'img_src_itunes': 'المصدر: Apple Music',
   'img_src_deezer': 'المصدر: Deezer',
   'img_src_audiodb': 'المصدر: TheAudioDB',
   'img_src_musicbrainz': 'المصدر: MusicBrainz',

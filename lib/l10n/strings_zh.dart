@@ -1321,7 +1321,7 @@ const Map<String, String> kTxZh = {
   'qs_l7_t': '缓存',
   'img_src_lastfm': '来源：Last.fm',
   'img_src_ytmusic': '来源：YouTube Music',
-  'img_src_itunes': '来源：iTunes',
+  'img_src_itunes': '来源：Apple Music',
   'img_src_deezer': '来源：Deezer',
   'img_src_audiodb': '来源：TheAudioDB',
   'img_src_musicbrainz': '来源：MusicBrainz',

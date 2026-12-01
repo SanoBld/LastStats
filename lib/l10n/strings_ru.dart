@@ -1295,7 +1295,7 @@ const Map<String, String> kTxRu = {
   'qs_l7_t': 'Кэш',
   'img_src_lastfm': 'Источник: Last.fm',
   'img_src_ytmusic': 'Источник: YouTube Music',
-  'img_src_itunes': 'Источник: iTunes',
+  'img_src_itunes': 'Источник: Apple Music',
   'img_src_deezer': 'Источник: Deezer',
   'img_src_audiodb': 'Источник: TheAudioDB',
   'img_src_musicbrainz': 'Источник: MusicBrainz',
