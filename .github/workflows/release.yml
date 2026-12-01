@@ -135,30 +135,35 @@ jobs:
   windows:
     needs: resolve
     uses: ./.github/workflows/build-windows.yml
+    secrets: inherit
     with:
       version: ${{ needs.resolve.outputs.version }}
 
   macos:
     needs: resolve
     uses: ./.github/workflows/build-macos.yml
+    secrets: inherit
     with:
       version: ${{ needs.resolve.outputs.version }}
 
   linux:
     needs: resolve
     uses: ./.github/workflows/build-linux.yml
+    secrets: inherit
     with:
       version: ${{ needs.resolve.outputs.version }}
 
   android:
     needs: resolve
     uses: ./.github/workflows/build-android.yml
+    secrets: inherit
     with:
       version: ${{ needs.resolve.outputs.version }}
 
   ios:
     needs: resolve
     uses: ./.github/workflows/build-ios.yml
+    secrets: inherit
     with:
       version: ${{ needs.resolve.outputs.version }}
 

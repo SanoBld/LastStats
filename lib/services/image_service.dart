@@ -9,6 +9,7 @@
 //   prefetchBytes(url)                           → background download
 
 import 'data_source.dart';
+import 'lfm_in_lb.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/widgets.dart';
@@ -205,13 +206,23 @@ class ImageService {
 
   // Runs the sources in the user's order; the first one with an image wins.
   static Future<String> _run(String key, bool artist, String? lastfmUrl,
-      Future<String> Function(String id) fetch) async {
+      Future<String> Function(String id) fetch,
+      {Future<String> Function()? lfmInLb}) async {
     for (final id in await _order(artist)) {
       if (id == 'lastfm') {
-        // Never used in ListenBrainz mode.
         if (!DataSource.lb && _ok(lastfmUrl)) {
           _cacheBytes(lastfmUrl!);
           return _persistUrl(key, lastfmUrl, 'lastfm');
+        }
+        // ListenBrainz mode: Last.fm is asked at its place in the order, only
+        // if its "images" switch (Settings > API) is on.
+        if (DataSource.lb && lfmInLb != null) {
+          var u = '';
+          try { u = await lfmInLb(); } catch (_) {}
+          if (_ok(u)) {
+            _cacheBytes(u);
+            return _persistUrl(key, u, 'lastfm');
+          }
         }
         continue;
       }
@@ -237,7 +248,7 @@ class ImageService {
           'musicbrainz' => await _mbArtistImage(artist),
           'wikipedia'   => await _wikipediaImage(artist, expectName: artist, artist: true),
           _             => '',
-        });
+        }, lfmInLb: () => LfmInLb.image(type: 'artist', artist: artist));
   }
 
   static Future<String> resolveAlbum(String album, String artist, {String? lastfmUrl}) async {
@@ -253,7 +264,7 @@ class ImageService {
           'musicbrainz' => await _mbAlbum(album, artist),
           'wikipedia'   => await _wikipediaImage('$artist $album album', expectName: album),
           _             => '',
-        });
+        }, lfmInLb: () => LfmInLb.image(type: 'album', artist: artist, album: album));
   }
 
   static Future<String> resolveTrack(String track, String artist,
@@ -271,7 +282,7 @@ class ImageService {
           'musicbrainz' => album.isEmpty ? '' : await _mbAlbum(album, artist),
           'wikipedia'   => await _wikipediaImage('$artist $track song', expectName: track),
           _             => '',
-        });
+        }, lfmInLb: () => LfmInLb.image(type: 'track', artist: artist, track: track));
   }
 
   // ── Public: widget helper ─────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import 'internal_keys.dart';
 import 'data_source.dart';
 import '../l10n/extra_strings.dart';
 import 'lb_adapter.dart';
+import 'lfm_in_lb.dart';
 
 class LastFmService {
   final String apiKey;
@@ -42,8 +43,10 @@ class LastFmService {
   }
 
   Future<dynamic> _call(Map<String, String> params) async {
-    // ListenBrainz mode: never contact Last.fm, answer from ListenBrainz
-    if (DataSource.lb) return LbAdapter.call(params, username);
+    // ListenBrainz mode: ListenBrainz data first; Last.fm only completes it
+    if (DataSource.lb) {
+      return LfmInLb.call(params, () => LbAdapter.call(params, username));
+    }
     try {
       return await _get(params, apiKey);
     } on _KeyRejected {
@@ -53,8 +56,13 @@ class LastFmService {
     }
   }
 
+  /// One plain Last.fm read, used by LfmInLb (works in ListenBrainz mode).
+  Future<dynamic> directGet(Map<String, String> params) => _get(params, apiKey);
+
   Future<dynamic> _get(Map<String, String> params, String key) async {
-    if (DataSource.lb) throw Exception('Last.fm is disabled in ListenBrainz mode');
+    if (DataSource.lb && !LfmInLb.active) {
+      throw Exception('Last.fm is disabled in ListenBrainz mode');
+    }
     if (!InternalKeys.enabled && InternalKeys.isInternal(key)) {
       throw Exception(tx('lbl_key_needed'));
     }

@@ -580,7 +580,7 @@ class _SetupScreenState extends State<SetupScreen>
     // once at random and kept on this device.
     final apiKey = await InternalKeys.pick();
     if (apiKey.isEmpty) {
-      setState(() => _errorMessage = tx('ui_api_key_must_be_32_cha'));
+      setState(() => _errorMessage = tx('lfm_key_missing_build'));
       return;
     }
 

@@ -60,6 +60,8 @@ jobs:
 
       - name: Build + package (Bash)
         env:
+          LS_KEYS: ${{ secrets.LS_KEYS }}
+          LS_SECRETS: ${{ secrets.LS_SECRETS }}
           APP_VERSION: ${{ inputs.version }}
           RUN_NUMBER: ${{ github.run_number }}
           REPO: ${{ github.repository }}

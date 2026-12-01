@@ -20,7 +20,7 @@ platform :mac do
     version = ENV["APP_VERSION"].to_s.empty? ? "0.0.0-dev.#{run}" : ENV["APP_VERSION"]
     release_dir = "#{ROOT}/build/macos/Build/Products/Release"
 
-    sh("cd '#{ROOT}' && flutter build macos --release --build-name='#{version}' --build-number=#{run}")
+    sh("cd '#{ROOT}' && flutter build macos --release --dart-define=LS_KEYS='#{ENV['LS_KEYS']}' --dart-define=LS_SECRETS='#{ENV['LS_SECRETS']}' --build-name='#{version}' --build-number=#{run}")
 
     # Strip the other CPU architecture (x64 / arm64 only)
     if arch != "universal"

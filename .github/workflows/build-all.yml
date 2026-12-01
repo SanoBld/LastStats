@@ -47,23 +47,28 @@ jobs:
     needs: check-skip
     if: needs.check-skip.outputs.skip != 'true'
     uses: ./.github/workflows/build-windows.yml
+    secrets: inherit
 
   macos:
     needs: check-skip
     if: needs.check-skip.outputs.skip != 'true'
     uses: ./.github/workflows/build-macos.yml
+    secrets: inherit
 
   linux:
     needs: check-skip
     if: needs.check-skip.outputs.skip != 'true'
     uses: ./.github/workflows/build-linux.yml
+    secrets: inherit
 
   android:
     needs: check-skip
     if: needs.check-skip.outputs.skip != 'true'
     uses: ./.github/workflows/build-android.yml
+    secrets: inherit
 
   ios:
     needs: check-skip
     if: needs.check-skip.outputs.skip != 'true'
     uses: ./.github/workflows/build-ios.yml
+    secrets: inherit

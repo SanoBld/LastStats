@@ -19,6 +19,7 @@ import 'settings_helpers.dart';
 import 'settings_rows.dart';
 import 'source_ranker.dart';
 import '../../services/image_service.dart';
+import '../../services/lfm_in_lb.dart';
 import '../../services/motion_artwork_service.dart';
 
 class ApiPage extends StatefulWidget {
@@ -40,6 +41,8 @@ class _ApiPageState extends State<ApiPage> {
   List<String> _imgOn = [];
   List<String> _vidOn = [];
   bool _srcLoaded = false;
+  // Last.fm as a backup in ListenBrainz mode (see lfm_in_lb.dart)
+  bool _lfmImg = true, _lfmMeta = true, _lfmCharts = true;
 
   Future<void> _loadSources() async {
     final p = await SharedPreferences.getInstance();
@@ -48,8 +51,14 @@ class _ApiPageState extends State<ApiPage> {
         ? List<String>.of(ImageService.defaultOrder)
         : raw.split(',').where(ImageService.defaultOrder.contains).toList();
     if (img.isEmpty) img = List.of(ImageService.defaultOrder);
+    final lfmImg = await LfmInLb.isOn(LfmFill.images, p);
+    final lfmMeta = await LfmInLb.isOn(LfmFill.meta, p);
+    final lfmCharts = await LfmInLb.isOn(LfmFill.charts, p);
     if (!mounted) return;
     setState(() {
+      _lfmImg = lfmImg;
+      _lfmMeta = lfmMeta;
+      _lfmCharts = lfmCharts;
       _imgOn = img;
       _vidOn = MotionPrefs.readOrder(p);
       _srcLoaded = true;
@@ -182,7 +191,9 @@ class _ApiPageState extends State<ApiPage> {
     // ListenBrainz mode: no Last.fm entry at all. Last.fm mode: ListenBrainz
     // only appears if it was really used.
     final defs = [...ApiRegistry.all, ApiRegistry.cdn].where((d) {
-      if (DataSource.lb && d.id == 'lastfm') return false;
+      if (DataSource.lb && d.id == 'lastfm') {
+        return _lfmImg || _lfmMeta || _lfmCharts || ApiUsage.stat(d).total > 0;
+      }
       if (!DataSource.lb && d.id == 'listenbrainz') return ApiUsage.stat(d).total > 0;
       return true;
     }).toList();
@@ -261,6 +272,51 @@ class _ApiPageState extends State<ApiPage> {
                     onChanged: _saveVid,
                   ),
                   const SizedBox(height: 20),
+                ],
+                if (DataSource.lb) ...[
+                  SettingsSection(
+                    label: tx('lfm_lb_sec'),
+                    children: [
+                      SettingSwitchRow(
+                        icon: Icons.image_rounded,
+                        title: tx('lfm_lb_img'),
+                        subtitle: tx('lfm_lb_img_s'),
+                        value: _lfmImg && LfmInLb.available,
+                        onChanged: !LfmInLb.available ? null : (v) async {
+                          await LfmInLb.setOn(LfmFill.images, v);
+                          await ImageService.clearAllCache(); // apply at once
+                          if (mounted) setState(() => _lfmImg = v);
+                        },
+                      ),
+                      SettingSwitchRow(
+                        icon: Icons.info_outline_rounded,
+                        title: tx('lfm_lb_meta'),
+                        subtitle: tx('lfm_lb_meta_s'),
+                        value: _lfmMeta && LfmInLb.available,
+                        onChanged: !LfmInLb.available ? null : (v) async {
+                          await LfmInLb.setOn(LfmFill.meta, v);
+                          if (mounted) setState(() => _lfmMeta = v);
+                        },
+                      ),
+                      SettingSwitchRow(
+                        icon: Icons.search_rounded,
+                        title: tx('lfm_lb_charts'),
+                        subtitle: tx('lfm_lb_charts_s'),
+                        value: _lfmCharts && LfmInLb.available,
+                        onChanged: !LfmInLb.available ? null : (v) async {
+                          await LfmInLb.setOn(LfmFill.charts, v);
+                          if (mounted) setState(() => _lfmCharts = v);
+                        },
+                      ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
+                    child: Text(
+                      LfmInLb.available ? tx('lfm_lb_note') : tx('lfm_lb_nokey'),
+                      style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
                 ],
                 SettingsSection(
                   label: L.apiTitle,
@@ -427,7 +483,10 @@ class _ApiPageState extends State<ApiPage> {
       row(L.apiLastCall,
           s.lastTs > 0 ? '${_when(s.lastTs)} · ${s.lastStatus}' : L.apiNever),
       const SizedBox(height: 6),
-      if (isLastfm) ..._lastfmExtras(scheme, text, row)
+      if (isLastfm && DataSource.lb)
+        Text(tx('lfm_lb_card'),
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant))
+      else if (isLastfm) ..._lastfmExtras(scheme, text, row)
       else if (isLb && DataSource.lb)
         Text(tx('lbl_api_lb'),
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant))

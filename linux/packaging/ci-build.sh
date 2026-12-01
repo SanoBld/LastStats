@@ -17,7 +17,7 @@ sudo apt-get install -y \
   gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav \
   curl dpkg-dev rpm
 
-flutter build linux --release --build-name="$VERSION" --build-number="$RUN"
+flutter build linux --release --dart-define=LS_KEYS="${LS_KEYS:-}" --dart-define=LS_SECRETS="${LS_SECRETS:-}" --build-name="$VERSION" --build-number="$RUN"
 
 (cd "build/linux/$ARCH/release/bundle" && zip -r "$GITHUB_WORKSPACE/$ZIP" .)
 

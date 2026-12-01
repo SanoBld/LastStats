@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 $run = if ($env:RUN_NUMBER) { $env:RUN_NUMBER } else { '0' }
 $version = if ($env:APP_VERSION) { $env:APP_VERSION } else { "0.0.0-dev.$run" }
 
-flutter build windows --release --build-name="$version" --build-number=$run
+flutter build windows --release "--dart-define=LS_KEYS=$env:LS_KEYS" "--dart-define=LS_SECRETS=$env:LS_SECRETS" --build-name="$version" --build-number=$run
 if ($LASTEXITCODE -ne 0) { throw 'flutter build failed' }
 
 # The \* puts the files directly in the zip, not in a "Release" folder

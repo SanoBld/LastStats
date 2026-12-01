@@ -48,6 +48,8 @@ jobs:
       - name: Build unsigned .ipa (Fastlane)
         working-directory: ios
         env:
+          LS_KEYS: ${{ secrets.LS_KEYS }}
+          LS_SECRETS: ${{ secrets.LS_SECRETS }}
           APP_VERSION: ${{ inputs.version }}
           RUN_NUMBER: ${{ github.run_number }}
         run: bundle exec fastlane unsigned_ipa

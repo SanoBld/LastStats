@@ -64,6 +64,8 @@ jobs:
       - name: Build, thin, zip and DMG (Fastlane)
         working-directory: macos
         env:
+          LS_KEYS: ${{ secrets.LS_KEYS }}
+          LS_SECRETS: ${{ secrets.LS_SECRETS }}
           APP_VERSION: ${{ inputs.version }}
           RUN_NUMBER: ${{ github.run_number }}
         run: bundle exec fastlane package arch:${{ matrix.arch }} zip:${{ matrix.zip }} dmg:${{ matrix.dmg }}
