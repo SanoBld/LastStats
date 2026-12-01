@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-01T19:01:40Z",
+  "updated": "2026-12-01T19:22:13Z",
   "commits": [
+    {
+      "sha": "4bf113ed7f752843e0940ade67e251f12fd03cbf",
+      "message": "chore: bump version to 4.5.2 [skip ci]",
+      "date": "2026-12-01T19:02:14Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/4bf113ed7f752843e0940ade67e251f12fd03cbf",
+      "tags": []
+    },
     {
       "sha": "223a9f12e20a9bb9c2f314299ecc4c734259ec07",
       "message": "chore: sync pubspec version with changelog [skip ci]",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/258a14ad1e85c87c03f43f01adadf34f9c28d49d",
-      "tags": []
-    },
-    {
-      "sha": "014d4797d2abd89ded39d2aa04fcdfb8c7b94837",
-      "message": "fix: ajouter une nouvelle ligne à la fin du fichier image_cache_backend_stub.dart",
-      "date": "2026-10-05T20:51:05Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/014d4797d2abd89ded39d2aa04fcdfb8c7b94837",
       "tags": []
     }
   ]
