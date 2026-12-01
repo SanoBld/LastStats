@@ -14,5 +14,6 @@ Future<void> main(List<String> args) async {
   final baseHref = args.isNotEmpty ? args.first : '/';
   await run(['pub', 'get']);
   await run(['build', 'web', '--release',
-    '--dart-define=LS_WEB_KEY=${Platform.environment['LS_WEB_KEY'] ?? ''}', '--base-href', baseHref]);
+    '--dart-define=LS_WEB_KEY=${Platform.environment['LS_WEB_KEY'] ?? ''}',
+    '--dart-define=LS_KEYS=${Platform.environment['LS_KEYS'] ?? ''}', '--base-href', baseHref]);
 }

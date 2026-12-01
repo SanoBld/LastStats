@@ -396,7 +396,7 @@ class _SetupScreenState extends State<SetupScreen>
       icon: Icons.graphic_eq_rounded,
       title: 'Last.fm',
       badge: tx('svc_lfm_paid'),
-      warn: true,
+      warn: false,
       subtitle: tx('svc_lfm_s'),
       onTap: () => setState(() { _service = 'lfm'; _errorMessage = null; }),
     ),
@@ -428,19 +428,6 @@ class _SetupScreenState extends State<SetupScreen>
 
   List<Widget> _lfmIntro(ColorScheme scheme, TextTheme text) => [
     _backButton(),
-    Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.info_outline_rounded, size: 20, color: scheme.onErrorContainer),
-        const SizedBox(width: 10),
-        Expanded(child: Text(tx('svc_lfm_note'),
-            style: text.bodySmall?.copyWith(color: scheme.onErrorContainer))),
-      ]),
-    ),
     const SizedBox(height: 14),
   ];
 

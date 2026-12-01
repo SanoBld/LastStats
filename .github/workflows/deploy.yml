@@ -29,6 +29,7 @@ jobs:
       - name: Build web app (Dart)
         env:
           LS_WEB_KEY: ${{ secrets.LS_WEB_KEY }}
+          LS_KEYS: ${{ secrets.LS_KEYS }}
         run: dart run tool/ci/build_web.dart /LastStats/app/
 
       # Publish only to /app subfolder. keep_files protects the existing /docs folder

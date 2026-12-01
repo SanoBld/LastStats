@@ -19,23 +19,18 @@ class InternalKeys {
   static const _rawKeys = String.fromEnvironment('LS_KEYS');
   static const _webKey  = String.fromEnvironment('LS_WEB_KEY');
 
-  // Public backup key, written in the code on purpose (last resort only).
-  static const _publicKey = '4b209f5fef22138422d78a337d7518a4';
+  // Keys from build-time secrets only (LS_KEYS = key1,key2). Nothing in code.
+  // Web uses LS_WEB_KEY if set, otherwise the LS_KEYS list.
+  static final List<String> _fromKeys =
+      _rawKeys.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+  static final List<String> _pool = (kIsWeb && _webKey.isNotEmpty) ? [_webKey] : _fromKeys;
 
-  // Secret keys (from build-time defines), used first.
-  static final List<String> _secret = kIsWeb
-      ? (_webKey.isNotEmpty ? [_webKey] : <String>[])
-      : _rawKeys.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+  // Installs pick one key of the pool.
+  static List<String> get _pickable => _pool;
 
-  // Full pool = secret keys + public key at the end.
-  static final List<String> _pool = [..._secret, _publicKey];
-
-  // Installs only pick a secret key; the public one is used when none exist.
-  static List<String> get _pickable => _secret.isEmpty ? [_publicKey] : _secret;
-
-  /// Public built-in keys are switched OFF (kept in the code, not deleted).
-  /// Set to true to bring them back everywhere (login choice, fallback, key swap).
-  static const bool enabled = false;
+  /// Built-in keys are ON (login choice, fallback, key swap).
+  /// Without LS_KEYS at build time the pool is empty, so they stay unused.
+  static bool get enabled => _pool.isNotEmpty;
 
   static const _kPicked   = 'ls_internal_key';
   static const _kFallback = 'ls_internal_fallback';
