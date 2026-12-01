@@ -293,6 +293,9 @@ class _AccountPageState extends State<AccountPage> {
     await p.remove('ls_active_account');
     await p.remove('ls_lb_username');
     await p.remove('ls_lb_token');
+    await p.remove('ls_merge');
+    await p.remove('ls_merge_lfm_user');
+    await p.remove('ls_merge_pending');
     // Last.fm data must not outlive the session (and must not leak to the
     // next account that logs in on this device).
     await CacheOwner.purge();

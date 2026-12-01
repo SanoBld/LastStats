@@ -15,6 +15,8 @@ class SourceRanker extends StatefulWidget {
   final List<RankItem> items;   // every possible source
   final List<String> enabled;   // enabled ids, in order
   final ValueChanged<List<String>> onChanged;
+  /// true = no outer card / title (used inside a FoldCard).
+  final bool embedded;
   const SourceRanker({
     super.key,
     required this.title,
@@ -22,6 +24,7 @@ class SourceRanker extends StatefulWidget {
     required this.items,
     required this.enabled,
     required this.onChanged,
+    this.embedded = false,
   });
 
   @override
@@ -57,24 +60,20 @@ class _SourceRankerState extends State<SourceRanker> {
     final ranks = <String, int>{
       for (final id in _all) if (_on.contains(id)) id: ++rank,
     };
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.title,
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 4),
-            Text(widget.subtitle,
-                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-          ]),
-        ),
-        const SizedBox(height: 8),
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (!widget.embedded) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(widget.title,
+                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(widget.subtitle,
+                  style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+            ]),
+          ),
+          const SizedBox(height: 8),
+        ],
         ReorderableListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -161,7 +160,15 @@ class _SourceRankerState extends State<SourceRanker> {
             );
           },
         ),
-      ]),
+      ]);
+    if (widget.embedded) return body;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: body,
     );
   }
 }

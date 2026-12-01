@@ -21,6 +21,7 @@ import '../services/source_switch.dart';
 import '../services/account_manager.dart';
 import '../services/lb_auth.dart';
 import '../services/internal_keys.dart';
+import '../services/lfm_in_lb.dart';
 import '../widgets/brand_icon.dart';
 import 'package:flutter/services.dart' show Clipboard;
 
@@ -51,6 +52,13 @@ class _SetupScreenState extends State<SetupScreen>
   bool _lbObscure = true;
   String _clipToken = '';      // a token found in the clipboard
   bool _lbShowOptions = false; // display-name field
+  // "Both services" wizard: 0 = Last.fm, 1 = ListenBrainz, 2 = options
+  int _bothStep = 0;
+  final _bLfmCtrl = TextEditingController();
+  String _bLfmUser = '';
+  LbAuthResult? _bLb;
+  String _bMain = 'lfm'; // which service is the main one
+  bool _bMerge = true;
 
   // ── Animation controllers ──────────────────────────────────────────────
   late final AnimationController _entryCtrl; // staggered page entry (once)
@@ -123,6 +131,7 @@ class _SetupScreenState extends State<SetupScreen>
     localeNotifier.removeListener(_onLocale);
     _usernameCtrl.dispose();
     _lbTokenCtrl.dispose();
+    _bLfmCtrl.dispose();
     _displayNameCtrl.dispose();
     _entryCtrl.dispose();
     _floatCtrl.dispose();
@@ -384,9 +393,12 @@ class _SetupScreenState extends State<SetupScreen>
     _ServiceTile(
       icon: Icons.graphic_eq_rounded,
       title: 'Last.fm',
+      asset: 'assets/icons/lastfm.svg',
       subtitle: tx('svc_lfm_s'),
       onTap: () => setState(() { _service = 'lfm'; _errorMessage = null; }),
     ),
+    const SizedBox(height: 10),
+    _bothTile(),
     const SizedBox(height: 6),
     Wrap(alignment: WrapAlignment.center, spacing: 4, children: [
       M3LabelButton(
@@ -401,6 +413,16 @@ class _SetupScreenState extends State<SetupScreen>
       ),
     ]),
   ];
+
+  // Third choice: both services (set up in steps).
+  Widget _bothTile() => _ServiceTile(
+        icon: Icons.merge_type_rounded,
+        title: tx('lfm_both_t'),
+        subtitle: tx('lfm_both_s'),
+        onTap: () => setState(() {
+          _service = 'both'; _bothStep = 0; _errorMessage = null; _bLb = null;
+        }),
+      );
 
   Widget _backButton() => Align(
     alignment: Alignment.centerLeft,
@@ -566,6 +588,256 @@ class _SetupScreenState extends State<SetupScreen>
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant))),
         ]),
       ),
+    ];
+  }
+
+  // ── Both services: step 1 Last.fm, step 2 ListenBrainz, step 3 options ──
+  Future<void> _bothNextLfm() async {
+    final name = _bLfmCtrl.text.trim();
+    if (name.isEmpty) { setState(() => _errorMessage = tx('ui_please_fill_both_field')); return; }
+    final key = await InternalKeys.pick();
+    if (key.isEmpty) { setState(() => _errorMessage = tx('lfm_key_missing_build')); return; }
+    setState(() { _isLoading = true; _errorMessage = null; });
+    try {
+      final svc = LastFmService(apiKey: key, username: name);
+      final d = await LfmInLb.allow(
+          () => svc.directGet({'method': 'user.getInfo', 'user': name}));
+      final u = d is Map ? d['user'] : null;
+      if (u is! Map) throw Exception(tx('ui_profile_not_found'));
+      if (!mounted) return;
+      setState(() { _bLfmUser = '${u['name'] ?? name}'; _bothStep = 1; });
+      _checkClipboard();
+    } catch (err) {
+      if (mounted) setState(() => _errorMessage = err.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _bothNextLb() async {
+    if (_isLoading) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() { _isLoading = true; _errorMessage = null; _clipToken = ''; });
+    try {
+      final r = await LbAuth.validate(_lbTokenCtrl.text);
+      if (!mounted) return;
+      if (!r.ok) { setState(() => _errorMessage = _lbError(r)); return; }
+      setState(() { _bLb = r; _bothStep = 2; });
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _bothFinish() async {
+    final lb = _bLb;
+    if (lb == null || _isLoading) return;
+    setState(() { _isLoading = true; _errorMessage = null; });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final fromLb = DataSource.lb;
+      final lfmKey = await InternalKeys.pick();
+      final mainLb = _bMain == 'lb';
+      // Both logins are kept; the main one decides what the app reads first.
+      await prefs.setString('ls_merge_lfm_user', _bLfmUser);
+      await prefs.setString('ls_lb_username', lb.userName);
+      await prefs.setString('ls_lb_token', lb.token);
+      String user, key;
+      if (mainLb) {
+        await LbAuth.save(lb.userName, lb.token);
+        user = lb.userName; key = lb.token;
+      } else {
+        await prefs.setString('ls_username', _bLfmUser);
+        await prefs.setString('ls_apikey', lfmKey);
+        await prefs.remove('ls_secret_key');
+        await prefs.remove('ls_session_key');
+        await AccountManager.setSingle(AccountEntry(username: _bLfmUser, apiKey: lfmKey));
+        await DataSource.set(listenbrainz: false);
+        user = _bLfmUser; key = lfmKey;
+      }
+      await DataSource.setMerge(_bMerge);
+      final customName = _displayNameCtrl.text.trim();
+      if (customName.isNotEmpty) {
+        displayNameNotifier.value = customName;
+        await prefs.setString('ls_display_name', customName);
+      }
+      if (!mounted) return;
+      await SourceSwitch.handle(context,
+          fromLb: fromLb, toLb: mainLb, username: user, apiKey: key);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        M3FadeThroughRoute<void>(
+          builder: (_) => OnboardingFlow(username: user, apiKey: key),
+        ),
+      );
+    } catch (err) {
+      if (mounted) {
+        setState(() => _errorMessage = tx('lbl_err_after',
+            {'e': err.toString().replaceFirst('Exception: ', '')}));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Widget _bothBack() => Align(
+        alignment: Alignment.centerLeft,
+        child: M3LabelButton(
+          kind: M3ButtonKind.text, height: 44, icon: Icons.arrow_back_rounded,
+          label: tx('svc_back'),
+          onTap: () => setState(() {
+            _errorMessage = null; _clipToken = '';
+            if (_bothStep == 0) { _service = null; } else { _bothStep--; }
+          }),
+        ),
+      );
+
+  Widget _bothDots(ColorScheme scheme) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < 3; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: i == _bothStep ? 24 : 8, height: 8,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(4),
+                color: i <= _bothStep ? scheme.primary : scheme.surfaceContainerHighest,
+              ),
+            ),
+        ],
+      );
+
+  List<Widget> _bothWidgets(ColorScheme scheme, TextTheme text) {
+    final head = <Widget>[
+      _bothBack(),
+      Text(tx('lfm_both_t'),
+          style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 10),
+      _bothDots(scheme),
+      const SizedBox(height: 14),
+    ];
+    if (_bothStep == 0) {
+      return [
+        ...head,
+        _StepBlock(
+          n: 1, title: tx('lfm_both_step1'), subtitle: tx('lfm_both_step1_s'),
+          done: _bLfmCtrl.text.trim().isNotEmpty,
+          child: TextField(
+            controller: _bLfmCtrl,
+            autocorrect: false,
+            textInputAction: TextInputAction.go,
+            onChanged: (_) => setState(() => _errorMessage = null),
+            onSubmitted: (_) => _bothNextLfm(),
+            decoration: _dec(scheme, L.setupUsernameLabel, Icons.person_outline_rounded),
+          ),
+        ),
+        const SizedBox(height: 12),
+        M3LabelButton(
+          kind: M3ButtonKind.filled, expand: true, loading: _isLoading,
+          icon: Icons.arrow_forward_rounded,
+          label: tx('lfm_both_next'),
+          onTap: _bothNextLfm,
+        ),
+        _errorBox(scheme, text),
+      ];
+    }
+    if (_bothStep == 1) {
+      final raw = _lbTokenCtrl.text;
+      final fmtOk = LbAuth.looksLikeToken(raw);
+      return [
+        ...head,
+        _StepBlock(
+          n: 2, title: tx('lfm_both_step2'), subtitle: tx('lbl_step1_s'),
+          done: fmtOk,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            M3LabelButton(
+              kind: M3ButtonKind.tonal, expand: true,
+              icon: Icons.open_in_new_rounded,
+              label: tx('lbl_open'),
+              onTap: () => _open('https://listenbrainz.org/settings/'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _lbTokenCtrl,
+              obscureText: _lbObscure,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.go,
+              onChanged: (_) => setState(() => _errorMessage = null),
+              onSubmitted: (_) => _bothNextLb(),
+              decoration: _dec(scheme, tx('lb_token'), Icons.key_rounded,
+                  suffix: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      icon: Icon(_lbObscure
+                          ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setState(() => _lbObscure = !_lbObscure),
+                    ),
+                    IconButton(
+                      tooltip: tx('lbl_paste'),
+                      icon: const Icon(Icons.content_paste_rounded),
+                      onPressed: _isLoading ? null : () async {
+                        final d = await Clipboard.getData(Clipboard.kTextPlain);
+                        final t = d?.text ?? '';
+                        if (t.trim().isEmpty) return;
+                        setState(() { _lbTokenCtrl.text = LbAuth.clean(t); _errorMessage = null; });
+                      },
+                    ),
+                  ])),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        M3LabelButton(
+          kind: M3ButtonKind.filled, expand: true, loading: _isLoading,
+          icon: Icons.arrow_forward_rounded,
+          label: tx('lfm_both_next'),
+          onTap: _bothNextLb,
+        ),
+        _errorBox(scheme, text),
+      ];
+    }
+    // Step 3: main service + merge option
+    Widget pick(String id, String title, String asset, IconData icon) => M3PressCard(
+          color: _bMain == id ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+          padding: const EdgeInsets.all(12),
+          onTap: () => setState(() => _bMain = id),
+          child: Row(children: [
+            BrandIcon(asset, icon, size: 24, color: scheme.onSurface),
+            const SizedBox(width: 12),
+            Expanded(child: Text(title,
+                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
+            Icon(_bMain == id ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                color: _bMain == id ? scheme.primary : scheme.onSurfaceVariant),
+          ]),
+        );
+    return [
+      ...head,
+      _StepBlock(
+        n: 3, title: tx('lfm_both_step3'), subtitle: tx('lfm_both_step3_s'),
+        done: false,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          pick('lfm', 'Last.fm', 'assets/icons/lastfm.svg', Icons.graphic_eq_rounded),
+          const SizedBox(height: 8),
+          pick('lb', 'ListenBrainz', 'assets/icons/listenbrainz.svg', Icons.favorite_rounded),
+          const SizedBox(height: 6),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _bMerge,
+            onChanged: (v) => setState(() => _bMerge = v),
+            title: Text(tx('lfm_merge_t'), style: text.bodyMedium),
+            subtitle: Text(tx('lfm_merge_s'),
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      M3LabelButton(
+        kind: M3ButtonKind.filled, expand: true, loading: _isLoading,
+        icon: Icons.check_rounded,
+        label: _isLoading ? L.setupConnecting : tx('lb_connect'),
+        onTap: _bothFinish,
+      ),
+      _errorBox(scheme, text),
     ];
   }
 
@@ -787,6 +1059,7 @@ class _SetupScreenState extends State<SetupScreen>
                               children: [
                                 if (_service == null) ..._choiceWidgets(scheme, text)
                                 else if (_service == 'lb') ..._lbWidgets(scheme, text)
+                                else if (_service == 'both') ..._bothWidgets(scheme, text)
                                 else ...[
                                   ..._lfmIntro(scheme, text),
                                 Text(tx('wl_title'),

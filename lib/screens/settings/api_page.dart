@@ -18,6 +18,7 @@ import '../../widgets/skeleton.dart';
 import 'settings_helpers.dart';
 import 'settings_rows.dart';
 import 'source_ranker.dart';
+import '../../widgets/fold_card.dart';
 import '../../services/image_service.dart';
 import '../../services/lfm_in_lb.dart';
 import '../../services/motion_artwork_service.dart';
@@ -41,6 +42,7 @@ class _ApiPageState extends State<ApiPage> {
   List<String> _imgOn = [];
   List<String> _vidOn = [];
   bool _srcLoaded = false;
+  bool _canMerge = false;
   // Last.fm as a backup in ListenBrainz mode (see lfm_in_lb.dart)
   bool _lfmImg = true, _lfmMeta = true, _lfmCharts = true;
 
@@ -54,11 +56,13 @@ class _ApiPageState extends State<ApiPage> {
     final lfmImg = await LfmInLb.isOn(LfmFill.images, p);
     final lfmMeta = await LfmInLb.isOn(LfmFill.meta, p);
     final lfmCharts = await LfmInLb.isOn(LfmFill.charts, p);
+    final canMerge = await DataSource.canMerge();
     if (!mounted) return;
     setState(() {
       _lfmImg = lfmImg;
       _lfmMeta = lfmMeta;
       _lfmCharts = lfmCharts;
+      _canMerge = canMerge;
       _imgOn = img;
       _vidOn = MotionPrefs.readOrder(p);
       _srcLoaded = true;
@@ -208,171 +212,223 @@ class _ApiPageState extends State<ApiPage> {
       ApiCategory.other,
     ];
 
-    return Scaffold(
-      appBar: M3AppBar(title: L.apiTitle),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: double.infinity),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-              children: [
-                _summary(scheme, text, today, errors, limited),
-                const SizedBox(height: 16),
-                if (_srcLoaded) ...[
-                  SourceRanker(
-                    title: tx('api_img_sec'),
-                    subtitle: tx('api_img_sub'),
-                    items: [
-                      const RankItem('apple', 'Apple Music', Icons.music_note_rounded,
-                          asset: 'assets/icons/applemusic.svg'),
-                      const RankItem('ytmusic', 'YouTube Music', Icons.music_video_rounded,
-                          asset: 'assets/icons/ytmusic.svg'),
-                      const RankItem('deezer', 'Deezer', Icons.graphic_eq_rounded,
-                          asset: 'assets/icons/deezer.svg'),
-                      const RankItem('audiodb', 'TheAudioDB', Icons.album_rounded),
-                      const RankItem('musicbrainz', 'MusicBrainz', Icons.library_music_rounded,
-                          asset: 'assets/icons/musicbrainz.svg'),
-                      const RankItem('wikipedia', 'Wikipedia', Icons.public_rounded),
-                      if (!DataSource.lb)
-                        const RankItem('lastfm', 'Last.fm', Icons.bar_chart_rounded,
-                            asset: 'assets/icons/lastfm.svg'),
-                    ],
-                    enabled: _imgOn,
-                    onChanged: _saveImg,
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: M3LabelButton(
-                      kind: M3ButtonKind.text, height: 44,
-                      icon: Icons.refresh_rounded,
-                      label: tx('api_img_clear'),
-                      onTap: () async {
-                        await ImageService.clearAllCache();
-                        if (!mounted) return;
-                        showAppSnackBar(context,
-                            SnackBar(content: Text(tx('api_img_cleared'))));
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SourceRanker(
-                    title: tx('api_vid_sec'),
-                    subtitle: tx('api_img_sub'),
-                    items: const [
-                      RankItem('apple', 'Apple Music', Icons.music_note_rounded,
-                          asset: 'assets/icons/applemusic.svg'),
-                      RankItem('spotify', 'Spotify', Icons.graphic_eq_rounded,
-                          asset: 'assets/icons/spotify.svg'),
-                      RankItem('youtube', 'YouTube Music', Icons.music_video_rounded,
-                          asset: 'assets/icons/ytmusic.svg'),
-                    ],
-                    enabled: _vidOn,
-                    onChanged: _saveVid,
-                  ),
-                  const SizedBox(height: 20),
-                ],
-                if (DataSource.lb) ...[
-                  SettingsSection(
-                    label: tx('lfm_lb_sec'),
-                    children: [
-                      SettingSwitchRow(
-                        icon: Icons.image_rounded,
-                        title: tx('lfm_lb_img'),
-                        subtitle: tx('lfm_lb_img_s'),
-                        value: _lfmImg && LfmInLb.available,
-                        onChanged: !LfmInLb.available ? null : (v) async {
-                          await LfmInLb.setOn(LfmFill.images, v);
-                          await ImageService.clearAllCache(); // apply at once
-                          if (mounted) setState(() => _lfmImg = v);
-                        },
-                      ),
-                      SettingSwitchRow(
-                        icon: Icons.info_outline_rounded,
-                        title: tx('lfm_lb_meta'),
-                        subtitle: tx('lfm_lb_meta_s'),
-                        value: _lfmMeta && LfmInLb.available,
-                        onChanged: !LfmInLb.available ? null : (v) async {
-                          await LfmInLb.setOn(LfmFill.meta, v);
-                          if (mounted) setState(() => _lfmMeta = v);
-                        },
-                      ),
-                      SettingSwitchRow(
-                        icon: Icons.search_rounded,
-                        title: tx('lfm_lb_charts'),
-                        subtitle: tx('lfm_lb_charts_s'),
-                        value: _lfmCharts && LfmInLb.available,
-                        onChanged: !LfmInLb.available ? null : (v) async {
-                          await LfmInLb.setOn(LfmFill.charts, v);
-                          if (mounted) setState(() => _lfmCharts = v);
-                        },
-                      ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
-                    child: Text(
-                      LfmInLb.available ? tx('lfm_lb_note') : tx('lfm_lb_nokey'),
-                      style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                    ),
-                  ),
-                ],
-                SettingsSection(
-                  label: L.apiTitle,
-                  children: [
-                    SettingSwitchRow(
-                      icon: Icons.speed_rounded,
-                      title: L.apiLimiter,
-                      subtitle: L.apiLimiterSub,
-                      value: ApiUsage.limiterEnabled,
-                      onChanged: (v) async {
-                        await ApiUsage.setLimiter(v);
-                        if (mounted) setState(() {});
-                      },
-                    ),
-                  ],
-                ),
-                Text(L.apiIntro,
-                    style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-                for (final cat in order) ...[
-                  if (stats.values.any((s) => s.def.category == cat)) ...[
-                    const SizedBox(height: 20),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                      child: Text(_cat(cat),
-                          style: text.titleSmall?.copyWith(
-                              color: scheme.primary, fontWeight: FontWeight.w700)),
-                    ),
-                    for (final s in stats.values.where((s) => s.def.category == cat))
-                      _tile(scheme, text, s),
-                  ],
-                ],
-                const SizedBox(height: 24),
-                // What the three counters mean (short, translated).
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.info_outline_rounded,
-                      size: 16, color: scheme.onSurfaceVariant),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(tx('api_help'),
-                        style: text.bodySmall
-                            ?.copyWith(color: scheme.onSurfaceVariant)),
-                  ),
-                ]),
-                const SizedBox(height: 20),
-                Center(
-                  child: OutlinedButton.icon(
-                    onPressed: _confirmReset,
-                    icon: const Icon(Icons.restart_alt_rounded),
-                    label: Text(L.apiReset),
-                  ),
-                ),
-              ],
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: M3AppBar(title: L.apiTitle),
+        body: SafeArea(
+          top: false,
+          child: Column(children: [
+            TabBar(tabs: [
+              Tab(text: tx('api_tab_sources')),
+              Tab(text: tx('api_tab_apis')),
+            ]),
+            Expanded(
+              child: TabBarView(children: [
+                _sourcesTab(scheme, text),
+                _apisTab(scheme, text, stats, order, today, errors, limited),
+              ]),
             ),
-          ),
+          ]),
         ),
       ),
+    );
+  }
+
+  // Tab 1: where images, videos and metadata come from. Cards start folded.
+  Widget _sourcesTab(ColorScheme scheme, TextTheme text) {
+    final lfmFallback = DataSource.lb;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      children: [
+        if (_srcLoaded) ...[
+          FoldCard(
+            title: tx('api_img_sec'),
+            subtitle: tx('api_img_sub'),
+            icon: Icons.image_rounded,
+            child: Column(children: [
+              SourceRanker(
+                embedded: true,
+                title: tx('api_img_sec'),
+                subtitle: tx('api_img_sub'),
+                items: [
+                  const RankItem('apple', 'Apple Music', Icons.music_note_rounded,
+                      asset: 'assets/icons/applemusic.svg'),
+                  const RankItem('ytmusic', 'YouTube Music', Icons.music_video_rounded,
+                      asset: 'assets/icons/ytmusic.svg'),
+                  const RankItem('deezer', 'Deezer', Icons.graphic_eq_rounded,
+                      asset: 'assets/icons/deezer.svg'),
+                  const RankItem('audiodb', 'TheAudioDB', Icons.album_rounded),
+                  const RankItem('musicbrainz', 'MusicBrainz', Icons.library_music_rounded,
+                      asset: 'assets/icons/musicbrainz.svg'),
+                  const RankItem('wikipedia', 'Wikipedia', Icons.public_rounded),
+                  if (!DataSource.lb || LfmInLb.available)
+                    const RankItem('lastfm', 'Last.fm', Icons.bar_chart_rounded,
+                        asset: 'assets/icons/lastfm.svg'),
+                ],
+                enabled: _imgOn,
+                onChanged: _saveImg,
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: M3LabelButton(
+                  kind: M3ButtonKind.text, height: 44,
+                  icon: Icons.refresh_rounded,
+                  label: tx('api_img_clear'),
+                  onTap: () async {
+                    await ImageService.clearAllCache();
+                    if (!mounted) return;
+                    showAppSnackBar(context,
+                        SnackBar(content: Text(tx('api_img_cleared'))));
+                  },
+                ),
+              ),
+            ]),
+          ),
+          FoldCard(
+            title: tx('api_vid_sec'),
+            subtitle: tx('api_img_sub'),
+            icon: Icons.movie_rounded,
+            child: SourceRanker(
+              embedded: true,
+              title: tx('api_vid_sec'),
+              subtitle: tx('api_img_sub'),
+              items: const [
+                RankItem('apple', 'Apple Music', Icons.music_note_rounded,
+                    asset: 'assets/icons/applemusic.svg'),
+                RankItem('spotify', 'Spotify', Icons.graphic_eq_rounded,
+                    asset: 'assets/icons/spotify.svg'),
+                RankItem('youtube', 'YouTube Music', Icons.music_video_rounded,
+                    asset: 'assets/icons/ytmusic.svg'),
+              ],
+              enabled: _vidOn,
+              onChanged: _saveVid,
+            ),
+          ),
+        ],
+        FoldCard(
+          title: tx('api_meta_sec'),
+          subtitle: lfmFallback
+              ? (LfmInLb.available ? tx('lfm_lb_note') : tx('lfm_lb_nokey'))
+              : tx('api_meta_lfm_note'),
+          icon: Icons.info_outline_rounded,
+          child: lfmFallback
+              ? Column(children: [
+                  SettingSwitchRow(
+                    icon: Icons.image_rounded,
+                    title: tx('lfm_lb_img'),
+                    subtitle: tx('lfm_lb_img_s'),
+                    value: _lfmImg && LfmInLb.available,
+                    onChanged: !LfmInLb.available ? null : (v) async {
+                      await LfmInLb.setOn(LfmFill.images, v);
+                      await ImageService.clearAllCache();
+                      if (mounted) setState(() => _lfmImg = v);
+                    },
+                  ),
+                  SettingSwitchRow(
+                    icon: Icons.info_outline_rounded,
+                    title: tx('lfm_lb_meta'),
+                    subtitle: tx('lfm_lb_meta_s'),
+                    value: _lfmMeta && LfmInLb.available,
+                    onChanged: !LfmInLb.available ? null : (v) async {
+                      await LfmInLb.setOn(LfmFill.meta, v);
+                      if (mounted) setState(() => _lfmMeta = v);
+                    },
+                  ),
+                  SettingSwitchRow(
+                    icon: Icons.search_rounded,
+                    title: tx('lfm_lb_charts'),
+                    subtitle: tx('lfm_lb_charts_s'),
+                    value: _lfmCharts && LfmInLb.available,
+                    onChanged: !LfmInLb.available ? null : (v) async {
+                      await LfmInLb.setOn(LfmFill.charts, v);
+                      if (mounted) setState(() => _lfmCharts = v);
+                    },
+                  ),
+                ])
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                  child: Text(tx('api_meta_lfm_note'),
+                      style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                ),
+        ),
+        if (_canMerge)
+          FoldCard(
+            title: tx('lfm_merge_t'),
+            subtitle: tx('lfm_merge_s'),
+            icon: Icons.merge_type_rounded,
+            child: SettingSwitchRow(
+              icon: Icons.merge_type_rounded,
+              title: tx('lfm_merge_t'),
+              subtitle: tx('lfm_merge_note'),
+              value: DataSource.merge,
+              onChanged: (v) async {
+                await DataSource.setMerge(v);
+                if (mounted) setState(() {});
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  // Tab 2: every API (usage, limits)
+  Widget _apisTab(ColorScheme scheme, TextTheme text, Map<String, ApiStat> stats,
+      List<ApiCategory> order, int today, int errors, int limited) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      children: [
+        _summary(scheme, text, today, errors, limited),
+        const SizedBox(height: 16),
+        SettingsSection(
+          label: L.apiTitle,
+          children: [
+            SettingSwitchRow(
+              icon: Icons.speed_rounded,
+              title: L.apiLimiter,
+              subtitle: L.apiLimiterSub,
+              value: ApiUsage.limiterEnabled,
+              onChanged: (v) async {
+                await ApiUsage.setLimiter(v);
+                if (mounted) setState(() {});
+              },
+            ),
+          ],
+        ),
+        Text(L.apiIntro,
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+        for (final cat in order) ...[
+          if (stats.values.any((s) => s.def.category == cat)) ...[
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Text(_cat(cat),
+                  style: text.titleSmall?.copyWith(
+                      color: scheme.primary, fontWeight: FontWeight.w700)),
+            ),
+            for (final s in stats.values.where((s) => s.def.category == cat))
+              _tile(scheme, text, s),
+          ],
+        ],
+        const SizedBox(height: 24),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.info_outline_rounded,
+              size: 16, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(tx('api_help'),
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          ),
+        ]),
+        const SizedBox(height: 20),
+        Center(
+          child: OutlinedButton.icon(
+            onPressed: _confirmReset,
+            icon: const Icon(Icons.restart_alt_rounded),
+            label: Text(L.apiReset),
+          ),
+        ),
+      ],
     );
   }
 

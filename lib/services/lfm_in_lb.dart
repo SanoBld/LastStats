@@ -24,6 +24,10 @@ class LfmInLb {
   /// use it to let this one request through the "Last.fm is off" guard.
   static bool get active => Zone.current[_zoneKey] == true;
 
+  /// Runs [f] with the "Last.fm is off" guard lifted (history merge, login check).
+  static Future<T> allow<T>(Future<T> Function() f) =>
+      runZoned(f, zoneValues: {_zoneKey: true});
+
   static String _pref(LfmFill f) => switch (f) {
         LfmFill.images => 'ls_lfm_lb_img',
         LfmFill.meta   => 'ls_lfm_lb_meta',

@@ -19,6 +19,8 @@ import 'scrobbles_file_cache.dart';
 import 'lastfm_service.dart';
 import 'data_source.dart';
 import 'lb_adapter.dart';
+import 'history_merge.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ══════════════════════════════════════════════════════════════════════════
 //  Mode de synchronisation
@@ -265,6 +267,18 @@ class AllScrobblesService {
       final seen = <int>{};
       records.retainWhere((r) => seen.add(r.ts));
       records.sort((a, b) => a.ts.compareTo(b.ts));
+      // Both services linked: fill the holes with the other service.
+      if (await DataSource.mergeActive()) {
+        try {
+          final other = await HistoryMerge.fetchOther(
+              from: from.millisecondsSinceEpoch ~/ 1000,
+              to:   to.millisecondsSinceEpoch ~/ 1000);
+          records.replaceRange(0, records.length, HistoryMerge.combine(records, other));
+        } catch (e) {
+          debugPrint('[AllScrobbles] merge year=$year : $e');
+          finishedOk = false;
+        }
+      }
       await ScrobblesFileCache.setYear(year, records, complete: finishedOk);
       // Always list the year in meta so its file gets re-read at app start,
       // even if broken -- the "ok" flag inside the file itself (see above)
@@ -445,6 +459,30 @@ class AllScrobblesService {
       // Pages arrive newest-first: keeping a partial result would move the
       // "last timestamp" forward and leave a permanent hole in the history.
       if (!syncOk) newRecords.clear();
+
+      // Both services linked: also read the other one. If it fails, the
+      // start of the gap is remembered and retried at the next sync.
+      if (syncOk && await DataSource.mergeActive()) {
+        final prefs = await SharedPreferences.getInstance();
+        final pending = prefs.getInt('ls_merge_pending') ?? 0;
+        final from = (pending > 0 && pending < lastTs + 1) ? pending : lastTs + 1;
+        try {
+          final other = await HistoryMerge.fetchOther(from: from);
+          if (other.isNotEmpty) {
+            final base = <ScrobbleRecord>[...newRecords];
+            for (var y = DateTime.fromMillisecondsSinceEpoch(from * 1000).year;
+                y <= now.year; y++) {
+              base.addAll((getRecordsForYear(y) ?? const <ScrobbleRecord>[])
+                  .where((r) => r.ts >= from - HistoryMerge.tolerance));
+            }
+            newRecords.addAll(HistoryMerge.fill(base, other));
+          }
+          await prefs.remove('ls_merge_pending');
+        } catch (e) {
+          debugPrint('[AllScrobbles] merge sync : $e');
+          if (pending == 0) await prefs.setInt('ls_merge_pending', lastTs + 1);
+        }
+      }
 
       // Distribuer les nouveaux records par année et fusionner
       if (newRecords.isNotEmpty) {

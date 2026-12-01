@@ -1,17 +1,18 @@
 // lib/services/data_source.dart
 // Which service the app reads the listening data from.
 //   Last.fm      -> everything works as before
-//   ListenBrainz -> no Last.fm request is made at all (see lb_adapter.dart)
+//   ListenBrainz -> Last.fm is only a backup (see lfm_in_lb.dart)
+// Merge option: both accounts are linked; the history is downloaded from
+// both services and joined (see history_merge.dart). [lb] stays the MAIN one.
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DataSource {
-  /// true = ListenBrainz mode
+  /// true = ListenBrainz is the main service
   static bool lb = false;
 
-  /// Reads the saved choice (call once at startup).
-  /// Update from a version without the service choice: whoever is already
-  /// logged in is recorded as a Last.fm user, with no logout. main.dart then
-  /// opens the dashboard directly; only logged-out people see the login page.
+  /// true = history of both services is merged
+  static bool merge = false;
+
   static Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     if (p.getString('ls_source') == null) {
@@ -23,6 +24,7 @@ class DataSource {
       }
     }
     lb = p.getString('ls_source') == 'lb';
+    merge = p.getBool('ls_merge') ?? false;
   }
 
   static Future<void> set({required bool listenbrainz}) async {
@@ -30,4 +32,30 @@ class DataSource {
     final p = await SharedPreferences.getInstance();
     await p.setString('ls_source', listenbrainz ? 'lb' : 'lfm');
   }
+
+  static Future<void> setMerge(bool on) async {
+    merge = on;
+    final p = await SharedPreferences.getInstance();
+    await p.setBool('ls_merge', on);
+  }
+
+  /// Both accounts known? (Last.fm name + ListenBrainz name and token)
+  static Future<({String lfmUser, String lbUser, String lbToken})> accounts() async {
+    final p = await SharedPreferences.getInstance();
+    final lfm = (p.getString('ls_merge_lfm_user') ??
+            (lb ? '' : p.getString('ls_username') ?? '')).trim();
+    return (
+      lfmUser: lfm,
+      lbUser: (p.getString('ls_lb_username') ?? '').trim(),
+      lbToken: (p.getString('ls_lb_token') ?? '').trim(),
+    );
+  }
+
+  static Future<bool> canMerge() async {
+    final a = await accounts();
+    return a.lfmUser.isNotEmpty && a.lbUser.isNotEmpty && a.lbToken.isNotEmpty;
+  }
+
+  /// Merge is switched on AND both accounts exist.
+  static Future<bool> mergeActive() async => merge && await canMerge();
 }
