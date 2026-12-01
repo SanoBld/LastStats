@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-01T18:40:09Z",
+  "updated": "2026-12-01T18:43:47Z",
   "commits": [
+    {
+      "sha": "394355390bb1fac5dbae6fa1a49c96aec1c6fe78",
+      "message": "feat: Mettre à jour les scripts de construction pour améliorer la compatibilité et ajouter des tests d'AppImage",
+      "date": "2026-12-01T18:43:21Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/394355390bb1fac5dbae6fa1a49c96aec1c6fe78",
+      "tags": []
+    },
     {
       "sha": "05fe69534c6297cd1809290f498a780a5ff2692b",
       "message": "feat: Mettre à jour les sources d'images pour utiliser Apple Music à la place d'iTunes",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/7ad890a1822dd878c3d614448496680041fd48bb",
-      "tags": []
-    },
-    {
-      "sha": "a5a145d52e87ba068c0c18c79c0eeadb43f5201c",
-      "message": "feat: ajouter des paramètres de configuration pour les vidéos de couverture, y compris la source, la qualité et les types",
-      "date": "2026-10-05T16:41:18Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/a5a145d52e87ba068c0c18c79c0eeadb43f5201c",
       "tags": []
     }
   ]
