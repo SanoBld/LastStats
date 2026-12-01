@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-01T18:16:47Z",
+  "updated": "2026-12-01T18:33:21Z",
   "commits": [
+    {
+      "sha": "77faedd3edcffca0f97af91cc206177908f3b2c5",
+      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
+      "date": "2026-12-01T18:30:39Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/77faedd3edcffca0f97af91cc206177908f3b2c5",
+      "tags": []
+    },
+    {
+      "sha": "798a60b937c2aef0537e2e6f81564f6aaea60c4b",
+      "message": "feat: Ajouter une fonction de téléchargement avec gestion des erreurs pour appimagetool et runtime",
+      "date": "2026-12-01T18:30:30Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/798a60b937c2aef0537e2e6f81564f6aaea60c4b",
+      "tags": []
+    },
     {
       "sha": "7bb6bd4dc6516754664777d3af39d2260238b8ad",
       "message": "chore: sync pubspec version with changelog [skip ci]",
@@ -2699,24 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/06a100a44cbc7db01ccfffc7bf219ae1189f762c",
-      "tags": []
-    },
-    {
-      "sha": "a343997cc3b11d602d669e41321b9d19668141a8",
-      "message": "fix: ajuster l'alignement du contenu dans la colonne PC pour éviter le centrage",
-      "date": "2026-10-05T16:03:58Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/a343997cc3b11d602d669e41321b9d19668141a8",
-      "tags": []
-    },
-    {
-      "sha": "8a5f6950bf2f37003e6c5b975adebc1efccb3fc5",
-      "message": "feat: améliorer la mise en page pour les écrans PC et ajouter des colonnes centrées",
-      "date": "2026-10-05T15:51:11Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/8a5f6950bf2f37003e6c5b975adebc1efccb3fc5",
       "tags": []
     }
   ]
