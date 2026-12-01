@@ -71,10 +71,16 @@ exec "$HERE/usr/bin/LastStats" "$@"
 SH
 chmod +x "$APPDIR/AppRun"
 
-curl -fsSL -o "$ROOT/build/appimagetool" \
+# GitHub downloads sometimes fail for a moment: retry, and fetch the runtime
+# ourselves so appimagetool does not have to (that was the CI failure).
+dl() { curl -fsSL --retry 6 --retry-delay 5 --retry-all-errors -o "$1" "$2"; }
+dl "$ROOT/build/appimagetool" \
   "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$MACHINE.AppImage"
-chmod +x "$ROOT/build/appimagetool"
+dl "$ROOT/build/runtime-$MACHINE" \
+  "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-$MACHINE"
+chmod +x "$ROOT/build/appimagetool" "$ROOT/build/runtime-$MACHINE"
 
 # APPIMAGE_EXTRACT_AND_RUN: CI runners have no FUSE.
 ARCH="$MACHINE" APPIMAGE_EXTRACT_AND_RUN=1 \
-  "$ROOT/build/appimagetool" "$APPDIR" "$ROOT/LastStats-$MACHINE.AppImage"
+  "$ROOT/build/appimagetool" --runtime-file "$ROOT/build/runtime-$MACHINE" \
+  "$APPDIR" "$ROOT/LastStats-$MACHINE.AppImage"
