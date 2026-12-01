@@ -73,8 +73,8 @@
   await _ensureDiskCache();
   final mem = _getUrl(key);
   if (mem != null) return mem;
-  return _run(key, true, lastfmUrl, (id) async =&gt; switch (id) {
-        &#39;apple&#39;       =&gt; await _itunesSearch(artist, &#39;musicArtist&#39;, &#39;artistTerm&#39;, artist),
+  return _run(key, lastfmUrl, (id) async =&gt; switch (id) {
+        &#39;apple&#39;       =&gt; await _appleArtist(artist),
         &#39;ytmusic&#39;     =&gt; await _ytMusicSearch(artist, &#39;artist&#39;, expectArtist: artist),
         &#39;deezer&#39;      =&gt; await _deezerArtist(artist),
         &#39;audiodb&#39;     =&gt; await _audioDbArtist(artist),
@@ -110,7 +110,7 @@
 <footer>
   <span class="no-break">
     laststats_mobile
-      4.5.2+34
+      4.6.0+34
   </span>
   
 </footer>
