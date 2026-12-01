@@ -92,7 +92,7 @@ class LastFmService {
     final keys = params.keys.toList()..sort();
     final buf  = StringBuffer();
     for (final k in keys) { buf.write(k); buf.write(params[k]); }
-    buf.write(secret);
+    buf.write(secret.isNotEmpty ? secret : InternalKeys.secretFor(apiKey));
     return md5.convert(utf8.encode(buf.toString())).toString();
   }
 

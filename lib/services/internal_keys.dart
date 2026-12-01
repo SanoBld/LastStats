@@ -18,12 +18,24 @@ class InternalKeys {
   //   --dart-define=LS_WEB_KEY=key           (web build only)
   static const _rawKeys = String.fromEnvironment('LS_KEYS');
   static const _webKey  = String.fromEnvironment('LS_WEB_KEY');
+  // Shared secrets, same order as LS_KEYS (needed for favorites).
+  static const _rawSecrets = String.fromEnvironment('LS_SECRETS');
 
   // Keys from build-time secrets only (LS_KEYS = key1,key2). Nothing in code.
   // Web uses LS_WEB_KEY if set, otherwise the LS_KEYS list.
   static final List<String> _fromKeys =
       _rawKeys.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
   static final List<String> _pool = (kIsWeb && _webKey.isNotEmpty) ? [_webKey] : _fromKeys;
+
+  static final List<String> _secrets =
+      _rawSecrets.split(',').map((e) => e.trim()).toList();
+
+  /// Shared secret of a built-in key, or '' if unknown.
+  static String secretFor(String key) {
+    if (_webKey.isNotEmpty && kIsWeb) return '';
+    final i = _pool.indexOf(key);
+    return (i >= 0 && i < _secrets.length) ? _secrets[i] : '';
+  }
 
   // Installs pick one key of the pool.
   static List<String> get _pickable => _pool;

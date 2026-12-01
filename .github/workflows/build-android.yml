@@ -70,9 +70,10 @@ jobs:
         env:
           IN_VERSION: ${{ inputs.version }}
           LS_KEYS: ${{ secrets.LS_KEYS }}
+          LS_SECRETS: ${{ secrets.LS_SECRETS }}
         run: |
           VERSION="${IN_VERSION:-0.0.0-dev.${{ github.run_number }}}"
-          flutter build apk --release --dart-define=LS_KEYS="$LS_KEYS" ${{ matrix.flags }} --build-name="$VERSION" --build-number=${{ github.run_number }}
+          flutter build apk --release --dart-define=LS_KEYS="$LS_KEYS" --dart-define=LS_SECRETS="$LS_SECRETS" ${{ matrix.flags }} --build-name="$VERSION" --build-number=${{ github.run_number }}
 
       # Gradle (Kotlin DSL) task: copy + rename the APK into dist/
       - name: Collect APK with Gradle

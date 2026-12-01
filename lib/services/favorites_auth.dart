@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../l10n/l10n.dart';
+import 'internal_keys.dart';
 import 'lastfm_service.dart';
 
 /// Runs the full authorization flow. Returns true on success.
@@ -20,7 +21,9 @@ Future<bool> connectFavorites(
   required String apiKey,
   required String secret,
 }) async {
-  final trimmed = secret.trim();
+  // Built-in key: use its shared secret from the build (LS_SECRETS).
+  final typed   = secret.trim();
+  final trimmed = typed.length == 32 ? typed : InternalKeys.secretFor(apiKey);
   if (trimmed.length != 32) {
     showAppSnackBar(context, 
       SnackBar(content: Text(L.favConnectInvalidSecret)));
