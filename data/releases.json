@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02T20:50:20Z",
+  "updated": "2026-12-02T21:01:34Z",
   "stars": 6,
   "releases": [
     {
@@ -31,7 +31,7 @@
         {
           "name": "app-x86_64-release.apk",
           "size": 51795707,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/app-x86_64-release.apk"
         },
         {
@@ -67,7 +67,7 @@
         {
           "name": "laststats-linux-arm64.zip",
           "size": 19232510,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/laststats-linux-arm64.zip"
         },
         {
@@ -85,7 +85,7 @@
         {
           "name": "laststats-linux.zip",
           "size": 19691127,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/laststats-linux.zip"
         },
         {
@@ -97,7 +97,7 @@
         {
           "name": "laststats-macos-arm64.zip",
           "size": 181714899,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/laststats-macos-arm64.zip"
         },
         {
