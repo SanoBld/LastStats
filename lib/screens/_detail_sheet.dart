@@ -195,38 +195,69 @@ class _CardBack extends StatelessWidget {
     final fgDim  = light ? Colors.black54 : Colors.white70;
     final fgWeak = light ? Colors.black38 : Colors.white38;
 
+    // One info line: icon in a small cookie, text beside it, on a tonal pill.
+    Widget pill(IconData icon, String text) => Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+          decoration: BoxDecoration(
+            color: fg.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 26, height: 26,
+              decoration: ShapeDecoration(
+                color: fg.withValues(alpha: 0.12),
+                shape: const M3CookieBorder(lobes: 8, amplitude: 0.1),
+              ),
+              child: Icon(icon, color: fgDim, size: 14),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w600)),
+            ),
+          ]),
+        );
     return Container(
-      color: bg,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color.lerp(bg, fg, 0.06)!, bg, Color.lerp(bg, Colors.black, 0.18)!],
+        ),
+      ),
       padding: const EdgeInsets.all(22),
       child: Stack(
         children: [
+          // Big soft Material shape in the corner (card back pattern)
+          Positioned(
+            right: -70, top: -60,
+            child: Container(
+              width: 220, height: 220,
+              decoration: ShapeDecoration(
+                color: fg.withValues(alpha: 0.05),
+                shape: const M3CookieBorder(lobes: 9, amplitude: 0.09),
+              ),
+            ),
+          ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (title.isNotEmpty)
-                Text(title, style: TextStyle(color: fg,
-                    fontSize: 20, fontWeight: FontWeight.w700)),
+                Text(title, maxLines: 3, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: fg, fontSize: 24, fontWeight: FontWeight.w900, height: 1.1)),
               if (subtitle.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Text(subtitle, style: TextStyle(color: fgDim, fontSize: 15)),
+                Text(subtitle, style: TextStyle(color: fgDim, fontSize: 15, fontWeight: FontWeight.w600)),
               ],
-              if (releaseDate.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Row(children: [
-                  Icon(Icons.calendar_today_rounded, color: fgWeak, size: 14),
-                  const SizedBox(width: 6),
-                  Text(releaseDate, style: TextStyle(color: fgDim, fontSize: 13)),
-                ]),
-              ],
-              for (final e in extra) ...[
-                const SizedBox(height: 8),
-                Row(children: [
-                  Icon(e.$1, color: fgWeak, size: 14),
-                  const SizedBox(width: 6),
-                  Text(e.$2, style: TextStyle(color: fgDim, fontSize: 13)),
-                ]),
-              ],
+              const SizedBox(height: 10),
+              Container(height: 2, width: 44,
+                  decoration: BoxDecoration(color: fg.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2))),
+              const SizedBox(height: 6),
+              if (releaseDate.isNotEmpty) pill(Icons.calendar_today_rounded, releaseDate),
+              for (final e in extra) pill(e.$1, e.$2),
               const SizedBox(height: 18),
               Row(children: [
                 Icon(Icons.info_outline_rounded, color: fgWeak, size: 16),

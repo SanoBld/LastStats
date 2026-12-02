@@ -20,6 +20,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 import '../app_state.dart';
 import '../services/achievements.dart';
 import '../theme/m3_motion.dart';
+import 'holo_foil.dart';
 
 bool get _isDesktop =>
     !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
@@ -296,16 +297,27 @@ class _Tilt3DCardState extends State<Tilt3DCard>
                                   width: widget.width, height: widget.height,
                                 ),
                               ),
-                            // Hairline inner edge, like a Material outlined card.
+                            // Holographic foil + sparkles: they follow the
+                            // lean of the card, stronger on rarer tiers.
+                            if (enabled && showFront)
+                              Positioned.fill(
+                                child: HoloFoil(
+                                  tilt: Offset(effRy, effRx),
+                                  strength: _foilStrength(effTier) *
+                                      (0.35 + 0.65 * math.min(1.0, math.sqrt(effRx * effRx + effRy * effRy) * 1.4)),
+                                  sparkles: effTier == CardTier.none ? 6 : 8 + effTier.index * 2,
+                                  seed: widget.width.round() + effTier.index,
+                                  colors: effTier == CardTier.none ? null : _foilColors(effTier),
+                                ),
+                              ),
+                            // Rim light: a thin edge catching the light on
+                            // the side facing it (hairline when flat).
                             if (showFront)
-                              IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(
-                                        math.max(4.0, widget.radius - 5)),
-                                    border: Border.all(
-                                        color: Colors.white.withValues(alpha: 0.16)),
-                                  ),
+                              Positioned.fill(
+                                child: RimLight(
+                                  tilt: enabled ? Offset(effRy, effRx) : Offset.zero,
+                                  radius: math.max(4.0, widget.radius - 5),
+                                  width: effTier == CardTier.none ? 1.2 : 1.8,
                                 ),
                               ),
                             if (showFront && effTier != CardTier.none && widget.showTierChip)
@@ -343,6 +355,19 @@ class _Tilt3DCardState extends State<Tilt3DCard>
       },
     );
   }
+}
+
+// Foil intensity per tier: a whisper on plain cards, full rainbow on the
+// rarest ones.
+double _foilStrength(CardTier t) => t == CardTier.none ? 0.32 : 0.45 + 0.55 * t.index / (CardTier.values.length - 1);
+
+// Foil tinted with the tier's own colours, plus white highlights.
+List<Color> _foilColors(CardTier t) {
+  final g = tierGradient(t);
+  if (g == null || t == CardTier.iridescent || t == CardTier.chrome) {
+    return const [Color(0xFFFF8AD8), Color(0xFF8AB4FF), Color(0xFF7CFFCB), Color(0xFFFFF27A), Color(0xFFFF9E7A)];
+  }
+  return [g[0], Colors.white, g[2], g[1], Colors.white];
 }
 
 // Soft light patch that slides across the artwork as the card tilts,

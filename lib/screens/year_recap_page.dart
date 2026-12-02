@@ -49,6 +49,11 @@ class _YrData {
   // Most played track of a chart's context (best month, top artist, discoveries)
   _YrRanked? monthTrack, artistTrack, discTrack;
   String dayRecordDate = '';
+  // First scrobble of the year
+  _YrRanked? firstTrack;
+  int firstTs = 0;
+  // Top 5 artists: first play of the year (YYYY-MM-DD) and most played title
+  Map<String, ({String first, String track, int trackCount})> artistInfo = {};
 }
 
 class _YrIn {
@@ -268,6 +273,50 @@ _YrData _yrCompute(_YrIn a) {
       d.randomTrack = _YrRanked(r.track, r.artist, 1);
     }
 
+    // First scrobble of the year
+    {
+      var bi = -1;
+      for (var i = 0; i < records.length; i++) {
+        if (pairId[i] >= 0 && (bi < 0 || records[i].ts < records[bi].ts)) bi = i;
+      }
+      if (bi >= 0) {
+        d.firstTrack = _YrRanked(records[bi].track, records[bi].artist, 1);
+        d.firstTs = records[bi].ts;
+      }
+    }
+
+    // Collectible cards: first day + favourite title of each top-5 artist
+    {
+      final top5 = {for (final x in d.artists.take(5)) x.name};
+      final firstOf = <String, int>{};
+      final tc = <String, Map<String, int>>{};
+      for (var i = 0; i < records.length; i++) {
+        final r = records[i];
+        if (r.artist.isEmpty) continue;
+        final parts = LibraryMerge.splitOn ? (partsMemo[r.artist] ?? [r.artist]) : [r.artist];
+        for (final x in parts) {
+          if (!top5.contains(x)) continue;
+          final f = firstOf[x];
+          if (f == null || r.ts < f) firstOf[x] = r.ts;
+          if (r.track.isNotEmpty) {
+            final m = tc[x] ??= {};
+            m[r.track] = (m[r.track] ?? 0) + 1;
+          }
+        }
+      }
+      for (final x in top5) {
+        final f = firstOf[x];
+        final m = tc[x];
+        final best = (m == null || m.isEmpty) ? null : m.entries.reduce((p, q) => q.value > p.value ? q : p);
+        final t = f == null ? null : DateTime.fromMillisecondsSinceEpoch(f * 1000);
+        d.artistInfo[x] = (
+          first: t == null ? '' : '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}',
+          track: best?.key ?? '',
+          trackCount: best?.value ?? 0,
+        );
+      }
+    }
+
     // Discoveries: artists never scrobbled in any earlier year. Only computed
     // when every earlier year since registration is in the local cache.
     final reg = a.reg;
@@ -362,6 +411,55 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
     _opened.value = {..._opened.value, i};
     HapticFeedback.mediumImpact();
     if (mounted) setState(() {});
+  }
+
+  // Card picked in the pack after it was opened (null = #1)
+  _YrRanked? _packPick;
+
+  // Teasers move on by themselves, only if they are still the current slide.
+  void _autoNext(int i) {
+    if (!mounted || _slide != i || !_pages.hasClients) return;
+    _next();
+  }
+
+  // Preview turned down while a drum roll / riser plays, then back up.
+  Timer? _duckTimer;
+  void _duck(int ms) {
+    if (!_playing.value) return;
+    _duckTimer?.cancel();
+    _fadeTimer?.cancel();
+    _audio.setVolume(0.3);
+    _duckTimer = Timer(Duration(milliseconds: ms), () {
+      var v = 0.3;
+      _duckTimer = Timer.periodic(const Duration(milliseconds: 60), (t) {
+        v = math.min(1.0, v + 0.07);
+        _audio.setVolume(v);
+        if (v >= 1) t.cancel();
+      });
+    });
+  }
+
+  // "≈ 1 234 h of music" + the small note in brackets on its own line.
+  Widget _hoursLine(ColorScheme s, int hours) {
+    final raw = tx('yr_hours', {'h': _fmt(hours)});
+    final m = RegExp(r'\s*[\(（]([^\)）]*)[\)）]').firstMatch(raw);
+    final main = m == null ? raw : raw.replaceFirst(m.group(0)!, '');
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text(main, textAlign: TextAlign.center, style: TextStyle(color: _yrSoft(s), fontSize: 14)),
+      if (m != null)
+        Text(m.group(1)!, textAlign: TextAlign.center,
+            style: TextStyle(color: _yrSoft(s).withValues(alpha: 0.6), fontSize: 10, fontStyle: FontStyle.italic)),
+    ]);
+  }
+
+  Future<void> _toggleSound() async {
+    final on = !_YrSfx.i.on.value;
+    _YrSfx.i.on.value = on;
+    HapticFeedback.selectionClick();
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool('ls_year_sound', on);
+    } catch (_) {}
   }
 
   // #1 card flipped: its picture comes in behind, the music starts, confetti.
@@ -610,6 +708,7 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
   Future<void> _stopPreview() async {
     _playToken++;
     _fadeTimer?.cancel();
+    _duckTimer?.cancel();
     _nowTitle.value = '';
     _prog.value = 0;
     _curKey = '';
@@ -693,6 +792,8 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
   void initState() {
     super.initState();
     _pulse.attach(this);
+    _YrSfx.i.onDuck = _duck;
+    _YrSfx.i.init();
     _durSub = _audio.onDurationChanged.listen((x) => _dur = x);
     _posSub = _audio.onPositionChanged.listen((pos) {
       _pulse.setPosition(pos);
@@ -718,6 +819,7 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
     try {
       final p = await SharedPreferences.getInstance();
       _profileOn.value = p.getBool('ls_year_share_profile') ?? true;
+      _YrSfx.i.on.value = p.getBool('ls_year_sound') ?? true;
       _sumBg.value = p.getString('ls_year_sum_bg') ?? 'cover';
       final savedBg = p.getString('ls_year_bg');
       final savedHero = p.getString('ls_year_hero_bg');
@@ -775,6 +877,8 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
     _playing.dispose();
     _nowTitle.dispose();
     _fadeTimer?.cancel();
+    _duckTimer?.cancel();
+    _YrSfx.i.dispose();
     _audio.stop();
     _audio.dispose();
     _pages.dispose();
@@ -872,6 +976,7 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
       _slide = 0;
     });
     _opened.value = <int>{};
+    _packPick = null;
     _curN.value = 0;
     if (_pages.hasClients) _pages.jumpToPage(0);
     try {
@@ -1119,7 +1224,10 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
     }
   }
 
-  int get _slideCount => _buildSlides(Theme.of(context).colorScheme).length;
+  // Slide count of the last build (rebuilding every slide just to count them
+  // on each tap was wasteful).
+  int _nSlides = 0;
+  int get _slideCount => _nSlides;
 
   // Same prev/next button as the week/month recap
   Widget _navBtn(ColorScheme scheme, IconData icon, bool enabled, VoidCallback onTap) {
@@ -1141,6 +1249,7 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
     final d = _data;
     final ready = d != null && d.total > 0;
     final slides = ready ? _buildSlides(scheme) : const <Widget>[];
+    _nSlides = slides.length;
     // Image behind the page (also behind the status bar, top bar and buttons)
     final lastSlide = ready && _slide >= slides.length - 1;
     final bgMode = _modeOf(_slide);
@@ -1246,6 +1355,16 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
                 Expanded(
                   child: Text(tx('yr_title'), style: AppText.title.copyWith(color: topFg)),
                 ),
+                // Suspense sounds on / off
+                ValueListenableBuilder<bool>(
+                  valueListenable: _YrSfx.i.on,
+                  builder: (_, on, _) => IconButton(
+                    tooltip: tx(on ? 'yr_sound_off' : 'yr_sound_on'),
+                    onPressed: _toggleSound,
+                    icon: Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: topFg),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 M3Chip(
                   key: _yearKey,
                   selected: false,
@@ -1391,7 +1510,14 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
           if (i == slides.length - 1 && slides.length > 1) showM3Confetti(context);
         },
         children: [
-          for (var i = 0; i < slides.length; i++) _YrPageFx(controller: _pages, index: i, child: slides[i]),
+          for (var i = 0; i < slides.length; i++)
+            _YrPageFx(
+              controller: _pages,
+              index: i,
+              child: Center(
+                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: slides[i]),
+              ),
+            ),
         ],
       ),
       // Tap zones (left third = back, right two thirds = next), like a story.
@@ -1544,22 +1670,203 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
       ],
     ));
 
-    // 2. Guess the number of scrobbles (same song keeps playing)
+    // 2. Teaser, then the total lands after a drum roll (same song keeps playing)
+    void teaser(String title, String sub, IconData icon, PulseShapeSpec spec, {String? sfx, int ms = 4200}) {
+      final idx = out.length;
+      add(_YrTeaser(
+        index: idx,
+        current: _curN,
+        s: s,
+        pulse: _pulse,
+        title: title,
+        sub: sub,
+        icon: icon,
+        spec: spec,
+        sfx: frame ? null : sfx,
+        ms: ms,
+        onDone: () => _autoNext(idx),
+      ));
+    }
     cur = introSong;
-    add(_YrSlide(
-      scheme: s,
-      children: [
-        _YrGuess(s: s, year: _year, total: d.total, fmt: _fmt, hours: tx('yr_hours', {'h': _fmt(hours)}), pulse: _pulse),
-      ],
-    ), inter: true);
+    teaser(tx('yr_total_t'), tx('yr_total_s'), Icons.calculate_rounded, kPulseShapes[0], sfx: 'riser');
+    {
+      final idx = out.length;
+      final tier = d.total < 2000 ? 1 : d.total < 10000 ? 2 : d.total < 30000 ? 3 : 4;
+      Widget blob(Widget child, double t) => PulseBlob(
+            pulse: _pulse,
+            size: 250,
+            color: s.primaryContainer,
+            spec: const PulseShapeSpec(PulseShapeKind.cookie, lobes: 12, amplitude: 0.08),
+            still: _yrInstant,
+            child: Padding(padding: const EdgeInsets.all(36), child: FittedBox(fit: BoxFit.scaleDown, child: child)),
+          );
+      cur = introSong;
+      add(_YrSlide(scheme: s, children: [
+        _label(s, tx('yr_total_h', {'year': '$_year'})),
+        const SizedBox(height: 18),
+        _YrDrumReveal(
+          index: idx,
+          current: _curN,
+          waitMs: 2100,
+          before: (t) => Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(height: 46, child: Center(child: Text('…', style: TextStyle(color: _yrSoft(s), fontSize: 34, fontWeight: FontWeight.w900)))),
+            const SizedBox(height: 10),
+            Transform.rotate(
+              angle: math.sin(t * 70) * 0.035 * t,
+              child: Transform.scale(
+                scale: 0.92 + 0.1 * t,
+                child: blob(
+                    Text(_yrScramble(d.total, t, _fmt),
+                        style: TextStyle(color: s.primary.withValues(alpha: 0.45 + 0.5 * t), fontSize: 64, fontWeight: FontWeight.w900, height: 1)),
+                    t),
+              ),
+            ),
+          ]),
+          after: () => Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(
+              height: 46,
+              child: Center(
+                child: _YrBlurTitle(tx('yr_tier_$tier'),
+                    style: TextStyle(color: s.primary, fontSize: 34, fontWeight: FontWeight.w900, height: 1)),
+              ),
+            ),
+            const SizedBox(height: 10),
+            blob(
+                Column(mainAxisSize: MainAxisSize.min, children: [
+                  _YrCountUp(value: d.total, fmt: _fmt, durationMs: 650,
+                      style: TextStyle(color: s.primary, fontSize: 64, fontWeight: FontWeight.w900, height: 1)),
+                  const SizedBox(height: 4),
+                  Text(tx('yr_scrobbles'), style: TextStyle(color: _yrSoft(s), fontSize: 16, fontWeight: FontWeight.w800)),
+                ]),
+                1),
+            const SizedBox(height: 14),
+            _YrReveal(delayMs: 700, child: _hoursLine(s, hours)),
+          ]),
+        ),
+      ]));
+    }
 
-    // 2-4. Top artist / track / album: #1 big in the middle, then the rest
+    // 3. The very first song of the year, with its date and time
+    if (d.firstTrack != null && d.firstTs > 0) {
+      final f = d.firstTrack!;
+      final t = DateTime.fromMillisecondsSinceEpoch(d.firstTs * 1000);
+      final key = '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+      final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+      cur = _PvReq.of('tracks', f);
+      used.add(kk(f));
+      add(_YrHeroSlide(
+        type: 'tracks',
+        name: f.name,
+        artist: f.artist,
+        center: [
+          _heroLabel(tx('yr_first_h', {'year': '$_year'})),
+          const SizedBox(height: 16),
+          _heroName(f.name),
+          _heroArtist(f.artist),
+          const SizedBox(height: 20),
+          _YrReveal(
+            delayMs: 1100,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(8, 8, 18, 8),
+              decoration: BoxDecoration(
+                color: (_hFg == Colors.white ? Colors.white : s.primary).withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: ShapeDecoration(
+                    color: (_hFg == Colors.white ? Colors.white : s.primary).withValues(alpha: 0.22),
+                    shape: const M3CookieBorder(lobes: 8, amplitude: 0.1),
+                  ),
+                  child: Icon(Icons.event_rounded, size: 18, color: _hFg),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(tx('yr_first_s', {'d': _dayLabel(key), 't': hm}),
+                      style: TextStyle(color: _hFg, fontSize: 15, fontWeight: FontWeight.w800, shadows: _hSh)),
+                ),
+              ]),
+            ),
+          ),
+        ],
+      ), hero: true);
+    }
+
+    // 4. How many different artists? (nobody knows this one by heart)
+    if (d.artists.isNotEmpty && d.uniqueArtists > 1) {
+      final (opts, ok) = _yrNumberOptions(d.uniqueArtists, _year + 11);
+      cur = uniqT(d.tracksAll.length > 3 ? d.tracksAll[1 + math.Random(_year + 5).nextInt(math.min(15, d.tracksAll.length - 1))] : null);
+      add(_YrSlide(scheme: s, children: [
+        _YrQuiz(
+          s: s,
+          seed: _year + 11,
+          question: tx('yr_q_artists', {'year': '$_year'}),
+          options: [for (final o in opts) d.uniqueArtists >= 100 ? '≈ ${_fmt(o)}' : '$o'],
+          correct: ok,
+          result: () => Column(mainAxisSize: MainAxisSize.min, children: [
+            _YrReveal(
+              pop: true,
+              child: PulseBlob(
+                pulse: _pulse,
+                size: 210,
+                color: s.primaryContainer,
+                spec: kPulseShapes[2],
+                still: _yrInstant,
+                child: Padding(
+                  padding: const EdgeInsets.all(34),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      _YrCountUp(value: d.uniqueArtists, fmt: _fmt, delayMs: 200, durationMs: 1300,
+                          style: TextStyle(color: s.primary, fontSize: 58, fontWeight: FontWeight.w900, height: 1)),
+                      const SizedBox(height: 4),
+                      Text(tx('yr_q_artists_r'), style: TextStyle(color: _yrSoft(s), fontSize: 15, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            _YrReveal(
+              delayMs: 1500,
+              child: Text(tx('yr_pack_intro'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: s.onPrimaryContainer, fontSize: 18, fontWeight: FontWeight.w800, height: 1.25)),
+            ),
+            const SizedBox(height: 16),
+            // The pack peeking: swipe on to open it
+            _YrReveal(
+              delayMs: 2100,
+              child: Transform.rotate(
+                angle: -0.07,
+                child: Container(
+                  width: 92,
+                  height: 64,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+                    gradient: LinearGradient(colors: [s.primaryContainer, s.tertiaryContainer, s.secondaryContainer]),
+                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4))],
+                  ),
+                  child: AppLogo(size: 34, color: s.onPrimaryContainer),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ]), inter: true);
+    }
+
+    // 5. Top artists: the pack of cards. Silent and without the picture
+    // until #1 is flipped; then tap a small card to swap it in.
     if (d.artists.isNotEmpty) {
-      // Pack of cards: silent and without the picture until #1 is flipped
       final idx = out.length;
       final top = d.artists.first;
+      final pick = _packPick ?? top;
       final open = _opened.value.contains(idx);
-      cur = open ? _PvReq.of('artists', top) : null;
+      cur = open ? _PvReq.of('artists', pick) : null;
       add(
         _YrPack(
           year: _year,
@@ -1570,13 +1877,20 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
           heroFg: _hFg,
           heroShadow: _hSh,
           fmt: _fmt,
+          day: _dayLabel,
+          total: d.total,
+          info: d.artistInfo,
           shapeOf: (i) => _listShape('artists', i),
           onReveal: () => _revealPack(idx, top),
+          onPick: (r) {
+            setState(() => _packPick = r);
+            if (_curN.value == idx) _playReq(_PvReq.of('artists', r));
+          },
         ),
         hero: true,
         veil: 2,
         inter: true,
-        bg: _PvReq.of('artists', top),
+        bg: _PvReq.of('artists', pick),
       );
     }
     void mystery(List<_YrRanked> items, String type, String label, String hint) {
@@ -1604,10 +1918,63 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
     mystery(d.tracks, 'tracks', tx('yr_top_track'), tx('yr_myst_track'));
     mystery(d.albums, 'albums', tx('yr_top_album'), tx('yr_myst_album'));
 
-    // 5. Month by month
+    // 6. Month by month: first guess the busiest one
     final maxM = d.monthly.fold<int>(0, (m, v) => v > m ? v : m);
     final bestMonth = d.monthly.indexOf(maxM);
-    cur = d.monthTrack != null ? _PvReq.of('tracks', d.monthTrack!) : uniqT(d.busiestTrack);
+    final monthSong = d.monthTrack != null ? _PvReq.of('tracks', d.monthTrack!) : uniqT(d.busiestTrack);
+    final mf = _monthsFull;
+    if (maxM > 0 && mf.length == 12) {
+      final rnd = math.Random(_year + 3);
+      final byCount = [for (var i = 0; i < 12; i++) i]..sort((x, y) => d.monthly[y].compareTo(d.monthly[x]));
+      final pool = [for (final i in byCount) if (i != bestMonth) i];
+      final picks = <int>{bestMonth, pool.first};
+      final rest = pool.skip(1).toList()..shuffle(rnd);
+      picks.addAll(rest.take(2));
+      final opts = picks.toList()..shuffle(rnd);
+      String cap(String x) => x.isEmpty ? x : x[0].toUpperCase() + x.substring(1);
+      cur = monthSong;
+      add(_YrSlide(scheme: s, children: [
+        _YrQuiz(
+          s: s,
+          seed: _year + 3,
+          question: tx('yr_q_month'),
+          options: [for (final o in opts) cap(mf[o])],
+          correct: opts.indexOf(bestMonth),
+          result: () => Column(mainAxisSize: MainAxisSize.min, children: [
+            _YrReveal(
+              pop: true,
+              child: PulseBlob(
+                pulse: _pulse,
+                size: 220,
+                color: s.primaryContainer,
+                spec: kPulseShapes[5],
+                still: _yrInstant,
+                child: Padding(
+                  padding: const EdgeInsets.all(36),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(cap(mf[bestMonth]), style: TextStyle(color: s.primary, fontSize: 44, fontWeight: FontWeight.w900, height: 1)),
+                      const SizedBox(height: 6),
+                      _YrCountUp(value: maxM, fmt: (n) => tx('yr_plays', {'n': _fmt(n)}), delayMs: 300, durationMs: 1100,
+                          style: TextStyle(color: _yrSoft(s), fontSize: 18, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _YrReveal(
+              delayMs: 1200,
+              child: Text(tx('yr_q_month_r'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: s.onPrimaryContainer, fontSize: 17, fontWeight: FontWeight.w800)),
+            ),
+          ]),
+        ),
+      ]), inter: true);
+    }
+    cur = monthSong;
     add(_YrSlide(
       scheme: s,
       children: [
@@ -1778,6 +2145,107 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
       ));
     }
 
+    // 7c. Music status: a teaser, a drum roll, then the verdict
+    if (d.artists.isNotEmpty) {
+      final a1 = d.artists.first;
+      final a2 = d.artists.length > 1 ? d.artists[1] : null;
+      int pct(Iterable<_YrRanked> l) => d.total <= 0 ? 0 : (l.fold<int>(0, (x, r) => x + r.count) * 100 / d.total).round();
+      final top10 = pct(d.artistsWide.take(10));
+      final String kind;
+      if (a2 != null && a1.count >= 10 && a2.count >= a1.count * 0.88) {
+        kind = 'tri';
+      } else if (a1.count / math.max(1, d.total) >= 0.12) {
+        kind = 'soul';
+      } else if (top10 < 25) {
+        kind = 'exp';
+      } else {
+        kind = 'loyal';
+      }
+      final desc = switch (kind) {
+        'tri' => tx('yr_st_tri_s', {'a': a1.name, 'b': a2!.name, 'n': _fmt(a1.count - a2.count)}),
+        'soul' => tx('yr_st_soul_s', {'a': a1.name, 'p': '${pct([a1])}'}),
+        'exp' => tx('yr_st_exp_s', {'p': '$top10'}),
+        _ => tx('yr_st_loyal_s', {'p': '${pct(d.artists.take(5))}'}),
+      };
+      final song = _PvReq.of('artists', kind == 'tri' && a2 != null ? a2 : a1);
+      cur = song;
+      teaser(tx('yr_st_t'), tx('yr_st_s'), Icons.auto_awesome_rounded, kPulseShapes[6], sfx: 'riser');
+      final idx = out.length;
+      Widget heart(double sz) => Container(
+            width: sz,
+            height: sz,
+            decoration: ShapeDecoration(color: s.primary, shape: const M3CookieBorder(lobes: 8, amplitude: 0.12)),
+            child: Icon(Icons.favorite_rounded, color: s.onPrimary, size: sz * 0.5),
+          );
+      Widget art() => switch (kind) {
+            'tri' => SizedBox(
+                width: 250,
+                height: 150,
+                child: Stack(alignment: Alignment.center, children: [
+                  Positioned(left: 0, child: Transform.rotate(angle: -0.08, child: _YrImg(name: a1.name, artist: '', type: 'artists', size: 140, shapeIndex: 2))),
+                  Positioned(right: 0, child: Transform.rotate(angle: 0.08, child: _YrImg(name: a2!.name, artist: '', type: 'artists', size: 140, shapeIndex: 5))),
+                  _YrReveal(delayMs: 500, pop: true, child: heart(56)),
+                ]),
+              ),
+            'soul' => SizedBox(
+                width: 190,
+                height: 170,
+                child: Stack(alignment: Alignment.center, children: [
+                  _YrImg(name: a1.name, artist: '', type: 'artists', size: 160, shapeIndex: 2),
+                  Positioned(right: 0, bottom: 0, child: _YrReveal(delayMs: 500, pop: true, child: heart(58))),
+                ]),
+              ),
+            _ => PulseBlob(
+                pulse: _pulse,
+                size: 170,
+                color: s.primaryContainer,
+                spec: kind == 'exp' ? kPulseShapes[2] : kPulseShapes[0],
+                still: _yrInstant,
+                child: Icon(kind == 'exp' ? Icons.explore_rounded : Icons.all_inclusive_rounded, size: 76, color: s.onPrimaryContainer),
+              ),
+          };
+      cur = song;
+      add(_YrSlide(scheme: s, children: [
+        _label(s, tx('yr_st_h')),
+        const SizedBox(height: 22),
+        _YrDrumReveal(
+          index: idx,
+          current: _curN,
+          confetti: true,
+          waitMs: 2300,
+          before: (t) => Transform.rotate(
+            angle: math.sin(t * 60) * 0.05 * t,
+            child: Transform.scale(
+              scale: 0.9 + 0.15 * t,
+              child: PulseBlob(
+                pulse: _pulse,
+                size: 170,
+                color: s.primaryContainer,
+                spec: const PulseShapeSpec(PulseShapeKind.cookie, lobes: 12, amplitude: 0.1),
+                still: _yrInstant,
+                child: Text('?', style: TextStyle(color: s.primary, fontSize: 88, fontWeight: FontWeight.w900, height: 1)),
+              ),
+            ),
+          ),
+          after: () => Column(mainAxisSize: MainAxisSize.min, children: [
+            art(),
+            const SizedBox(height: 26),
+            _YrBlurTitle(tx('yr_st_$kind'),
+                style: TextStyle(color: s.primary, fontSize: 34, fontWeight: FontWeight.w900, height: 1.1)),
+            const SizedBox(height: 12),
+            _YrReveal(
+              delayMs: 900,
+              child: Text.rich(
+                _yrRich(desc, TextStyle(color: s.onPrimaryContainer, fontSize: 17, fontWeight: FontWeight.w600, height: 1.35),
+                    TextStyle(color: s.primary, fontWeight: FontWeight.w900)),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ]),
+        ),
+      ]));
+    }
+
     // 8. Discoveries
     cur = d.discTrack != null ? _PvReq.of('tracks', d.discTrack!) : uniqT(d.randomTrack);
     add(_YrSlide(
@@ -1831,7 +2299,10 @@ class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateM
 
     // 10. Friends: what links you to your music twin
     if (fr != null && fr.twin != null) {
-      cur = uniqT(_twinTrack);
+      final twinSong = uniqT(_twinTrack);
+      cur = twinSong;
+      teaser(tx('yr_twinq_t'), tx('yr_twinq_s'), Icons.people_alt_rounded, kPulseShapes[5], sfx: 'whoosh', ms: 3600);
+      cur = twinSong;
       add(_YrSlide(
         scheme: s,
         children: [
@@ -2201,13 +2672,13 @@ class _YrReveal extends StatefulWidget {
 }
 
 class _YrRevealState extends State<_YrReveal> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: Duration(milliseconds: widget.pop ? 750 : 520));
+  late final AnimationController _c;
   Timer? _t;
 
   @override
   void initState() {
     super.initState();
+    _c = AnimationController(vsync: this, duration: Duration(milliseconds: widget.pop ? 750 : 520));
     if (_yrInstant) {
       _c.value = 1;
       return;
@@ -2264,13 +2735,13 @@ class _YrBlurTitle extends StatefulWidget {
 }
 
 class _YrBlurTitleState extends State<_YrBlurTitle> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-      vsync: this, duration: Duration(milliseconds: 500 + widget.text.length.clamp(1, 40) * 28));
+  late final AnimationController _c;
   Timer? _t;
 
   @override
   void initState() {
     super.initState();
+    _c = AnimationController(vsync: this, duration: Duration(milliseconds: 500 + widget.text.length.clamp(1, 40) * 28));
     if (_yrInstant) {
       _c.value = 1;
       return;
@@ -2306,13 +2777,13 @@ class _YrCountUp extends StatefulWidget {
 }
 
 class _YrCountUpState extends State<_YrCountUp> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: Duration(milliseconds: widget.durationMs));
+  late final AnimationController _c;
   Timer? _t;
 
   @override
   void initState() {
     super.initState();
+    _c = AnimationController(vsync: this, duration: Duration(milliseconds: widget.durationMs));
     if (_yrInstant) {
       _c.value = 1;
       return;
@@ -2952,7 +3423,7 @@ class _YrSpinClip extends StatefulWidget {
 }
 
 class _YrSpinClipState extends State<_YrSpinClip> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 10));
+  late final AnimationController _c;
 
   void _sync() {
     if (widget.spin?.value == true) {
@@ -2965,6 +3436,7 @@ class _YrSpinClipState extends State<_YrSpinClip> with SingleTickerProviderState
   @override
   void initState() {
     super.initState();
+    _c = AnimationController(vsync: this, duration: const Duration(seconds: 10));
     widget.spin?.addListener(_sync);
     _sync();
   }

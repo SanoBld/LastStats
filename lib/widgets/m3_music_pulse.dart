@@ -315,10 +315,27 @@ Path pulseShapePath(PulseShapeSpec s, Rect r, {double morph = 0}) {
             topLeft: Radius.circular(w / 2), topRight: Radius.circular(w / 2),
             bottomLeft: Radius.circular(w * 0.16), bottomRight: Radius.circular(w * 0.16)));
     case PulseShapeKind.cookie:
-      return M3CookieBorder(lobes: s.lobes, amplitude: (s.amplitude * (1 + morph)).clamp(0.0, 0.45).toDouble())
-          .getOuterPath(r);
+      // The cookie outline costs ~180 trig steps: build it once per (lobes,
+      // amplitude rounded to 0.005) in a 100x100 box, then only scale it.
+      final amp = (s.amplitude * (1 + morph)).clamp(0.0, 0.45).toDouble();
+      final key = s.lobes * 1000 + (amp * 200).round();
+      final unit = _cookieCache[key] ??= () {
+        if (_cookieCache.length > 400) _cookieCache.clear();
+        return M3CookieBorder(lobes: s.lobes, amplitude: (amp * 200).round() / 200)
+            .getOuterPath(const Rect.fromLTWH(0, 0, 100, 100));
+      }();
+      final m = Float64List(16)
+        ..[0] = r.width / 100
+        ..[5] = r.height / 100
+        ..[10] = 1
+        ..[12] = r.left
+        ..[13] = r.top
+        ..[15] = 1;
+      return unit.transform(m);
   }
 }
+
+final Map<int, Path> _cookieCache = {};
 
 /// Shapes floating along the top and bottom edges of the screen (the middle
 /// stays free for the text). They drift, turn, swell with the loudness and

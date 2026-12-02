@@ -79,6 +79,7 @@ import '../widgets/m3_popup_menu.dart';
 import '../widgets/m3_equalizer.dart';
 import '../widgets/m3_confetti.dart';
 import '../widgets/m3_music_pulse.dart';
+import '../widgets/holo_foil.dart';
 import '../widgets/m3_action_row.dart';
 import '../widgets/m3_components.dart';
 import '../widgets/m3_date_picker.dart';
