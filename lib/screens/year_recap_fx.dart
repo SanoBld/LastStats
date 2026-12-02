@@ -39,7 +39,8 @@ class _YrPageFx extends StatelessWidget {
         if (controller.hasClients && controller.position.haveDimensions) {
           d = ((controller.page ?? index.toDouble()) - index).clamp(-1.0, 1.0).toDouble();
         }
-        if (d.abs() < 0.001) return c!;
+        // Same widget tree at rest and while moving: changing its shape
+        // remounted the slide, which replayed all its animations.
         final a = d.abs();
         return Opacity(
           opacity: (1 - a * 0.6).clamp(0.0, 1.0).toDouble(),
@@ -48,6 +49,42 @@ class _YrPageFx extends StatelessWidget {
       },
     );
   }
+}
+
+// Builds a slide only once it is the settled current page: nothing animates
+// (nor shows its numbers) while it is still sliding in. Pages that left the
+// screen are disposed by the PageView, so coming back replays them.
+class _YrGate extends StatefulWidget {
+  final int index;
+  final ValueListenable<int> current;
+  final Widget child;
+  const _YrGate({required this.index, required this.current, required this.child});
+
+  @override
+  State<_YrGate> createState() => _YrGateState();
+}
+
+class _YrGateState extends State<_YrGate> {
+  late bool _on = _yrInstant || widget.current.value == widget.index;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.current.addListener(_check);
+  }
+
+  void _check() {
+    if (!_on && mounted && widget.current.value == widget.index) setState(() => _on = true);
+  }
+
+  @override
+  void dispose() {
+    widget.current.removeListener(_check);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _on ? widget.child : const SizedBox.expand();
 }
 
 // The year, one digit per Material shape, each kicking on its own beat.
@@ -232,7 +269,7 @@ class _YrTeaserState extends State<_YrTeaser> with SingleTickerProviderStateMixi
       Positioned(
         left: 48,
         right: 48,
-        bottom: 92,
+        bottom: 36,
         child: AnimatedBuilder(
           animation: _c,
           builder: (_, _) => ClipRRect(
@@ -405,6 +442,11 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
   late final AnimationController _swap;
   bool _revealed = false;
   int _dealt = 0;
+  // Finger cutting along the top of the sealed pack: covered span (pack
+  // coordinates) and the last tenth that buzzed.
+  double _cutA = -1, _cutB = -1;
+  int _cutStep = 0;
+  double _cutP(double pw) => _cutA < 0 ? 0 : ((_cutB - _cutA) / (pw * 0.82)).clamp(0.0, 1.0).toDouble();
   // Which item is the big card, which one sits in each small slot; the
   // previous state is kept for the swap animation.
   int _sel = 0, _prevSel = 0;
@@ -506,27 +548,43 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
         ]),
       );
 
-  // Big card: rank and rarity, picture with its ring, name, then the stats.
+  // Rank in a small cookie (same badge on the big and the small cards)
+  Widget _badge(int rank, double size, ColorScheme s, {bool strong = true}) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: ShapeDecoration(
+          color: strong ? s.primary : s.secondaryContainer,
+          shape: const M3CookieBorder(lobes: 8, amplitude: 0.1),
+        ),
+        child: Text('$rank',
+            style: TextStyle(
+                color: strong ? s.onPrimary : s.onSecondaryContainer, fontSize: size * 0.5, fontWeight: FontWeight.w900, height: 1)),
+      );
+
+  // Big card: rank and rarity, picture with its ring, name, then the stats
+  // on an inner tonal panel (Material You surfaces, foil on top).
   Widget _bigFace(int idx, double w, double h, Offset tilt) {
     final s = widget.scheme;
     final r = widget.items[idx];
     final rank = idx + 1;
-    final fg = s.onPrimaryContainer;
-    final soft = fg.withValues(alpha: 0.72);
+    final fg = s.onSurface;
+    final soft = s.onSurfaceVariant;
     final st = widget.stats(r);
     final shape = idx == 0 ? 2 : widget.shapeOf(idx);
-    final rad = w * 0.1;
+    final rad = w * 0.12;
+    final pad = w * 0.065;
     Widget stat(String label, String value) => Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(label.toUpperCase(),
+            Text(label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: soft, fontSize: w * 0.04, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
-            SizedBox(height: w * 0.008),
+                style: TextStyle(color: soft, fontSize: w * 0.04, fontWeight: FontWeight.w700)),
+            SizedBox(height: w * 0.006),
             Text(value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: fg, fontSize: w * 0.06, fontWeight: FontWeight.w900, height: 1.15)),
+                style: TextStyle(color: fg, fontSize: w * 0.058, fontWeight: FontWeight.w900, height: 1.15)),
           ]),
         );
     return Container(
@@ -535,34 +593,34 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(rad),
         gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [s.primaryContainer, Color.lerp(s.primaryContainer, s.tertiaryContainer, 0.55)!],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [s.primaryContainer, Color.lerp(s.primaryContainer, s.surfaceContainerHigh, 0.7)!],
         ),
-        border: Border.all(color: s.primary, width: math.max(2, w * 0.012)),
+        border: Border.all(color: s.primary.withValues(alpha: rank == 1 ? 0.7 : 0.35), width: 1.5),
         boxShadow: [
-          BoxShadow(color: const Color(0x40000000), blurRadius: 24, offset: Offset(-tilt.dx * 10, 10 + tilt.dy * 6)),
-          BoxShadow(color: s.primary.withValues(alpha: 0.35), blurRadius: 30, spreadRadius: -4),
+          BoxShadow(color: const Color(0x38000000), blurRadius: 24, offset: Offset(-tilt.dx * 10, 10 + tilt.dy * 6)),
+          BoxShadow(color: s.primary.withValues(alpha: 0.25), blurRadius: 30, spreadRadius: -6),
         ],
       ),
       child: Stack(children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(w * 0.07, w * 0.06, w * 0.07, w * 0.06),
+          padding: EdgeInsets.all(pad),
           child: Column(children: [
             Row(children: [
-              Text('N°$rank', style: TextStyle(color: fg, fontSize: w * 0.08, fontWeight: FontWeight.w900, height: 1)),
+              _badge(rank, w * 0.13, s),
               const Spacer(),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: w * 0.04, vertical: w * 0.014),
-                decoration: BoxDecoration(color: s.primary, borderRadius: BorderRadius.circular(w)),
-                child: Text(_rarity(rank).toUpperCase(),
-                    style: TextStyle(color: s.onPrimary, fontSize: w * 0.04, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+                padding: EdgeInsets.symmetric(horizontal: w * 0.04, vertical: w * 0.015),
+                decoration: BoxDecoration(color: s.secondaryContainer, borderRadius: BorderRadius.circular(w)),
+                child: Text(_rarity(rank),
+                    style: TextStyle(color: s.onSecondaryContainer, fontSize: w * 0.042, fontWeight: FontWeight.w800)),
               ),
             ]),
             Expanded(
               child: LayoutBuilder(
                 builder: (_, c) {
-                  final sz = math.max(10.0, math.min(c.maxHeight * 0.94, w * 0.6));
+                  final sz = math.max(10.0, math.min(c.maxHeight * 0.92, w * 0.58));
                   return Center(child: _ringed(r, shape, sz, s.primary, s.primaryContainer));
                 },
               ),
@@ -573,37 +631,43 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                 fit: BoxFit.scaleDown,
                 child: Text(r.name,
                     maxLines: 1,
-                    style: TextStyle(color: fg, fontSize: w * 0.105, fontWeight: FontWeight.w900, height: 1.1)),
+                    style: TextStyle(color: fg, fontSize: w * 0.1, fontWeight: FontWeight.w900, height: 1.1)),
               ),
             ),
             if (r.artist.isNotEmpty)
               Text(r.artist,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: soft, fontSize: w * 0.058, fontWeight: FontWeight.w700)),
-            Padding(
-              padding: EdgeInsets.symmetric(vertical: w * 0.035),
-              child: Container(height: 1.4, color: fg.withValues(alpha: 0.25)),
-            ),
-            for (var row = 0; row < 2 && row * 2 < st.length; row++) ...[
-              if (row > 0) SizedBox(height: w * 0.03),
-              Row(children: [
-                stat(st[row * 2].$1, st[row * 2].$2),
-                SizedBox(width: w * 0.04),
-                if (row * 2 + 1 < st.length) stat(st[row * 2 + 1].$1, st[row * 2 + 1].$2) else const Spacer(),
+                  style: TextStyle(color: soft, fontSize: w * 0.055, fontWeight: FontWeight.w700)),
+            SizedBox(height: w * 0.04),
+            Container(
+              padding: EdgeInsets.fromLTRB(w * 0.045, w * 0.035, w * 0.045, w * 0.035),
+              decoration: BoxDecoration(
+                color: s.surfaceContainerLowest.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(w * 0.06),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                for (var row = 0; row < 2 && row * 2 < st.length; row++) ...[
+                  if (row > 0) SizedBox(height: w * 0.03),
+                  Row(children: [
+                    stat(st[row * 2].$1, st[row * 2].$2),
+                    SizedBox(width: w * 0.04),
+                    if (row * 2 + 1 < st.length) stat(st[row * 2 + 1].$1, st[row * 2 + 1].$2) else const Spacer(),
+                  ]),
+                ],
               ]),
-            ],
+            ),
           ]),
         ),
         // Foil + rim catching the light, leaning with the music
         Positioned.fill(
           child: HoloFoil(
             tilt: tilt,
-            strength: rank == 1 ? 0.9 : 0.55,
+            strength: rank == 1 ? 0.7 : 0.45,
             twinkle: widget.pulse.time,
             beat: _yrInstant ? 0 : widget.pulse.beat,
             seed: 11 + idx,
-            sparkles: rank == 1 ? 16 : 9,
+            sparkles: rank == 1 ? 14 : 8,
             radius: BorderRadius.circular(rad),
             colors: [s.primary, Colors.white, s.tertiary, s.secondary, Colors.white],
           ),
@@ -613,7 +677,8 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
     );
   }
 
-  // Small card: rank, picture, name.
+  // Small card: same family as the big one (tonal surface, rank badge,
+  // picture in its shape, name).
   Widget _smallFace(int idx, double w, double h) {
     final s = widget.scheme;
     final r = widget.items[idx];
@@ -621,26 +686,24 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
     return Container(
       width: w,
       height: h,
-      padding: EdgeInsets.all(w * 0.07),
+      padding: EdgeInsets.fromLTRB(w * 0.08, w * 0.08, w * 0.08, w * 0.1),
       decoration: BoxDecoration(
         color: s.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(w * 0.14),
-        border: Border.all(color: rank == 1 ? s.primary : s.outlineVariant, width: rank == 1 ? 2.4 : 1.2),
-        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4))],
+        borderRadius: BorderRadius.circular(w * 0.2),
+        border: Border.all(color: s.outlineVariant.withValues(alpha: 0.6), width: 1),
+        boxShadow: const [BoxShadow(color: Color(0x2A000000), blurRadius: 10, offset: Offset(0, 4))],
       ),
       child: Column(children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Text('N°$rank', style: TextStyle(color: s.onSurface, fontSize: w * 0.15, fontWeight: FontWeight.w900, height: 1)),
-        ),
+        Align(alignment: Alignment.centerLeft, child: _badge(rank, w * 0.26, s, strong: rank == 1)),
         Expanded(
           child: LayoutBuilder(
             builder: (_, c) => Center(
-              child: _ringed(r, idx == 0 ? 2 : widget.shapeOf(idx), math.max(8.0, math.min(c.maxHeight, w * 0.78)),
+              child: _ringed(r, idx == 0 ? 2 : widget.shapeOf(idx), math.max(8.0, math.min(c.maxHeight, w * 0.74)),
                   rank == 1 ? s.primary : s.secondaryContainer, s.surfaceContainerHigh),
             ),
           ),
         ),
+        SizedBox(height: w * 0.04),
         SizedBox(
           width: double.infinity,
           child: Text(r.name,
@@ -649,10 +712,10 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
               textAlign: TextAlign.center,
               style: TextStyle(color: s.onSurface, fontSize: w * 0.13, fontWeight: FontWeight.w900, height: 1.1)),
         ),
-        Text(_rarity(rank).toUpperCase(),
+        Text(_rarity(rank),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: s.onSurfaceVariant, fontSize: w * 0.08, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+            style: TextStyle(color: s.onSurfaceVariant, fontSize: w * 0.095, fontWeight: FontWeight.w700)),
       ]),
     );
   }
@@ -815,24 +878,25 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
     return LayoutBuilder(builder: (context, c) {
       final cw = c.maxWidth.isFinite ? c.maxWidth : 332.0;
       final ch = c.maxHeight.isFinite ? c.maxHeight : 470.0;
-      final bottomPad = _yrInstant ? 0.0 : 80.0; // room for the mini player
+      final bottomPad = _yrInstant ? 0.0 : 12.0;
       final avail = math.max(200.0, ch - bottomPad);
       final w = math.min(cw - 40, 360.0);
 
       // Final layout: label, big card, then the row of the other four
       final small = _small;
-      var gap = 8.0;
+      var gap = 12.0;
       var sw = (w - gap * 3) / 4, sh = sw * 1.42;
       var bw = w * 0.66, bh = bw * 1.42;
-      const labelH = 34.0;
-      final hintH = small > 0 ? 22.0 : 0.0;
-      final need = labelH + bh + (small > 0 ? 16 + sh + hintH : 0);
+      const labelH = 40.0;
+      const rowGap = 22.0;
+      final hintH = small > 0 ? 30.0 : 0.0;
+      final need = labelH + bh + (small > 0 ? rowGap + sh + hintH : 0);
       final k = math.min(1.0, avail / need);
       bw *= k; bh *= k; sw *= k; sh *= k; gap *= k;
       final top0 = (avail - need * k) / 2;
       final big = Rect.fromLTWH((cw - bw) / 2, top0 + labelH * k, bw, bh);
       final rowW = small * sw + math.max(0, small - 1) * gap;
-      Rect slot(int i) => Rect.fromLTWH((cw - rowW) / 2 + i * (sw + gap), big.bottom + 16 * k, sw, sh);
+      Rect slot(int i) => Rect.fromLTWH((cw - rowW) / 2 + i * (sw + gap), big.bottom + rowGap * k, sw, sh);
 
       // Sealed pack
       final pw = math.min(w * 0.8, avail * 0.66 / 1.42);
@@ -841,9 +905,32 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
       final packRect = Rect.fromCenter(center: pc, width: pw, height: ph);
 
       final sealed = _t.value == 0;
+      double px(Offset p) => (p.dx - packRect.left).clamp(0.0, pw).toDouble();
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: sealed ? _openPack : null,
+        // Like a booster: slide a finger along the top of the pack to cut it
+        // open (a light buzz every tenth, a strong one when it gives way).
+        onHorizontalDragStart: sealed
+            ? (d) => setState(() { _cutA = _cutB = px(d.localPosition); _cutStep = 0; })
+            : null,
+        onHorizontalDragUpdate: sealed
+            ? (d) {
+                if (_cutA < 0 || _t.value > 0) return;
+                final x = px(d.localPosition);
+                setState(() { _cutA = math.min(_cutA, x); _cutB = math.max(_cutB, x); });
+                final p = _cutP(pw);
+                final st = (p * 10).floor();
+                if (st > _cutStep) { _cutStep = st; HapticFeedback.selectionClick(); }
+                if (p >= 1) {
+                  HapticFeedback.heavyImpact();
+                  _openPack();
+                }
+              }
+            : null,
+        onHorizontalDragEnd: sealed
+            ? (_) { if (_t.value == 0) setState(() { _cutA = _cutB = -1; _cutStep = 0; }); }
+            : null,
         child: SizedBox(
           width: cw,
           height: ch,
@@ -917,6 +1004,7 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                 final sc = idle ? 1 + 0.018 * bt : 1.0;
                 final face = _packFace(pw, ph);
                 final cut = ph * 0.12;
+                final cp = _t.value > 0 ? 1.0 : _cutP(pw);
                 kids.add(Positioned.fromRect(
                   key: const ValueKey('packBody'),
                   rect: packRect,
@@ -938,9 +1026,9 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                   child: Opacity(
                     opacity: 1 - tear,
                     child: Transform.translate(
-                      offset: Offset(tear * pw * 0.25, bob - tear * ch * 0.3),
+                      offset: Offset(tear * pw * 0.25, bob - tear * ch * 0.3 - cp * 5),
                       child: Transform.rotate(
-                        angle: -0.4 * tear,
+                        angle: -0.4 * tear - 0.05 * cp,
                         alignment: Alignment.topLeft,
                         child: Transform.scale(
                           scale: sc,
@@ -952,17 +1040,39 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                 ));
               }
 
+              // Glowing cut following the finger along the tear line
+              if (v == 0 && _cutA >= 0 && _cutB > _cutA) {
+                final y = packRect.top + ph * 0.12 + math.sin(tm * 1.6) * 5;
+                kids.add(Positioned(
+                  key: const ValueKey('cut'),
+                  left: packRect.left + _cutA,
+                  width: _cutB - _cutA,
+                  top: y - 1.5,
+                  height: 3,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(2),
+                      boxShadow: [
+                        BoxShadow(color: s.primary.withValues(alpha: 0.9), blurRadius: 10, spreadRadius: 1),
+                        const BoxShadow(color: Colors.white, blurRadius: 4),
+                      ],
+                    ),
+                  ),
+                ));
+              }
+
               // Hint under the sealed pack
               if (v == 0 && !_yrInstant) {
                 kids.add(Positioned(
                   key: const ValueKey('hint'),
-                  left: 0,
-                  right: 0,
+                  left: 24,
+                  right: 24,
                   top: packRect.bottom + 18,
                   child: Column(children: [
-                    Transform.scale(
-                      scale: 1 + 0.08 * (0.5 + 0.5 * math.sin(tm * 3.2)),
-                      child: Icon(Icons.touch_app_rounded, color: s.primary, size: 26),
+                    Transform.translate(
+                      offset: Offset(math.sin(tm * 2.6) * 14, 0),
+                      child: Icon(Icons.swipe_right_rounded, color: s.primary, size: 28),
                     ),
                     const SizedBox(height: 4),
                     Text(tx('yr_pack_hint'),
@@ -1071,7 +1181,7 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                     key: const ValueKey('tapHint'),
                     left: 0,
                     right: 0,
-                    top: slot(0).bottom + 6 * k,
+                    top: slot(0).bottom + 10 * k,
                     child: Text(tx('yr_card_tap'),
                         textAlign: TextAlign.center,
                         style: TextStyle(

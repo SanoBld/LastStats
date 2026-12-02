@@ -227,20 +227,25 @@ class _CardBack extends StatelessWidget {
           colors: [Color.lerp(bg, fg, 0.06)!, bg, Color.lerp(bg, Colors.black, 0.18)!],
         ),
       ),
-      padding: const EdgeInsets.all(22),
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          // Big soft Material shape in the corner (card back pattern)
+          // Soft Material shapes bleeding off two corners (card back pattern).
+          // Drawn on the card itself, outside the padding, so only the card's
+          // rounded edge cuts them (no straight cut line inside the card);
+          // a radial fade melts them into the background.
           Positioned(
-            right: -70, top: -60,
-            child: Container(
-              width: 220, height: 220,
-              decoration: ShapeDecoration(
-                color: fg.withValues(alpha: 0.05),
-                shape: const M3CookieBorder(lobes: 9, amplitude: 0.09),
-              ),
-            ),
+            right: -90, top: -80,
+            child: _CardBackShape(size: 260, color: fg, alpha: 0.07, lobes: 9, angle: 0.2),
           ),
+          Positioned(
+            left: -70, bottom: -90,
+            child: _CardBackShape(size: 200, color: fg, alpha: 0.045, lobes: 7, angle: -0.35),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Stack(
+              children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -286,7 +291,40 @@ class _CardBack extends StatelessWidget {
                 backgroundColor: Colors.transparent,
               ),
             ),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+// Decorative cookie shape of the card back, fading out towards its far side
+// so it blends into the card instead of ending on a hard edge.
+class _CardBackShape extends StatelessWidget {
+  final double size, alpha, angle;
+  final Color color;
+  final int lobes;
+  const _CardBackShape({required this.size, required this.color, required this.alpha, required this.lobes, this.angle = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Transform.rotate(
+        angle: angle,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: ShapeDecoration(
+            shape: M3CookieBorder(lobes: lobes, amplitude: 0.09),
+            gradient: RadialGradient(
+              radius: 0.75,
+              colors: [color.withValues(alpha: alpha * 1.6), color.withValues(alpha: alpha), color.withValues(alpha: 0)],
+              stops: const [0, 0.55, 1],
+            ),
+          ),
+        ),
       ),
     );
   }
