@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">
+  <meta name="description" content="API docs for the analyzeMp3Pulse function from the m3_music_pulse library, for the Dart programming language.">
+  <title>analyzeMp3Pulse function - m3_music_pulse library - Dart API</title>
+
+
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../static-assets/github.css?v1">
+  <link rel="stylesheet" href="../static-assets/styles.css?v1">
+  <link rel="icon" href="../static-assets/favicon.png?v1">
+  
+</head>
+
+<body data-base-href="../" data-using-base-href="false" class="light-theme">
+<div id="overlay-under-drawer"></div>
+<header id="title">
+  <span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span>
+  <ol class="breadcrumbs gt-separated dark hidden-xs">
+    <li><a href="../index.html">laststats_mobile</a></li>
+    <li><a href="../widgets_m3_music_pulse/">widgets&#47;m3_music_pulse.dart</a></li>
+    <li class="self-crumb">analyzeMp3Pulse function</li>
+  </ol>
+  <div class="self-name">analyzeMp3Pulse</div>
+  <form class="search navbar-right" role="search">
+    <input type="text" id="search-box" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+  <button class="toggle" id="theme-button" title="Toggle between light and dark mode" aria-label="Light and dark mode toggle">
+    <span id="dark-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      dark_mode
+    </span>
+    <span id="light-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      light_mode
+    </span>
+  </button>
+</header>
+<main>
+  <div
+      id="dartdoc-main-content"
+      class="main-content"
+      data-above-sidebar="widgets_m3_music_pulse&#47;widgets_m3_music_pulse-library-sidebar.html"
+      data-below-sidebar="">
+      <div>
+<h1><span class="kind-function">analyzeMp3Pulse</span> function 
+ 
+</h1></div>
+
+    <section class="multi-line-signature">
+        
+<span class="returntype"><a href="../widgets_m3_music_pulse/PulseTrack-class.html">PulseTrack</a>?</span>
+<span class="name ">analyzeMp3Pulse</span>(<wbr><ol class="parameter-list single-line"> <li><span class="parameter" id="analyzeMp3Pulse-param-b"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-typed_data/Uint8List-class.html">Uint8List</a></span> <span class="parameter-name">b</span></span></li>
+</ol>)
+
+        
+
+    </section>
+    
+<section class="desc markdown">
+  <p>Reads the loudness curve of an MP3 (Layer III) file. Returns null when the
+bytes are not an MP3 or are too short. Pure Dart: safe in an isolate.</p>
+</section>
+
+
+    
+<section class="summary source-code" id="source">
+  <h2><span>Implementation</span></h2>
+  <pre class="language-dart"><code class="language-dart">PulseTrack? analyzeMp3Pulse(Uint8List b) {
+  var i = 0;
+  &#47;&#47; ID3v2 tag at the start: skip it (size is a &quot;syncsafe&quot; integer).
+  if (b.length &gt; 10 &amp;&amp; b[0] == 0x49 &amp;&amp; b[1] == 0x44 &amp;&amp; b[2] == 0x33) {
+    i = 10 + ((b[6] &amp; 0x7f) &lt;&lt; 21 | (b[7] &amp; 0x7f) &lt;&lt; 14 | (b[8] &amp; 0x7f) &lt;&lt; 7 | (b[9] &amp; 0x7f));
+    if (b[5] &amp; 0x10 != 0) i += 10;
+  }
+  final gains = &lt;double&gt;[];
+  var sampleRate = 0;
+  while (i + 40 &lt; b.length) {
+    if (b[i] != 0xFF || (b[i + 1] &amp; 0xE0) != 0xE0) { i++; continue; }
+    final ver = (b[i + 1] &gt;&gt; 3) &amp; 3; &#47;&#47; 3 = MPEG1, 2 = MPEG2, 0 = MPEG2.5
+    final layer = (b[i + 1] &gt;&gt; 1) &amp; 3; &#47;&#47; 1 = Layer III
+    final prot = b[i + 1] &amp; 1;
+    final bri = b[i + 2] &gt;&gt; 4;
+    final sri = (b[i + 2] &gt;&gt; 2) &amp; 3;
+    final pad = (b[i + 2] &gt;&gt; 1) &amp; 1;
+    final mode = b[i + 3] &gt;&gt; 6;
+    if (layer != 1 || ver == 1 || bri == 0 || bri == 15 || sri == 3) { i++; continue; }
+    final m1 = ver == 3;
+    final sr = (ver == 3 ? const [44100, 48000, 32000] : ver == 2 ? const [22050, 24000, 16000] : const [11025, 12000, 8000])[sri];
+    final br = (m1 ? _kBr1 : _kBr2)[bri] * 1000;
+    final len = (m1 ? 144 : 72) * br ~&#47; sr + pad;
+    if (len &lt; 24) { i++; continue; }
+    &#47;&#47; A real frame is followed by another one: rejects false syncs in the data.
+    final nx = i + len;
+    if (nx + 1 &lt; b.length &amp;&amp; (b[nx] != 0xFF || (b[nx + 1] &amp; 0xE0) != 0xE0)) { i++; continue; }
+    sampleRate = sr;
+    final nch = mode == 3 ? 1 : 2;
+    var bit = (i + 4 + (prot == 0 ? 2 : 0)) * 8;
+    int rd(int n) {
+      var v = 0;
+      for (var k = 0; k &lt; n; k++) {
+        v = (v &lt;&lt; 1) | ((b[bit &gt;&gt; 3] &gt;&gt; (7 - (bit &amp; 7))) &amp; 1);
+        bit++;
+      }
+      return v;
+    }
+    &#47;&#47; Side info: header fields, then per granule &#47; channel:
+    &#47;&#47; part2_3_length(12) big_values(9) global_gain(8) + the rest.
+    final int granules, rest;
+    if (m1) {
+      rd(9); rd(nch == 1 ? 5 : 3); rd(4 * nch);
+      granules = 2; rest = 59 - 29;
+    } else {
+      rd(8); rd(nch == 1 ? 1 : 2);
+      granules = 1; rest = 63 - 29;
+    }
+    for (var g = 0; g &lt; granules; g++) {
+      var s = 0;
+      for (var c = 0; c &lt; nch; c++) {
+        rd(12); rd(9);
+        s += rd(8);
+        rd(rest);
+      }
+      gains.add(s &#47; nch);
+    }
+    i = nx;
+  }
+  final n = gains.length;
+  if (n &lt; 200 || sampleRate == 0) return null; &#47;&#47; &lt; ~3 s: not worth it
+  final rate = sampleRate &#47; 576;
+
+  &#47;&#47; Level: robust min&#47;max (a few silent or clipped granules don&#39;t count).
+  final sorted = [...gains]..sort();
+  final lo = sorted[(n * 0.08).floor()];
+  final hi = sorted[(n * 0.97).floor()];
+  final span = math.max(4.0, hi - lo);
+  final level = Float32List(n);
+  for (var k = 0; k &lt; n; k++) {
+    final a = gains[math.max(0, k - 1)], c = gains[math.min(n - 1, k + 1)];
+    level[k] = (((a + 2 * gains[k] + c) &#47; 4 - lo) &#47; span).clamp(0.0, 1.0).toDouble();
+  }
+
+  &#47;&#47; Onsets: how far the loudness jumps above the last ~80 ms.
+  final od = Float64List(n);
+  for (var k = 1; k &lt; n; k++) {
+    final from = math.max(0, k - 6);
+    var m = 0.0;
+    for (var j = from; j &lt; k; j++) { m += gains[j]; }
+    od[k] = math.max(0, gains[k] - m &#47; (k - from));
+  }
+  final ods = [...od]..sort();
+  final odHi = math.max(1e-6, ods[(n * 0.97).floor()]);
+  final onset = Float32List(n);
+  for (var k = 0; k &lt; n; k++) { onset[k] = (od[k] &#47; odHi).clamp(0.0, 1.0).toDouble(); }
+
+  &#47;&#47; Tempo: autocorrelation of the (centred) onsets, 70..180 BPM.
+  var mu = 0.0;
+  for (final v in od) { mu += v; }
+  mu &#47;= n;
+  final oc = Float64List(n);
+  for (var k = 0; k &lt; n; k++) { oc[k] = od[k] - mu; }
+  var bestBpm = 0.0, best = -1e18, sum = 0.0, cnt = 0;
+  for (var bpm = 70.0; bpm &lt;= 180.0; bpm += 0.5) {
+    final lag = rate * 60 &#47; bpm;
+    final l0 = lag.floor();
+    final fr = lag - l0;
+    var s = 0.0;
+    for (var k = 0; k + l0 + 1 &lt; n; k++) {
+      s += oc[k] * (oc[k + l0] * (1 - fr) + oc[k + l0 + 1] * fr);
+    }
+    sum += s; cnt++;
+    if (s &gt; best) { best = s; bestBpm = bpm; }
+  }
+  final mean = sum &#47; cnt;
+  &#47;&#47; No clear peak (ambient, spoken word…): no beat grid, onsets only.
+  if (best &lt;= 0 || best &lt; mean.abs() * 1.6) bestBpm = 0;
+  &#47;&#47; Slow songs: kick on the half beat, it reads better on screen.
+  if (bestBpm &gt; 0 &amp;&amp; bestBpm &lt; 80) bestBpm *= 2;
+
+  var phase = 0.0;
+  if (bestBpm &gt; 0) {
+    final lag = rate * 60 &#47; bestBpm;
+    var bp = 0.0, bs = -1.0;
+    for (var p = 0.0; p &lt; lag; p += 1) {
+      var s = 0.0;
+      for (var x = p; x &lt; n; x += lag) { s += od[x.round().clamp(0, n - 1)]; }
+      if (s &gt; bs) { bs = s; bp = p; }
+    }
+    phase = bp &#47; rate;
+  }
+  return PulseTrack(level, onset, rate, bestBpm, phase);
+}</code></pre>
+</section>
+
+
+  </div> <!-- /.main-content -->
+  <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+<header id="header-search-sidebar" class="hidden-l">
+  <form class="search-sidebar" role="search">
+    <input type="text" id="search-sidebar" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+</header>
+<ol class="breadcrumbs gt-separated dark hidden-l" id="sidebar-nav">
+    <li><a href="../index.html">laststats_mobile</a></li>
+    <li><a href="../widgets_m3_music_pulse/">m3_music_pulse</a></li>
+    <li class="self-crumb">analyzeMp3Pulse function</li>
+</ol>
+
+    <h5>m3_music_pulse library</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div><!--/.sidebar-offcanvas-left-->
+  <div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+  </div><!--/.sidebar-offcanvas-->
+</main>
+<footer>
+  <span class="no-break">
+    laststats_mobile
+      4.5.2+35
+  </span>
+  
+</footer>
+
+
+<script src="../static-assets/highlight.pack.js?v1"></script>
+<script src="../static-assets/docs.dart.js"></script>
+
+</body>
+</html>
+
