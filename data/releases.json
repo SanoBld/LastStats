@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02T20:22:37Z",
+  "updated": "2026-12-02T20:50:20Z",
   "stars": 6,
   "releases": [
     {
@@ -109,7 +109,7 @@
         {
           "name": "laststats-macos-x64.zip",
           "size": 182848270,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/laststats-macos-x64.zip"
         },
         {
@@ -121,7 +121,7 @@
         {
           "name": "laststats-macos.zip",
           "size": 195669961,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/laststats-macos.zip"
         },
         {
@@ -139,7 +139,7 @@
         {
           "name": "laststats-windows-arm64.zip",
           "size": 21889328,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/laststats-windows-arm64.zip"
         },
         {
