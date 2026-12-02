@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-02T21:01:36Z",
+  "updated": "2026-12-02T22:22:11Z",
   "commits": [
+    {
+      "sha": "109141fe130063b718ddd0ae34fe60c02e35ea64",
+      "message": "feat: enhance year recap page with song cover display and improved UI interactions\n\n- Added a cover image field to the _PvRes class for song representation.\n- Implemented logic to fetch and display the cover of the currently playing song.\n- Introduced a new _YrDisc widget for displaying the song cover with a spinning animation and progress indicator.\n- Updated background image handling to apply uniformly across all slides.\n- Enhanced the user interface for better interaction, including a new play/pause button with visual feedback.\n- Refactored slide transition animations and color schemes based on the current song's artwork.\n- Improved layout and padding for better visual consistency across different screen sizes.",
+      "date": "2026-12-02T22:21:44Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/109141fe130063b718ddd0ae34fe60c02e35ea64",
+      "tags": []
+    },
     {
       "sha": "f5a231cb3cf81fd362a1ebbb66be2665c9eb9900",
       "message": "Remove sounds directory from asset paths in pubspec.yaml",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/54b523cbbf3adc64829cd026ed8192493a805d9c",
-      "tags": []
-    },
-    {
-      "sha": "67f24056b833bc2b19bd4a20171f6e474ca04c42",
-      "message": "feat: ajouter un système de chargement de données GitHub partagé et mettre à jour la page des versions avec des filtres pour les versions stables et bêta",
-      "date": "2026-10-06T09:04:33Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/67f24056b833bc2b19bd4a20171f6e474ca04c42",
       "tags": []
     }
   ]
