@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-02T19:41:09Z",
+  "updated": "2026-12-02T20:07:04Z",
   "commits": [
+    {
+      "sha": "5ebd55a5ed595bcaa4891ad050625475c7c5b8bd",
+      "message": "chore: sync pubspec version with changelog [skip ci]",
+      "date": "2026-12-02T20:06:50Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/5ebd55a5ed595bcaa4891ad050625475c7c5b8bd",
+      "tags": []
+    },
+    {
+      "sha": "7354dc90b8069743c1079427963868dcec61eccf",
+      "message": "Add HoloFoil and RimLight widgets for holographic effects on collectible cards\n\n- Implemented HoloFoil widget to create a dynamic holographic foil effect with customizable tilt, strength, twinkle, and sparkle parameters.\n- Added _HoloPainter class to handle the drawing of the holographic effect, including a rainbow band, glare, and sparkles.\n- Introduced RimLight widget to simulate a light rim around the card's edge, enhancing the visual appeal.\n- Both widgets utilize CustomPainter for efficient rendering and support for various customization options.",
+      "date": "2026-12-02T20:06:35Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/7354dc90b8069743c1079427963868dcec61eccf",
+      "tags": []
+    },
     {
       "sha": "0ec9721bbdb0445c6ac8ede9eb27993d6009e844",
       "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
@@ -2699,24 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/e1d87233c2c87ddaaa2497f21dc4a9b2b166a01c",
-      "tags": []
-    },
-    {
-      "sha": "28b09ba48260c80fa1f57ec8130f4ee2d67320ae",
-      "message": "feat: ajouter une page de versions avec styles et scripts associés",
-      "date": "2026-10-06T08:41:19Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/28b09ba48260c80fa1f57ec8130f4ee2d67320ae",
-      "tags": []
-    },
-    {
-      "sha": "2304a4f32288c403e898a16950d581d2e70bcf5d",
-      "message": "feat: ajouter des modes de lecture et améliorer la gestion des vidéos YouTube",
-      "date": "2026-10-05T21:45:31Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/2304a4f32288c403e898a16950d581d2e70bcf5d",
       "tags": []
     }
   ]
