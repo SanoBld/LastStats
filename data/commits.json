@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-02T01:29:14Z",
+  "updated": "2026-12-02T19:33:55Z",
   "commits": [
+    {
+      "sha": "0ec9721bbdb0445c6ac8ede9eb27993d6009e844",
+      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
+      "date": "2026-12-02T19:14:07Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/0ec9721bbdb0445c6ac8ede9eb27993d6009e844",
+      "tags": []
+    },
+    {
+      "sha": "b424d6765eaeb3c31349c9a05b0270924fa0e25a",
+      "message": "feat: add music-reactive motion with MP3 analysis\n\n- Implemented `m3_music_pulse.dart` to analyze MP3 files for loudness and tempo, enabling music-reactive animations.\n- Created `PulseTrack` class to store loudness curve and tempo data.\n- Developed `MusicPulse` class to provide live updates of loudness and beat values.\n- Introduced various pulse shapes and animations that react to music levels and beats.\n- Added unit tests in `m3_music_pulse_test.dart` to validate MP3 analysis functionality and edge cases.",
+      "date": "2026-12-02T19:14:00Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/b424d6765eaeb3c31349c9a05b0270924fa0e25a",
+      "tags": []
+    },
     {
       "sha": "4bf113ed7f752843e0940ade67e251f12fd03cbf",
       "message": "chore: bump version to 4.5.2 [skip ci]",
@@ -2699,24 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/2304a4f32288c403e898a16950d581d2e70bcf5d",
-      "tags": []
-    },
-    {
-      "sha": "03348bdf3daaf04caf5835c6a3a099c9a575d8e5",
-      "message": "test",
-      "date": "2026-10-05T21:26:25Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/03348bdf3daaf04caf5835c6a3a099c9a575d8e5",
-      "tags": []
-    },
-    {
-      "sha": "258a14ad1e85c87c03f43f01adadf34f9c28d49d",
-      "message": "test",
-      "date": "2026-10-05T21:07:06Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/258a14ad1e85c87c03f43f01adadf34f9c28d49d",
       "tags": []
     }
   ]

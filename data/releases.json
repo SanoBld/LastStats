@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02T01:29:11Z",
+  "updated": "2026-12-02T19:33:52Z",
   "stars": 6,
   "releases": [
     {
@@ -13,7 +13,7 @@
         {
           "name": "app-arm64-v8a-release.apk",
           "size": 49058569,
-          "download_count": 6,
+          "download_count": 7,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.1/app-arm64-v8a-release.apk"
         },
         {
@@ -49,7 +49,7 @@
         {
           "name": "LastStats-ios.ipa",
           "size": 25827876,
-          "download_count": 33,
+          "download_count": 37,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.1/LastStats-ios.ipa"
         },
         {
@@ -151,7 +151,7 @@
         {
           "name": "LastStats-x86_64.AppImage",
           "size": 114833912,
-          "download_count": 3,
+          "download_count": 4,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.1/LastStats-x86_64.AppImage"
         }
       ]
@@ -659,7 +659,7 @@
         {
           "name": "LastStats-ios.ipa",
           "size": 25473603,
-          "download_count": 132,
+          "download_count": 133,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.2.1/LastStats-ios.ipa"
         },
         {
