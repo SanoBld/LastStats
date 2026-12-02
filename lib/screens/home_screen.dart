@@ -78,6 +78,7 @@ import '../widgets/skeleton.dart';
 import '../widgets/m3_popup_menu.dart';
 import '../widgets/m3_equalizer.dart';
 import '../widgets/m3_confetti.dart';
+import '../widgets/m3_music_pulse.dart';
 import '../widgets/m3_action_row.dart';
 import '../widgets/m3_components.dart';
 import '../widgets/m3_date_picker.dart';
@@ -121,6 +122,7 @@ part '_taste_compare_sheet.dart';
 part '_achievements_page.dart';
 part 'qr_scanner_page.dart';
 part 'year_recap_page.dart';
+part 'year_recap_fx.dart';
 
 
 

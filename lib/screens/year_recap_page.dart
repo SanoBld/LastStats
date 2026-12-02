@@ -322,7 +322,7 @@ class YearRecapPage extends StatefulWidget {
   State<YearRecapPage> createState() => _YearRecapPageState();
 }
 
-class _YearRecapPageState extends State<YearRecapPage> {
+class _YearRecapPageState extends State<YearRecapPage> with TickerProviderStateMixin {
   // Only finished years are available (the current year is not over yet).
   late int _year = _kYearRecapAllowCurrent ? DateTime.now().year : DateTime.now().year - 1;
   _YrData? _data;
@@ -343,6 +343,35 @@ class _YearRecapPageState extends State<YearRecapPage> {
   final ValueNotifier<bool> _sharingN = ValueNotifier(false);
   _YrFriends? _friendsData;
   int _token = 0;
+
+  // Shapes that dance to the preview playing (loudness + beat of the MP3)
+  final MusicPulse _pulse = MusicPulse();
+  final Map<String, PulseTrack?> _pulseCache = {};
+  // Suspense: indexes of the slides whose answer was revealed, current slide
+  final ValueNotifier<Set<int>> _opened = ValueNotifier(<int>{});
+  final ValueNotifier<int> _curN = ValueNotifier(0);
+  List<int> _veilList = const []; // 0 none, 1 blurred cover (mystery), 2 hidden cover (card pack)
+  List<bool> _interList = const []; // slides with their own gestures: no tap zones
+  String _curKey = ''; // preview playing now (same song across slides = no restart)
+  int _veilOf(int i) => i >= 0 && i < _veilList.length ? _veilList[i] : 0;
+  bool _isInter(int i) => i >= 0 && i < _interList.length && _interList[i];
+  bool _veiled(int i) => _veilOf(i) != 0 && !_opened.value.contains(i);
+
+  void _open(int i) {
+    if (_opened.value.contains(i)) return;
+    _opened.value = {..._opened.value, i};
+    HapticFeedback.mediumImpact();
+    if (mounted) setState(() {});
+  }
+
+  // #1 card flipped: its picture comes in behind, the music starts, confetti.
+  void _revealPack(int i, _YrRanked top) {
+    _open(i);
+    HapticFeedback.heavyImpact();
+    if (!mounted) return;
+    showM3Confetti(context);
+    if (_curN.value == i) _playReq(_PvReq.of('artists', top));
+  }
 
   // ── Deezer preview (auto-play on top slides, with fade-in) ──
   final AudioPlayer _audio = AudioPlayer();
@@ -583,19 +612,42 @@ class _YearRecapPageState extends State<YearRecapPage> {
     _fadeTimer?.cancel();
     _nowTitle.value = '';
     _prog.value = 0;
+    _curKey = '';
+    _pulse.setTrack(null);
+    _pulse.setPosition(Duration.zero);
     try { await _audio.stop(); } catch (_) {}
   }
 
-  Future<void> _playForSlide(int i) async {
+  Future<void> _playForSlide(int i) => _playReq(i >= 0 && i < _pvList.length ? _pvList[i] : null);
+
+  Future<void> _playReq(_PvReq? q) async {
+    final key = q == null ? '' : '${q.type}|${q.artist}|${q.name}';
+    // Next slide plays the same song: let it run instead of restarting it
+    if (key.isNotEmpty && key == _curKey) return;
     await _stopPreview();
-    final q = i >= 0 && i < _pvList.length ? _pvList[i] : null;
     if (q == null) return;
+    _curKey = key;
     final tok = _playToken;
     final r = await _deezerPreview(q);
     if (r == null || !mounted || tok != _playToken) return;
     _nowTitle.value = r.title;
+    _loadPulse(r.url, tok);
     if (_userPaused) { _pendingUrl = r.url; return; }
     await _startUrl(r.url, tok);
+  }
+
+  // Loudness curve + tempo of the preview (read from the MP3 frames, see
+  // m3_music_pulse.dart). No curve (web CORS, timeout): the shapes just sway.
+  Future<void> _loadPulse(String url, int tok) async {
+    if (!_pulseCache.containsKey(url)) {
+      PulseTrack? t;
+      try {
+        final r = await ApiHttp.get(Uri.parse(url), api: 'cdn').timeout(const Duration(seconds: 10));
+        if (r.statusCode == 200 && r.bodyBytes.length > 4096) t = await compute(analyzeMp3Pulse, r.bodyBytes);
+      } catch (_) {}
+      _pulseCache[url] = t;
+    }
+    if (mounted && tok == _playToken) _pulse.setTrack(_pulseCache[url]);
   }
 
   String? _pendingUrl;
@@ -604,6 +656,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
     try {
       await _audio.setReleaseMode(ReleaseMode.stop);
       await _audio.setVolume(0);
+      _pulse.setGain(0);
       await _audio.play(UrlSource(url));
     } catch (_) { return; }
     if (tok != _playToken) return;
@@ -613,6 +666,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
       step++;
       final v = (step / 15).clamp(0.0, 1.0);
       _audio.setVolume(v);
+      _pulse.setGain(v);
       if (v >= 1.0) t.cancel();
     });
   }
@@ -630,6 +684,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
       } else {
         await _audio.resume();
         _audio.setVolume(1);
+        _pulse.setGain(1);
       }
     }
   }
@@ -637,15 +692,24 @@ class _YearRecapPageState extends State<YearRecapPage> {
   @override
   void initState() {
     super.initState();
+    _pulse.attach(this);
     _durSub = _audio.onDurationChanged.listen((x) => _dur = x);
     _posSub = _audio.onPositionChanged.listen((pos) {
+      _pulse.setPosition(pos);
       final t = _dur.inMilliseconds;
       if (t <= 0) return;
       _prog.value = (pos.inMilliseconds / t).clamp(0.0, 1.0);
       final rem = t - pos.inMilliseconds;
-      if (rem <= 2500) _audio.setVolume((rem / 2500).clamp(0.0, 1.0)); // fade-out
+      if (rem <= 2500) { // fade-out
+        final g = (rem / 2500).clamp(0.0, 1.0);
+        _audio.setVolume(g);
+        _pulse.setGain(g);
+      }
     });
-    _stateSub = _audio.onPlayerStateChanged.listen((st) { if (mounted) _playing.value = st == PlayerState.playing; });
+    _stateSub = _audio.onPlayerStateChanged.listen((st) {
+      _pulse.setPlaying(st == PlayerState.playing);
+      if (mounted) _playing.value = st == PlayerState.playing;
+    });
     _load();
     _loadProfile();
   }
@@ -714,6 +778,9 @@ class _YearRecapPageState extends State<YearRecapPage> {
     _audio.stop();
     _audio.dispose();
     _pages.dispose();
+    _pulse.dispose();
+    _opened.dispose();
+    _curN.dispose();
     super.dispose();
   }
 
@@ -804,6 +871,8 @@ class _YearRecapPageState extends State<YearRecapPage> {
       _data = null;
       _slide = 0;
     });
+    _opened.value = <int>{};
+    _curN.value = 0;
     if (_pages.hasClients) _pages.jumpToPage(0);
     try {
       final records = await AllScrobblesService.loadYear(
@@ -1035,6 +1104,10 @@ class _YearRecapPageState extends State<YearRecapPage> {
 
   void _next() {
     if (_data == null) return;
+    if (_veilOf(_slide) == 1 && _veiled(_slide)) {
+      _open(_slide);
+      return;
+    }
     if (_slide < _slideCount - 1) {
       _pages.nextPage(duration: M3Motion.spatialFastDuration, curve: M3Motion.spatialFast);
     }
@@ -1072,8 +1145,12 @@ class _YearRecapPageState extends State<YearRecapPage> {
     final lastSlide = ready && _slide >= slides.length - 1;
     final bgMode = _modeOf(_slide);
     final bgReq = (ready && !lastSlide && bgMode != _YrBg.none && _slide < _bgList.length) ? _bgList[_slide] : null;
-    final bgFull = bgReq != null && bgMode == _YrBg.full;
-    final bgBand = bgReq != null && bgMode == _YrBg.band;
+    // Card pack still closed: its cover is hidden, the page keeps the theme colours
+    final hidden = ready && _veilOf(_slide) == 2 && _veiled(_slide);
+    final bgFull = bgReq != null && bgMode == _YrBg.full && !hidden;
+    final bgBand = bgReq != null && bgMode == _YrBg.band && !hidden;
+    final still = M3Motion.reduced(context);
+    _pulse.enabled = !still;
     final onImg = bgFull || bgBand; // the top bar sits on the image
     final topFg = onImg ? Colors.white : scheme.onSurface;
     final softFg = bgFull ? Colors.white.withValues(alpha: 0.85) : _yrSoft(scheme);
@@ -1094,17 +1171,42 @@ class _YearRecapPageState extends State<YearRecapPage> {
         ),
         child: Stack(children: [
           Positioned.fill(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 450),
-              child: bgReq == null
-                  ? const SizedBox.shrink(key: ValueKey('nobg'))
-                  : _YrBackdrop(
-                      key: ValueKey('${bgReq.type}|${bgReq.name}|${bgReq.artist}|$bgBand'),
-                      type: bgReq.type,
-                      name: bgReq.name,
-                      artist: bgReq.artist,
-                      band: bgBand,
-                    ),
+            child: _YrVeil(
+              kind: ready ? _veilOf(_slide) : 0,
+              veiled: ready && _veiled(_slide),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 450),
+                child: bgReq == null
+                    ? const SizedBox.shrink(key: ValueKey('nobg'))
+                    : _YrBackdrop(
+                        key: ValueKey('${bgReq.type}|${bgReq.name}|${bgReq.artist}|${bgMode == _YrBg.band}'),
+                        type: bgReq.type,
+                        name: bgReq.name,
+                        artist: bgReq.artist,
+                        band: bgMode == _YrBg.band,
+                      ),
+              ),
+            ),
+          ),
+          // Material shapes floating along the edges, dancing to the preview
+          Positioned.fill(
+            child: PulseShapeField(
+              pulse: _pulse,
+              layout: ready ? _slide : -1,
+              still: still,
+              calm: lastSlide || bgFull,
+              glow: bgFull ? null : scheme.primary,
+              colors: bgFull
+                  ? [for (final a in const [0.16, 0.10, 0.14, 0.12, 0.5, 0.1, 0.14]) Colors.white.withValues(alpha: a)]
+                  : [
+                      scheme.primaryContainer,
+                      scheme.tertiaryContainer,
+                      scheme.secondaryContainer,
+                      scheme.primary.withValues(alpha: 0.55),
+                      scheme.tertiary,
+                      scheme.primaryContainer.withValues(alpha: 0.8),
+                      scheme.secondary.withValues(alpha: 0.5),
+                    ],
             ),
           ),
           SafeArea(
@@ -1284,14 +1386,18 @@ class _YearRecapPageState extends State<YearRecapPage> {
         controller: _pages,
         onPageChanged: (i) {
           setState(() => _slide = i);
+          _curN.value = i;
           _playForSlide(i);
           if (i == slides.length - 1 && slides.length > 1) showM3Confetti(context);
         },
-        children: slides,
+        children: [
+          for (var i = 0; i < slides.length; i++) _YrPageFx(controller: _pages, index: i, child: slides[i]),
+        ],
       ),
       // Tap zones (left third = back, right two thirds = next), like a story.
-      // Not on the last slide: they would swallow taps on the share button.
-      if (_slide < _slideCount - 1)
+      // Not on the last slide nor on the slides with their own gestures
+      // (card pack, guess): they would swallow those taps.
+      if (_slide < _slideCount - 1 && !_isInter(_slide))
       Positioned.fill(
         child: Row(children: [
           Expanded(
@@ -1346,8 +1452,13 @@ class _YearRecapPageState extends State<YearRecapPage> {
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(vertical: 6),
                                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: scheme.onPrimaryContainer, fontSize: 13, fontWeight: FontWeight.w700)),
+                                      // Hidden while the slide asks "recognise this tune?"
+                                      ValueListenableBuilder<Set<int>>(
+                                        valueListenable: _opened,
+                                        builder: (_, _, _) => Text(_veiled(_slide) ? tx('yr_myst_np') : title,
+                                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(color: scheme.onPrimaryContainer, fontSize: 13, fontWeight: FontWeight.w700)),
+                                      ),
                                       const SizedBox(height: 4),
                                       ValueListenableBuilder<double>(
                                         valueListenable: _prog,
@@ -1386,7 +1497,17 @@ class _YearRecapPageState extends State<YearRecapPage> {
     final pv = <_PvReq?>[];
     _PvReq? cur;
     final heroes = <bool>[];
-    void add(Widget w, {bool hero = false}) { out.add(w); pv.add(cur); heroes.add(hero); bgs.add(cur ?? bgFallback); cur = null; }
+    final veils = <int>[];
+    final inters = <bool>[];
+    void add(Widget w, {bool hero = false, int veil = 0, bool inter = false, _PvReq? bg}) {
+      out.add(w);
+      pv.add(cur);
+      heroes.add(hero);
+      veils.add(veil);
+      inters.add(inter);
+      bgs.add(bg ?? cur ?? bgFallback);
+      cur = null;
+    }
     final used = <String>{};
     String kk(_YrRanked r) => '${r.artist}|${r.name}'.toLowerCase();
     final reserved = <String>{
@@ -1404,47 +1525,84 @@ class _YearRecapPageState extends State<YearRecapPage> {
     final mq = MediaQuery.of(context);
     final cardW = (frame ? 316.0 : math.min(mq.size.width - 56, 320.0)).clamp(180.0, 320.0).toDouble();
 
-    // 1. Intro
+    // 1. Opening: the year in dancing shapes, a teasing headline
     if (d.tracksAll.length > 5) cur = uniqT(d.tracksAll[2 + math.Random(_year + 1).nextInt(math.min(20, d.tracksAll.length - 2))]);
+    final introSong = cur;
     add(_YrSlide(
       scheme: s,
       children: [
-        if (_yrInstant)
-          const SizedBox(height: 0)
-        else ...[
-          _YrBlurTitle(tx('yr_intro_h', {'year': '$_year'}),
-              style: TextStyle(color: s.onPrimaryContainer, fontSize: 28, fontWeight: FontWeight.w900, height: 1.1)),
-          const SizedBox(height: 28),
-        ],
-        // "This year, you listened to: 884 scrobbles"
-        Text(tx('yr_total_intro'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: _yrSoft(s), fontSize: 17, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 14),
-        _YrCountUp(value: d.total, fmt: _fmt, delayMs: 350, durationMs: 1600,
-            style: TextStyle(color: s.primary, fontSize: 72, fontWeight: FontWeight.w900, height: 1)),
-        const SizedBox(height: 6),
-        _YrReveal(delayMs: 500, child: Text(tx('yr_scrobbles'), style: TextStyle(color: _yrSoft(s), fontSize: 16, fontWeight: FontWeight.w700))),
-        if (!_yrInstant) ...[
-          const SizedBox(height: 20),
-          Builder(builder: (_) {
-            final raw = tx('yr_hours', {'h': _fmt(hours)});
-            final m = RegExp(r'\s*[\(（]([^\)）]*)[\)）]').firstMatch(raw);
-            final main = m == null ? raw : raw.replaceFirst(m.group(0)!, '');
-            return _YrReveal(delayMs: 1900, child: Column(children: [
-              Text(main, textAlign: TextAlign.center, style: TextStyle(color: _yrSoft(s), fontSize: 14)),
-              if (m != null)
-                Text(m.group(1)!, textAlign: TextAlign.center, style: TextStyle(color: _yrSoft(s).withValues(alpha: 0.6), fontSize: 10, fontStyle: FontStyle.italic)),
-            ]));
-          }),
-        ],
+        _YrYearTiles(year: '$_year', s: s, pulse: _pulse),
+        const SizedBox(height: 34),
+        _YrBlurTitle(tx('yr_open_h', {'year': '$_year'}), delayMs: 1000,
+            style: TextStyle(color: s.onPrimaryContainer, fontSize: 30, fontWeight: FontWeight.w900, height: 1.1)),
+        const SizedBox(height: 16),
+        _YrReveal(
+          delayMs: 2600,
+          child: Text(tx('yr_open_s'),
+              textAlign: TextAlign.center, style: TextStyle(color: _yrSoft(s), fontSize: 18, fontWeight: FontWeight.w600)),
+        ),
       ],
     ));
 
+    // 2. Guess the number of scrobbles (same song keeps playing)
+    cur = introSong;
+    add(_YrSlide(
+      scheme: s,
+      children: [
+        _YrGuess(s: s, year: _year, total: d.total, fmt: _fmt, hours: tx('yr_hours', {'h': _fmt(hours)}), pulse: _pulse),
+      ],
+    ), inter: true);
+
     // 2-4. Top artist / track / album: #1 big in the middle, then the rest
-    if (d.artists.isNotEmpty) { cur = _PvReq.of('artists', d.artists.first); add(_topSlide(s, d.artists, 'artists', tx('yr_top_artist')), hero: true); }
-    if (d.tracks.isNotEmpty) { cur = _PvReq.of('tracks', d.tracks.first); add(_topSlide(s, d.tracks, 'tracks', tx('yr_top_track')), hero: true); }
-    if (d.albums.isNotEmpty) { cur = _PvReq.of('albums', d.albums.first); add(_topSlide(s, d.albums, 'albums', tx('yr_top_album')), hero: true); }
+    if (d.artists.isNotEmpty) {
+      // Pack of cards: silent and without the picture until #1 is flipped
+      final idx = out.length;
+      final top = d.artists.first;
+      final open = _opened.value.contains(idx);
+      cur = open ? _PvReq.of('artists', top) : null;
+      add(
+        _YrPack(
+          year: _year,
+          items: d.artists,
+          scheme: base,
+          pulse: _pulse,
+          opened: open,
+          heroFg: _hFg,
+          heroShadow: _hSh,
+          fmt: _fmt,
+          shapeOf: (i) => _listShape('artists', i),
+          onReveal: () => _revealPack(idx, top),
+        ),
+        hero: true,
+        veil: 2,
+        inter: true,
+        bg: _PvReq.of('artists', top),
+      );
+    }
+    void mystery(List<_YrRanked> items, String type, String label, String hint) {
+      if (items.isEmpty) return;
+      final idx = out.length;
+      cur = _PvReq.of(type, items.first);
+      add(
+        _YrMystery(
+          index: idx,
+          opened: _opened,
+          current: _curN,
+          onOpen: () => _open(idx),
+          label: label,
+          hint: hint,
+          sub: tx('yr_plays', {'n': _fmt(items.first.count)}),
+          fg: _hFg,
+          shadows: _hSh,
+          pulse: _pulse,
+          builder: () => _topSlide(s, items, type, label),
+        ),
+        hero: true,
+        veil: 1,
+      );
+    }
+    mystery(d.tracks, 'tracks', tx('yr_top_track'), tx('yr_myst_track'));
+    mystery(d.albums, 'albums', tx('yr_top_album'), tx('yr_myst_album'));
 
     // 5. Month by month
     final maxM = d.monthly.fold<int>(0, (m, v) => v > m ? v : m);
@@ -1537,13 +1695,18 @@ class _YearRecapPageState extends State<YearRecapPage> {
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 1),
-                  child: FractionallySizedBox(
-                    heightFactor: f.clamp(0.03, 1.0),
-                    alignment: Alignment.bottomCenter,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: h == peakHour ? s.primary : s.primary.withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(3),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: f),
+                    duration: _yrInstant ? Duration.zero : Duration(milliseconds: 600 + h * 40),
+                    curve: M3Motion.emphasizedDecelerate,
+                    builder: (_, v, _) => FractionallySizedBox(
+                      heightFactor: v.clamp(0.03, 1.0),
+                      alignment: Alignment.bottomCenter,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: h == peakHour ? s.primary : s.primary.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
                       ),
                     ),
                   ),
@@ -1573,8 +1736,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
       children: [
         _label(s, tx('yr_streak_h')),
         const SizedBox(height: 22),
-        _YrCountUp(value: d.longestStreak, fmt: _fmt, delayMs: 300, durationMs: 1400,
-            style: TextStyle(color: s.primary, fontSize: 72, fontWeight: FontWeight.w900, height: 1)),
+        _bigNumber(s, d.longestStreak, kPulseShapes[0]),
         const SizedBox(height: 6),
         Text(tx('yr_streak', {'n': '${d.longestStreak}'}),
             textAlign: TextAlign.center, style: TextStyle(color: s.onPrimaryContainer, fontSize: 16, fontWeight: FontWeight.w800)),
@@ -1624,8 +1786,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
         _label(s, tx('yr_disc_h')),
         const SizedBox(height: 22),
         if (d.newArtists != null) ...[
-          _YrCountUp(value: d.newArtists!, fmt: _fmt, delayMs: 300, durationMs: 1400,
-              style: TextStyle(color: s.primary, fontSize: 72, fontWeight: FontWeight.w900, height: 1)),
+          _bigNumber(s, d.newArtists!, kPulseShapes[6]),
           const SizedBox(height: 6),
           Text(tx('yr_new'), textAlign: TextAlign.center, style: TextStyle(color: s.onPrimaryContainer, fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 18),
@@ -1656,7 +1817,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
         children: [
           _label(s, tx('yr_friends_h')),
           const SizedBox(height: 10),
-          _YrBlurTitle(rankLine, delayMs: 250,
+          _YrBlurTitle(rankLine, delayMs: 1500 + shown.length * 180,
               style: TextStyle(color: s.primary, fontSize: 28, fontWeight: FontWeight.w900)),
           const SizedBox(height: 20),
           for (var i = 0; i < shown.length; i++)
@@ -1668,42 +1829,30 @@ class _YearRecapPageState extends State<YearRecapPage> {
       ));
     }
 
-    // 10. Friends: music twin
+    // 10. Friends: what links you to your music twin
     if (fr != null && fr.twin != null) {
       cur = uniqT(_twinTrack);
       add(_YrSlide(
         scheme: s,
         children: [
-          _label(s, tx('yr_twin_h')),
-          const SizedBox(height: 20),
+          _YrBlurTitle(tx('yr_link_h'), delayMs: 100,
+              style: TextStyle(color: s.primary, fontSize: 30, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
           _YrReveal(
             delayMs: 300,
-            pop: true,
-            child: _YrAvatar(url: fr.images[fr.twin!] ?? '', label: fr.twin!, size: 104),
+            child: Text(fr.twin!,
+                textAlign: TextAlign.center, style: TextStyle(color: _yrSoft(s), fontSize: 14, fontWeight: FontWeight.w700)),
           ),
-          const SizedBox(height: 14),
-          _YrReveal(delayMs: 800, child: Text(fr.twin!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: s.onPrimaryContainer, fontSize: 22, fontWeight: FontWeight.w900))),
-          const SizedBox(height: 6),
-          _YrReveal(delayMs: 1100, child: Text(tx('yr_twin_s', {'n': '${fr.sharedCount}'}),
-              textAlign: TextAlign.center, style: TextStyle(color: _yrSoft(s), fontSize: 14))),
           const SizedBox(height: 18),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var i = 0; i < fr.shared.length; i++)
-                _YrReveal(
-                  delayMs: 1400 + i * 160,
-                  child: Chip(
-                    label: Text(fr.shared[i], style: TextStyle(fontWeight: FontWeight.w700, color: s.onPrimaryContainer)),
-                    backgroundColor: s.primaryContainer,
-                    side: BorderSide.none,
-                  ),
-                ),
-            ],
+          _YrLink(
+            s: s,
+            pulse: _pulse,
+            meUrl: fr.myImage,
+            meLabel: tx('yr_you'),
+            twinUrl: fr.images[fr.twin!] ?? '',
+            twin: fr.twin!,
+            shared: fr.shared,
+            sharedCount: fr.sharedCount,
           ),
         ],
       ));
@@ -1780,7 +1929,7 @@ class _YearRecapPageState extends State<YearRecapPage> {
         ]),
       ],
     ));
-    if (!frame) { _pvList = pv; _heroList = heroes; _bgList = bgs; }
+    if (!frame) { _pvList = pv; _heroList = heroes; _bgList = bgs; _veilList = veils; _interList = inters; }
     return out;
   }
 
@@ -1902,6 +2051,27 @@ class _YearRecapPageState extends State<YearRecapPage> {
               ]),
             ),
           ]),
+        ),
+      );
+
+  // Big count inside a Material shape that swells with the music.
+  Widget _bigNumber(ColorScheme s, int n, PulseShapeSpec spec) => _YrReveal(
+        pop: true,
+        delayMs: 150,
+        child: PulseBlob(
+          pulse: _pulse,
+          size: 190,
+          color: s.primaryContainer,
+          spec: spec,
+          still: _yrInstant,
+          child: Padding(
+            padding: const EdgeInsets.all(38),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _YrCountUp(value: n, fmt: _fmt, delayMs: 350, durationMs: 1400,
+                  style: TextStyle(color: s.primary, fontSize: 72, fontWeight: FontWeight.w900, height: 1)),
+            ),
+          ),
         ),
       );
 
