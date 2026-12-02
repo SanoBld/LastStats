@@ -33,19 +33,19 @@
 ## v4.6.0
 
 Year recap ("Wrapped") redesigned, still in Material You:
+- Story-like: swipe up to go to the next slide, tap left / right also works
+- Cleaner screens: no more button bar at the bottom, the other options are in one menu at the top
+- Loading screen that fetches every picture, animated cover and song preview first, so nothing pops in late
 - Shapes that dance to the song playing: they swell with its loudness and kick on its beat (read from the preview itself, no microphone)
 - Opening with the year in dancing shapes
-- Story-like teasers that move on by themselves ("We did the math…"), then the answer lands after a drum roll
+- Teasers that move on by themselves ("So we did the math…"), then the answer lands after a short suspense
 - Total of the year revealed with rolling digits and a word for it (Not bad, Impressive, Remarkable, Monumental)
 - Your first song of the year, with its date and time
-- Quizzes about things the app never shows up front: how many different artists, which month was your biggest
-- Top artists in a pack of collectible cards: swipe up to tear it open, cards #5 to #2 are dealt, #1 trembles and flips
-- Each card shows plays, share of the year, first play and favourite song, under a holographic foil with sparkles; tap a small card to swap it with the big one and hear that artist
-- Top song and top album as mysteries: blurred cover, countdown, then the reveal
+- Top artists, top songs and top albums as packs of collectible cards: tap to tear the pack open, cards #5 to #2 are dealt, #1 trembles and flips
+- Each card shows plays, share of the year, first play and favourite song (favourite month for songs), under a holographic foil with sparkles; tap a small card to swap it with the big one and hear it
 - New "music status" slide: love triangle, soulmate, explorer or steady listener
 - Music twin: a teaser, then what links you, drawn as a glowing link
-- Original suspense sounds (drum roll, riser, hit, card rip, pops, ticks); the preview is turned down while they play, speaker button to turn them off
-- Smoother page changes, layout kept to a phone width on tablets and computers
+- Slides fit every screen size without scrolling; layout kept to a phone width on tablets and computers
 - New texts in all 10 languages
 
 3D cards (artist, song, album, friend sheets):

@@ -70,7 +70,6 @@ flutter:
     - assets/fonts/
     - assets/icons/
     - assets/app_icons/
-    - assets/sounds/
     - README.md
 
   fonts:

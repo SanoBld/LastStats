@@ -92,112 +92,51 @@ class _YrYearTiles extends StatelessWidget {
   }
 }
 
-// ── Sound effects ──────────────────────────────────────────────────────────
-// Short original sounds (assets/sounds, made for the app) that underline the
-// suspense: drum roll and riser before a reveal, a hit when it lands, a rip
-// when the pack opens, a pop per card, ticks for a countdown. They mix with
-// the preview instead of pausing it (no audio focus taken), and the preview
-// is turned down while a roll plays. Off with the speaker button.
-class _YrSfx {
-  static final _YrSfx i = _YrSfx._();
-  _YrSfx._();
-  static const _names = ['whoosh', 'riser', 'drumroll', 'hit', 'chime', 'wrong', 'tick', 'rip', 'pop'];
-  final Map<String, AudioPlayer> _p = {};
-  final ValueNotifier<bool> on = ValueNotifier(true);
-  // Turn the preview down for [ms] (set by the page).
-  void Function(int ms)? onDuck;
-  int _gen = 0;
-
-  Future<void> init() async {
-    final g = ++_gen;
-    if (_p.isNotEmpty) return;
-    AudioContext? ctx;
-    try {
-      ctx = AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build();
-    } catch (_) {}
-    for (final n in _names) {
-      if (g != _gen) return;
-      final p = AudioPlayer(playerId: 'yr_sfx_$n');
-      _p[n] = p;
-      try {
-        if (ctx != null) await p.setAudioContext(ctx);
-        await p.setReleaseMode(ReleaseMode.stop);
-        await p.setSource(AssetSource('sounds/yr_$n.wav'));
-      } catch (_) {}
-    }
-  }
-
-  void play(String n, {double volume = 1}) {
-    if (_yrInstant || !on.value) return;
-    final p = _p[n];
-    if (p == null) return;
-    if (n == 'riser' || n == 'drumroll') onDuck?.call(2300);
-    () async {
-      try {
-        await p.stop();
-        await p.setVolume(volume);
-        await p.resume();
-      } catch (_) {}
-    }();
-  }
-
-  void stop(String n) {
-    try { _p[n]?.stop(); } catch (_) {}
-  }
-
-  void dispose() {
-    _gen++;
-    onDuck = null;
-    for (final p in _p.values) {
-      try { p.dispose(); } catch (_) {}
-    }
-    _p.clear();
-  }
-}
-
-// Builds its slide only once it is the current page (the PageView can build
-// a neighbour while it slides in): the timed animations and sounds then
-// start when the slide is really shown. Share frames are shown at once.
-class _YrStage extends StatefulWidget {
-  final int index;
-  final ValueNotifier<int> current;
-  final Widget Function(BuildContext context, bool go) builder;
-  const _YrStage({required this.index, required this.current, required this.builder});
+// "Swipe up" under the opening: a chevron that keeps nudging upwards.
+class _YrSwipeHint extends StatefulWidget {
+  final Color color;
+  final String label;
+  const _YrSwipeHint({required this.color, required this.label});
 
   @override
-  State<_YrStage> createState() => _YrStageState();
+  State<_YrSwipeHint> createState() => _YrSwipeHintState();
 }
 
-class _YrStageState extends State<_YrStage> {
-  bool _go = _yrInstant;
+class _YrSwipeHintState extends State<_YrSwipeHint> with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
 
   @override
   void initState() {
     super.initState();
-    widget.current.addListener(_sync);
-    _sync();
-  }
-
-  void _sync() {
-    if (!_go && widget.current.value == widget.index) {
-      if (mounted) setState(() => _go = true);
-    }
+    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+    if (!_yrInstant) _c.repeat();
   }
 
   @override
   void dispose() {
-    widget.current.removeListener(_sync);
+    _c.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _go);
+  Widget build(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      AnimatedBuilder(
+        animation: _c,
+        builder: (_, child) {
+          final v = Curves.easeInOutCubic.transform(_c.value < 0.5 ? _c.value * 2 : 2 - _c.value * 2);
+          return Transform.translate(offset: Offset(0, -8 * v), child: child);
+        },
+        child: Icon(Icons.keyboard_arrow_up_rounded, color: widget.color, size: 30),
+      ),
+      Text(widget.label, style: TextStyle(color: widget.color, fontSize: 13, fontWeight: FontWeight.w700)),
+    ]);
+  }
 }
 
 // ── Teaser ─────────────────────────────────────────────────────────────────
 // One big sentence, a smaller one under it, a line filling at the bottom;
-// moves on by itself (tap to skip). [sfx] plays so that it ends right when
-// the next slide comes in (riser before a reveal), or at the start (whoosh).
+// moves on by itself (tap to skip).
 class _YrTeaser extends StatefulWidget {
   final int index;
   final ValueNotifier<int> current;
@@ -206,7 +145,6 @@ class _YrTeaser extends StatefulWidget {
   final String title, sub;
   final IconData icon;
   final PulseShapeSpec spec;
-  final String? sfx;
   final int ms;
   final VoidCallback onDone;
   const _YrTeaser({
@@ -219,7 +157,6 @@ class _YrTeaser extends StatefulWidget {
     required this.icon,
     required this.spec,
     required this.onDone,
-    this.sfx,
     this.ms = 4200,
   });
 
@@ -229,7 +166,6 @@ class _YrTeaser extends StatefulWidget {
 
 class _YrTeaserState extends State<_YrTeaser> with SingleTickerProviderStateMixin {
   late final AnimationController _c;
-  Timer? _sfx;
   bool _shown = _yrInstant;
 
   @override
@@ -249,26 +185,14 @@ class _YrTeaserState extends State<_YrTeaser> with SingleTickerProviderStateMixi
       if (!_shown && mounted) setState(() => _shown = true);
       if (_c.isAnimating) return;
       _c.forward(from: 0);
-      final fx = widget.sfx;
-      if (fx != null) {
-        // A riser (2 s) ends exactly when the teaser does
-        final at = fx == 'riser' ? math.max(0, widget.ms - 2000) : 250;
-        _sfx?.cancel();
-        _sfx = Timer(Duration(milliseconds: at), () {
-          if (mounted && widget.current.value == widget.index) _YrSfx.i.play(fx);
-        });
-      }
     } else {
       _c.stop();
-      _sfx?.cancel();
-      if (widget.sfx != null) _YrSfx.i.stop(widget.sfx!);
     }
   }
 
   @override
   void dispose() {
     widget.current.removeListener(_sync);
-    _sfx?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -326,17 +250,17 @@ class _YrTeaserState extends State<_YrTeaser> with SingleTickerProviderStateMixi
   }
 }
 
-// ── Drum roll -> reveal ────────────────────────────────────────────────────
-// While the roll plays, [before] gets the progress (0..1) to build up
-// (scrambled digits, a shaking "?"); then a hit and [after] lands.
-class _YrDrumReveal extends StatefulWidget {
+// ── Suspense -> reveal ─────────────────────────────────────────────────────
+// For a moment [before] gets the progress (0..1) to build up (rolling
+// digits, a trembling "?"); then [after] lands with a strong haptic.
+class _YrSuspense extends StatefulWidget {
   final int index;
   final ValueNotifier<int> current;
   final Widget Function(double t) before;
   final Widget Function() after;
   final int waitMs;
   final bool confetti;
-  const _YrDrumReveal({
+  const _YrSuspense({
     required this.index,
     required this.current,
     required this.before,
@@ -346,10 +270,10 @@ class _YrDrumReveal extends StatefulWidget {
   });
 
   @override
-  State<_YrDrumReveal> createState() => _YrDrumRevealState();
+  State<_YrSuspense> createState() => _YrSuspenseState();
 }
 
-class _YrDrumRevealState extends State<_YrDrumReveal> with SingleTickerProviderStateMixin {
+class _YrSuspenseState extends State<_YrSuspense> with SingleTickerProviderStateMixin {
   late final AnimationController _c;
   bool _hit = _yrInstant;
 
@@ -359,7 +283,6 @@ class _YrDrumRevealState extends State<_YrDrumReveal> with SingleTickerProviderS
     _c = AnimationController(vsync: this, duration: Duration(milliseconds: widget.waitMs));
     _c.addStatusListener((st) {
       if (st != AnimationStatus.completed || !mounted || _hit) return;
-      _YrSfx.i.play('hit');
       HapticFeedback.heavyImpact();
       if (widget.confetti) showM3Confetti(context);
       setState(() => _hit = true);
@@ -380,11 +303,9 @@ class _YrDrumRevealState extends State<_YrDrumReveal> with SingleTickerProviderS
         return;
       }
       _c.forward(from: 0);
-      _YrSfx.i.play('drumroll');
     } else {
       _c.stop();
       _c.value = 0;
-      _YrSfx.i.stop('drumroll');
     }
   }
 
@@ -419,7 +340,7 @@ class _YrDrumRevealState extends State<_YrDrumReveal> with SingleTickerProviderS
   }
 }
 
-// Digits rolling like a slot machine while the drum roll plays: same length
+// Digits rolling like a slot machine during the suspense: same length
 // as the real number, slowing down at the end.
 String _yrScramble(int real, double t, String Function(int) fmt) {
   final n = '$real'.length;
@@ -432,397 +353,18 @@ String _yrScramble(int real, double t, String Function(int) fmt) {
   return fmt(v);
 }
 
-// ── Quiz ───────────────────────────────────────────────────────────────────
-// A question about something the app never shows up front (best month,
-// number of different artists…), a few answers (one right). The pick
-// morphs, a wrong one shakes, then [result] lands.
-class _YrQuiz extends StatefulWidget {
-  final ColorScheme s;
-  final int seed;
-  final String question;
-  final List<String> options;
-  final int correct;
-  final Widget Function() result;
-  const _YrQuiz({
-    required this.s,
-    required this.seed,
-    required this.question,
-    required this.options,
-    required this.correct,
-    required this.result,
-  });
-
-  @override
-  State<_YrQuiz> createState() => _YrQuizState();
-}
-
-// Two significant digits: 12 345 -> 12 000 (all the answers look alike).
-int _yrNice(double v) {
-  if (v < 100) return v.round();
-  final p = math.pow(10, (math.log(v) / math.ln10).floor() - 1).toInt();
-  return (v / p).round() * p;
-}
-
-// Three rounded answers around [real]: (options, index of the right one).
-(List<int>, int) _yrNumberOptions(int real, int seed) {
-  final t = real.toDouble();
-  final ok = _yrNice(t);
-  var lo = _yrNice(t * 0.5);
-  var hi = _yrNice(t * 1.8);
-  if (lo >= ok) lo = math.max(0, (ok * 0.5).floor());
-  if (hi <= ok) hi = ok * 2 + 1;
-  final l = [lo, ok, hi]..shuffle(math.Random(seed));
-  return (l, l.indexOf(ok));
-}
-
-class _YrQuizState extends State<_YrQuiz> with SingleTickerProviderStateMixin {
-  // Created in initState: a lazy controller first touched in dispose() would
-  // build its ticker on a deactivated widget.
-  late final AnimationController _shake;
-  int? _pick;
-  bool _shown = _yrInstant;
-  Timer? _auto, _t;
-
-  @override
-  void initState() {
-    super.initState();
-    _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 480));
-    // Nobody answers: the answer shows up by itself.
-    if (!_shown) _auto = Timer(const Duration(seconds: 16), () => _reveal());
-  }
-
-  @override
-  void dispose() {
-    _auto?.cancel();
-    _t?.cancel();
-    _shake.dispose();
-    super.dispose();
-  }
-
-  void _reveal() {
-    if (mounted && !_shown) setState(() => _shown = true);
-  }
-
-  void _choose(int i) {
-    if (_pick != null || _shown) return;
-    _auto?.cancel();
-    final ok = i == widget.correct;
-    setState(() => _pick = i);
-    if (ok) {
-      _YrSfx.i.play('chime');
-      HapticFeedback.mediumImpact();
-      showM3Confetti(context);
-    } else {
-      _YrSfx.i.play('wrong');
-      HapticFeedback.heavyImpact();
-      _shake.forward(from: 0);
-    }
-    _t = Timer(const Duration(milliseconds: 1250), _reveal);
-  }
-
-  Widget _option(int i) {
-    final s = widget.s;
-    final picked = _pick != null;
-    final right = i == widget.correct;
-    final mine = _pick == i;
-    final Color bg, fg;
-    if (!picked) {
-      bg = s.primaryContainer;
-      fg = s.onPrimaryContainer;
-    } else if (right) {
-      bg = s.primary;
-      fg = s.onPrimary;
-    } else if (mine) {
-      bg = s.errorContainer;
-      fg = s.onErrorContainer;
-    } else {
-      bg = s.primaryContainer.withValues(alpha: 0.4);
-      fg = s.onPrimaryContainer.withValues(alpha: 0.5);
-    }
-    final many = widget.options.length > 3;
-    final body = AnimatedContainer(
-      duration: M3Motion.spatialDefaultDuration,
-      curve: M3Motion.spatialDefault,
-      height: many ? 54 : 60,
-      decoration: ShapeDecoration(
-        color: bg,
-        // Pill -> softer square when it becomes the answer (M3 shape morph)
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(picked && (right || mine) ? 18 : 30)),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: () => _choose(i),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (picked && (right || mine)) ...[
-                Icon(right ? Icons.check_rounded : Icons.close_rounded, color: fg, size: 24),
-                const SizedBox(width: 8),
-              ],
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(widget.options[i],
-                      maxLines: 1, style: TextStyle(color: fg, fontSize: many ? 19 : 21, fontWeight: FontWeight.w900)),
-                ),
-              ),
-            ]),
-          ),
-        ),
-      ),
-    );
-    return _YrReveal(
-      delayMs: 1100 + i * 150,
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: many ? 5 : 6),
-        child: mine && !right
-            ? AnimatedBuilder(
-                animation: _shake,
-                child: body,
-                builder: (_, c) => Transform.translate(
-                  offset: Offset(math.sin(_shake.value * math.pi * 6) * 12 * (1 - _shake.value), 0),
-                  child: c,
-                ),
-              )
-            : body,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = widget.s;
-    final ok = _pick != null && _pick == widget.correct;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      _YrBlurTitle(widget.question, delayMs: 150,
-          style: TextStyle(color: s.onPrimaryContainer, fontSize: 26, fontWeight: FontWeight.w900, height: 1.15)),
-      const SizedBox(height: 22),
-      AnimatedSwitcher(
-        duration: const Duration(milliseconds: 550),
-        switchInCurve: M3Motion.emphasizedDecelerate,
-        switchOutCurve: M3Motion.emphasizedAccelerate,
-        transitionBuilder: (c, a) => FadeTransition(
-          opacity: a,
-          child: ScaleTransition(scale: Tween<double>(begin: 0.9, end: 1).animate(a), child: c),
-        ),
-        child: _shown
-            ? Column(key: const ValueKey('res'), mainAxisSize: MainAxisSize.min, children: [
-                if (_pick != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(tx(ok ? 'yr_guess_ok' : 'yr_guess_no'),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: s.onPrimaryContainer, fontSize: 16, fontWeight: FontWeight.w800)),
-                  ),
-                widget.result(),
-              ])
-            : Column(key: const ValueKey('opts'), mainAxisSize: MainAxisSize.min, children: [
-                for (var i = 0; i < widget.options.length; i++) _option(i),
-                const SizedBox(height: 10),
-                _YrReveal(
-                  delayMs: 1800,
-                  child: Text(tx('yr_guess_tip'), style: TextStyle(color: _yrSoft(s), fontSize: 13, fontWeight: FontWeight.w700)),
-                ),
-              ]),
-      ),
-    ]);
-  }
-}
-
-// ── Mystery #1 ─────────────────────────────────────────────────────────────
-// The cover is blurred behind, the title hidden in a "?" shape that dances to
-// the song playing. A ring counts down; tap (anywhere) to reveal sooner.
-class _YrMystery extends StatefulWidget {
-  final int index;
-  final ValueNotifier<Set<int>> opened;
-  final ValueNotifier<int> current;
-  final VoidCallback onOpen;
-  final String label, hint, sub;
-  final Color fg;
-  final List<Shadow> shadows;
-  final MusicPulse pulse;
-  final Widget Function() builder;
-  const _YrMystery({
-    required this.index,
-    required this.opened,
-    required this.current,
-    required this.onOpen,
-    required this.label,
-    required this.hint,
-    required this.sub,
-    required this.fg,
-    required this.shadows,
-    required this.pulse,
-    required this.builder,
-  });
-
-  @override
-  State<_YrMystery> createState() => _YrMysteryState();
-}
-
-class _YrMysteryState extends State<_YrMystery> with SingleTickerProviderStateMixin {
-  late final AnimationController _count;
-  int _sec = 0;
-  bool _wasOpen = false;
-
-  bool get _open => _yrInstant || widget.opened.value.contains(widget.index);
-
-  @override
-  void initState() {
-    super.initState();
-    _count = AnimationController(vsync: this, duration: const Duration(milliseconds: 5600));
-    _wasOpen = _open;
-    // One tick per second of the countdown, louder towards the end
-    _count.addListener(() {
-      final sec = (_count.value * 5.6).floor();
-      if (sec > _sec && sec < 6 && !_open) _YrSfx.i.play('tick', volume: 0.45 + sec * 0.1);
-      _sec = sec;
-    });
-    widget.current.addListener(_sync);
-    widget.opened.addListener(_changed);
-    _count.addStatusListener((st) {
-      if (st == AnimationStatus.completed && mounted && !_open) widget.onOpen();
-    });
-    _sync();
-  }
-
-  void _sync() {
-    if (_open) return;
-    if (widget.current.value == widget.index) {
-      if (!_count.isAnimating && _count.value < 1) _count.forward();
-    } else {
-      _count.stop();
-      _count.value = 0;
-      _sec = 0;
-    }
-  }
-
-  void _changed() {
-    if (!_wasOpen && _open && widget.current.value == widget.index) _YrSfx.i.play('hit');
-    _wasOpen = _open;
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    widget.current.removeListener(_sync);
-    widget.opened.removeListener(_changed);
-    _count.dispose();
-    super.dispose();
-  }
-
-  Widget _teaser() {
-    final fg = widget.fg;
-    return Center(
-      key: const ValueKey('teaser'),
-      child: SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(26, 8, 26, 86),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(widget.label.toUpperCase(),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: fg.withValues(alpha: 0.88), fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 2.2, shadows: widget.shadows)),
-          const SizedBox(height: 26),
-          _YrReveal(
-            pop: true,
-            child: SizedBox(
-              width: 210,
-              height: 210,
-              child: Stack(alignment: Alignment.center, children: [
-                Positioned.fill(
-                  child: AnimatedBuilder(
-                    animation: _count,
-                    builder: (_, _) => CustomPaint(painter: _YrRingPainter(_count.value, fg)),
-                  ),
-                ),
-                PulseBlob(
-                  pulse: widget.pulse,
-                  size: 168,
-                  color: fg.withValues(alpha: 0.16),
-                  spec: const PulseShapeSpec(PulseShapeKind.cookie, lobes: 12, amplitude: 0.1),
-                  child: Text('?', style: TextStyle(color: fg, fontSize: 92, fontWeight: FontWeight.w900, height: 1, shadows: widget.shadows)),
-                ),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 26),
-          _YrBlurTitle(widget.hint, delayMs: 400,
-              style: TextStyle(color: fg, fontSize: 24, fontWeight: FontWeight.w900, height: 1.15, shadows: widget.shadows)),
-          const SizedBox(height: 10),
-          _YrReveal(
-            delayMs: 1200,
-            child: Text(widget.sub,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: fg.withValues(alpha: 0.85), fontSize: 15, fontWeight: FontWeight.w700, shadows: widget.shadows)),
-          ),
-          const SizedBox(height: 18),
-          _YrReveal(
-            delayMs: 1600,
-            child: FilledButton.tonalIcon(
-              onPressed: widget.onOpen,
-              icon: const Icon(Icons.visibility_rounded),
-              label: Text(tx('yr_myst_btn')),
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_yrInstant) return widget.builder();
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 700),
-      switchInCurve: M3Motion.emphasizedDecelerate,
-      switchOutCurve: M3Motion.emphasizedAccelerate,
-      layoutBuilder: (cur, prev) => Stack(fit: StackFit.expand, children: [...prev, ?cur]),
-      transitionBuilder: (c, a) {
-        // The "?" grows and vanishes, the answer lands from slightly bigger.
-        final out = c.key == const ValueKey('teaser');
-        return FadeTransition(
-          opacity: a,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: out ? 1.5 : 1.08, end: 1).animate(a),
-            child: c,
-          ),
-        );
-      },
-      child: _open ? KeyedSubtree(key: const ValueKey('open'), child: widget.builder()) : _teaser(),
-    );
-  }
-}
-
-class _YrRingPainter extends CustomPainter {
-  final double v;
-  final Color color;
-  _YrRingPainter(this.v, this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = Rect.fromCircle(center: size.center(Offset.zero), radius: size.shortestSide / 2 - 4);
-    canvas.drawArc(r, 0, math.pi * 2, false,
-        Paint()..style = PaintingStyle.stroke..strokeWidth = 5..color = color.withValues(alpha: 0.18));
-    canvas.drawArc(r, -math.pi / 2, math.pi * 2 * (1 - v), false,
-        Paint()..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round..color = color.withValues(alpha: 0.9));
-  }
-
-  @override
-  bool shouldRepaint(covariant _YrRingPainter old) => old.v != v || old.color != color;
-}
-
-// ── Pack of collectible cards (top artists) ───────────────────────────────
+// ── Pack of collectible cards (top artists / tracks / albums) ─────────────
 // Sealed pack with a holographic tonal sheen that sways with the music.
-// Swipe up (or tap) -> the top tears off, cards #5..#2 are dealt face up one
-// by one, #1 arrives face down, trembles under a drum roll… and flips. Only
-// then the music and the artist's picture behind the slide come in.
-// Afterwards, tapping a small card swaps it with the big one (its song
-// plays): each card shows plays, share of the year, first day, favourite
-// title, under a holographic foil that leans with the music.
+// Tap -> the top tears off, cards #5..#2 are dealt face up one by one, #1
+// arrives face down, trembles… and flips. Only then the music and the
+// picture behind the slide come in. Afterwards, tapping a small card swaps
+// it with the big one (its song plays): each card shows four stats under a
+// holographic foil that leans with the music.
 class _YrPack extends StatefulWidget {
   final int year;
+  final String type; // artists | tracks | albums
+  final String title; // printed on the pack
+  final String label; // above the cards
   final List<_YrRanked> items;
   final ColorScheme scheme;
   final MusicPulse pulse;
@@ -830,14 +372,16 @@ class _YrPack extends StatefulWidget {
   final Color heroFg;
   final List<Shadow> heroShadow;
   final String Function(int) fmt;
-  final String Function(String) day;
-  final int total;
-  final Map<String, ({String first, String track, int trackCount})> info;
+  // Four (label, value) pairs shown on the big card
+  final List<(String, String)> Function(_YrRanked) stats;
   final int Function(int) shapeOf;
   final VoidCallback onReveal;
   final void Function(_YrRanked) onPick;
   const _YrPack({
     required this.year,
+    required this.type,
+    required this.title,
+    required this.label,
     required this.items,
     required this.scheme,
     required this.pulse,
@@ -845,9 +389,7 @@ class _YrPack extends StatefulWidget {
     required this.heroFg,
     required this.heroShadow,
     required this.fmt,
-    required this.day,
-    required this.total,
-    required this.info,
+    required this.stats,
     required this.shapeOf,
     required this.onReveal,
     required this.onPick,
@@ -861,10 +403,7 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
   late final AnimationController _t;
   late final AnimationController _shine;
   late final AnimationController _swap;
-  double _drag = 0;
-  bool _dragging = false;
   bool _revealed = false;
-  bool _rolled = false;
   int _dealt = 0;
   // Which item is the big card, which one sits in each small slot; the
   // previous state is kept for the swap animation.
@@ -891,7 +430,6 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
     if (_yrInstant || widget.opened) {
       _t.value = 1;
       _revealed = true;
-      _rolled = true;
       _dealt = _small;
     } else {
       _shine.repeat();
@@ -903,18 +441,11 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
     final v = _t.value;
     while (_dealt < _small && v >= _cardA(_dealt) + _cardLen * 0.6) {
       _dealt++;
-      _YrSfx.i.play('pop', volume: 0.8);
       HapticFeedback.selectionClick();
-    }
-    // #1 lands face down: drum roll until it flips
-    if (!_rolled && v >= _bigB) {
-      _rolled = true;
-      _YrSfx.i.play('drumroll');
     }
     if (!_revealed && v >= (_flipA + _flipB) / 2) {
       _revealed = true;
       _shine.stop();
-      _YrSfx.i.play('hit');
       widget.onReveal();
     }
   }
@@ -922,7 +453,6 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
   void _openPack() {
     if (_t.isAnimating || _t.value > 0) return;
     HapticFeedback.mediumImpact();
-    _YrSfx.i.play('rip');
     if (M3Motion.reduced(context)) {
       _t.value = 1;
     } else {
@@ -940,7 +470,6 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
       _order[slot] = _sel;
       _sel = j;
     });
-    _YrSfx.i.play('whoosh', volume: 0.7);
     HapticFeedback.selectionClick();
     if (M3Motion.reduced(context)) {
       _swap.value = 1;
@@ -973,7 +502,7 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
             decoration: ShapeDecoration(color: gap, shape: m3ImageShape(shape, size * 0.93)),
             child: SizedBox(width: size * 0.93, height: size * 0.93),
           ),
-          _YrImg(name: r.name, artist: '', type: 'artists', size: size * 0.86, shapeIndex: shape),
+          _YrImg(name: r.name, artist: r.artist, type: widget.type, size: size * 0.86, shapeIndex: shape),
         ]),
       );
 
@@ -984,8 +513,7 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
     final rank = idx + 1;
     final fg = s.onPrimaryContainer;
     final soft = fg.withValues(alpha: 0.72);
-    final inf = widget.info[r.name];
-    final share = widget.total <= 0 ? 0.0 : r.count * 100 / widget.total;
+    final st = widget.stats(r);
     final shape = idx == 0 ? 2 : widget.shapeOf(idx);
     final rad = w * 0.1;
     Widget stat(String label, String value) => Expanded(
@@ -1048,21 +576,23 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                     style: TextStyle(color: fg, fontSize: w * 0.105, fontWeight: FontWeight.w900, height: 1.1)),
               ),
             ),
+            if (r.artist.isNotEmpty)
+              Text(r.artist,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: soft, fontSize: w * 0.058, fontWeight: FontWeight.w700)),
             Padding(
               padding: EdgeInsets.symmetric(vertical: w * 0.035),
               child: Container(height: 1.4, color: fg.withValues(alpha: 0.25)),
             ),
-            Row(children: [
-              stat(tx('yr_card_plays'), widget.fmt(r.count)),
-              SizedBox(width: w * 0.04),
-              stat(tx('yr_card_share'), '${share < 10 ? share.toStringAsFixed(1) : share.round()} %'),
-            ]),
-            SizedBox(height: w * 0.03),
-            Row(children: [
-              stat(tx('yr_card_since'), inf == null || inf.first.isEmpty ? '—' : widget.day(inf.first)),
-              SizedBox(width: w * 0.04),
-              stat(tx('yr_card_fav'), inf == null || inf.track.isEmpty ? '—' : inf.track),
-            ]),
+            for (var row = 0; row < 2 && row * 2 < st.length; row++) ...[
+              if (row > 0) SizedBox(height: w * 0.03),
+              Row(children: [
+                stat(st[row * 2].$1, st[row * 2].$2),
+                SizedBox(width: w * 0.04),
+                if (row * 2 + 1 < st.length) stat(st[row * 2 + 1].$1, st[row * 2 + 1].$2) else const Spacer(),
+              ]),
+            ],
           ]),
         ),
         // Foil + rim catching the light, leaning with the music
@@ -1185,7 +715,7 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
     final s = widget.scheme;
     final t = _shine.value;
     final bt = widget.pulse.beat;
-    final words = tx('yr_pack_title').split(' ');
+    final words = widget.title.split(' ');
     final ink = s.onPrimaryContainer;
     return Container(
       width: w,
@@ -1314,20 +844,6 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: sealed ? _openPack : null,
-        onVerticalDragStart: sealed ? (_) => setState(() => _dragging = true) : null,
-        onVerticalDragUpdate: sealed
-            ? (d) => setState(() => _drag = (_drag + d.delta.dy).clamp(-170.0, 30.0).toDouble())
-            : null,
-        onVerticalDragEnd: sealed
-            ? (d) {
-                final go = _drag < -70 || (d.primaryVelocity ?? 0) < -500;
-                setState(() {
-                  _dragging = false;
-                  _drag = 0;
-                });
-                if (go) _openPack();
-              }
-            : null,
         child: SizedBox(
           width: cw,
           height: ch,
@@ -1357,7 +873,7 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                   child: Opacity(
                     opacity: la,
                     child: Center(
-                      child: Text(tx('yr_top_artists').toUpperCase(),
+                      child: Text(widget.label.toUpperCase(),
                           style: TextStyle(
                               color: fgLabel,
                               fontSize: 14,
@@ -1399,7 +915,6 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                 final idle = v == 0 && !_yrInstant;
                 final bob = idle ? math.sin(tm * 1.6) * 5 : 0.0;
                 final sc = idle ? 1 + 0.018 * bt : 1.0;
-                final dragUp = _drag < 0 ? _drag : _drag * 0.3;
                 final face = _packFace(pw, ph);
                 final cut = ph * 0.12;
                 kids.add(Positioned.fromRect(
@@ -1408,7 +923,7 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                   child: Opacity(
                     opacity: 1 - drop,
                     child: Transform.translate(
-                      offset: Offset(0, bob + dragUp * 0.25 + drop * ch * 0.7),
+                      offset: Offset(0, bob + drop * ch * 0.7),
                       child: Transform.scale(
                         scale: sc,
                         child: ClipRect(clipper: _YrRectClip(Rect.fromLTWH(0, cut, pw, ph - cut)), child: face),
@@ -1423,9 +938,9 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                   child: Opacity(
                     opacity: 1 - tear,
                     child: Transform.translate(
-                      offset: Offset(tear * pw * 0.25, bob + dragUp * 0.8 - tear * ch * 0.3),
+                      offset: Offset(tear * pw * 0.25, bob - tear * ch * 0.3),
                       child: Transform.rotate(
-                        angle: -0.4 * tear + (dragUp / 170) * 0.08,
+                        angle: -0.4 * tear,
                         alignment: Alignment.topLeft,
                         child: Transform.scale(
                           scale: sc,
@@ -1444,22 +959,16 @@ class _YrPackState extends State<_YrPack> with TickerProviderStateMixin {
                   left: 0,
                   right: 0,
                   top: packRect.bottom + 18,
-                  child: AnimatedOpacity(
-                    opacity: _dragging ? 0.4 : 1,
-                    duration: M3Motion.effectsFastDuration,
-                    child: Column(children: [
-                      Transform.translate(
-                        offset: Offset(0, -6 * (0.5 + 0.5 * math.sin(tm * 3.2))),
-                        child: Icon(Icons.keyboard_double_arrow_up_rounded, color: s.primary, size: 26),
-                      ),
-                      Text(tx('yr_pack_hint'),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: s.onSurface, fontSize: 16, fontWeight: FontWeight.w700)),
-                      Text(tx('yr_pack_sfx'),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: _yrSoft(s), fontSize: 14, fontStyle: FontStyle.italic)),
-                    ]),
-                  ),
+                  child: Column(children: [
+                    Transform.scale(
+                      scale: 1 + 0.08 * (0.5 + 0.5 * math.sin(tm * 3.2)),
+                      child: Icon(Icons.touch_app_rounded, color: s.primary, size: 26),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(tx('yr_pack_hint'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: s.onSurface, fontSize: 15, fontWeight: FontWeight.w700)),
+                  ]),
                 ));
               }
 
@@ -1764,7 +1273,6 @@ class _YrLinkLineState extends State<_YrLinkLine> with SingleTickerProviderState
       _t = Timer(const Duration(milliseconds: 650), () {
         if (!mounted) return;
         _c.forward();
-        _YrSfx.i.play('whoosh');
       });
     }
   }
@@ -1853,8 +1361,8 @@ class _YrLinkPainter extends CustomPainter {
   bool shouldRepaint(covariant _YrLinkPainter old) => old.a != a || old.b != b;
 }
 
-// Cover behind a hidden answer: blurred and darkened (mystery, kind 1) or
-// not shown at all (card pack, kind 2). Clears up when the answer is revealed.
+// Cover behind a card pack: not shown while the pack is sealed, fades in
+// once #1 is flipped.
 class _YrVeil extends StatelessWidget {
   final int kind;
   final bool veiled;
@@ -1864,25 +1372,11 @@ class _YrVeil extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
-      tween: Tween(end: veiled ? 1.0 : 0.0),
+      tween: Tween(end: veiled && kind != 0 ? 1.0 : 0.0),
       duration: Duration(milliseconds: veiled ? 250 : 900),
       curve: M3Motion.emphasizedDecelerate,
       child: child,
-      builder: (_, v, c) {
-        if (v <= 0.001) return c!;
-        if (kind == 2) return Opacity(opacity: 1 - v, child: c);
-        final blur = M3Motion.blurOn;
-        final sg = blur ? 34.0 * v : 0.0;
-        return Stack(fit: StackFit.expand, children: [
-          ImageFiltered(
-            enabled: sg > 0.3,
-            imageFilter: ImageFilter.blur(sigmaX: sg, sigmaY: sg, tileMode: TileMode.clamp),
-            child: c,
-          ),
-          // Without blur the cover is darkened enough not to give it away
-          IgnorePointer(child: ColoredBox(color: Colors.black.withValues(alpha: (blur ? 0.3 : 0.88) * v))),
-        ]);
-      },
+      builder: (_, v, c) => v <= 0.001 ? c! : Opacity(opacity: 1 - v, child: c),
     );
   }
 }
