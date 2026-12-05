@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-05T06:29:55Z",
+  "updated": "2026-12-05T19:58:52Z",
   "stars": 7,
   "releases": [
     {
@@ -13,7 +13,7 @@
         {
           "name": "app-arm64-v8a-release.apk",
           "size": 49189797,
-          "download_count": 7,
+          "download_count": 8,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/app-arm64-v8a-release.apk"
         },
         {
@@ -49,7 +49,7 @@
         {
           "name": "LastStats-ios.ipa",
           "size": 25891187,
-          "download_count": 13,
+          "download_count": 18,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/LastStats-ios.ipa"
         },
         {
@@ -1519,13 +1519,13 @@
         {
           "name": "LastStats-Setup-arm64.exe",
           "size": 13835752,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v3.6.0-beta/LastStats-Setup-arm64.exe"
         },
         {
           "name": "LastStats-Setup-x64.exe",
           "size": 14630767,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v3.6.0-beta/LastStats-Setup-x64.exe"
         },
         {
@@ -1589,13 +1589,13 @@
         {
           "name": "LastStats-Setup-arm64.exe",
           "size": 13680593,
-          "download_count": 2,
+          "download_count": 3,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v3.5.0/LastStats-Setup-arm64.exe"
         },
         {
           "name": "LastStats-Setup-x64.exe",
           "size": 14470607,
-          "download_count": 3,
+          "download_count": 4,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v3.5.0/LastStats-Setup-x64.exe"
         },
         {
@@ -1659,13 +1659,13 @@
         {
           "name": "LastStats-Setup-arm64.exe",
           "size": 14501930,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v3.2.0/LastStats-Setup-arm64.exe"
         },
         {
           "name": "LastStats-Setup-x64.exe",
           "size": 15299747,
-          "download_count": 2,
+          "download_count": 3,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v3.2.0/LastStats-Setup-x64.exe"
         },
         {
@@ -1729,13 +1729,13 @@
         {
           "name": "LastStats-Setup-arm64.exe",
           "size": 14475872,
-          "download_count": 2,
+          "download_count": 3,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v3.1.0/LastStats-Setup-arm64.exe"
         },
         {
           "name": "LastStats-Setup-x64.exe",
           "size": 15261407,
-          "download_count": 2,
+          "download_count": 3,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v3.1.0/LastStats-Setup-x64.exe"
         },
         {
@@ -1799,13 +1799,13 @@
         {
           "name": "LastStats-Setup-arm64.exe",
           "size": 14758236,
-          "download_count": 2,
+          "download_count": 3,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v3.0.0/LastStats-Setup-arm64.exe"
         },
         {
           "name": "LastStats-Setup-x64.exe",
           "size": 15541416,
-          "download_count": 3,
+          "download_count": 4,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v3.0.0/LastStats-Setup-x64.exe"
         },
         {
@@ -1869,13 +1869,13 @@
         {
           "name": "LastStats-Setup-arm64.exe",
           "size": 14714991,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v2.9.9-beta/LastStats-Setup-arm64.exe"
         },
         {
           "name": "LastStats-Setup-x64.exe",
           "size": 15479240,
-          "download_count": 3,
+          "download_count": 4,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v2.9.9-beta/LastStats-Setup-x64.exe"
         },
         {
