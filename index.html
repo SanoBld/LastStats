@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LastStats</title>
-<meta name="description" content="LastStats. Vos statistiques Last.fm, magnifiquement mises en scène.">
+<meta name="description" content="LastStats. Vos statistiques Last.fm et ListenBrainz, magnifiquement mises en scène, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#10617D">
+<script src="js/palette-data.js"></script>
 <script src="js/palette.js"></script>
 <script>(function(d){var r=d.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;r.classList.add('pre-anim','gsap-on');try{if(!localStorage.getItem('ls_intro'))r.classList.add('show-loader')}catch(e){}setTimeout(function(){r.classList.remove('pre-anim','show-loader')},6000)})(document)</script>
 <link rel="preload" href="assets/fonts/GoogleSansFlex-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -43,23 +44,18 @@
 
 
 
-    <!-- app logo, inlined directly so the currentColor fill picks up our accent color -->
+    <!-- app logo, coloured logo picked by palette.js from the accent hue -->
     <div class="project-logo reveal">
-      <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-        <rect x="349" y="374" width="72" height="290" rx="36" fill="currentColor"/>
-        <rect x="476" y="299" width="72" height="440" rx="36" fill="currentColor"/>
-        <rect x="603" y="399" width="72" height="240" rx="36" fill="currentColor"/>
-        <circle cx="512" cy="843" r="48" fill="currentColor"/>
-      </svg>
+      <img class="app-logo" src="assets/img/logo/google_blue.png" alt="LastStats" width="192" height="192">
     </div>
 
     <h1 class="project-page-title reveal">LastStats</h1>
     <p class="project-page-desc reveal" data-i18n="index.your_listening_habits_deserve_better">
-      Vos écoutes Last.fm méritent mieux qu'une simple page. LastStats les transforme en un tableau de bord vivant et coloré, sur mobile comme sur ordinateur.
+      Vos écoutes méritent mieux qu'une simple page. LastStats les transforme en un tableau de bord vivant et coloré, sur téléphone comme sur ordinateur.
     </p>
 
     <div class="feature-chips reveal">
-      <span data-i18n="index.chip_mobile_desktop">Mobile et ordinateur</span>
+      <span data-i18n="index.chip_mobile_desktop">Android, iOS, Windows, macOS et Linux</span>
       <span data-i18n="index.chip_phone_colors">Couleurs de votre téléphone</span>
       <span data-i18n="index.chip_lastfm">Compatible Last.fm &amp; ListenBrainz</span>
       <span data-i18n="index.dark_light_amoled">Dark / Light / AMOLED</span>
@@ -81,11 +77,13 @@
         <span data-i18n="index.view_on_github">Voir sur GitHub</span>
         <span class="ms arrow-icon" style="font-size:14px" aria-hidden="true">arrow_forward</span>
       </a>
-      <!-- web build of the app (Flutter Web), opens a preview notice first -->
-      <button type="button" id="web-trigger" class="md-ripple tonal tert" data-web-url="https://sanobld.github.io/LastStats/app/">
-        <span data-i18n="webBtn">Version web</span>
-        <span class="web-beta-chip" data-i18n="webBetaChip">Aperçu</span>
-      </button>
+    </div>
+
+    <!-- the app is best on a phone: three real screens fanned out, the middle one in front -->
+    <div class="hero-phones" role="img" aria-label="Aperçu de l'app" data-i18n-aria="index.hero_phones_label">
+      <img class="hero-phone is-left" src="assets/img/projects/laststats/charts.webp" alt="" width="540" height="960" decoding="async" fetchpriority="low">
+      <img class="hero-phone is-center" src="assets/img/projects/laststats/dashboard.webp" alt="" width="540" height="960" decoding="async">
+      <img class="hero-phone is-right" src="assets/img/projects/laststats/artist_detail.webp" alt="" width="540" height="960" decoding="async" fetchpriority="low">
     </div>
   </section>
 
@@ -93,7 +91,7 @@
   <section>
     <div class="about-app reveal">
       <p data-i18n="index.connect_your_last_fm_account">
-        Connectez votre compte Last.fm et LastStats s'occupe du reste : vos artistes, vos albums et vos titres du moment, réunis au même endroit, clairs et agréables à regarder. Vos données restent à vous.
+        Connectez votre compte Last.fm ou ListenBrainz et LastStats s'occupe du reste : vos artistes, vos albums et vos titres du moment, réunis au même endroit, clairs et agréables à regarder. Vos données restent à vous.
       </p>
       <p data-i18n="index.on_the_design_side_the">
         L'app prend les couleurs de votre téléphone. Vous choisissez un thème clair, sombre ou noir total, et les couleurs changent même selon la pochette de l'album que vous écoutez.
@@ -143,7 +141,7 @@
             <img decoding="async" src="assets/img/projects/laststats/charts.webp" alt="Graphiques LastStats" loading="lazy">
           </div>
           <div class="showcase-text">
-            <h3 data-i18n="index.your_stats_as_real_charts">Tes stats en vrais graphiques</h3>
+            <h3 data-i18n="index.your_stats_as_real_charts">Vos stats en vrais graphiques</h3>
             <p data-i18n="index.your_scrobbles_by_month_your">Vos scrobbles par mois, votre progression sur l'année, votre meilleur mois : des graphiques clairs et élégants, sur la période de votre choix, de 7 jours à toujours.</p>
           </div>
         </div>
@@ -170,15 +168,24 @@
 
         <div class="showcase-row reveal-x from-right">
           <div class="showcase-media lightbox-trigger">
-            <img decoding="async" src="assets/img/projects/laststats/artist_detail.webp" alt="Page artiste LastStats" loading="lazy">
+            <img decoding="async" src="assets/img/projects/laststats/discover.webp" alt="Découvertes et tendances dans LastStats" loading="lazy">
           </div>
           <div class="showcase-text">
-            <h3 data-i18n="index.a_complete_artist_page">Une page artiste complète</h3>
-            <p data-i18n="index.biography_your_stats_on_the">Biographie, vos statistiques sur l'artiste, tags, morceaux similaires : chaque artiste que vous écoutez mérite sa propre page complète.</p>
+            <h3 data-i18n="index.discover_title">Des découvertes faites pour vous</h3>
+            <p data-i18n="index.discover_text">« Pour vous » pioche dans votre bibliothèque : un mix du moment, vos genres, les titres oubliés, ce que vous écoutiez ce jour-là. Juste en dessous, les tendances mondiales.</p>
+          </div>
+        </div>
+        <div class="showcase-row reveal-x from-left">
+          <div class="showcase-media lightbox-trigger">
+            <img decoding="async" src="assets/img/projects/laststats/artist_detail.webp" alt="Page d'un titre dans LastStats" loading="lazy">
+          </div>
+          <div class="showcase-text">
+            <h3 data-i18n="index.a_complete_artist_page">Une page par artiste, album et titre</h3>
+            <p data-i18n="index.biography_your_stats_on_the">Auditeurs, écoutes totales, vos écoutes et votre classement, plus la biographie, les tags et les morceaux similaires. La page prend les couleurs de la pochette.</p>
           </div>
         </div>
 
-        <div class="showcase-row reveal-x from-left">
+        <div class="showcase-row reveal-x from-right">
           <div class="showcase-media lightbox-trigger">
             <video class="showcase-video" src="assets/video/artist_page.mp4" poster="assets/video/artist_page.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
           </div>
@@ -188,7 +195,7 @@
           </div>
         </div>
 
-        <div class="showcase-row reveal-x from-right">
+        <div class="showcase-row reveal-x from-left">
           <div class="showcase-media lightbox-trigger">
             <video class="showcase-video" src="assets/video/track_page.mp4" poster="assets/video/track_page.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
           </div>
@@ -198,7 +205,7 @@
           </div>
         </div>
 
-        <div class="showcase-row reveal-x from-left">
+        <div class="showcase-row reveal-x from-right">
           <div class="showcase-media lightbox-trigger">
             <img decoding="async" src="assets/img/projects/laststats/album_view.webp" alt="Pochette animée LastStats" loading="lazy">
           </div>
@@ -208,7 +215,7 @@
           </div>
         </div>
 
-        <div class="showcase-row reveal-x from-right">
+        <div class="showcase-row reveal-x from-left">
           <div class="showcase-media lightbox-trigger">
             <img decoding="async" src="assets/img/projects/laststats/flip_card.webp" alt="Carte 3D pochette LastStats" loading="lazy">
           </div>
@@ -218,43 +225,23 @@
           </div>
         </div>
 
-        <div class="showcase-row reveal-x from-left">
+        <div class="showcase-row reveal-x from-right">
           <div class="showcase-media lightbox-trigger">
             <img decoding="async" src="assets/img/projects/laststats/achievements.webp" alt="Achievements LastStats" loading="lazy">
           </div>
           <div class="showcase-text">
-            <h3 data-i18n="index.unlock_achievements">Débloque des achievements</h3>
+            <h3 data-i18n="index.unlock_achievements">Débloquez des achievements</h3>
             <p data-i18n="index.a_leveling_system_tied_to">Un système de niveaux fidèle à vos habitudes d'écoute, avec une collection d'achievements à débloquer au fil du temps.</p>
-          </div>
-        </div>
-
-        <div class="showcase-row reveal-x from-right">
-          <div class="showcase-media lightbox-trigger">
-            <img decoding="async" src="assets/img/projects/laststats/friend_profile.webp" alt="Profil d'un ami LastStats" loading="lazy">
-          </div>
-          <div class="showcase-text">
-            <h3 data-i18n="index.friend_profile_title">Le profil de vos amis</h3>
-            <p data-i18n="index.friend_profile_text">Ouvrez le profil d'un ami pour voir ses scrobbles, son rythme d'écoute et ses succès, puis comparez vos goûts musicaux en un tap.</p>
           </div>
         </div>
 
         <div class="showcase-row reveal-x from-left">
           <div class="showcase-media lightbox-trigger">
-            <img decoding="async" src="assets/img/projects/laststats/compatibility.webp" alt="Compatibilité musicale LastStats" loading="lazy">
+            <img decoding="async" src="assets/img/projects/laststats/profile.webp" alt="Page de profil LastStats" loading="lazy">
           </div>
           <div class="showcase-text">
-            <h3 data-i18n="index.taste_compat_title">Compatibilité musicale</h3>
-            <p data-i18n="index.taste_compat_text">Un score de compatibilité avec un ami, détaillé par artistes, genres, titres et albums, avec tout ce que vous avez en commun.</p>
-          </div>
-        </div>
-
-        <div class="showcase-row reveal-x from-right">
-          <div class="showcase-media lightbox-trigger">
-            <img decoding="async" src="assets/img/projects/laststats/share_card.webp" alt="Carte de profil LastStats" loading="lazy">
-          </div>
-          <div class="showcase-text">
-            <h3 data-i18n="index.share_your_stats">Partagez votre profil</h3>
-            <p data-i18n="index.an_elegant_card_with_your">Une carte de profil élégante avec votre nom, vos scrobbles et un QR code optionnel : il suffit de scanner l'image partagée pour retrouver votre profil.</p>
+            <h3 data-i18n="index.friend_profile_title">Votre profil, et celui de vos amis</h3>
+            <p data-i18n="index.friend_profile_text">Scrobbles, rythme d'écoute et succès, sur un fond aux couleurs de votre artiste du moment. Même page pour vos amis, avec le score de compatibilité et le partage en QR code.</p>
           </div>
         </div>
 
@@ -270,16 +257,13 @@
         <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/charts.webp" alt="Graphiques LastStats" loading="lazy" decoding="async" draggable="false"></figure>
         <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/rankings.webp" alt="Classements LastStats" loading="lazy" decoding="async" draggable="false"></figure>
         <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/history.webp" alt="Historique LastStats" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/artist_detail.webp" alt="Page artiste LastStats" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/artist_detail_light.webp" alt="Page artiste LastStats, thème clair" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="m3-carousel-item is-video lightbox-trigger"><video src="assets/video/artist_page.mp4" poster="assets/video/artist_page.jpg" aria-label="Page artiste animée LastStats" muted loop playsinline preload="none" draggable="false"></video></figure>
-        <figure class="m3-carousel-item is-video lightbox-trigger"><video src="assets/video/track_page.mp4" poster="assets/video/track_page.jpg" aria-label="Page titre animée LastStats" muted loop playsinline preload="none" draggable="false"></video></figure>
-        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/album_view.webp" alt="Pochette animée LastStats" loading="lazy" decoding="async" draggable="false"></figure>
+        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/discover.webp" alt="Découvertes et tendances LastStats" loading="lazy" decoding="async" draggable="false"></figure>
+        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/artist_detail.webp" alt="Page d'un titre dans LastStats" loading="lazy" decoding="async" draggable="false"></figure>
+        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/album_view.webp" alt="Pochette en plein écran LastStats" loading="lazy" decoding="async" draggable="false"></figure>
+        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/album_light.webp" alt="Pochette en plein écran, thème clair" loading="lazy" decoding="async" draggable="false"></figure>
         <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/flip_card.webp" alt="Carte 3D pochette LastStats" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/achievements.webp" alt="Achievements LastStats" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/friend_profile.webp" alt="Profil d'un ami LastStats" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/compatibility.webp" alt="Compatibilité musicale LastStats" loading="lazy" decoding="async" draggable="false"></figure>
-        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/share_card.webp" alt="Carte de profil LastStats" loading="lazy" decoding="async" draggable="false"></figure>
+        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/achievements.webp" alt="Succès LastStats" loading="lazy" decoding="async" draggable="false"></figure>
+        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/gallery/profile.webp" alt="Page de profil LastStats" loading="lazy" decoding="async" draggable="false"></figure>
       </div>
       <div class="m3-carousel-controls">
         <button type="button" class="m3-carousel-btn" data-carousel="prev" aria-label="Image précédente" data-i18n-aria="index.gallery_prev"><span class="ms" style="font-size:24px" aria-hidden="true">chevron_left</span></button>
@@ -342,7 +326,6 @@
   <script src="js/carousel.js"></script>
   <script src="js/gh-data.js"></script>
   <script src="js/download-modal.js"></script>
-  <script src="js/web-version.js"></script>
   <script src="js/github-stats.js" data-repo="SanoBld/LastStats"></script>
 </body>
 </html>

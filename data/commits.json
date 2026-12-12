@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-12T05:19:52Z",
+  "updated": "2026-12-12T21:30:01Z",
   "commits": [
+    {
+      "sha": "bdd7c259e33de275031816dab316518fa057964f",
+      "message": "kotlin hehe",
+      "date": "2026-12-12T21:29:02Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/bdd7c259e33de275031816dab316518fa057964f",
+      "tags": []
+    },
     {
       "sha": "109141fe130063b718ddd0ae34fe60c02e35ea64",
       "message": "feat: enhance year recap page with song cover display and improved UI interactions\n\n- Added a cover image field to the _PvRes class for song representation.\n- Implemented logic to fetch and display the cover of the currently playing song.\n- Introduced a new _YrDisc widget for displaying the song cover with a spinning animation and progress indicator.\n- Updated background image handling to apply uniformly across all slides.\n- Enhanced the user interface for better interaction, including a new play/pause button with visual feedback.\n- Refactored slide transition animations and color schemes based on the current song's artwork.\n- Improved layout and padding for better visual consistency across different screen sizes.",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/7e8cb4d585a65db4e2be7e11565a0b2c1ba7405a",
-      "tags": []
-    },
-    {
-      "sha": "54b523cbbf3adc64829cd026ed8192493a805d9c",
-      "message": "feat: ajouter une barre de recherche et améliorer la navigation sur la page des versions",
-      "date": "2026-10-06T09:19:53Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/54b523cbbf3adc64829cd026ed8192493a805d9c",
       "tags": []
     }
   ]

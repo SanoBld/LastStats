@@ -50,7 +50,7 @@
   transition: border-radius .5s var(--spring-default), transform .35s var(--spring-fast),
               box-shadow .2s var(--effects), background-color .2s var(--effects);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .cm-btn:hover { border-radius: var(--r-hover); transform: translateY(-2px); }
   .cm-sha:hover { transform: translateY(-1px); }
 }

@@ -1,13 +1,19 @@
-// Random Material 3 palette on every page load.
-// Same structure as the app (tonal roles, same lightness/saturation steps as
-// css/style.css, which is built from a teal-blue seed) but the hue changes at
-// each refresh. To keep a fixed color family, e.g. blues only:
-//   const hue = 190 + Math.random() * 60;
+// Material 3 colours of the site, the very same as the app's.
+// The schemes come from js/palette-data.js, generated from the app's colour code
+// (tools/site-palette/run.sh): same hues, same styles, same contrast in light and dark.
+// The accent hue is random on every load unless the visitor picks one.
 (function () {
   const KEY = 'accent-hue';          // saved on this browser (localStorage)
   const SKEY = 'accent-hue-session'; // chosen but not saved: kept for this tab only
-  const MKEY = 'accent-mode'; // 'mono' (one color, tonal variants) | 'multi' (tertiary hue shifted)
-  const rdMode = (st) => { try { const v = st.getItem(MKEY); return v === 'multi' || v === 'mono' ? v : null; } catch (e) { return null; } };
+  const MKEY = 'accent-mode'; // colour style, the app's names: mono | tinted | vivid | classic | expressive
+  const STYLES = ['mono', 'tinted', 'vivid', 'classic', 'expressive'];
+  const rdMode = (st) => {
+    try {
+      let v = st.getItem(MKEY);
+      if (v === 'multi') v = 'classic'; // older choice
+      return STYLES.indexOf(v) >= 0 ? v : null;
+    } catch (e) { return null; }
+  };
   let mode = rdMode(localStorage) || rdMode(sessionStorage) || 'mono';
   const rnd = () => Math.floor(Math.random() * 360);
   const read = (st, k) => { try { const v = parseInt(st.getItem(k), 10); return v >= 0 && v <= 360 ? v : null; } catch (e) { return null; } };
@@ -29,47 +35,50 @@
   } else {
     hue = savedHue !== null ? savedHue : (sess !== null ? sess : rnd());
   }
-  const c = (h, s, l) => `hsl(${Math.round(h)}, ${s}%, ${l}%)`;
   const st = document.createElement('style');
   document.head.appendChild(st);
 
-  function apply(hue) {
-  const h2 = (hue + 60) % 360; // multi: tertiary hue shifted
-  const multi = mode === 'multi';
+  // Logo follows the accent hue: the coloured logo whose hue is closest to the chosen color.
+  const LOGOS = {"google":0,"google_rose":353,"google_orange":33,"google_yellow":38,"google_lime":113,"google_green":145,"google_turquoise":173,"google_cyan":193,"google_blue":223,"google_violet":273,"google_magenta":313};
+  function setLogo(hue) {
+    let best = 'google_blue', bd = 999;
+    for (const k in LOGOS) { const d = Math.abs(LOGOS[k] - hue), dd = Math.min(d, 360 - d); if (dd < bd) { bd = dd; best = k; } }
+    document.querySelectorAll('img.app-logo').forEach((im) => { const s = 'assets/img/logo/' + best + '.png'; if (im.getAttribute('src') !== s) im.setAttribute('src', s); });
+  }
 
-  const light = {
-    'primary': c(hue, 60, 30), 'on-primary': '#FFFFFF',
-    'primary-container': c(hue, 100, 87), 'on-primary-container': c(hue, 100, 10),
-    'secondary': c(hue, 18, 35), 'on-secondary': '#FFFFFF',
-    'secondary-container': c(hue, 35, 87), 'on-secondary-container': c(hue, 45, 10),
-    'tertiary': multi ? c(h2, 18, 42) : c(hue, 38, 40), 'on-tertiary': '#FFFFFF',
-    'tertiary-container': multi ? c(h2, 100, 93) : c(hue, 60, 90), 'on-tertiary-container': multi ? c(h2, 40, 16) : c(hue, 50, 14),
-    'background': c(hue, 30, 97), 'on-background': c(hue, 12, 10),
-    'on-surface': c(hue, 12, 10), 'on-surface-variant': c(hue, 10, 27),
-    'outline-variant': c(hue, 12, 78),
-    'surface-container-low': c(hue, 25, 95), 'surface-container': c(hue, 22, 93),
-    'surface-container-high': c(hue, 20, 91), 'surface-container-highest': c(hue, 15, 89),
-  };
-  const dark = {
-    'primary': c(hue, 70, 75), 'on-primary': c(hue, 100, 15),
-    'primary-container': c(hue, 100, 19), 'on-primary-container': c(hue, 100, 87),
-    'secondary': c(hue, 25, 76), 'on-secondary': c(hue, 30, 18),
-    'secondary-container': c(hue, 22, 25), 'on-secondary-container': c(hue, 35, 87),
-    'tertiary': multi ? c(h2, 50, 82) : c(hue, 45, 80), 'on-tertiary': multi ? c(h2, 30, 22) : c(hue, 40, 20),
-    'tertiary-container': multi ? c(h2, 20, 30) : c(hue, 30, 28), 'on-tertiary-container': multi ? c(h2, 100, 93) : c(hue, 60, 90),
-    'background': c(hue, 22, 7), 'on-background': c(hue, 10, 88),
-    'on-surface': c(hue, 10, 88), 'on-surface-variant': c(hue, 10, 77),
-    'outline-variant': c(hue, 10, 27),
-    'surface-container-low': c(hue, 15, 10), 'surface-container': c(hue, 15, 12),
-    'surface-container-high': c(hue, 12, 15), 'surface-container-highest': c(hue, 10, 19),
-  };
+  document.addEventListener('DOMContentLoaded', () => setLogo(hue));
+
+  const P = window.LS_PALETTE;
+  // Scheme of a hue for the current style: the nearest of the generated ones (every 10 degrees)
+  function scheme(h, style, dark) {
+    const list = P.s[style || mode][dark ? 'dark' : 'light'];
+    const raw = list[Math.round(((h % 360) + 360) % 360 / P.step) % list.length];
+    const o = {};
+    P.roles.forEach((r, i) => { o[r] = '#' + raw.substr(i * 6, 6); });
+    o.shadow = '#000000';
+    return o;
+  }
+  const swatch = (h) => scheme(h, 'mono', false).primary;
+
+  function apply(hue) {
+  setLogo(hue);
+  const light = scheme(hue, mode, false);
+  const dark = scheme(hue, mode, true);
   const block = (o) => Object.keys(o).map((k) => `--md-${k}:${o[k]}`).join(';');
 
   // higher specificity than style.css, whatever the load order
   st.textContent = `html:root{${block(light)}}html[data-theme="dark"]{${block(dark)}}`;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', light.primary);
+  last = { light, dark };
+  syncBar();
   }
+  // Browser bar colour = the page background of the current theme (as the app's status bar)
+  let last = null;
+  function syncBar() {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta || !last) return;
+    meta.setAttribute('content', document.documentElement.getAttribute('data-theme') === 'dark' ? last.dark.background : last.light.background);
+  }
+  new MutationObserver(syncBar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   apply(hue);
   // ---------- color picker (built once the nav exists) ----------
   const T = {};
@@ -91,7 +100,8 @@
       '<div class="color-menu" role="dialog">' +
         '<input class="color-range" type="range" min="0" max="360" step="1">' +
         '<div class="color-swatches"></div>' +
-        '<div class="color-modes"><button type="button" data-m="mono" class="md-ripple"></button><button type="button" data-m="multi" class="md-ripple"></button></div>' +
+        '<div class="color-modes-title"></div>' +
+        '<div class="color-modes" role="radiogroup">' + STYLES.map((m) => '<button type="button" role="radio" data-m="' + m + '" class="md-ripple"></button>').join('') + '</div>' +
         '<label class="color-save"><input type="checkbox"><span class="color-save-label"></span></label>' +
         '<button type="button" class="color-random md-ripple"></button>' +
       '</div>';
@@ -109,7 +119,7 @@
     [0, 28, 52, 140, 175, 197, 230, 265, 320].forEach((h) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'color-sw'; b.dataset.h = h;
-      b.style.background = c(h, 60, 45);
+      b.style.background = swatch(h);
       b.addEventListener('click', () => set(h));
       sw.appendChild(b);
     });
@@ -117,8 +127,8 @@
     function marks() {
       sw.querySelectorAll('.color-sw').forEach((b) => b.classList.toggle('is-active', !randomOn && +b.dataset.h === hue));
       rand.classList.toggle('is-active', randomOn); rand.setAttribute('aria-pressed', randomOn);
-      range.style.setProperty('--thumb', c(hue, 60, 45));
-      wrap.querySelectorAll('.color-modes button').forEach((b) => b.classList.toggle('is-active', b.dataset.m === mode));
+      range.style.setProperty('--thumb', swatch(hue));
+      wrap.querySelectorAll('.color-modes button').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
     }
     function persist() {
       try {
@@ -136,8 +146,9 @@
       btn.setAttribute('aria-label', t('color.pick', 'Color')); btn.title = t('color.pick', 'Color');
       wrap.querySelector('.color-save-label').textContent = t('color.save', 'Remember on this browser');
       rand.textContent = t('color.random', 'Random');
-      wrap.querySelector('[data-m=mono]').textContent = t('color.mono', 'One color');
-      wrap.querySelector('[data-m=multi]').textContent = t('color.multi', 'Multicolor');
+      const names = { mono: 'Tone on tone', tinted: 'Immersive', vivid: 'Vivid', classic: 'Classic', expressive: 'Expressive' };
+      wrap.querySelector('.color-modes-title').textContent = t('color.style', 'Style');
+      STYLES.forEach((m) => { wrap.querySelector('[data-m=' + m + ']').textContent = t('color.style_' + m, names[m]); });
     }
 
     wrap.querySelectorAll('.color-modes button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m; apply(hue); persist(); marks(); }));

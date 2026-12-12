@@ -65,7 +65,7 @@
   transition: border-radius .5s var(--spring-default), transform .35s var(--spring-fast),
               box-shadow .2s var(--effects), background-color .2s var(--effects);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .rel-filter-btn:hover, .rel-gh:hover, .rel-more:hover, .rel-toggle:hover, .rel-asset:hover, .rel-plat-sum:hover { border-radius: var(--r-hover); transform: translateY(-2px); }
 }
 .rel-filter-btn:active, .rel-gh:active, .rel-more:active, .rel-toggle:active, .rel-asset:active, .rel-plat-sum:active,
@@ -104,7 +104,7 @@
 .rel-nav-item.is-passed::before { background: var(--md-primary); border-color: var(--md-primary); }
 .rel-nav-item.is-active { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 .rel-nav-item.is-active::before { transform: translate(0, -50%) scale(1.3); }
-@media (hover: hover) { .rel-nav-item:hover { background: var(--md-surface-container-high); border-radius: var(--r-hover); } }
+@media (hover: hover) and (pointer: fine) { .rel-nav-item:hover { background: var(--md-surface-container-high); border-radius: var(--r-hover); } }
 .rel-nav-pre { font-size: .62rem; opacity: .7; margin-left: .3rem; text-transform: uppercase; }
 
 /* card you jumped to */
@@ -177,10 +177,12 @@
     transition: top .3s var(--m3-standard);
     overflow: auto hidden; scrollbar-width: none; scroll-snap-type: x proximity;
     padding: .5rem 0; background: var(--md-background);
-    -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent);
+    /* fade on both edges (the left one used to cut chips off hard once scrolled) */
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.5rem, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(90deg, transparent, #000 1.5rem, #000 calc(100% - 2rem), transparent);
+    scroll-padding-inline: 1.5rem;
   }
   .rel-rail-scroll::-webkit-scrollbar { display: none; }
-  .rel-rail-inner { display: flex; gap: .4rem; padding-left: 0; width: max-content; }
+  .rel-rail-inner { display: flex; gap: .4rem; padding-block: 0; padding-inline: 1.5rem 2rem; width: max-content; }
   .rel-rail-inner::before, .rel-rail-fill, .rel-nav-item::before { display: none; }
   .rel-nav-item { scroll-snap-align: center; min-height: 40px; display: inline-flex; align-items: center; padding: 0 1rem; margin: 0; background: var(--md-surface-container-high); }
   body.nav-is-hidden .rel-rail-scroll { top: 0; }
@@ -223,7 +225,7 @@
 }
 
 /* file buttons: no lift on hover, so the gaps between them stay equal (only the corners morph) */
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .rel-asset:hover, .rel-plat-sum:hover { transform: none; }
 }
 
@@ -232,7 +234,7 @@
   transition: border-radius .5s var(--spring-default), transform .35s var(--spring-fast),
               box-shadow .2s var(--effects), background-color .2s var(--effects), color .2s var(--effects);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .rel-asset:hover, .rel-plat-sum:hover { background: var(--md-primary); color: var(--md-on-primary); }
   .rel-card.is-latest .rel-asset:hover, .rel-card.is-latest .rel-plat-sum:hover { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 }
