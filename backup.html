@@ -160,8 +160,24 @@
       <div id="bk-summary" class="bk-summary"></div>
       <p id="bk-empty" class="bk-hint" data-i18n="bk.res.empty" hidden>Aucun scrobble sur cette période.</p>
 
+      <!-- pictures in the files (not in the app file: the app finds its own) -->
+      <div class="bk-img-box">
+        <label class="bk-switch-row bk-img-row">
+          <span class="bk-switch-text">
+            <span class="bk-switch-title" data-i18n="bk.img.title">Ajouter les images</span>
+            <span class="bk-switch-desc" data-i18n="bk.img.desc">Photos des artistes et pochettes des titres et albums les plus écoutés, dans la page web et le PDF (lien dans Excel). Le fichier pour l’app n’en a pas besoin : l’app trouve ses images elle-même.</span>
+          </span>
+          <input type="checkbox" id="bk-img" class="bk-switch" role="switch">
+        </label>
+        <div id="bk-img-sources" class="bk-img-sources" hidden>
+          <span class="bk-img-label" data-i18n="bk.img.sources">Sources, dans l’ordre de l’app</span>
+          <div class="bk-chips" id="bk-img-chips"></div>
+          <p class="bk-hint" data-i18n="bk.img.note">YouTube Music et TheAudioDB ne peuvent pas être lus depuis une page web : ils restent dans l’app.</p>
+        </div>
+      </div>
+
       <div class="bk-files">
-        <button type="button" class="bk-file is-app md-ripple" data-format="laststats">
+        <button type="button" class="bk-file md-ripple" data-format="laststats">
           <span class="ms" aria-hidden="true">smartphone</span>
           <span class="bk-file-text">
             <span class="bk-file-name" data-i18n="bk.f.app">Pour l’app LastStats (.json)</span>
@@ -228,6 +244,7 @@
   <script src="js/nav-autohide.js"></script>
   <script src="js/backup-export.js"></script>
   <script src="js/backup-pdf.js"></script>
+  <script src="js/backup-images.js"></script>
   <script src="js/backup.js"></script>
 </body>
 </html>

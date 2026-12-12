@@ -525,4 +525,9 @@ window.I18N.de = {
   "bk.r.no_match": "Keine Ergebnisse",
   "bk.r.first_listen": "Erste Wiedergabe",
   "bk.r.period": "Vom {a} bis {b}",
+  "bk.img.title": "Bilder hinzufügen",
+  "bk.img.desc": "Künstlerfotos und Cover Ihrer meistgehörten Titel und Alben, in der Webseite und im PDF (als Link in Excel). Die Datei für die App braucht sie nicht: Die App findet ihre Bilder selbst.",
+  "bk.img.sources": "Quellen, in der Reihenfolge der App",
+  "bk.img.note": "YouTube Music und TheAudioDB können von einer Webseite aus nicht gelesen werden: Sie bleiben in der App.",
+  "bk.x.image": "Bild",
 };

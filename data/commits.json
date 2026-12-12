@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-12T23:27:42Z",
+  "updated": "2026-12-12T23:47:13Z",
   "commits": [
+    {
+      "sha": "3b22e730ecae9103962097473f32a1f215295d7b",
+      "message": "scrobble site",
+      "date": "2026-12-12T23:46:50Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/3b22e730ecae9103962097473f32a1f215295d7b",
+      "tags": []
+    },
     {
       "sha": "9e388f9341b19a21fec4e0895bdd9d586f1473a7",
       "message": "site scrobble modif",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/933aeebeb905937abfc72c89f0f2d62d8307497e",
-      "tags": []
-    },
-    {
-      "sha": "5ae196bb5f08bc85bfaba32c0d8c8ba641282c57",
-      "message": "feat: mettre à jour le mode hors ligne avec des options strictes et améliorer la gestion des caches",
-      "date": "2026-10-06T16:18:12Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/5ae196bb5f08bc85bfaba32c0d8c8ba641282c57",
       "tags": []
     }
   ]

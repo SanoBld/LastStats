@@ -525,4 +525,9 @@ window.I18N.zh = {
   "bk.r.no_match": "没有结果",
   "bk.r.first_listen": "首次收听",
   "bk.r.period": "从{a}到{b}",
+  "bk.img.title": "添加图片",
+  "bk.img.desc": "在网页和 PDF 中加入最常听的艺人照片以及歌曲和专辑封面（Excel 中为链接）。应用文件不需要图片：应用会自己查找。",
+  "bk.img.sources": "来源（与应用顺序相同）",
+  "bk.img.note": "YouTube Music 和 TheAudioDB 无法从网页读取，仅在应用中使用。",
+  "bk.x.image": "图片",
 };

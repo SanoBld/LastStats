@@ -540,4 +540,9 @@ window.I18N.en = {
   "bk.r.no_match": "No results",
   "bk.r.first_listen": "First listen",
   "bk.r.period": "From {a} to {b}",
+  "bk.img.title": "Add pictures",
+  "bk.img.desc": "Artist photos and covers of your most played tracks and albums, in the web page and the PDF (a link in Excel). The app file does not need them: the app finds its own pictures.",
+  "bk.img.sources": "Sources, in the app's order",
+  "bk.img.note": "YouTube Music and TheAudioDB cannot be read from a web page: they stay in the app.",
+  "bk.x.image": "Picture",
 };
