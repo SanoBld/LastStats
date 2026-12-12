@@ -323,7 +323,7 @@
     return {
       lang: l, rtl: document.documentElement.dir === 'rtl',
       colDate: tr('bk.x.date', 'Date'), colArtist: tr('bk.x.artist', 'Artiste'), colTrack: tr('bk.x.track', 'Titre'),
-      colAlbum: tr('bk.x.album', 'Album'), colSource: tr('bk.x.source', 'Source'), colPlays: tr('bk.x.plays', 'Écoutes'),
+      colAlbum: tr('bk.x.album', 'Album'), colSource: tr('bk.x.source', 'Source'), colPlays: tr('bk.x.plays', 'Écoutes'), colImage: tr('bk.x.image', 'Image'),
       sheetScrobbles: tr('bk.x.sheet_scrobbles', 'Scrobbles'), sheetArtists: tr('bk.x.sheet_artists', 'Artistes'),
       sheetTracks: tr('bk.x.sheet_tracks', 'Titres'), sheetAlbums: tr('bk.x.sheet_albums', 'Albums'),
       reportTitle: tr('bk.r.title', 'Mon historique d’écoute'), total: tr('bk.res.total', 'scrobbles au total'),
@@ -354,12 +354,25 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
+  // Pictures of the most played artists, tracks and albums, when asked: searched once per choice of
+  // services, then kept for the other files. They take the first part of the file's progress line.
+  async function withImages(r, onProgress) {
+    if (!imgState.on || !imgState.sources.length || !window.BkImages) { r.images = null; return onProgress; }
+    const id = imgState.sources.join(',');
+    if (!r.imgCache || r.imgCache.id !== id) {
+      const key = el.lfmKey.value.trim() || (await siteKey());
+      r.imgCache = { id, map: await window.BkImages.collect(r, { sources: imgState.sources, lfmKey: key, onProgress: (f) => onProgress(f * 0.7) }) };
+    }
+    r.images = r.imgCache.map;
+    return (f) => onProgress(0.7 + f * 0.3);
+  }
+
   // Each format gives a file. The PDF takes a while on a big history: it reports its progress.
   const FORMATS = {
     laststats: async (r) => downloadBlob('laststats_backup_' + today() + '.json', new Blob([buildLastStats(r)], { type: 'application/json' })),
-    xlsx: async (r) => downloadBlob(baseName(r) + '.xlsx', window.BkExport.xlsx(r, labels())),
-    html: async (r) => downloadBlob(baseName(r) + '.html', new Blob([await window.BkExport.report(r, labels())], { type: 'text/html;charset=utf-8' })),
-    pdf: async (r, onProgress) => downloadBlob(baseName(r) + '.pdf', await window.BkPdf.build(r, labels(), onProgress)),
+    xlsx: async (r, onProgress) => { await withImages(r, onProgress); downloadBlob(baseName(r) + '.xlsx', window.BkExport.xlsx(r, labels())); },
+    html: async (r, onProgress) => { await withImages(r, onProgress); downloadBlob(baseName(r) + '.html', new Blob([await window.BkExport.report(r, labels())], { type: 'text/html;charset=utf-8' })); },
+    pdf: async (r, onProgress) => { const p = await withImages(r, onProgress); downloadBlob(baseName(r) + '.pdf', await window.BkPdf.build(r, labels(), p)); },
   };
 
   // ── Page ────────────────────────────────────────────────────────────────────────────────────
@@ -375,6 +388,8 @@
     result: $('bk-result'), summary: $('bk-summary'), notify: $('bk-notify'), notifyRow: $('bk-notify-row'),
   };
   const state = { main: 'lfm', range: 'all' };
+  // Pictures in the files: off by default; services in the app's order, all on
+  const imgState = { on: false, sources: (window.BkImages ? window.BkImages.SOURCES : []).slice() };
   const S = window.Smooth || { show: (e) => { e.hidden = false; }, hide: (e) => { e.hidden = true; }, toggle: (e, on) => { e.hidden = !on; } };
 
   function setSeg(box, value) {
@@ -407,6 +422,7 @@
     try {
       localStorage.setItem(STORE, JSON.stringify({
         lfm: el.lfmUser.value.trim(), lb: el.lbUser.value.trim(), main: state.main, notify: el.notify.checked,
+        img: imgState.on, imgSources: imgState.sources,
       }));
     } catch (e) {}
   }
@@ -417,6 +433,8 @@
       if (s.lb) el.lbUser.value = s.lb;
       if (s.main === 'lb' || s.main === 'lfm') state.main = s.main;
       el.notify.checked = !!s.notify && 'Notification' in window && Notification.permission === 'granted';
+      imgState.on = !!s.img;
+      if (Array.isArray(s.imgSources) && window.BkImages) imgState.sources = window.BkImages.SOURCES.filter((x) => s.imgSources.includes(x));
     } catch (e) {}
   }
 
@@ -659,9 +677,36 @@
     }
   }
 
+  // Switch and service chips of the pictures.
+  function imagesUi() {
+    const sw = $('bk-img'), box = $('bk-img-sources'), chips = $('bk-img-chips');
+    if (!sw || !window.BkImages) { const b = document.querySelector('.bk-img-box'); if (b) b.hidden = true; return; }
+    sw.checked = imgState.on;
+    box.hidden = !imgState.on;
+    chips.innerHTML = '';
+    window.BkImages.SOURCES.forEach((id) => {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'bk-chip md-ripple';
+      c.dataset.src = id;
+      c.innerHTML = '<span class="ms" aria-hidden="true">done</span><span></span>';
+      c.lastChild.textContent = window.BkImages.NAMES[id];
+      c.setAttribute('aria-pressed', imgState.sources.includes(id) ? 'true' : 'false');
+      c.addEventListener('click', () => {
+        const on = !imgState.sources.includes(id);
+        imgState.sources = window.BkImages.SOURCES.filter((x) => (x === id ? on : imgState.sources.includes(x)));
+        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        save();
+      });
+      chips.appendChild(c);
+    });
+    sw.addEventListener('change', () => { imgState.on = sw.checked; S.toggle(box, sw.checked); save(); });
+  }
+
   function init() {
     if (!el.start) return;
     load();
+    imagesUi();
     setSeg(el.mainBox, state.main);
     setSeg($('bk-range'), state.range);
     bindSeg('bk-main', 'main');

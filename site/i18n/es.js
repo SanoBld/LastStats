@@ -525,4 +525,9 @@ window.I18N.es = {
   "bk.r.no_match": "Sin resultados",
   "bk.r.first_listen": "Primera escucha",
   "bk.r.period": "Del {a} al {b}",
+  "bk.img.title": "Añadir imágenes",
+  "bk.img.desc": "Fotos de artistas y portadas de sus canciones y álbumes más escuchados, en la página web y el PDF (un enlace en Excel). El archivo para la app no las necesita: la app encuentra sus propias imágenes.",
+  "bk.img.sources": "Fuentes, en el orden de la app",
+  "bk.img.note": "YouTube Music y TheAudioDB no se pueden leer desde una página web: se quedan en la app.",
+  "bk.x.image": "Imagen",
 };

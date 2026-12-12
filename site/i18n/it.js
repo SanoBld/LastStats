@@ -525,4 +525,9 @@ window.I18N.it = {
   "bk.r.no_match": "Nessun risultato",
   "bk.r.first_listen": "Primo ascolto",
   "bk.r.period": "Dal {a} al {b}",
+  "bk.img.title": "Aggiungi le immagini",
+  "bk.img.desc": "Foto degli artisti e copertine dei brani e album più ascoltati, nella pagina web e nel PDF (un link in Excel). Il file per l'app non ne ha bisogno: l'app trova da sola le sue immagini.",
+  "bk.img.sources": "Fonti, nell'ordine dell'app",
+  "bk.img.note": "YouTube Music e TheAudioDB non possono essere letti da una pagina web: restano nell'app.",
+  "bk.x.image": "Immagine",
 };

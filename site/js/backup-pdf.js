@@ -303,26 +303,52 @@
     // Rankings: three lists side by side
     const colW = (W - 2 * M - 2 * 14) / 3;
     const topN = 25;
-    need(40 + 12 * 4);
+    // Pictures, when asked: a small square before each name (JPEGs made by BkImages)
+    const pics = r.images && r.images.size ? r.images : null;
+    const PIC = 15;
+    const picCache = new Map();
+    const picOf = async (kind, e) => {
+      if (!pics) return null;
+      const k = window.BkImages.keyOf(kind, e.label);
+      if (!picCache.has(k)) {
+        const p = pics.get(k);
+        let img = null;
+        if (p) { try { img = await doc.embedJpg(p.bytes); } catch (err) { img = null; } }
+        picCache.set(k, img);
+      }
+      return picCache.get(k);
+    };
+    const rowMin = pics ? PIC + 3 : 13;
+    need(40 + rowMin * topN); // the three lists stay on one page
     text(page, L.topsTitle, M, y, 13, { bold: true }); y -= 20;
-    const blocks = [[L.topArtists, T.artists, false], [L.topTracks, T.tracks, true], [L.topAlbums, T.albums, true]];
+    const blocks = [[L.topArtists, T.artists, false, 'artists'], [L.topTracks, T.tracks, true, 'tracks'], [L.topAlbums, T.albums, true, 'albums']];
     let top = y;
     let lowest = y;
-    blocks.forEach(([title, items, two], bi) => {
+    for (let bi = 0; bi < blocks.length; bi++) {
+      const [title, items, two, kind] = blocks[bi];
       const x = M + bi * (colW + 14);
       let yy = top;
       text(page, wrap(title, 9.5, true, colW)[0], x, yy, 9.5, { bold: true }); yy -= 14;
-      items.slice(0, topN).forEach((e, i) => {
+      const shown = items.slice(0, topN);
+      for (let i = 0; i < shown.length; i++) {
+        const e = shown[i];
         const name = two ? e.label[0] + ', ' + e.label[1] : e.label[0];
         const countW = widthOf(nf.format(e.n), 8, true);
-        const lines = wrap(name, 8, false, colW - 18 - countW - 6).slice(0, 2);
+        const indent = 16 + (pics ? PIC + 5 : 0);
+        const lines = wrap(name, 8, false, colW - indent - countW - 6).slice(0, 2);
         text(page, String(i + 1), x, yy, 8, { color: MUTED });
-        lines.forEach((l, li) => text(page, l, x + 16, yy - li * 9.5, 8));
+        if (pics) {
+          const img = await picOf(kind, e);
+          const py = yy - PIC + 10;
+          if (img) page.drawImage(img, { x: x + 16, y: py, width: PIC, height: PIC });
+          else roundRect(page, x + 16, py, PIC, PIC, 3, LINE);
+        }
+        lines.forEach((l, li) => text(page, l, x + indent, yy - li * 9.5, 8));
         text(page, nf.format(e.n), x + colW, yy, 8, { bold: true, align: 'right' });
-        yy -= lines.length * 9.5 + 3.5;
-      });
+        yy -= Math.max(lines.length * 9.5 + 3.5, rowMin);
+      }
       lowest = Math.min(lowest, yy);
-    });
+    }
     y = lowest - 18;
     progress(0.15);
 

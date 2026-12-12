@@ -166,7 +166,6 @@
 }
 .bk-file:first-child { border-radius: var(--r-card, 20px) var(--r-card, 20px) var(--r-inner, 6px) var(--r-inner, 6px); }
 .bk-file:last-child { border-radius: var(--r-inner, 6px) var(--r-inner, 6px) var(--r-card, 20px) var(--r-card, 20px); }
-.bk-file.is-app { background: var(--md-primary); color: var(--md-on-primary); }
 .bk-file .ms { font-size: 26px; flex-shrink: 0; }
 .bk-file-text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
 .bk-file-name { font-weight: 600; font-size: .98rem; }
@@ -177,7 +176,6 @@
 .bk-file:active:not(:disabled) { transform: scale(.98); }
 @media (hover: hover) and (pointer: fine) {
   .bk-file:not(:disabled):hover { border-radius: var(--r-hover, 18px); background-color: color-mix(in srgb, var(--md-secondary-container) 86%, var(--md-on-secondary-container)); }
-  .bk-file.is-app:not(:disabled):hover { background-color: color-mix(in srgb, var(--md-primary) 86%, var(--md-on-primary)); }
 }
 
 /* phones */
@@ -196,3 +194,20 @@
   .bk-file .ms { font-size: 22px; }
   .bk-seg .rel-filter-btn { padding: 0 .9rem; }
 }
+
+/* pictures in the files: switch, then the services as filter chips (app order) */
+.bk-img-box { margin: 1rem 0 1.2rem; }
+.bk-img-row { margin-top: 0; }
+.bk-img-sources { padding: .9rem 1.2rem 0; }
+.bk-img-label { display: block; font-size: .85rem; font-weight: 600; color: var(--md-on-surface-variant); margin-bottom: .55rem; }
+.bk-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.bk-chip {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: 0 .95rem; border-radius: 10px;
+  border: 1px solid var(--md-outline-variant); background: transparent; color: var(--md-on-surface-variant);
+  font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+  transition: background-color .2s, color .2s, border-color .2s, border-radius .25s var(--m3-standard, ease);
+}
+.bk-chip .ms { font-size: 18px; width: 0; overflow: hidden; transition: width .2s; }
+.bk-chip[aria-pressed="true"] { background: var(--md-secondary-container); color: var(--md-on-secondary-container); border-color: transparent; border-radius: 18px; }
+.bk-chip[aria-pressed="true"] .ms { width: 18px; }
+.bk-chip:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }

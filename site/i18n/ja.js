@@ -525,4 +525,9 @@ window.I18N.ja = {
   "bk.r.no_match": "該当なし",
   "bk.r.first_listen": "初めて聴いた日",
   "bk.r.period": "{a}から{b}まで",
+  "bk.img.title": "画像を追加",
+  "bk.img.desc": "よく聴いたアーティストの写真と、曲・アルバムのジャケットを Web ページと PDF に入れます（Excel ではリンク）。アプリ用のファイルには不要です。アプリが自分で画像を探します。",
+  "bk.img.sources": "ソース（アプリと同じ順番）",
+  "bk.img.note": "YouTube Music と TheAudioDB は Web ページから読み込めないため、アプリでのみ使われます。",
+  "bk.x.image": "画像",
 };

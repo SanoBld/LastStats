@@ -108,13 +108,20 @@
   function xlsx(r, L) {
     const t = tops(r.list);
     const src = { lfm: 'Last.fm', lb: 'ListenBrainz' };
+    // Pictures, when asked: the address of each one in a last column (a workbook cannot hold them well)
+    const pics = r.images && r.images.size ? r.images : null;
+    const withPic = (row, kind, e) => {
+      if (!pics) return row;
+      const p = pics.get(window.BkImages.keyOf(kind, e.label));
+      return row.concat([p ? p.url : '']);
+    };
     const plays = r.list.slice(-MAX_ROWS).reverse()
       .map((s) => [{ d: excelDate(s.ts) }, s.artist, s.track, s.album, src[s.src] || s.src, s.ts]);
     const sheets = [
       { name: L.sheetScrobbles, xml: sheet([L.colDate, L.colArtist, L.colTrack, L.colAlbum, L.colSource, 'Timestamp'], plays, [18, 28, 36, 32, 14, 13]) },
-      { name: L.sheetArtists, xml: sheet(['#', L.colArtist, L.colPlays], t.artists.slice(0, MAX_ROWS).map((e, i) => [i + 1, e.label[0], e.n]), [7, 40, 12]) },
-      { name: L.sheetTracks, xml: sheet(['#', L.colTrack, L.colArtist, L.colPlays], t.tracks.slice(0, MAX_ROWS).map((e, i) => [i + 1, e.label[0], e.label[1], e.n]), [7, 40, 30, 12]) },
-      { name: L.sheetAlbums, xml: sheet(['#', L.colAlbum, L.colArtist, L.colPlays], t.albums.slice(0, MAX_ROWS).map((e, i) => [i + 1, e.label[0], e.label[1], e.n]), [7, 40, 30, 12]) },
+      { name: L.sheetArtists, xml: sheet(['#', L.colArtist, L.colPlays].concat(pics ? [L.colImage] : []), t.artists.slice(0, MAX_ROWS).map((e, i) => withPic([i + 1, e.label[0], e.n], 'artists', e)), [7, 40, 12, 60]) },
+      { name: L.sheetTracks, xml: sheet(['#', L.colTrack, L.colArtist, L.colPlays].concat(pics ? [L.colImage] : []), t.tracks.slice(0, MAX_ROWS).map((e, i) => withPic([i + 1, e.label[0], e.label[1], e.n], 'tracks', e)), [7, 40, 30, 12, 60]) },
+      { name: L.sheetAlbums, xml: sheet(['#', L.colAlbum, L.colArtist, L.colPlays].concat(pics ? [L.colImage] : []), t.albums.slice(0, MAX_ROWS).map((e, i) => withPic([i + 1, e.label[0], e.label[1], e.n], 'albums', e)), [7, 40, 30, 12, 60]) },
     ];
     // Sheet names: 31 characters at most, none of []:*?/\
     const sheetName = (s) => x(String(s).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31));
@@ -193,6 +200,16 @@ section.view{display:none;animation:in .45s cubic-bezier(.05,.7,.1,1)}
 section.view.on{display:block}
 @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 h2{font-size:1.3rem;font-weight:500;margin:2rem 0 1rem}
+.ones{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.6rem;margin-bottom:.6rem}
+.ones[hidden]{display:none}
+.one{display:flex;gap:.9rem;align-items:center;background:var(--md-secondary-container);color:var(--md-on-secondary-container);border-radius:24px;padding:.8rem}
+.one div{display:flex;flex-direction:column;min-width:0}.one span{font-size:.78rem;font-weight:600;opacity:.8}
+.one b{font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.one em{font-style:normal;font-size:.85rem;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.one i{font-style:normal;font-size:.8rem;font-weight:700;margin-top:.2rem}
+.big{width:84px;height:84px;border-radius:18px;flex:none;object-fit:cover;background:var(--md-surface-container-high)}
+.pic{width:36px;height:36px;border-radius:10px;flex:none;object-fit:cover;background:var(--md-surface-container-high)}
+.round{border-radius:50%}
+.nm{display:flex;align-items:center;gap:.7rem}.nm span{min-width:0}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.6rem}
 .stat{background:var(--md-primary-container);color:var(--md-on-primary-container);border-radius:20px;padding:.9rem 1.1rem}
 .stat.alt{background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
@@ -235,7 +252,7 @@ td{padding:.5rem .6rem;border-bottom:1px solid var(--md-outline-variant);vertica
 td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.d{white-space:nowrap;color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums}
 td.s{white-space:nowrap;font-size:.78rem;color:var(--md-on-surface-variant)}
-td.r{color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums;width:3rem}
+td{vertical-align:middle}td.r{color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums;width:3rem}
 .empty{text-align:center;color:var(--md-on-surface-variant);padding:2rem 0}
 footer{text-align:center;color:var(--md-on-surface-variant);font-size:.8rem;margin-top:3rem}
 footer a{color:var(--md-primary)}
@@ -265,13 +282,14 @@ tabs.forEach(function(b){b.addEventListener('click',function(){tabs.forEach(func
 // ---- overview
 var years={},months={},hours=new Array(24).fill(0),wd=new Array(7).fill(0),days={},src=[0,0];
 var A=new Map(),T=new Map(),B=new Map();
-function add(m,k,lab,ts){if(!k)return;var e=m.get(k);if(e)e.n++;else m.set(k,{n:1,l:lab,f:ts})}
+function add(m,k,lab,ts){if(!k)return;var e=m.get(k);if(e){e.n++;if(ts<e.f)e.f=ts}else m.set(k,{n:1,l:lab,f:ts,k:k})}
 for(var i=0;i<R.length;i++){var r=R[i],d=new Date(r[0]*1000),y=d.getFullYear(),mo=d.getMonth();
  years[y]=(years[y]||0)+1;var mk=y*12+mo;months[mk]=(months[mk]||0)+1;hours[d.getHours()]++;wd[(d.getDay()+6)%7]++;
  var dk=y*10000+(mo+1)*100+d.getDate();days[dk]=(days[dk]||0)+1;src[r[4]]++;
  add(A,low(r[2]),[r[2]],r[0]);add(T,low(r[1])&&low(r[1])+'\\u0001'+low(r[2]),[r[1],r[2]],r[0]);add(B,low(r[3])&&low(r[3])+'\\u0001'+low(r[2]),[r[3],r[2]],r[0]);}
 function sorted(m){return Array.from(m.values()).sort(function(a,b){return b.n-a.n||a.f-b.f})}
-var LA=sorted(A),LT=sorted(T),LB=sorted(B);
+var LA=sorted(A),LT=sorted(T),LB=sorted(B),IMG=D.img||{},HAS=Object.keys(IMG).length>0;
+function pic(kd,e,cls){var u=IMG[kd+'|'+e.k];return u?'<img class="'+(cls||'pic')+(kd==='a'?' round':'')+'" src="'+u+'" alt="" loading="lazy">':(HAS?'<span class="'+(cls||'pic')+' none'+(kd==='a'?' round':'')+'"></span>':'')}
 var first=R.length?R[R.length-1][0]:0,last=R.length?R[0][0]:0,dayKeys=Object.keys(days),best=null;
 dayKeys.forEach(function(k){if(!best||days[k]>days[best])best=k});
 var span=R.length?Math.max(1,Math.round((last-first)/86400)+1):0;
@@ -282,6 +300,9 @@ if(src[0])st+=tile(nf.format(src[0]),'Last.fm');if(src[1])st+=tile(nf.format(src
 if(R.length){st+=tile(dfl.format(new Date(first*1000)),L.first,1)+tile(dfl.format(new Date(last*1000)),L.last,1)+tile(D.duration,L.length,1);
  if(best){var bd=new Date(Math.floor(best/10000),Math.floor(best/100)%100-1,best%100);st+=tile(dfd.format(bd)+', '+nf.format(days[best]),L.bestDay,1)}}
 $('stats').innerHTML=st;
+// the number ones, with their pictures
+if(HAS&&R.length){var ones=[['a',LA[0],L.colArtist],['t',LT[0],L.colTrack],['b',LB[0],L.colAlbum]].filter(function(x){return x[1]});
+ $('ones').innerHTML=ones.map(function(x){var e=x[1];return '<div class="one">'+pic(x[0],e,'big')+'<div><span>#1 '+esc(x[2])+'</span><b>'+esc(e.l[0])+'</b>'+(e.l[1]?'<em>'+esc(e.l[1])+'</em>':'')+'<i>'+nf.format(e.n)+' '+esc(D.lang==='de'?L.colPlays:L.colPlays.toLocaleLowerCase(D.lang))+'</i></div></div>'}).join('');$('ones').hidden=false}
 var ys=Object.keys(years).map(Number).sort(),maxY=Math.max.apply(null,ys.map(function(y){return years[y]}).concat([1]));
 $('years').innerHTML=ys.map(function(y){return '<div class="yr"><span>'+y+'</span><div class="bar"><i style="width:'+(years[y]/maxY*100).toFixed(1)+'%"></i></div><em>'+nf.format(years[y])+'</em></div>'}).join('');
 var maxM=1;for(var k in months)maxM=Math.max(maxM,months[k]);
@@ -304,7 +325,7 @@ var kind='a',rq='';
 var rp=pager($('rank'),$('rinfo'),$('rprev'),$('rnext'),100);
 rp.draw=function(items,off){var two=kind!=='a';
  $('rhead').innerHTML='<tr><th>#</th><th>'+esc(kind==='a'?L.colArtist:kind==='t'?L.colTrack:L.colAlbum)+'</th>'+(two?'<th>'+esc(L.colArtist)+'</th>':'')+'<th class="hide-s">'+esc(L.firstListen)+'</th><th class="n">'+esc(L.colPlays)+'</th></tr>';
- $('rbody').innerHTML=items.length?items.map(function(e){return '<tr><td class="r">'+nf.format(e.rank)+'</td><td>'+esc(e.l[0])+'</td>'+(two?'<td>'+esc(e.l[1])+'</td>':'')+'<td class="d hide-s">'+esc(dfd.format(new Date(e.f*1000)))+'</td><td class="n">'+nf.format(e.n)+'</td></tr>'}).join(''):'<tr><td colspan="5" class="empty">'+esc(L.noMatch)+'</td></tr>'};
+ $('rbody').innerHTML=items.length?items.map(function(e){return '<tr><td class="r">'+nf.format(e.rank)+'</td><td>'+(HAS?'<span class="nm">'+pic(kind,e)+'<span>'+esc(e.l[0])+'</span></span>':esc(e.l[0]))+'</td>'+(two?'<td>'+esc(e.l[1])+'</td>':'')+'<td class="d hide-s">'+esc(dfd.format(new Date(e.f*1000)))+'</td><td class="n">'+nf.format(e.n)+'</td></tr>'}).join(''):'<tr><td colspan="5" class="empty">'+esc(L.noMatch)+'</td></tr>'};
 [LA,LT,LB].forEach(function(l){l.forEach(function(e,i){e.rank=i+1})});
 function rfilter(){var l=kind==='a'?LA:kind==='t'?LT:LB;rp.set(rq?l.filter(function(e){return (e.l.join('\\u0001')).toLowerCase().indexOf(rq)>=0}):l)}
 document.querySelectorAll('#rkind button').forEach(function(b){b.addEventListener('click',function(){kind=b.dataset.k;document.querySelectorAll('#rkind button').forEach(function(x){x.classList.toggle('on',x===b)});rfilter()})});
@@ -334,8 +355,11 @@ hfilter();
       'colTrack', 'colAlbum', 'colPlays', 'firstListen', 'noMatch', 'allYears', 'sources', 'all'];
     const labels = {};
     keep.forEach((k) => { labels[k] = L[k]; });
+    // Pictures (when asked): small JPEGs inside the file, so it works offline
+    const img = {};
+    if (r.images) r.images.forEach((v, k) => { img[k] = v.data; });
     const data = JSON.stringify({
-      lang: L.lang, labels, rows,
+      lang: L.lang, labels, rows, img,
       duration: list.length ? L.duration(list[0].ts, list[list.length - 1].ts) : '',
     }).replace(/</g, '\\u003c');
 
@@ -347,7 +371,7 @@ hfilter();
       '<p class="sub">' + h(who) + '</p><p class="sub">' + h(period) + '</p></header>' +
       '<nav class="tabs"><button class="on" data-v="v-over">' + h(L.overview) + '</button><button data-v="v-rank">' + h(L.topsTitle) +
       '</button><button data-v="v-hist">' + h(L.history) + '</button></nav>' +
-      '<section class="view on" id="v-over"><div class="stats" id="stats"></div>' +
+      '<section class="view on" id="v-over"><div class="ones" id="ones" hidden></div><div class="stats" id="stats"></div>' +
         '<h2>' + h(L.byYear) + '</h2><div class="card rows" id="years"></div>' +
         '<h2>' + h(L.byMonth) + '</h2><div class="card"><div class="heat" id="heat"></div></div>' +
         '<div class="grid2"><div><h2>' + h(L.byHour) + '</h2><div class="card"><div class="cols" id="hours"></div></div></div>' +
