@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -438,7 +440,6 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
 
     val d = data
     val ready = d != null && d.total > 0
-    val s = if (bgMode == YrBg.Full) onImageScheme(base) else base
     val heroFg = if (heroBg == YrBg.Full) Color.White else base.onSurface
     val yrHaptics by settings.collectAsState(Prefs.yearHaptics)
     val pulse = rememberYrPulse(!LocalReducedMotion.current, preview, yrHaptics)
@@ -474,7 +475,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         val blendSlide: @Composable () -> Unit = {
             YrBlendSlide(base, blendState, year, friends?.myImage?.ifEmpty { null } ?: photoUrl, candidates, service) { yearRecords }
         }
-        val slides = if (ready && d != null) buildYearSlides(d, year, s, heroFg, friends, twinTrack, summary, blendSlide, blendReady = { blendState.result != null }) else emptyList()
+        val slides = if (ready && d != null) buildYearSlides(d, year, heroFg, friends, twinTrack, summary, blendSlide, blendReady = { blendState.result != null }) else emptyList()
         val count = slides.size
         SideEffect { if (pageCount != count) pageCount = count }
         val page = pagerState.currentPage.coerceIn(0, max(count - 1, 0))
@@ -794,7 +795,8 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                                                     if (pagerState.currentPage == i) scope.launch { preview.playFor(req) }
                                                 }
                                                 val sd = slides.getOrNull(i)
-                                                val onImg = sd?.bg != null && (if (sd.hero) heroBg else bgMode) == YrBg.Full
+                                                // The last slide never shows a picture behind it (see bgReq)
+                                                val onImg = sd?.bg != null && i < count - 1 && (if (sd.hero) heroBg else bgMode) == YrBg.Full
                                                 CompositionLocalProvider(LocalYrIndex provides i, LocalYrPlay provides playHere) {
                                                     YrSlideScheme(base, onImg) { sd?.content?.invoke() }
                                                 }
@@ -991,8 +993,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.SummaryBlock(
         if (photo != null && kind != "profile") add("profile" to tx("yr_bg_photo"))
         add("none" to tx("yr_sum_none"))
     }
+    // The buttons share the width of the screen (a large text size never pushes one off screen)
     Row(
-        Modifier.padding(top = 12.dp).align(Alignment.CenterHorizontally).clip(RoundedCornerShape(24.dp)),
+        Modifier.padding(top = 12.dp).padding(horizontal = 20.dp).fillMaxWidth().widthIn(max = 460.dp)
+            .align(Alignment.CenterHorizontally).height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEachIndexed { i, (v, label) ->
@@ -1006,12 +1010,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.SummaryBlock(
                 topEnd = if (i == options.lastIndex) outer else inner, bottomEnd = if (i == options.lastIndex) outer else inner,
             )
             Box(
-                Modifier.height(44.dp).clip(shape).background(c)
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(shape).background(c)
                     .m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Selection); onSumBg(kind, v) }, shape = shape)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = fc, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(label, color = fc, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 17.sp, textAlign = TextAlign.Center)
             }
         }
     }

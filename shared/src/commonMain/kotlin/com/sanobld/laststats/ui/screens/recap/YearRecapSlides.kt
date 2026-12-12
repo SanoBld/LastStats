@@ -84,13 +84,22 @@ private val EaseOutCubic = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)
 private fun hardShadow(fg: Color): Shadow? = if (fg == Color.White) Shadow(Color(0x99000000), Offset.Zero, 18f) else null
 
 /**
+ * Colours of the slide being drawn, read when it is drawn: [YrSlideScheme] gives each slide the colours
+ * of what is really behind it (text for a picture, or the plain theme for a slide without one).
+ * One scheme for the whole story made white text on the light background of slides without a picture.
+ */
+private object YrSlideColors {
+    @Composable
+    operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): ColorScheme = MaterialTheme.colorScheme
+}
+
+/**
  * Builds every slide of the year story.
- * [s] is the colour scheme of the slides, [heroFg] the text colour of the #1 slides, [summary] the last slide.
+ * [heroFg] is the text colour of the #1 slides, [summary] the last slide.
  */
 internal fun buildYearSlides(
     d: YearRecapData,
     year: Int,
-    s: ColorScheme,
     heroFg: Color,
     friends: YearFriends?,
     twinTrack: RankedEntry?,
@@ -100,6 +109,7 @@ internal fun buildYearSlides(
     blendReady: () -> Boolean = { false },
 ): List<YrSlideDef> {
     if (d.total == 0) return emptyList()
+    val s by YrSlideColors
     val out = ArrayList<YrSlideDef>()
     val bgFallback: PvReq? = when {
         d.tracks.isNotEmpty() -> PvReq.of("tracks", d.tracks.first())
@@ -362,9 +372,11 @@ internal fun buildYearSlides(
         val pick = items.getOrNull(YrPackMemory.picked[key] ?: 0) ?: items.first()
         // Sealed: the song of the slide before keeps playing; the card's song is the drop
         cur = if (YrPackMemory.opened[key] == true) songOf(type, pick) else lastPv
-        // Sealed: no picture behind (it would tell who is #1) and the song of the slide before goes on
+        // Sealed: not its own picture behind (it would tell who is #1) but the one of the slide before,
+        // so the slide is never bare; the song of the slide before goes on too
         val opened = YrPackMemory.opened[key] == true
-        add(interactive = true, bg = PvReq.of(type, pick), noBg = !opened) {
+        val before = out.lastOrNull()?.bg
+        add(interactive = true, bg = if (opened) PvReq.of(type, pick) else before, noBg = !opened && before == null) {
             val play = LocalYrPlay.current
             YrPack(
                 key, year, type, title, label, items,

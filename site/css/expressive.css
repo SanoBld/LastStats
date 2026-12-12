@@ -813,3 +813,20 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   a:hover .arrow-icon, .md-ripple:hover .arrow-icon, .help-tile:hover .help-tile-arrow { transform: none; }
   .project-tags span:hover { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 }
+
+/* ---------- Hover never lifts a button ----------
+   In connected groups and stacked lists (files, versions, filters, footer) a lifted button touched the
+   one above it. Hover keeps its softer shape and colour layer; the pressed state keeps its own scale.
+   Cards keep their small lift: they have room around them. */
+@media (hover: hover) and (pointer: fine) {
+  .project-actions > :hover:not(:active), .project-actions a:hover:not(:active), .project-actions button:hover:not(:active),
+  .project-actions #download-trigger:hover:not(:active), .contact-links > :hover:not(:active),
+  .footer .footer-links.footer-buttons a:hover:not(:active), .footer .footer-links.footer-buttons > :last-child:hover:not(:active),
+  .about-cta:hover:not(:active), .back-link:hover:not(:active), .back-link.reveal.in-view:hover:not(:active),
+  .help-external-link:hover:not(:active), .lang-toggle:hover:not(:active),
+  .rel-filter-btn:hover:not(:active), .rel-gh:hover:not(:active), .rel-more:hover:not(:active), .rel-toggle:hover:not(:active),
+  .rel-asset:hover:not(:active), .rel-plat-sum:hover:not(:active), .cm-btn:hover:not(:active), .color-random:hover:not(:active),
+  .feature-chips span:hover:not(:active), .project-tags span:hover:not(:active), .bk-file:hover:not(:active) {
+    transform: none !important;
+  }
+}

@@ -156,145 +156,217 @@
     return zip(files);
   }
 
-  // ── HTML report (also the PDF, through the browser's "Save as PDF") ─────────────────────────
-  // The report takes the colours the site has right now (palette and light / dark), so it looks the same.
+  // ── HTML report: one self-contained file with every scrobble ─────────────────────────────────
+  // Same look as the site: its colours right now, its font (embedded), its shapes. All the figures,
+  // charts, rankings and the history are computed when the file opens, from the scrobbles it carries.
   function tokens() {
     const cs = getComputedStyle(document.documentElement);
     const names = ['--md-primary', '--md-on-primary', '--md-primary-container', '--md-on-primary-container',
-      '--md-secondary-container', '--md-on-secondary-container', '--md-background', '--md-on-background',
-      '--md-on-surface-variant', '--md-outline-variant', '--md-surface-container-low', '--md-surface-container',
-      '--md-surface-container-high'];
+      '--md-secondary-container', '--md-on-secondary-container', '--md-tertiary-container', '--md-on-tertiary-container',
+      '--md-background', '--md-on-background', '--md-on-surface', '--md-on-surface-variant', '--md-outline-variant',
+      '--md-surface-container-low', '--md-surface-container', '--md-surface-container-high', '--md-surface-container-highest'];
     return names.map((n) => n + ':' + (cs.getPropertyValue(n).trim() || 'initial') + ';').join('');
   }
   const h = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); return btoa(s); };
+  async function siteFonts() {
+    const get = (u) => fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? b64(new Uint8Array(b)) : null)).catch(() => null);
+    const [reg, med, bold] = await Promise.all(['Regular', 'Medium', 'Bold'].map((w) => get('assets/fonts/GoogleSansFlex-' + w + '.woff2')));
+    const face = (data, w) => (data ? "@font-face{font-family:'Google Sans Flex';font-weight:" + w + ";font-display:swap;src:url(data:font/woff2;base64," + data + ") format('woff2')}" : '');
+    return face(reg, 400) + face(med, 500) + face(bold, 700);
+  }
 
   const REPORT_CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--md-background);color:var(--md-on-background);font-family:'Google Sans Flex',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;line-height:1.5;padding:2.5rem 1.2rem 4rem}
-main{max-width:980px;margin:0 auto}
-header{text-align:center;margin-bottom:2.2rem}
-.logo{display:inline-flex;align-items:center;gap:.5rem;font-weight:700;color:var(--md-primary);background:var(--md-primary-container);padding:.35rem .9rem;border-radius:999px;font-size:.85rem;margin-bottom:1rem}
-h1{font-size:clamp(1.9rem,5vw,2.8rem);font-weight:600;line-height:1.15;margin-bottom:.6rem}
+html{scroll-behavior:smooth}
+body{background:var(--md-background);color:var(--md-on-background);font-family:'Google Sans Flex','Noto Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.5;padding:0 1rem 4rem}
+main{max-width:1040px;margin:0 auto}
+header{text-align:center;padding:3rem 0 1.6rem}
+.logo{display:inline-flex;align-items:center;font-weight:700;color:var(--md-on-primary-container);background:var(--md-primary-container);padding:.35rem .95rem;border-radius:18px;font-size:.85rem;margin-bottom:1rem}
+h1{font-size:clamp(2rem,6vw,3.2rem);font-weight:500;line-height:1.15;margin-bottom:.6rem}
 .sub{color:var(--md-on-surface-variant)}
-h2{font-size:1.25rem;font-weight:600;margin:2.2rem 0 1rem}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:2px;justify-content:center;padding:.8rem 0;background:var(--md-background)}
+.tabs button{font:inherit;font-weight:500;font-size:.92rem;border:none;cursor:pointer;min-height:44px;padding:0 1.3rem;background:var(--md-secondary-container);color:var(--md-on-secondary-container);border-radius:6px;transition:border-radius .5s cubic-bezier(.38,1.21,.22,1),background-color .2s}
+.tabs button:first-child{border-radius:22px 6px 6px 22px}.tabs button:last-child{border-radius:6px 22px 22px 6px}
+.tabs button.on{background:var(--md-primary);color:var(--md-on-primary)}
+section.view{display:none;animation:in .45s cubic-bezier(.05,.7,.1,1)}
+section.view.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+h2{font-size:1.3rem;font-weight:500;margin:2rem 0 1rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.6rem}
 .stat{background:var(--md-primary-container);color:var(--md-on-primary-container);border-radius:20px;padding:.9rem 1.1rem}
-.stat b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.stat.alt{background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+.stat b{display:block;font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
+.stat.alt b{font-size:1rem;font-weight:500}
 .stat span{font-size:.82rem;opacity:.85}
 .card{background:var(--md-surface-container-low);border-radius:24px;padding:1.3rem 1.4rem}
-.years{display:flex;flex-direction:column;gap:.45rem}
-.yr{display:grid;grid-template-columns:3.5rem 1fr 5.5rem;align-items:center;gap:.8rem;font-size:.9rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.rows{display:flex;flex-direction:column;gap:.45rem}
+.yr{display:grid;grid-template-columns:3.4rem 1fr 5.5rem;align-items:center;gap:.8rem;font-size:.9rem}
 .bar{height:12px;border-radius:6px;background:var(--md-secondary-container);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--md-primary);border-radius:6px}
-.yr em{font-style:normal;text-align:right;color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums}
-.tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
-.tops h3{font-size:1rem;font-weight:600;margin-bottom:.7rem}
-ol{list-style:none;display:flex;flex-direction:column;gap:.15rem}
-ol li{display:grid;grid-template-columns:1.8rem 1fr auto;gap:.5rem;align-items:baseline;font-size:.88rem;padding:.25rem 0;border-bottom:1px solid var(--md-outline-variant)}
-ol li:last-child{border-bottom:none}
-ol li .n{color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums}
-ol li .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-ol li .t small{color:var(--md-on-surface-variant);font-size:.8rem}
-ol li .c{font-weight:600;font-variant-numeric:tabular-nums}
-.tools{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
-.tools input{flex:1 1 240px;font:inherit;color:inherit;background:var(--md-surface-container-high);border:none;border-bottom:2px solid var(--md-outline-variant);border-radius:12px 12px 4px 4px;padding:.65rem .9rem}
-.tools input:focus{outline:none;border-bottom-color:var(--md-primary)}
-.tools button{font:inherit;font-weight:500;border:none;cursor:pointer;min-height:40px;padding:0 1.1rem;border-radius:20px;background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
-.tools button:disabled{opacity:.4;cursor:default}
-.tools .info{color:var(--md-on-surface-variant);font-size:.85rem;font-variant-numeric:tabular-nums}
-table{width:100%;border-collapse:collapse;font-size:.86rem}
-th{text-align:left;font-weight:600;color:var(--md-on-surface-variant);padding:.5rem .6rem;border-bottom:2px solid var(--md-outline-variant)}
-td{padding:.45rem .6rem;border-bottom:1px solid var(--md-outline-variant);vertical-align:top;overflow-wrap:anywhere}
-td.d{white-space:nowrap;color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums}
-td.s{white-space:nowrap;font-size:.75rem;color:var(--md-on-surface-variant)}
+.yr em{font-style:normal;text-align:end;color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums}
+.heat{display:grid;grid-template-columns:3.4rem repeat(12,1fr);gap:3px;font-size:.72rem;align-items:center}
+.heat .m{color:var(--md-on-surface-variant);text-align:center}
+.heat .y{color:var(--md-on-surface-variant)}
+.heat .c{aspect-ratio:1.6;border-radius:6px;background:var(--md-primary);position:relative}
+.heat .c.z{background:var(--md-surface-container-high)}
+.cols{display:flex;align-items:flex-end;gap:3px;height:140px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;min-width:0}
+.cols i{display:block;width:100%;background:var(--md-primary);border-radius:6px 6px 3px 3px;min-height:3px}
+.cols span{font-size:.68rem;color:var(--md-on-surface-variant)}
+.tools{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+.tools input,.tools select{font:inherit;color:inherit;background:var(--md-surface-container-high);border:none;border-bottom:2px solid var(--md-outline-variant);border-radius:12px 12px 4px 4px;padding:.65rem .9rem;min-height:44px}
+.tools input{flex:1 1 220px;min-width:0}
+.tools input:focus,.tools select:focus{outline:none;border-bottom-color:var(--md-primary)}
+.seg{display:flex;gap:2px}
+.seg button,.pager button{font:inherit;font-weight:500;border:none;cursor:pointer;min-height:40px;padding:0 1.1rem;background:var(--md-secondary-container);color:var(--md-on-secondary-container);border-radius:6px}
+.seg button:first-child{border-radius:20px 6px 6px 20px}.seg button:last-child{border-radius:6px 20px 20px 6px}
+.seg button.on{background:var(--md-primary);color:var(--md-on-primary)}
+.pager{display:flex;gap:.5rem;align-items:center;justify-content:center;margin-top:1rem}
+.pager button{border-radius:20px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}[dir=rtl] .pager svg{transform:scaleX(-1)}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager span{color:var(--md-on-surface-variant);font-size:.85rem;font-variant-numeric:tabular-nums}
 .wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{text-align:start;font-weight:500;color:var(--md-on-surface-variant);padding:.5rem .6rem;border-bottom:2px solid var(--md-outline-variant);white-space:nowrap}
+td{padding:.5rem .6rem;border-bottom:1px solid var(--md-outline-variant);vertical-align:top;overflow-wrap:anywhere}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.d{white-space:nowrap;color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums}
+td.s{white-space:nowrap;font-size:.78rem;color:var(--md-on-surface-variant)}
+td.r{color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums;width:3rem}
+.empty{text-align:center;color:var(--md-on-surface-variant);padding:2rem 0}
 footer{text-align:center;color:var(--md-on-surface-variant);font-size:.8rem;margin-top:3rem}
 footer a{color:var(--md-primary)}
-@media print{
-  body{background:#fff;color:#111;padding:0;font-size:10pt}
-  :root{--md-background:#fff;--md-on-background:#111;--md-on-surface-variant:#555;--md-outline-variant:#ddd;--md-surface-container-low:#fff;--md-surface-container-high:#fff}
-  .stat,.bar,.bar i,.logo{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .stat{background:#f3f3f3;color:#111;border:1px solid #ddd}
-  .logo{background:#f3f3f3;color:#111}
-  .bar{background:#eee}
-  .bar i{background:color-mix(in srgb,var(--md-primary) 55%,#000)}
-  .card{padding:0;border-radius:0}
-  .tools{display:none}
-  h2{break-after:avoid}
-  .tops>div,.stats,.years{break-inside:avoid}
-  tr{break-inside:avoid}
-  table{font-size:8.5pt}
-  td,th{padding:.2rem .35rem}
-  @page{margin:14mm}
-}`;
+@media(max-width:560px){
+  body{padding:0 .7rem 3rem}
+  header{padding-top:2rem}
+  .tabs button{padding:0 .8rem;font-size:.85rem}
+  .card{padding:1rem .9rem;border-radius:20px}
+  .stats{grid-template-columns:1fr 1fr}
+  table{font-size:.82rem}
+  th,td{padding:.45rem .35rem}
+  .hide-s{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}`;
 
-  // The page script of the report: search and pages on screen, every row when printed.
+  // Script of the report: everything is computed from the scrobbles when the file opens.
   const REPORT_JS = `
 (function(){
-var D=JSON.parse(document.getElementById('data').textContent),L=D.labels,rows=D.rows,PER=200,page=0,shown=rows;
-var tb=document.getElementById('rows'),info=document.getElementById('info'),q=document.getElementById('q'),prev=document.getElementById('prev'),next=document.getElementById('next');
-var fmt=new Intl.DateTimeFormat(D.lang,{dateStyle:'medium',timeStyle:'short'}),nf=new Intl.NumberFormat(D.lang);
-var SRC={lfm:'Last.fm',lb:'ListenBrainz'};
+var D=JSON.parse(document.getElementById('data').textContent),L=D.labels,R=D.rows,SRC=['Last.fm','ListenBrainz'];
+var nf=new Intl.NumberFormat(D.lang),dfl=new Intl.DateTimeFormat(D.lang,{dateStyle:'long',timeStyle:'short'}),dfs=new Intl.DateTimeFormat(D.lang,{dateStyle:'medium',timeStyle:'short'}),dfd=new Intl.DateTimeFormat(D.lang,{dateStyle:'long'}),dfm=new Intl.DateTimeFormat(D.lang,{month:'short'}),dfw=new Intl.DateTimeFormat(D.lang,{weekday:'short'});
+function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-function line(r){return '<tr><td class="d">'+fmt.format(new Date(r[0]*1000))+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[3])+'</td><td class="s">'+(SRC[r[4]]||'')+'</td></tr>'}
-function draw(){
-  if(D.print){tb.innerHTML=shown.map(line).join('');return}
-  var pages=Math.max(1,Math.ceil(shown.length/PER));if(page>=pages)page=pages-1;
-  tb.innerHTML=shown.slice(page*PER,page*PER+PER).map(line).join('');
-  info.textContent=L.page.replace('{p}',nf.format(page+1)).replace('{n}',nf.format(pages))+' · '+nf.format(shown.length);
-  prev.disabled=page<=0;next.disabled=page>=pages-1;
-}
-var t;q&&q.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){var v=q.value.trim().toLowerCase();page=0;shown=v?rows.filter(function(r){return (r[1]+'\\u0001'+r[2]+'\\u0001'+r[3]).toLowerCase().indexOf(v)>=0}):rows;draw()},200)});
-prev&&prev.addEventListener('click',function(){page--;draw();scrollTo(0,document.getElementById('list').offsetTop)});
-next&&next.addEventListener('click',function(){page++;draw();scrollTo(0,document.getElementById('list').offsetTop)});
-draw();
-if(D.print){setTimeout(function(){window.print()},400)}
+function low(s){return String(s||'').trim().toLowerCase()}
+// tabs
+var tabs=document.querySelectorAll('.tabs button');
+tabs.forEach(function(b){b.addEventListener('click',function(){tabs.forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('section.view').forEach(function(s){s.classList.toggle('on',s.id===b.dataset.v)});})});
+// ---- overview
+var years={},months={},hours=new Array(24).fill(0),wd=new Array(7).fill(0),days={},src=[0,0];
+var A=new Map(),T=new Map(),B=new Map();
+function add(m,k,lab,ts){if(!k)return;var e=m.get(k);if(e)e.n++;else m.set(k,{n:1,l:lab,f:ts})}
+for(var i=0;i<R.length;i++){var r=R[i],d=new Date(r[0]*1000),y=d.getFullYear(),mo=d.getMonth();
+ years[y]=(years[y]||0)+1;var mk=y*12+mo;months[mk]=(months[mk]||0)+1;hours[d.getHours()]++;wd[(d.getDay()+6)%7]++;
+ var dk=y*10000+(mo+1)*100+d.getDate();days[dk]=(days[dk]||0)+1;src[r[4]]++;
+ add(A,low(r[2]),[r[2]],r[0]);add(T,low(r[1])&&low(r[1])+'\\u0001'+low(r[2]),[r[1],r[2]],r[0]);add(B,low(r[3])&&low(r[3])+'\\u0001'+low(r[2]),[r[3],r[2]],r[0]);}
+function sorted(m){return Array.from(m.values()).sort(function(a,b){return b.n-a.n||a.f-b.f})}
+var LA=sorted(A),LT=sorted(T),LB=sorted(B);
+var first=R.length?R[R.length-1][0]:0,last=R.length?R[0][0]:0,dayKeys=Object.keys(days),best=null;
+dayKeys.forEach(function(k){if(!best||days[k]>days[best])best=k});
+var span=R.length?Math.max(1,Math.round((last-first)/86400)+1):0;
+function tile(v,l,alt){return '<div class="stat'+(alt?' alt':'')+'"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>'}
+var st=tile(nf.format(R.length),L.total)+tile(nf.format(LA.length),L.artists)+tile(nf.format(LT.length),L.tracks)+tile(nf.format(LB.length),L.albums)+
+ tile(nf.format(dayKeys.length),L.activeDays)+tile(nf.format(span?Math.round(R.length/span):0),L.perDay);
+if(src[0])st+=tile(nf.format(src[0]),'Last.fm');if(src[1])st+=tile(nf.format(src[1]),'ListenBrainz');
+if(R.length){st+=tile(dfl.format(new Date(first*1000)),L.first,1)+tile(dfl.format(new Date(last*1000)),L.last,1)+tile(D.duration,L.length,1);
+ if(best){var bd=new Date(Math.floor(best/10000),Math.floor(best/100)%100-1,best%100);st+=tile(dfd.format(bd)+', '+nf.format(days[best]),L.bestDay,1)}}
+$('stats').innerHTML=st;
+var ys=Object.keys(years).map(Number).sort(),maxY=Math.max.apply(null,ys.map(function(y){return years[y]}).concat([1]));
+$('years').innerHTML=ys.map(function(y){return '<div class="yr"><span>'+y+'</span><div class="bar"><i style="width:'+(years[y]/maxY*100).toFixed(1)+'%"></i></div><em>'+nf.format(years[y])+'</em></div>'}).join('');
+var maxM=1;for(var k in months)maxM=Math.max(maxM,months[k]);
+var hm='<span></span>';for(var m=0;m<12;m++)hm+='<span class="m">'+esc(dfm.format(new Date(2024,m,1)))+'</span>';
+ys.forEach(function(y){hm+='<span class="y">'+y+'</span>';for(var m=0;m<12;m++){var n=months[y*12+m]||0;hm+='<span class="c'+(n?'':' z')+'" title="'+esc(dfm.format(new Date(y,m,1)))+' '+y+': '+nf.format(n)+'"'+(n?' style="opacity:'+(.18+.82*n/maxM).toFixed(2)+'"':'')+'></span>'}});
+$('heat').innerHTML=hm;
+function cols(arr,lab){var mx=Math.max.apply(null,arr.concat([1]));return arr.map(function(n,i){return '<div title="'+esc(lab(i))+': '+nf.format(n)+'"><i style="height:'+(n/mx*100).toFixed(1)+'%"></i><span>'+esc(lab(i))+'</span></div>'}).join('')}
+$('hours').innerHTML=cols(hours,function(i){return String(i)});
+$('wd').innerHTML=cols(wd,function(i){return dfw.format(new Date(2024,0,1+i))});
+// ---- pager helper
+function pager(el,info,prev,next,per){var o={page:0,list:[],draw:null};
+ function go(){var pages=Math.max(1,Math.ceil(o.list.length/per));if(o.page>=pages)o.page=pages-1;if(o.page<0)o.page=0;
+  o.draw(o.list.slice(o.page*per,o.page*per+per),o.page*per);info.textContent=L.page.replace('{p}',nf.format(o.page+1)).replace('{n}',nf.format(pages))+', '+nf.format(o.list.length);
+  prev.disabled=o.page<=0;next.disabled=o.page>=pages-1}
+ prev.addEventListener('click',function(){o.page--;go();el.scrollIntoView({block:'start'})});
+ next.addEventListener('click',function(){o.page++;go();el.scrollIntoView({block:'start'})});
+ o.set=function(list){o.list=list;o.page=0;go()};return o}
+// ---- rankings
+var kind='a',rq='';
+var rp=pager($('rank'),$('rinfo'),$('rprev'),$('rnext'),100);
+rp.draw=function(items,off){var two=kind!=='a';
+ $('rhead').innerHTML='<tr><th>#</th><th>'+esc(kind==='a'?L.colArtist:kind==='t'?L.colTrack:L.colAlbum)+'</th>'+(two?'<th>'+esc(L.colArtist)+'</th>':'')+'<th class="hide-s">'+esc(L.firstListen)+'</th><th class="n">'+esc(L.colPlays)+'</th></tr>';
+ $('rbody').innerHTML=items.length?items.map(function(e){return '<tr><td class="r">'+nf.format(e.rank)+'</td><td>'+esc(e.l[0])+'</td>'+(two?'<td>'+esc(e.l[1])+'</td>':'')+'<td class="d hide-s">'+esc(dfd.format(new Date(e.f*1000)))+'</td><td class="n">'+nf.format(e.n)+'</td></tr>'}).join(''):'<tr><td colspan="5" class="empty">'+esc(L.noMatch)+'</td></tr>'};
+[LA,LT,LB].forEach(function(l){l.forEach(function(e,i){e.rank=i+1})});
+function rfilter(){var l=kind==='a'?LA:kind==='t'?LT:LB;rp.set(rq?l.filter(function(e){return (e.l.join('\\u0001')).toLowerCase().indexOf(rq)>=0}):l)}
+document.querySelectorAll('#rkind button').forEach(function(b){b.addEventListener('click',function(){kind=b.dataset.k;document.querySelectorAll('#rkind button').forEach(function(x){x.classList.toggle('on',x===b)});rfilter()})});
+var rt;$('rq').addEventListener('input',function(){clearTimeout(rt);rt=setTimeout(function(){rq=$('rq').value.trim().toLowerCase();rfilter()},180)});
+rfilter();
+// ---- history
+var hp=pager($('hist'),$('hinfo'),$('hprev'),$('hnext'),200);
+hp.draw=function(rows){$('hbody').innerHTML=rows.length?rows.map(function(r){return '<tr><td class="d">'+esc(dfs.format(new Date(r[0]*1000)))+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[1])+'</td><td class="hide-s">'+esc(r[3])+'</td><td class="s hide-s">'+SRC[r[4]]+'</td></tr>'}).join(''):'<tr><td colspan="5" class="empty">'+esc(L.noMatch)+'</td></tr>'};
+var ysel=$('hy');ysel.innerHTML='<option value="">'+esc(L.allYears)+'</option>'+ys.slice().reverse().map(function(y){return '<option>'+y+'</option>'}).join('');
+var ssel=$('hs');ssel.innerHTML='<option value="">'+esc(L.sources)+': '+esc(L.all)+'</option>'+(src[0]?'<option value="0">Last.fm</option>':'')+(src[1]?'<option value="1">ListenBrainz</option>':'');
+if(!(src[0]&&src[1]))ssel.hidden=true;
+function hfilter(){var q=$('hq').value.trim().toLowerCase(),y=ysel.value,s=ssel.value;
+ hp.set((q||y||s)?R.filter(function(r){if(y&&new Date(r[0]*1000).getFullYear()!=y)return false;if(s!==''&&r[4]!=s)return false;return !q||(r[1]+'\\u0001'+r[2]+'\\u0001'+r[3]).toLowerCase().indexOf(q)>=0}):R)}
+var ht;$('hq').addEventListener('input',function(){clearTimeout(ht);ht=setTimeout(hfilter,200)});ysel.addEventListener('change',hfilter);ssel.addEventListener('change',hfilter);
+hfilter();
 })();`;
 
-  function report(r, L, opts) {
-    const print = !!(opts && opts.print);
-    const nf = new Intl.NumberFormat(L.lang);
-    const df = (ts) => new Intl.DateTimeFormat(L.lang, { dateStyle: 'long' }).format(new Date(ts * 1000));
+  async function report(r, L) {
+    const fonts = await siteFonts();
     const list = r.list;
-    const t = tops(list);
-    const years = perYear(list);
-    const maxYear = Math.max(1, ...years.map((y) => y[1]));
-    const days = list.length ? Math.max(1, Math.round((list[list.length - 1].ts - list[0].ts) / 86400) + 1) : 0;
-    const who = Object.entries(r.users).map(([k, u]) => (k === 'lfm' ? 'Last.fm' : 'ListenBrainz') + ' · ' + u).join(' + ');
-    const period = list.length ? df(list[0].ts) + ' → ' + df(list[list.length - 1].ts) : '';
-
-    const stat = (v, label) => '<div class="stat"><b>' + h(v) + '</b><span>' + h(label) + '</span></div>';
-    const topList = (title, items, two) => '<div class="card"><h3>' + h(title) + '</h3><ol>' +
-      items.slice(0, opts && opts.top || 25).map((e, i) => '<li><span class="n">' + (i + 1) + '</span><span class="t">' + h(e.label[0]) +
-        (two ? ' <small>· ' + h(e.label[1]) + '</small>' : '') + '</span><span class="c">' + nf.format(e.n) + '</span></li>').join('') + '</ol></div>';
-
-    // Newest first, compact rows: [ts, track, artist, album, src]
+    const who = Object.entries(r.users).map(([k, u]) => (k === 'lfm' ? 'Last.fm' : 'ListenBrainz') + ': ' + u).join(', ');
+    const period = list.length ? L.periodText(list[0].ts, list[list.length - 1].ts) : '';
+    // Newest first, compact rows: [ts, track, artist, album, source (0 Last.fm, 1 ListenBrainz)]
     const rows = [];
-    for (let i = list.length - 1; i >= 0; i--) { const s = list[i]; rows.push([s.ts, s.track, s.artist, s.album, s.src]); }
-    const data = JSON.stringify({ lang: L.lang, print, labels: { page: L.page }, rows }).replace(/</g, '\\u003c');
+    for (let i = list.length - 1; i >= 0; i--) { const s = list[i]; rows.push([s.ts, s.track, s.artist, s.album, s.src === 'lb' ? 1 : 0]); }
+    const keep = ['total', 'artists', 'tracks', 'albums', 'activeDays', 'perDay', 'first', 'last', 'length', 'bestDay', 'page', 'colArtist',
+      'colTrack', 'colAlbum', 'colPlays', 'firstListen', 'noMatch', 'allYears', 'sources', 'all'];
+    const labels = {};
+    keep.forEach((k) => { labels[k] = L[k]; });
+    const data = JSON.stringify({
+      lang: L.lang, labels, rows,
+      duration: list.length ? L.duration(list[0].ts, list[list.length - 1].ts) : '',
+    }).replace(/</g, '\\u003c');
 
     return '<!DOCTYPE html><html lang="' + h(L.lang) + '"' + (L.rtl ? ' dir="rtl"' : '') + '><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-      '<title>' + h(L.reportTitle + ' · ' + who) + '</title>' +
-      '<style>:root{' + tokens() + '}' + REPORT_CSS + '</style></head><body><main>' +
+      '<title>LastStats | ' + h(L.reportTitle) + '</title>' +
+      '<style>' + fonts + ':root{' + tokens() + '}' + REPORT_CSS + '</style></head><body><main>' +
       '<header><div class="logo">LastStats</div><h1>' + h(L.reportTitle) + '</h1>' +
       '<p class="sub">' + h(who) + '</p><p class="sub">' + h(period) + '</p></header>' +
-      '<section class="stats">' +
-        stat(nf.format(list.length), L.total) +
-        stat(nf.format(t.artists.length), L.artists) +
-        stat(nf.format(t.tracks.length), L.tracks) +
-        stat(nf.format(t.albums.length), L.albums) +
-        stat(nf.format(days ? Math.round(list.length / days) : 0), L.perDay) +
+      '<nav class="tabs"><button class="on" data-v="v-over">' + h(L.overview) + '</button><button data-v="v-rank">' + h(L.topsTitle) +
+      '</button><button data-v="v-hist">' + h(L.history) + '</button></nav>' +
+      '<section class="view on" id="v-over"><div class="stats" id="stats"></div>' +
+        '<h2>' + h(L.byYear) + '</h2><div class="card rows" id="years"></div>' +
+        '<h2>' + h(L.byMonth) + '</h2><div class="card"><div class="heat" id="heat"></div></div>' +
+        '<div class="grid2"><div><h2>' + h(L.byHour) + '</h2><div class="card"><div class="cols" id="hours"></div></div></div>' +
+        '<div><h2>' + h(L.byWeekday) + '</h2><div class="card"><div class="cols" id="wd"></div></div></div></div>' +
       '</section>' +
-      (years.length ? '<h2>' + h(L.byYear) + '</h2><div class="card years">' + years.map(([y, n]) =>
-        '<div class="yr"><span>' + y + '</span><div class="bar"><i style="width:' + (n / maxYear * 100).toFixed(1) + '%"></i></div><em>' + nf.format(n) + '</em></div>').join('') + '</div>' : '') +
-      '<h2>' + h(L.topsTitle) + '</h2><section class="tops">' +
-        topList(L.topArtists, t.artists, false) + topList(L.topTracks, t.tracks, true) + topList(L.topAlbums, t.albums, true) +
-      '</section>' +
-      '<h2 id="list">' + h(L.history) + '</h2><div class="card">' +
-      (print ? '' : '<div class="tools"><input id="q" type="search" placeholder="' + h(L.search) + '"><button id="prev" type="button">‹</button><button id="next" type="button">›</button><span class="info" id="info"></span></div>') +
-      '<div class="wrap"><table><thead><tr><th>' + h(L.colDate) + '</th><th>' + h(L.colArtist) + '</th><th>' + h(L.colTrack) + '</th><th>' + h(L.colAlbum) + '</th><th>' + h(L.colSource) + '</th></tr></thead><tbody id="rows"></tbody></table></div></div>' +
-      '<footer>' + h(L.madeWith) + ' <a href="https://sanobld.github.io/LastStats/">LastStats</a> · ' + h(new Intl.DateTimeFormat(L.lang, { dateStyle: 'long' }).format(new Date())) + '</footer>' +
+      '<section class="view" id="v-rank"><h2>' + h(L.topsTitle) + '</h2><div class="card" id="rank">' +
+        '<div class="tools"><div class="seg" id="rkind"><button class="on" data-k="a">' + h(L.sheetArtists) + '</button><button data-k="t">' +
+        h(L.sheetTracks) + '</button><button data-k="b">' + h(L.sheetAlbums) + '</button></div>' +
+        '<input id="rq" type="search" placeholder="' + h(L.search) + '"></div>' +
+        '<div class="wrap"><table><thead id="rhead"></thead><tbody id="rbody"></tbody></table></div>' +
+        '<div class="pager"><button id="rprev" type="button" aria-label="-"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z" fill="currentColor"/></svg></button><span id="rinfo"></span><button id="rnext" type="button" aria-label="+"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z" fill="currentColor"/></svg></button></div>' +
+      '</div></section>' +
+      '<section class="view" id="v-hist"><h2>' + h(L.history) + '</h2><div class="card" id="hist">' +
+        '<div class="tools"><input id="hq" type="search" placeholder="' + h(L.search) + '"><select id="hy"></select><select id="hs"></select></div>' +
+        '<div class="wrap"><table><thead><tr><th>' + h(L.colDate) + '</th><th>' + h(L.colArtist) + '</th><th>' + h(L.colTrack) +
+        '</th><th class="hide-s">' + h(L.colAlbum) + '</th><th class="hide-s">' + h(L.colSource) + '</th></tr></thead><tbody id="hbody"></tbody></table></div>' +
+        '<div class="pager"><button id="hprev" type="button" aria-label="-"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z" fill="currentColor"/></svg></button><span id="hinfo"></span><button id="hnext" type="button" aria-label="+"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z" fill="currentColor"/></svg></button></div>' +
+      '</div></section>' +
+      '<footer>' + h(L.madeWith) + ' <a href="https://sanobld.github.io/LastStats/">LastStats</a>, ' + h(new Intl.DateTimeFormat(L.lang, { dateStyle: 'long' }).format(new Date())) + '</footer>' +
       '</main><script type="application/json" id="data">' + data + '</script><script>' + REPORT_JS + '</script></body></html>';
   }
 

@@ -34,6 +34,9 @@ kotlinx (coroutines, serialization, datetime), Ktor, OkHttp, Okio, AndroidX (Cor
 Lifecycle, SplashScreen, DocumentFile, WebKit, Palette, Room, SQLite, DataStore, WorkManager), Media3,
 CameraX and ZXing are under the Apache License 2.0. MaterialKolor is under the MIT License. JLayer is under
 the LGPL-2.1. ML Kit Barcode Scanning is under the ML Kit Terms of Service.
+The website's scrobble backup page uses pdf-lib, @pdf-lib/fontkit and wawoff2 (Google's WOFF2 decoder),
+all under the MIT License, in site/js/vendor. The website ships Noto Sans fonts (SIL Open Font License 1.1,
+in site/assets/fonts/noto) for the alphabets Google Sans Flex lacks.
 
 ### Fonts
 

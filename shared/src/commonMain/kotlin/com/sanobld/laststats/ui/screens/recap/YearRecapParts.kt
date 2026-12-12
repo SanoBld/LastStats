@@ -459,7 +459,8 @@ internal fun YrBackdrop(req: PvReq, band: Boolean) {
         }
         Box(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0f to Color(0x73000000), 0.5f to Color(0x8C000000), 1f to Color(0xD6000000)),
+                // Dark enough that text and lists read over any cover (lettering, bright photos)
+                Brush.verticalGradient(0f to Color(0x80000000), 0.45f to Color(0xA6000000), 1f to Color(0xE0000000)),
             ),
         )
     }
@@ -704,7 +705,7 @@ private fun YrShareCardBody(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "@$username", Modifier.weight(1f), color = if (heroCover) Color.White.copy(alpha = 0.8f) else yrSoft(scheme),
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 ShareMark(if (heroCover) Color.White.copy(alpha = 0.8f) else yrSoft(scheme).copy(alpha = 0.8f))
             }
@@ -718,8 +719,8 @@ private fun ShareCardHeader(displayName: String, title: String, year: Int, c1: C
     val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(displayName, color = c1, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            FitLine(title, c2, 23f, FontWeight.Black, Modifier.fillMaxWidth().height(28.dp))
+            Text(displayName, color = c1, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            FitLine(title, c2, 26f, FontWeight.Black, Modifier.fillMaxWidth().height(32.dp))
         }
         Spacer(Modifier.width(10.dp))
         Box(
@@ -727,7 +728,7 @@ private fun ShareCardHeader(displayName: String, title: String, year: Int, c1: C
                 .background(if (onImage) Color.White.copy(alpha = 0.22f) else scheme.primary)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
-            Text("$year", color = if (onImage) Color.White else scheme.onPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black)
+            Text("$year", color = if (onImage) Color.White else scheme.onPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -809,14 +810,14 @@ private fun ColumnScope.ShareTopBody(kind: String, data: YearRecapData, firstPic
         }
         Column(Modifier.weight(1f)) {
             Box(Modifier.clip(RoundedCornerShape(10.dp)).background(scheme.primary).padding(horizontal = 10.dp, vertical = 3.dp)) {
-                Text("#1", color = scheme.onPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                Text("#1", color = scheme.onPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.height(6.dp))
-            Text(first.name, color = scheme.onPrimaryContainer, fontSize = if (firstPicture) 21.sp else 26.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
+            Text(first.name, color = scheme.onPrimaryContainer, fontSize = if (firstPicture) 23.sp else 28.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 27.sp)
             if (kind != "artists" && first.artist.isNotEmpty()) {
-                Text(first.artist, color = scheme.onPrimaryContainer.copy(alpha = 0.75f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(first.artist, color = scheme.onPrimaryContainer.copy(alpha = 0.8f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text("${yrFmt(first.count)} ${tx("yr_plays_short")}", color = scheme.primary, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
+            Text("${yrFmt(first.count)} ${tx("yr_plays_short")}", color = scheme.primary, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1)
         }
     }
     Spacer(Modifier.height(10.dp))
@@ -832,21 +833,21 @@ private fun ColumnScope.ShareTopBody(kind: String, data: YearRecapData, firstPic
 private fun ShareRankRow(rank: Int, e: RankedEntry, kind: String, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(20.dp)).background(shareTile()).padding(horizontal = 10.dp),
+        modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(20.dp)).background(shareTile()).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("$rank", color = scheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(22.dp), textAlign = TextAlign.Center)
+        Text("$rank", color = scheme.primary, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(24.dp), textAlign = TextAlign.Center)
         Spacer(Modifier.width(8.dp))
         YrImg(e.name, e.artist, kind, 40.dp, shapeIndex = rank)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(e.name, color = shareName(), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
+            Text(e.name, color = shareName(), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
             if (kind != "artists" && e.artist.isNotEmpty()) {
-                Text(e.artist, color = yrSoft(scheme), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
+                Text(e.artist, color = yrSoft(scheme), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp)
             }
         }
         Spacer(Modifier.width(6.dp))
-        Text(yrFmt(e.count), color = scheme.primary, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        Text(yrFmt(e.count), color = scheme.primary, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1)
     }
 }
 
@@ -867,7 +868,7 @@ private fun ColumnScope.ShareProfileBody(displayName: String, username: String, 
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
             Text(displayName, color = nameInk, fontSize = 26.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 28.sp)
             if (!displayName.equals(username, ignoreCase = true)) {
-                Text("@$username", color = nameInk.copy(alpha = 0.8f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text("@$username", color = nameInk.copy(alpha = 0.85f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
@@ -898,13 +899,13 @@ private fun ColumnScope.ShareProfileBody(displayName: String, username: String, 
 private fun ShareTop5(label: String, names: List<String>, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier.clip(RoundedCornerShape(22.dp)).background(shareTile()).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, color = yrSoft(scheme), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, color = yrSoft(scheme), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.SpaceEvenly) {
             names.take(5).forEachIndexed { i, n ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${i + 1}", color = scheme.primary, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(16.dp))
-                    Text(n, color = shareName(), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${i + 1}", color = scheme.primary, fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(20.dp))
+                    Text(n, color = shareName(), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -916,11 +917,11 @@ private fun ShareTop5(label: String, names: List<String>, modifier: Modifier) {
 private fun ShareStatTile(label: String, value: String, modifier: Modifier, big: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     Column(
-        modifier.then(if (big) Modifier else Modifier.height(64.dp)).clip(RoundedCornerShape(20.dp))
+        modifier.then(if (big) Modifier else Modifier.height(70.dp)).clip(RoundedCornerShape(20.dp))
             .background(if (big) scheme.primaryContainer else shareTile()).padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        FitLine(value, scheme.primary, if (big) 28f else 21f, FontWeight.Black, Modifier.fillMaxWidth().height(if (big) 32.dp else 25.dp), center = true)
-        Text(label, color = yrSoft(scheme), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        FitLine(value, scheme.primary, if (big) 34f else 25f, FontWeight.Black, Modifier.fillMaxWidth().height(if (big) 38.dp else 29.dp), center = true)
+        Text(label, color = yrSoft(scheme), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
