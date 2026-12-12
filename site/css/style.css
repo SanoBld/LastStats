@@ -146,7 +146,7 @@ a:hover .arrow-icon, .md-ripple:hover .arrow-icon { transform: translateX(3px); 
   pointer-events: none; transform: translate(-50%, -50%); z-index: 1; will-change: transform;
   background: radial-gradient(circle, var(--md-primary-container), transparent 65%); opacity: .1;
 }
-@media (hover: none) { .cursor-glow { display: none; } }
+@media (hover: none), (pointer: coarse) { .cursor-glow { display: none; } }
 
 /* Nav — M3 Top App Bar pill */
 .nav { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: 1.1rem 2.5rem; z-index: 100; }

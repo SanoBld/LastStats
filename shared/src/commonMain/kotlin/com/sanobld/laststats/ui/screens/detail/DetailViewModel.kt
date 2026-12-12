@@ -1,0 +1,491 @@
+package com.sanobld.laststats.ui.screens.detail
+
+import kotlinx.datetime.toLocalDateTime
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.core.LocaleManager
+import com.sanobld.laststats.core.PreviewPlayer
+import com.sanobld.laststats.core.asItems
+import com.sanobld.laststats.core.createPreviewPlayer
+import com.sanobld.laststats.core.parseJson
+import com.sanobld.laststats.core.path
+import com.sanobld.laststats.core.text
+import com.sanobld.laststats.core.tx
+import com.sanobld.laststats.data.remote.TagError
+import com.sanobld.laststats.data.remote.TagException
+import com.sanobld.laststats.ui.components.M3Overlay
+import com.sanobld.laststats.data.remote.ApiHttp
+import com.sanobld.laststats.core.sanitizeName
+import com.sanobld.laststats.data.model.Album
+import com.sanobld.laststats.data.model.Period
+import com.sanobld.laststats.data.model.Track
+import com.sanobld.laststats.data.remote.ArtistTracksService
+import com.sanobld.laststats.data.remote.LastFmService
+import com.sanobld.laststats.data.remote.LyricsService
+import com.sanobld.laststats.data.remote.MotionArtworkService
+import com.sanobld.laststats.data.remote.MotionPrefs
+import com.sanobld.laststats.data.remote.ReleasedTrack
+import com.sanobld.laststats.data.remote.TranslationService
+import com.sanobld.laststats.data.remote.WikiBioService
+import com.sanobld.laststats.data.repository.FavoritesRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+private val htmlTag = Regex("<[^>]*>")
+private val spaces = Regex("[ \\t]+")
+
+/** Plain text of a Last.fm bio: no links, no tags, no "Read more" tail. */
+fun cleanBio(raw: String): String {
+    if (raw.isBlank()) return ""
+    val cut = raw.substringBefore("<a href")
+    return sanitizeName(htmlTag.replace(cut, "")).replace(spaces, " ").trim()
+}
+
+/** The state of one detail page (artist, album or track). Every field is read by Compose. */
+class DetailModel(
+    val type: String,
+    val startName: String,
+    val startArtist: String,
+    val service: LastFmService,
+    private val scope: CoroutineScope,
+) {
+    val name: String get() = startName
+    val artist: String get() = if (type == "artists") startName else startArtist
+
+    var loadingInfo by mutableStateOf(true)
+    var infoImage by mutableStateOf("")
+    var bio by mutableStateOf("")
+    var bioFromWiki by mutableStateOf(false)
+    var wikiUrl by mutableStateOf("")
+    var tags by mutableStateOf<List<String>>(emptyList())
+    var globalPlays by mutableStateOf(0L)
+    var globalListeners by mutableStateOf(0L)
+    var album by mutableStateOf("")
+    var released by mutableStateOf("")
+    var durationSeconds by mutableStateOf(0L)
+
+    var period by mutableStateOf(Period.Overall)
+    var loadingUser by mutableStateOf(true)
+    var userPlays by mutableStateOf(0)
+    var userRank by mutableStateOf(-1)
+    private var infoUserPlays = 0
+
+    var topTracks by mutableStateOf<List<Track>>(emptyList())
+    var recentSongs by mutableStateOf<List<ReleasedTrack>>(emptyList())
+    var topAlbums by mutableStateOf<List<Album>>(emptyList())
+    var tracklist by mutableStateOf<List<Track>>(emptyList())
+
+    var lyrics by mutableStateOf("")
+    var loadingLyrics by mutableStateOf(false)
+    var lyricsLoaded by mutableStateOf(false)
+
+    var translated by mutableStateOf("")
+    var showTranslated by mutableStateOf(false)
+    var translating by mutableStateOf(false)
+    var translatedLang by mutableStateOf("")
+
+    var motionUrl by mutableStateOf<String?>(null)
+    var motionChecked by mutableStateOf(false)
+    var showMotion by mutableStateOf(true)
+
+    var loveBusy by mutableStateOf(false)
+
+    /** True while a tag change is being sent to Last.fm (changes are done one at a time). */
+    var tagBusy by mutableStateOf(false)
+
+    /** The person's plays of this item week by week, from the history saved on the device. */
+    var trend by mutableStateOf<ItemTrend?>(null)
+    /** Concerts and festivals of the artist (artist pages only). */
+    var events by mutableStateOf<com.sanobld.laststats.data.remote.ArtistEvents?>(null)
+
+    var previewUrl by mutableStateOf<String?>(null)
+    var previewLoading by mutableStateOf(false)
+    var previewPlaying by mutableStateOf(false)
+    var previewFraction by mutableStateOf(0f)
+    var previewBuffering by mutableStateOf(false)
+
+    /** True while the full screen card is open over the page: it keeps playing the preview. */
+    var viewerOpen by mutableStateOf(false)
+    private var player: PreviewPlayer? = null
+    private var started = false
+    private var userPaused = false
+
+    private var userJob: Job? = null
+
+    fun start() {
+        scope.launch { loadInfo() }
+        scope.launch { loadUser() }
+        scope.launch { loadMotion() }
+        loadTrend()
+        if (type == "artists") {
+            scope.launch {
+                val today = kotlinx.datetime.Instant.fromEpochSeconds(com.sanobld.laststats.core.nowSeconds())
+                    .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()).date
+                events = com.sanobld.laststats.data.remote.ArtistEventsService.find(name, today = today)
+            }
+            scope.launch { topTracks = service.getArtistTopTracks(name, 10) }
+            scope.launch { topAlbums = service.getArtistTopAlbums(name, 12) }
+            scope.launch { recentSongs = ArtistTracksService.recent(name, 10) }
+        }
+        if (type == "tracks") {
+            previewLoading = true
+            scope.launch { loadLyrics() }
+            scope.launch { fetchPreview() }
+        }
+    }
+
+    private suspend fun loadInfo() {
+        try {
+            when (type) {
+                "artists" -> {
+                    val a = service.getArtistInfo(name)
+                    if (a != null) {
+                        bio = cleanBio(a.bio)
+                        tags = a.tags
+                        globalPlays = a.playCount
+                        globalListeners = a.listeners
+                        infoImage = a.image.real
+                        infoUserPlays = a.userPlayCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                    }
+                    if (tags.isEmpty()) tags = service.getArtistTopTags(name).take(6).map { it.name }
+                }
+                "albums" -> {
+                    val a = service.getAlbumInfo(name, startArtist)
+                    if (a != null) {
+                        bio = cleanBio(a.bio)
+                        tags = a.tags
+                        globalPlays = a.playCount
+                        globalListeners = a.listeners
+                        infoImage = a.image.real
+                        tracklist = a.tracks
+                        released = a.published.substringBefore(',').trim()
+                        infoUserPlays = a.userPlayCount.toInt()
+                        durationSeconds = a.tracks.sumOf { it.durationSeconds }
+                    }
+                }
+                else -> {
+                    val t = service.getTrackInfo(name, startArtist)
+                    if (t != null) {
+                        bio = cleanBio(t.bio)
+                        tags = t.tags
+                        globalPlays = t.playCount
+                        globalListeners = t.listeners
+                        infoImage = t.image.real
+                        album = t.album
+                        released = t.published.substringBefore(',').trim()
+                        durationSeconds = t.durationSeconds
+                        infoUserPlays = t.userPlayCount.toInt()
+                        if (t.loved) AppContainer.instance.state.addLoved(startArtist, name)
+                    }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Missing details stay empty; the page shows what it has.
+        }
+        // Wikipedia first for artists and albums (Last.fm only when there is no wiki text).
+        // Tracks keep Last.fm first and use the wiki only when it has nothing.
+        var bioLang = "en"
+        if (bio.isEmpty() || type == "artists" || type == "albums") {
+            try {
+                val w = WikiBioService.find(type, name, startArtist, LocaleManager.code.value)
+                if (w != null && w.text.isNotBlank()) {
+                    bio = w.text
+                    wikiUrl = w.url
+                    bioFromWiki = true
+                    bioLang = w.lang
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No wiki text: the bio card stays hidden.
+            }
+        }
+        loadingInfo = false
+        // Bios are translated on their own into the app language (no tap needed)
+        val appLang = LocaleManager.code.value
+        if (bio.isNotEmpty() && appLang.isNotEmpty() && !appLang.equals(bioLang, ignoreCase = true)) translateTo(appLang)
+        if (!loadingUser && userPlays == 0 && infoUserPlays > 0 && period == Period.Overall) userPlays = infoUserPlays
+    }
+
+    private suspend fun loadUser() {
+        loadingUser = true
+        val p = period
+        // Capped: for "All time" this can page through a whole library; past 15 s the play count
+        // from the item info is shown instead of a loader that never ends.
+        var stats = try {
+            kotlinx.coroutines.withTimeoutOrNull(15_000) { service.getUserItemStats(type, name, startArtist, p) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        if (stats != null && stats.plays == 0 && p == Period.Overall && infoUserPlays > 0) {
+            stats = com.sanobld.laststats.data.remote.ItemStats(stats.rank, infoUserPlays)
+        }
+        userPlays = stats?.plays ?: if (p == Period.Overall) infoUserPlays else 0
+        userRank = stats?.rank ?: -1
+        loadingUser = false
+    }
+
+    fun changePeriod(p: Period) {
+        if (p == period) return
+        period = p
+        userJob?.cancel()
+        userJob = scope.launch { loadUser() }
+        // The chart under the plays follows the same period
+        loadTrend()
+    }
+
+    private var trendJob: Job? = null
+
+    /** Builds the trend chart for the period chosen on the page. A newer choice cancels the older one. */
+    private fun loadTrend() {
+        trendJob?.cancel()
+        val p = period
+        trendJob = scope.launch {
+            trend = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ItemTrend.of(type, name, startArtist, p) }
+        }
+    }
+
+    private suspend fun loadMotion() {
+        try {
+            val prefs = MotionPrefs.load()
+            val master = AppContainer.instance.settings.get(com.sanobld.laststats.data.local.Prefs.motionArtwork) &&
+                !com.sanobld.laststats.core.LiteMode.isActive()
+            val allowed = master && when (type) {
+                "artists" -> prefs.artists
+                "albums" -> prefs.albums
+                else -> prefs.tracks
+            }
+            if (allowed) {
+                motionUrl = when (type) {
+                    "artists" -> MotionArtworkService.findArtist(name)
+                    "albums" -> MotionArtworkService.find(startArtist, album = name)
+                    else -> MotionArtworkService.find(startArtist, album = album, track = name)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            motionUrl = null
+        }
+        motionChecked = true
+    }
+
+    suspend fun loadLyrics() {
+        loadingLyrics = true
+        lyrics = try {
+            LyricsService.getLyrics(startArtist, name)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            ""
+        }
+        loadingLyrics = false
+        lyricsLoaded = true
+    }
+
+    fun toggleTranslate() {
+        if (showTranslated) {
+            showTranslated = false
+            return
+        }
+        translateTo(LocaleManager.code.value)
+    }
+
+    fun translateTo(lang: String) {
+        if (bio.isEmpty() || translating) return
+        if (translatedLang == lang && translated.isNotEmpty()) {
+            showTranslated = true
+            return
+        }
+        scope.launch {
+            translating = true
+            val r = TranslationService.translate(bio, lang)
+            if (r.isNotEmpty()) {
+                translated = r
+                translatedLang = lang
+                showTranslated = true
+            }
+            translating = false
+        }
+    }
+
+    /** Loves or unloves the track. Returns false when Last.fm refused it. */
+    fun toggleLove(currentlyLoved: Boolean, done: (Boolean) -> Unit) {
+        if (loveBusy) return
+        loveBusy = true
+        scope.launch {
+            val ok = FavoritesRepository.setLoved(service, startArtist, name, !currentlyLoved)
+            loveBusy = false
+            done(ok)
+        }
+    }
+
+    // ── Tags: add, edit and remove through the Last.fm API ───────────────────
+
+    /** Adds one tag to this track, album or artist. */
+    fun addTag(raw: String) = changeTag(oldTag = null, rawNew = raw)
+
+    /** Removes [tag] from this track, album or artist. */
+    fun removeTag(tag: String) = changeTag(oldTag = tag, rawNew = null)
+
+    /** Renames [oldTag]: the old tag is removed, then the new one is added. */
+    fun editTag(oldTag: String, rawNew: String) = changeTag(oldTag = oldTag, rawNew = rawNew)
+
+    private fun tagErrorText(e: Exception): String = when ((e as? TagException)?.reason) {
+        TagError.NoSession -> tx("tag_err_session")
+        TagError.NoSecret -> tx("tag_err_secret")
+        TagError.Unsupported -> tx("tag_err_unsupported")
+        null -> tx("tag_err_generic", mapOf("msg" to (e.message ?: "")))
+    }
+
+    /**
+     * Shared by add, edit and remove. The list on screen changes at once; if Last.fm refuses
+     * (no session, missing secret, network...) it goes back to what it was and an error toast is shown.
+     */
+    private fun changeTag(oldTag: String?, rawNew: String?) {
+        if (tagBusy) return
+        val oldClean = oldTag?.let { service.cleanTag(it) }
+        val newClean = rawNew?.let { service.cleanTag(it) }
+        if (rawNew != null && newClean.isNullOrEmpty()) return
+        // Edit without any change: nothing to send
+        if (oldClean != null && newClean != null && oldClean == newClean) return
+        if (newClean != null && tags.any { it.equals(newClean, ignoreCase = true) && !it.equals(oldClean, ignoreCase = true) }) {
+            M3Overlay.toast(tx("tag_exists"))
+            return
+        }
+        // Checked before touching the screen: the person gets the reason, not a flicker.
+        service.tagBlocker()?.let {
+            M3Overlay.toast(tagErrorText(TagException(it)))
+            return
+        }
+        val before = tags
+        tags = when {
+            oldClean != null && newClean != null -> before.map { if (it.equals(oldClean, ignoreCase = true)) newClean else it }
+            oldClean != null -> before.filterNot { it.equals(oldClean, ignoreCase = true) }
+            else -> before + newClean!!
+        }
+        tagBusy = true
+        scope.launch {
+            try {
+                if (oldClean != null) service.removeTag(type, name, startArtist, oldClean)
+                if (newClean != null) {
+                    try {
+                        service.addTags(type, name, startArtist, listOf(newClean))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Edit: the old tag is already gone on Last.fm, so put it back (best effort).
+                        if (oldClean != null) runCatching { service.addTags(type, name, startArtist, listOf(oldClean)) }
+                        throw e
+                    }
+                }
+                M3Overlay.toast(
+                    tx(
+                        when {
+                            oldClean != null && newClean != null -> "tag_edited"
+                            oldClean != null -> "tag_removed"
+                            else -> "tag_added"
+                        },
+                    ),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                tags = before
+                M3Overlay.toast(tagErrorText(e))
+            } finally {
+                tagBusy = false
+            }
+        }
+    }
+
+    /** Looks for a 30 second preview on Deezer. */
+    private suspend fun fetchPreview() {
+        try {
+            // Strict search first (artist and title fields), then a plain one. Only a result whose artist
+            // and title match is played: never a different song that merely has a preview.
+            val queries = listOf("artist:\"$startArtist\" track:\"$name\"", "$name $startArtist")
+            for (q in queries) {
+                val url = ApiHttp.url("api.deezer.com", "/search", mapOf("q" to q, "limit" to "10"))
+                val res = ApiHttp.get(url, timeoutMs = 6_000)
+                if (res.status != 200) continue
+                val link = parseJson(res.text).path("data").asItems().firstOrNull { t ->
+                    t.path("preview").text().isNotEmpty() &&
+                        previewMatches(t.path("artist", "name").text(), startArtist) &&
+                        previewMatches(t.path("title").text(), name)
+                }?.path("preview").text()
+                if (!link.isNullOrEmpty()) {
+                    previewUrl = link
+                    break
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // No preview: the play button stays hidden.
+        }
+        previewLoading = false
+    }
+
+    private fun previewKey(s: String): String =
+        s.lowercase().substringBefore(" (").substringBefore(" - ").substringBefore(" feat").filter { it.isLetterOrDigit() }
+
+    /** Loose match: case, accents of punctuation, "(Remastered)" or "feat." tails do not matter. */
+    private fun previewMatches(found: String, wanted: String): Boolean {
+        val a = previewKey(found)
+        val b = previewKey(wanted)
+        if (a.isEmpty() || b.isEmpty()) return false
+        return a == b || a.contains(b) || b.contains(a)
+    }
+
+    fun togglePreview() {
+        val url = previewUrl ?: return
+        val p = player ?: createPreviewPlayer().also { player = it }
+        if (started && !p.ended && !userPaused) {
+            p.pause()
+            userPaused = true
+        } else if (started && !p.ended) {
+            p.resume()
+            userPaused = false
+        } else {
+            p.load(url)
+            started = true
+            userPaused = false
+        }
+        previewPlaying = !userPaused
+    }
+
+    /** Called about five times a second while the page is open: copies the player state into the UI state. */
+    fun pollPreview() {
+        val p = player ?: return
+        val d = p.durationMs
+        previewFraction = if (d > 0) (p.positionMs.toFloat() / d).coerceIn(0f, 1f) else 0f
+        previewBuffering = started && !userPaused && !p.isPlaying && !p.ended
+        previewPlaying = started && !userPaused && !p.ended
+        if (p.ended) previewFraction = 0f
+        if (p.failed) {
+            p.release()
+            player = null
+            started = false
+            previewUrl = null
+            previewPlaying = false
+            previewBuffering = false
+        }
+    }
+
+    fun releasePreview() {
+        player?.release()
+        player = null
+        started = false
+        previewPlaying = false
+        previewBuffering = false
+    }
+}

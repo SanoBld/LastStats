@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LastStats" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/ls_window_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!--
+        Splash screens: black in dark mode, white in light mode (splash_bg), with the logo of
+        the launcher icon in use. The plain logo follows the theme (splash_fg_mono).
+    -->
+    <style name="Theme.LaunchTheme" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_fg_mono</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.Google">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleBlue">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_blue</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleGreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_green</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleYellow">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_yellow</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleViolet">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_violet</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleMagenta">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_magenta</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleRose">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_rose</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleOrange">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_orange</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleLime">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_lime</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleTurquoise">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_turquoise</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleCyan">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_cyan</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.GoogleGray">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_google_gray</item>
+    </style>
+
+    <!-- Icons with a coloured background keep it as a disc behind the logo -->
+    <style name="Theme.LaunchTheme.Blue" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_bg_blue</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_white</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.Red" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_bg_red</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_white</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.White" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_bg_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_black</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.NothingBlack" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_bg_black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_nothing_on_black</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.NothingWhite" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_bg_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_nothing_on_white</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.OldDefault" parent="Theme.LaunchTheme">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_fg_mono_old</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.OldWhite" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_bg_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_old_black</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.OldNothingBlack" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_bg_black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_old_nothing_on_black</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.OldNothingWhite" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_bg_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_old_nothing_on_white</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.OldBlue" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_bg_blue</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_old_white</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+
+    <style name="Theme.LaunchTheme.OldRed" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_bg_red</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg_old_white</item>
+        <item name="postSplashScreenTheme">@style/Theme.LastStats</item>
+    </style>
+</resources>

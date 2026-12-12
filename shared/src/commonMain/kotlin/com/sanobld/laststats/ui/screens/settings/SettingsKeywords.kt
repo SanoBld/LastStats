@@ -1,0 +1,33 @@
+package com.sanobld.laststats.ui.screens.settings
+
+/** Words that find a settings entry in the search field (all app languages). */
+object SettingsKeywords {
+    val appearance = listOf("couleur", "accent", "color", "thème", "theme", "sombre", "dark", "clair", "light", "oled", "police", "font", "widget", "farbe", "colore", "cor", "цвет", "ウィジェット", "小组件", "لون")
+    val dashboard = listOf("ordre", "order", "carte", "card", "graphique", "chart", "période", "period", "orden", "reihenfolge", "ordine", "ordem", "порядок", "順序", "顺序", "ترتيب")
+    val startup = listOf("écran", "screen", "accueil", "home", "ouverture", "launch", "pantalla", "bildschirm", "schermata", "tela", "экран", "画面", "屏幕", "شاشة")
+    val notifications = listOf("notification", "notif", "palier", "milestone", "récap", "recap", "actualité", "news", "notificación", "benachrichtigung", "уведомление", "通知", "إشعار")
+    val sync = listOf("synchro", "sync", "arrière-plan", "background", "sincronización", "synchronisierung", "синхронизация", "同期", "同步", "مزامنة")
+    val battery = listOf("batterie", "battery", "éco", "eco", "batería", "akku", "batteria", "bateria", "батарея", "バッテリー", "电池", "بطارية")
+    val language = listOf("langue", "language", "français", "french", "english", "anglais", "idioma", "sprache", "lingua", "язык", "言語", "语言", "اللغة")
+    val account = listOf("compte", "account", "last.fm", "lastfm", "déconnexion", "logout", "profil", "cuenta", "konto", "conta", "аккаунт", "アカウント", "账户", "الحساب")
+    val cache = listOf("cache", "stockage", "storage", "vider", "clear", "hors-ligne", "offline", "almacenamiento", "speicher", "хранилище", "ストレージ", "存储", "التخزين")
+    val api = listOf("api", "quota", "limite", "limit", "requêtes", "requests", "consommation", "usage", "musicbrainz", "deezer", "itunes", "audiodb", "listenbrainz", "clé", "key", "límite", "solicitudes", "anfragen", "richieste", "pedidos", "запросы", "リクエスト", "请求", "طلبات")
+    val backup = listOf("sauvegarde", "backup", "export", "import", "restaurer", "restore", "copia de seguridad", "sicherung", "backup", "резервная копия", "バックアップ", "备份", "نسخة احتياطية")
+    val updates = listOf("mise à jour", "update", "version", "actualización", "aktualisierung", "aggiornamento", "atualização", "обновление", "アップデート", "更新", "تحديث")
+    val about = listOf("à propos", "about", "contact", "crédit", "acerca de", "über", "informazioni", "sobre", "о приложении", "アプリについて", "关于", "حول")
+    val faq = listOf("aide", "faq", "question", "ayuda", "hilfe", "aiuto", "ajuda", "помощь", "ヘルプ", "帮助", "مساعدة")
+    val toggleOled = listOf("oled", "noir pur", "pure black", "amoled", "negro puro", "reines schwarz", "nero puro", "preto puro", "чистый чёрный", "純黒", "纯黑", "أسود خالص")
+    val toggleEco = listOf("éco", "eco", "batterie", "battery", "batería", "akku", "batteria", "bateria", "батарея", "バッテリー", "电池", "بطارية")
+    val toggleNews = listOf("actualité", "news", "notification", "noticias", "nachrichten", "notizie", "notícias", "новости", "ニュース", "新闻", "أخبار")
+    val toggleHaptic = listOf("vibration", "haptique", "haptic", "retour", "vibración", "vibración háptica", "haptisch", "aptico", "вибрация", "振動", "振动", "اهتزاز")
+    val toggleAchievements = listOf("succès", "achievement", "trophée", "badge", "logro", "erfolg", "obiettivo", "conquista", "достижение", "実績", "成就", "إنجاز")
+    val linkAccent = listOf("couleur", "accent", "color", "palette", "colore", "farbe", "cor", "цвет", "色", "لون")
+    val linkTheme = listOf("thème", "theme", "sombre", "dark", "clair", "light", "système", "system", "tema", "oscuro", "claro", "dunkel", "hell", "scuro", "chiaro", "escuro", "тема", "тёмная", "светлая", "テーマ", "主题", "المظهر")
+    val linkFont = listOf("police", "font", "typo", "typographie", "fuente", "schrift", "carattere", "fonte", "шрифт", "フォント", "字体", "خط")
+    val linkLanguage = listOf("langue", "language", "idioma", "sprache", "lingua", "idioma", "язык", "言語", "语言", "اللغة")
+    val linkPlatform = listOf("plateforme", "platform", "spotify", "lastfm", "last.fm", "ytmusic", "plataforma", "piattaforma", "платформа", "プラットフォーム", "平台", "منصة")
+    val linkAccount = listOf("compte", "account", "déconnexion", "logout", "profil", "cuenta", "konto", "account", "conta", "аккаунт", "アカウント", "账户", "الحساب")
+    val linkSync = listOf("synchro", "sync", "arrière-plan", "background", "sincronización", "synchronisierung", "sincronizzazione", "sincronização", "синхронизация", "同期", "同步", "مزامنة")
+    val linkCache = listOf("cache", "stockage", "storage", "vider", "clear", "hors-ligne", "offline", "almacenamiento", "speicher", "archiviazione", "armazenamento", "хранилище", "ストレージ", "存储", "التخزين")
+    val widgetTint = listOf("widget", "couleur", "color", "accent", "teinte", "tint", "farbe", "colore", "cor", "цвет", "ウィジェット", "小组件", "ودجة")
+}

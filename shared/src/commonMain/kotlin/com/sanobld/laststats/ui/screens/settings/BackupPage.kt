@@ -1,0 +1,533 @@
+package com.sanobld.laststats.ui.screens.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.DashboardCustomize
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.EventRepeat
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.MergeType
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.VpnKey
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.core.L
+import com.sanobld.laststats.core.tx
+import com.sanobld.laststats.data.local.BoolPref
+import com.sanobld.laststats.data.local.CrashLogStore
+import com.sanobld.laststats.data.local.Prefs
+import com.sanobld.laststats.data.local.collectAsState
+import com.sanobld.laststats.system.AppShare
+import com.sanobld.laststats.system.AutoBackupService
+import com.sanobld.laststats.system.BackgroundTasks
+import com.sanobld.laststats.system.BackupOptions
+import com.sanobld.laststats.system.BackupPreview
+import com.sanobld.laststats.system.BackupService
+import com.sanobld.laststats.system.ScrobbleConflictMode
+import com.sanobld.laststats.system.SystemHost
+import com.sanobld.laststats.ui.components.M3Overlay
+import com.sanobld.laststats.ui.components.M3Spinner
+import com.sanobld.laststats.ui.navigation.NavController
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+
+// Export switches are remembered between visits. They start with "bk_opt_", not "ls_", so a backup never holds them.
+private val optApiKey = BoolPref("bk_opt_api_key", true)
+private val optSecretKey = BoolPref("bk_opt_secret_key", true)
+private val optFolders = BoolPref("bk_opt_folders", true)
+private val optThemes = BoolPref("bk_opt_themes", true)
+private val optLibrary = BoolPref("bk_opt_library", true)
+private val optDashboard = BoolPref("bk_opt_dashboard", true)
+private val optNotifs = BoolPref("bk_opt_notifs", true)
+private val optProfiles = BoolPref("bk_opt_profiles", true)
+private val optScrobbles = BoolPref("bk_opt_scrobbles", false)
+
+private class RestoreAsk(val preview: BackupPreview, val answer: CompletableDeferred<RestoreChoice?>)
+
+private class RestoreChoice(val apiKey: Boolean, val secretKey: Boolean, val scrobbles: Boolean)
+
+private fun two(n: Int) = n.toString().padStart(2, '0')
+
+private fun fmtDate(ms: Long): String {
+    val d = Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.currentSystemDefault())
+    return "${two(d.dayOfMonth)}/${two(d.monthNumber)}/${d.year}"
+}
+
+private fun fmtSize(bytes: Int): String =
+    if (bytes < 1024) "$bytes B" else "${(bytes / 102.4).toInt() / 10.0} KB"
+
+/** Export, import, automatic backup and the crash log. */
+@Composable
+fun BackupPage(nav: NavController) {
+    val container = AppContainer.instance
+    val settings = container.settings
+    val scope = rememberCoroutineScope()
+    val scheme = MaterialTheme.colorScheme
+
+    val incApi by settings.collectAsState(optApiKey)
+    val incSecret by settings.collectAsState(optSecretKey)
+    val incFolders by settings.collectAsState(optFolders)
+    val incThemes by settings.collectAsState(optThemes)
+    val incLibrary by settings.collectAsState(optLibrary)
+    val incDash by settings.collectAsState(optDashboard)
+    val incNotifs by settings.collectAsState(optNotifs)
+    val incProfiles by settings.collectAsState(optProfiles)
+    val incScrobbles by settings.collectAsState(optScrobbles)
+
+    val autoOn by settings.collectAsState(Prefs.autoBackupEnabled)
+    val autoFreq by settings.collectAsState(Prefs.autoBackupFreq)
+    val autoScrobbles by settings.collectAsState(Prefs.autoBackupIncludeScrobbles)
+    val autoDir by settings.collectAsState(Prefs.autoBackupDir)
+    val nextDue = if (autoOn) AutoBackupService.nextDueDate() else null
+
+    var exporting by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    var logBusy by remember { mutableStateOf(false) }
+    var dirBusy by remember { mutableStateOf(false) }
+    var logSize by remember { mutableStateOf<Int?>(null) }
+    var restoreAsk by remember { mutableStateOf<RestoreAsk?>(null) }
+    var conflictAsk by remember { mutableStateOf<CompletableDeferred<ScrobbleConflictMode>?>(null) }
+    var clearLogDialog by remember { mutableStateOf(false) }
+
+    suspend fun refreshLogSize() {
+        logSize = if (CrashLogStore.hasEntries()) CrashLogStore.read().encodeToByteArray().size else 0
+    }
+
+    LaunchedEffect(Unit) { refreshLogSize() }
+
+    fun export() {
+        scope.launch {
+            exporting = true
+            val ok = try {
+                BackupService.exportToFile(
+                    BackupOptions(
+                        includeApiKey = incApi,
+                        includeSecretKey = incSecret,
+                        includeFolders = incFolders,
+                        includeThemes = incThemes,
+                        includeLibrary = incLibrary,
+                        includeDashboard = incDash,
+                        includeNotifications = incNotifs,
+                        includeProfiles = incProfiles,
+                        includeScrobbles = incScrobbles,
+                    ),
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                false
+            }
+            exporting = false
+            M3Overlay.toast(if (ok) L.backupFileSaved else L.backupFileSaveFailed)
+        }
+    }
+
+    fun import() {
+        scope.launch {
+            importing = true
+            try {
+                val preview = BackupService.pickAndPreviewFile()
+                if (preview == null) return@launch // cancelled, or the file cannot be read
+
+                var restoreApi = preview.hasApiKey
+                var restoreSecret = preview.hasSecretKey
+                var restoreScrobbles = preview.hasScrobbles
+                if (preview.hasApiKey || preview.hasSecretKey || preview.hasScrobbles) {
+                    val answer = CompletableDeferred<RestoreChoice?>()
+                    restoreAsk = RestoreAsk(preview, answer)
+                    val choice = answer.await()
+                    restoreAsk = null
+                    if (choice == null) return@launch
+                    restoreApi = choice.apiKey
+                    restoreSecret = choice.secretKey
+                    restoreScrobbles = choice.scrobbles
+                }
+
+                // Check the history first and ask before anything is written.
+                var mode = ScrobbleConflictMode.KeepAnyway
+                if (restoreScrobbles) {
+                    val check = BackupService.checkScrobbles(preview.raw)
+                    if (check.hasErrors) {
+                        val wait = CompletableDeferred<ScrobbleConflictMode>()
+                        conflictAsk = wait
+                        mode = wait.await()
+                        conflictAsk = null
+                    }
+                }
+
+                // Once started, the restore goes to the end even if the page is left: never half a restore.
+                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                    BackupService.applyBackupJson(
+                        preview.raw,
+                        restoreApiKey = restoreApi,
+                        restoreSecretKey = restoreSecret,
+                        restoreScrobbles = restoreScrobbles,
+                        scrobbleMode = mode,
+                    )
+                }
+                M3Overlay.toast(if (result.success) L.importSuccess else L.importInvalidFormat)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                M3Overlay.toast(L.importInvalidFormat)
+            } finally {
+                importing = false
+                restoreAsk = null
+                conflictAsk = null
+            }
+        }
+    }
+
+    SettingsPageFrame(nav, L.settingsBackup) {
+        SettingsStatusCard(
+            on = autoOn,
+            iconOn = Icons.Rounded.CloudDone,
+            iconOff = Icons.Rounded.CloudOff,
+            title = tx(if (autoOn) "st_bkp_on" else "st_bkp_off"),
+            subtitle = when {
+                !autoOn -> tx("st_bkp_off_s")
+                nextDue != null -> tx("st_bkp_next", mapOf("d" to fmtDate(nextDue)))
+                else -> tx("st_bkp_on_s")
+            },
+        )
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(scheme.primaryContainer.copy(alpha = 0.4f))
+                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(28.dp))
+                .padding(16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Backup, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(L.backupWhatsIncluded, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = scheme.onPrimaryContainer)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(L.settingsBackupInfo, style = MaterialTheme.typography.bodySmall, color = scheme.onPrimaryContainer)
+        }
+
+        SettingsSection(L.settingsExport) {
+            row {
+                SettingTile(
+                    title = L.settingsExport,
+                    leading = {
+                        Box(
+                            Modifier.size(40.dp).clip(RoundedCornerShape(16.dp)).background(scheme.primaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (exporting) Box(Modifier.size(20.dp)) { M3Spinner(color = scheme.onPrimaryContainer) }
+                            else Icon(Icons.Rounded.Upload, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
+                        }
+                    },
+                    subtitle = L.backupDownloadFile,
+                    trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant) },
+                    onClick = if (exporting) null else ({ export() }),
+                )
+            }
+            row { SettingSwitchRow(Icons.Rounded.VpnKey, L.backupRestoreApiKeyLabel, incApi, { settings.put(optApiKey, it) }, subtitle = L.backupIncludeKeysDesc) }
+            row { SettingSwitchRow(Icons.Rounded.Key, L.backupRestoreSecretKeyLabel, incSecret, { settings.put(optSecretKey, it) }) }
+            row { SettingSwitchRow(Icons.Rounded.Folder, L.backupIncludeFoldersLabel, incFolders, { settings.put(optFolders, it) }, subtitle = L.backupIncludeFoldersDesc) }
+            row { SettingSwitchRow(Icons.Rounded.Palette, L.backupIncludeThemesLabel, incThemes, { settings.put(optThemes, it) }, subtitle = L.backupIncludeThemesDesc) }
+            row { SettingSwitchRow(Icons.Rounded.DashboardCustomize, tx("bk_dash_t"), incDash, { settings.put(optDashboard, it) }, subtitle = tx("bk_dash_s")) }
+            row { SettingSwitchRow(Icons.Rounded.NotificationsActive, tx("bk_notif_t"), incNotifs, { settings.put(optNotifs, it) }, subtitle = tx("bk_notif_s")) }
+            row { SettingSwitchRow(Icons.Rounded.MergeType, tx("bk_lib_t"), incLibrary, { settings.put(optLibrary, it) }, subtitle = tx("bk_lib_s")) }
+            row { SettingSwitchRow(Icons.Rounded.Star, tx("bk_prof_t"), incProfiles, { settings.put(optProfiles, it) }, subtitle = tx("bk_prof_s")) }
+            row {
+                SettingSwitchRow(
+                    Icons.Rounded.LibraryMusic,
+                    L.backupIncludeScrobblesLabel,
+                    incScrobbles,
+                    { settings.put(optScrobbles, it) },
+                    subtitle = "${L.backupIncludeScrobblesDesc} ${L.backupScrobblesSlowWarning}",
+                )
+            }
+        }
+
+        SettingsSection(L.settingsImport) {
+            row {
+                SettingTile(
+                    title = L.settingsImport,
+                    leading = {
+                        Box(
+                            Modifier.size(40.dp).clip(RoundedCornerShape(16.dp)).background(scheme.secondaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (importing) Box(Modifier.size(20.dp)) { M3Spinner(color = scheme.onSecondaryContainer) }
+                            else Icon(Icons.Rounded.FolderOpen, null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+                        }
+                    },
+                    subtitle = L.backupChooseFile,
+                    trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant) },
+                    onClick = if (importing) null else ({ import() }),
+                )
+            }
+        }
+
+        SettingsSection(L.backupAutoTitle) {
+            row {
+                SettingSwitchRow(
+                    Icons.Rounded.Schedule,
+                    L.backupAutoEnableLabel,
+                    autoOn,
+                    { v ->
+                        settings.put(Prefs.autoBackupEnabled, v)
+                        BackgroundTasks.scheduleAll()
+                    },
+                    subtitle = L.backupAutoEnableDesc,
+                )
+            }
+            if (autoOn) {
+                row {
+                    SettingChoiceRow(
+                        icon = Icons.Rounded.EventRepeat,
+                        title = L.backupAutoFreqLabel,
+                        options = listOf(
+                            ChoiceOption("daily", L.backupAutoFreqDaily),
+                            ChoiceOption("weekly", L.backupAutoFreqWeekly),
+                            ChoiceOption("monthly", L.backupAutoFreqMonthly),
+                            ChoiceOption("yearly", L.backupAutoFreqYearly),
+                        ),
+                        value = autoFreq,
+                        onChanged = { settings.put(Prefs.autoBackupFreq, it) },
+                    )
+                }
+                row {
+                    SettingSwitchRow(
+                        Icons.Rounded.LibraryMusic,
+                        L.backupIncludeScrobblesLabel,
+                        autoScrobbles,
+                        { settings.put(Prefs.autoBackupIncludeScrobbles, it) },
+                        subtitle = L.backupScrobblesSlowWarning,
+                    )
+                }
+                row {
+                    SettingTile(
+                        title = L.backupAutoFolderLabel,
+                        icon = Icons.Rounded.FolderOpen,
+                        subtitleContent = {
+                            Text(
+                                if (autoDir.isNotEmpty()) autoDir else L.backupAutoFolderDefault,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        trailing = {
+                            if (dirBusy) Box(Modifier.size(16.dp)) { M3Spinner() }
+                            else Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant)
+                        },
+                        onClick = if (dirBusy || !SystemHost.files.canPickFolder) null else ({
+                            scope.launch {
+                                dirBusy = true
+                                try {
+                                    val path = SystemHost.files.pickFolder()
+                                    if (path != null) settings.put(Prefs.autoBackupDir, path)
+                                } finally {
+                                    dirBusy = false
+                                }
+                            }
+                        }),
+                    )
+                }
+                if (nextDue != null) {
+                    row {
+                        Text(
+                            L.backupAutoNextLabel(fmtDate(nextDue)),
+                            modifier = Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 14.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        SettingsSection(L.settingsCrashLog) {
+            row {
+                SettingTile(
+                    title = L.settingsCrashLog,
+                    leading = {
+                        Box(
+                            Modifier.size(40.dp).clip(RoundedCornerShape(16.dp)).background(scheme.tertiaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Rounded.Description, null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(22.dp)) }
+                    },
+                    subtitle = when (val n = logSize) {
+                        null -> L.backupCrashLogDesc
+                        0 -> L.backupCrashLogEmpty
+                        else -> fmtSize(n)
+                    },
+                )
+            }
+            row {
+                Box(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 14.dp)) {
+                    SettingActionGroup(
+                        listOf(
+                            ActionGroupItem(
+                                label = L.backupCrashLogShare,
+                                icon = if (logBusy) null else Icons.Rounded.IosShare,
+                                onClick = if (logBusy || (logSize ?: 0) == 0) null else ({
+                                    scope.launch {
+                                        logBusy = true
+                                        try {
+                                            if (!CrashLogStore.hasEntries()) {
+                                                M3Overlay.toast(L.backupCrashLogEmpty)
+                                            } else {
+                                                AppShare.shareFile(CrashLogStore.path(), "LastStats — crash_log.txt", "text/plain")
+                                            }
+                                        } finally {
+                                            logBusy = false
+                                        }
+                                    }
+                                }),
+                            ),
+                            ActionGroupItem(
+                                label = L.backupCrashLogClear,
+                                icon = Icons.Rounded.DeleteOutline,
+                                danger = true,
+                                onClick = if ((logSize ?: 0) == 0) null else ({ clearLogDialog = true }),
+                            ),
+                        ),
+                    )
+                }
+            }
+        }
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(scheme.errorContainer.copy(alpha = 0.3f))
+                .border(1.dp, scheme.error.copy(alpha = 0.25f), RoundedCornerShape(28.dp))
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.WarningAmber, null, tint = scheme.error, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(L.backupOverwriteWarning, style = MaterialTheme.typography.bodySmall, color = scheme.error)
+        }
+    }
+
+    val ask = restoreAsk
+    if (ask != null) {
+        val p = ask.preview
+        var api by remember(ask) { mutableStateOf(p.hasApiKey) }
+        var secret by remember(ask) { mutableStateOf(p.hasSecretKey) }
+        var scr by remember(ask) { mutableStateOf(p.hasScrobbles) }
+        AlertDialog(
+            onDismissRequest = { ask.answer.complete(null) },
+            title = { Text(L.backupRestoreKeysTitle) },
+            text = {
+                Column {
+                    Text(if (p.isListenBrainz) tx("bk_keys_desc_lb") else L.backupRestoreKeysDesc)
+                    val at = p.exportedAt
+                    if (at != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(L.backupExportedOn(fmtDate(at)), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    }
+                    if (p.hasApiKey) CheckRow(L.backupRestoreApiKeyLabel, api) { api = it }
+                    if (p.hasSecretKey) CheckRow(L.backupRestoreSecretKeyLabel, secret) { secret = it }
+                    if (p.hasScrobbles) CheckRow(L.backupIncludeScrobblesLabel, scr) { scr = it }
+                }
+            },
+            dismissButton = { TextButton(onClick = { ask.answer.complete(null) }) { Text(L.commonCancel) } },
+            confirmButton = { Button(onClick = { ask.answer.complete(RestoreChoice(api, secret, scr)) }) { Text(L.commonApply) } },
+        )
+    }
+
+    val conflict = conflictAsk
+    if (conflict != null) {
+        AlertDialog(
+            onDismissRequest = { conflict.complete(ScrobbleConflictMode.CancelScrobbles) },
+            title = { Text(L.backupScrobblesErrorTitle) },
+            text = { Text(L.backupScrobblesErrorDesc) },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { conflict.complete(ScrobbleConflictMode.CancelScrobbles) }) { Text(L.backupScrobblesCancel) }
+                    TextButton(onClick = { conflict.complete(ScrobbleConflictMode.SkipAndRefetch) }) { Text(L.backupScrobblesSkipRefetch) }
+                }
+            },
+            confirmButton = { Button(onClick = { conflict.complete(ScrobbleConflictMode.KeepAnyway) }) { Text(L.backupScrobblesKeepAnyway) } },
+        )
+    }
+
+    if (clearLogDialog) {
+        AlertDialog(
+            onDismissRequest = { clearLogDialog = false },
+            title = { Text(L.backupCrashLogClearConfirm) },
+            dismissButton = { TextButton(onClick = { clearLogDialog = false }) { Text(L.commonCancel) } },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                    onClick = {
+                        clearLogDialog = false
+                        scope.launch {
+                            CrashLogStore.clear()
+                            logSize = 0
+                            M3Overlay.toast(L.backupCrashLogCleared)
+                        }
+                    },
+                ) { Text(L.backupCrashLogClear) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = checked, onCheckedChange = onChange)
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+    }
+}

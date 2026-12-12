@@ -1,20 +1,23 @@
-name: Build LastStats (All Platforms)
+name: Build LastStats
 
-# Runs automatically on every push touching app code — builds all 5
-# platforms for verification, without creating a GitHub Release.
-# (Releases are still handled separately by release.yml on tag push.)
+# Runs automatically on every push touching app code. It builds the APKs for
+# verification, without creating a GitHub Release.
+# (Releases are handled separately by release.yml on tag push.)
 on:
   push:
     branches: [ main, master ]
     paths:
-      - 'lib/**'
-      - 'android/**'
-      - 'linux/**'
-      - 'macos/**'
-      - 'ios/**'
-      - 'windows/**'
-      - 'pubspec.yaml'
-      - '.github/workflows/build-*.yml'
+      - 'app/**'
+      - 'shared/**'
+      - 'desktop/**'
+      - 'iosApp/**'
+      - 'gradle/**'
+      - '*.kts'
+      - 'gradle.properties'
+      - 'version.properties'
+      - '.github/workflows/build-android.yml'
+      - '.github/workflows/build-desktop.yml'
+      - '.github/workflows/build-ios.yml'
   workflow_dispatch: {}
 
 # Cancel an in-progress run if a newer push arrives, saves CI minutes.
@@ -23,9 +26,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Skips the rest of the workflow for automated commits that contain
-  # "[skip ci]" in their message (e.g. release.yml's version-bump commit),
-  # so a release doesn't trigger a redundant full 5-platform build.
+  # Skips automated commits that contain "[skip ci]" in their message
+  # (e.g. release.yml's version-bump commit).
   check-skip:
     runs-on: ubuntu-latest
     outputs:
@@ -43,28 +45,16 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-  windows:
-    needs: check-skip
-    if: needs.check-skip.outputs.skip != 'true'
-    uses: ./.github/workflows/build-windows.yml
-    secrets: inherit
-
-  macos:
-    needs: check-skip
-    if: needs.check-skip.outputs.skip != 'true'
-    uses: ./.github/workflows/build-macos.yml
-    secrets: inherit
-
-  linux:
-    needs: check-skip
-    if: needs.check-skip.outputs.skip != 'true'
-    uses: ./.github/workflows/build-linux.yml
-    secrets: inherit
-
   android:
     needs: check-skip
     if: needs.check-skip.outputs.skip != 'true'
     uses: ./.github/workflows/build-android.yml
+    secrets: inherit
+
+  desktop:
+    needs: check-skip
+    if: needs.check-skip.outputs.skip != 'true'
+    uses: ./.github/workflows/build-desktop.yml
     secrets: inherit
 
   ios:

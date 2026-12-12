@@ -203,7 +203,7 @@
   font-size: .72rem; font-weight: 600; background: var(--md-secondary-container); color: var(--md-on-secondary-container);
 }
 .help-tile-arrow { flex: none; color: var(--md-on-surface-variant); transition: transform .35s var(--spring-fast); }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .help-tile:hover { background: var(--md-surface-container-high); transform: translateY(-4px); }
   .help-tile:hover .help-tile-arrow { transform: translateX(4px); }
 }
@@ -221,7 +221,7 @@
 .help-result:first-child { border-radius: var(--r-card) var(--r-card) var(--r-inner) var(--r-inner); }
 .help-result:last-child { border-radius: var(--r-inner) var(--r-inner) var(--r-card) var(--r-card); }
 .help-result:only-child { border-radius: var(--r-card); }
-@media (hover: hover) { .help-result:hover { background: var(--md-surface-container-high); border-radius: var(--r-hover); } }
+@media (hover: hover) and (pointer: fine) { .help-result:hover { background: var(--md-surface-container-high); border-radius: var(--r-hover); } }
 .help-result-title { font-weight: 600; font-size: .95rem; }
 .help-result-theme { font-size: .78rem; color: var(--md-on-surface-variant); }
 .help-hub-empty { text-align: center; color: var(--md-on-surface-variant); padding: 2rem 0; }

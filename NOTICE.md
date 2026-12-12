@@ -15,10 +15,38 @@ versions are under GPL-3.0.
 
 ## Third-party work
 
-Parts of the design and code are adapted from
-[Metrolist](https://github.com/MetrolistGroup/Metrolist)
-(Copyright (C) 2026 Metrolist Project, GPL-3.0). Those parts keep their
-original copyright notices in addition to the one above.
+### Code and design (GPL-3.0)
 
-Open-source packages used by the app keep their own licenses, listed in the
-app under Settings, About.
+- [Metrolist](https://github.com/MetrolistGroup/Metrolist) — Copyright (C) 2026 Metrolist Project, GPL-3.0.
+  The bubble selection menu (`M3BubbleMenu`, from `ExpressiveSelectionMenu`), the extra colour styles
+  (Dynamic, Expressive, Rainbow, Fruit salad, Content, Grey) and the page transitions are adapted from it.
+- [Tomato](https://github.com/nsh07/tomato) — Copyright (C) 2026 Nishant Mishra, GPL-3.0.
+  The floating tab bar, the segmented settings rows and the expressive title font settings follow it.
+- LastStats (Flutter version) — Copyright (C) 2026 Sano Bld, GPL-3.0. The year recap, its music pulse
+  analysis and the general design are ported from it.
+
+Those parts keep their original copyright notices in addition to the one above.
+
+### Libraries
+
+Kotlin, Compose Multiplatform, Jetpack Compose Material 3, Material Icons, androidx.graphics shapes,
+kotlinx (coroutines, serialization, datetime), Ktor, OkHttp, Okio, AndroidX (Core, AppCompat, Activity,
+Lifecycle, SplashScreen, DocumentFile, WebKit, Palette, Room, SQLite, DataStore, WorkManager), Media3,
+CameraX and ZXing are under the Apache License 2.0. MaterialKolor is under the MIT License. JLayer is under
+the LGPL-2.1. ML Kit Barcode Scanning is under the ML Kit Terms of Service.
+
+### Fonts
+
+Google Sans Flex, Inter, Roboto, Roboto Slab, Open Sans, Space Grotesk, Space Mono, Dancing Script, Mynerve,
+Single Day, Spirax and Betania Patmos GDL are under the SIL Open Font License 1.1 (Roboto also under Apache-2.0).
+The Nothing fonts (Ndot 55, Ndot 57, NType 82) and the Nothing launcher icons are © Nothing Technology Ltd.;
+they come from the original LastStats app as they were shipped there.
+
+### Data and pictures
+
+Data, pictures, previews, lyrics and texts come from Last.fm, ListenBrainz / MusicBrainz (CC0 data),
+Cover Art Archive, Deezer, Apple Music / iTunes, Spotify, YouTube Music, TheAudioDB, Wikipedia (texts under
+CC BY-SA 4.0), Wikimedia Commons (each file under its own licence), LRCLIB, lyrics.ovh, Google Translate and GitHub. They belong to their owners and are
+used under each service's terms. LastStats is not affiliated with or endorsed by any of them.
+
+The full list, with links, is in the app under Settings, About, Open-source licences.

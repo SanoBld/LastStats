@@ -28,8 +28,8 @@
 /* mobile: same toolbar on news, pushes and versions pages */
 @media (max-width: 640px) {
   .rel-toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .6rem; }
-  /* all filters visible: they wrap onto several lines */
-  .rel-toolbar .rel-filter { flex: 1 1 100%; width: 100%; flex-wrap: wrap; gap: 6px; }
+  /* one row of filters that scrolls sideways, like the app's filter rail */
+  .rel-toolbar .rel-filter { flex: 1 1 100%; width: 100%; flex-wrap: nowrap; gap: 8px; }
   .rel-toolbar .rel-filter .rel-filter-btn { flex: 1 1 auto; padding: 0 .9rem; white-space: nowrap; border-radius: var(--r-chip); min-height: 40px; }
   /* translate button on the same line as the search bar */
   .rel-toolbar .cm-tr-btn { flex: 0 0 auto; }
@@ -49,3 +49,10 @@
 }
 .nw-body ol { margin: 0 0 .5rem; padding-left: 1.5rem; }
 .nw-body blockquote { margin: 0 0 .5rem; padding: .2rem .9rem; border-left: 3px solid currentColor; opacity: .8; }
+/* very small phones: six nav buttons on the pages other than home */
+@media (max-width: 380px) {
+  .nav { padding-left: .5rem; padding-right: .5rem; }
+  .nav-toggles { gap: .2rem; }
+  .nav-toggles .nav-logo, .nav-toggles .theme-toggle { width: 38px; height: 38px; }
+  .nav-toggles .lang-toggle { padding-left: .6rem; padding-right: .6rem; }
+}

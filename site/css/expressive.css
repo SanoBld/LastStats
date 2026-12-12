@@ -72,7 +72,7 @@ a, button { touch-action: manipulation; }
   width: 44px; height: 44px; background: var(--md-secondary-container); color: var(--md-on-secondary-container);
 }
 
-/* ---------- Info chips (Flutter, Material You...) ----------
+/* ---------- Info chips (Kotlin, Material You...) ----------
    Desktop: ONE connected bar. Narrow screens: it wraps into separate pills
    instead of a hidden horizontal scroll that cut chips off. */
 .feature-chips, .project-tags { gap: 2px; flex-wrap: nowrap; max-width: 100%; }
@@ -112,7 +112,7 @@ a, button { touch-action: manipulation; }
 .gh-stats .gh-stat svg { color: currentColor; opacity: .8; margin-bottom: .35rem; }
 .gh-stats .gh-stat-value { font-family: var(--font-display); font-weight: 700; font-size: 1.7rem; line-height: 1.1; }
 .gh-stats .gh-stat-label { font-size: .78rem; font-weight: 500; opacity: .8; }
-@media (hover: hover) { .gh-stats .gh-stat:hover { border-radius: var(--r-tile); transform: translateY(-2px); } }
+@media (hover: hover) and (pointer: fine) { .gh-stats .gh-stat:hover { border-radius: var(--r-tile); transform: translateY(-2px); } }
 .gh-stats .gh-stat:active { border-radius: var(--r-press); transform: scale(.96); transition-duration: .2s; }
 @media (max-width: 560px) {
   .gh-stats { flex-direction: column; align-items: stretch; width: 100%; min-height: 196px; }
@@ -153,7 +153,7 @@ a, button { touch-action: manipulation; }
 }
 
 /* ---------- Hover (mouse only; touch devices use the press state) ---------- */
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .project-actions > :hover, .contact-links > :hover { border-radius: var(--r-hover); transform: translateY(-2px); }
   .about-cta:hover, .back-link:hover, .help-external-link:hover, .lang-toggle:hover { border-radius: var(--r-hover); transform: translateY(-2px); }
   .theme-toggle:hover, .nav-logo:hover, .lightbox-close:hover, .dl-modal-close:hover { border-radius: var(--r-hover); transform: none; }
@@ -180,7 +180,7 @@ a, button { touch-action: manipulation; }
 }
 .showcase-media:active { transform: scale(.97); border-radius: var(--r-card); }
 
-@media (hover: none) {
+@media (hover: none), (pointer: coarse) {
   .theme-toggle, .nav-logo { width: 48px; height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -195,7 +195,7 @@ a, button { touch-action: manipulation; }
    These rules have the same weight as project.css and come after it, so the
    order is now always: rest -> hover (lift) -> pressed (soft square, scaled). */
 .project-actions a, .project-actions button { isolation: isolate; will-change: transform; }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .project-actions a:hover, .project-actions button:hover { transform: translateY(-2px); }
 }
 .project-actions a:active, .project-actions button:active,
@@ -210,7 +210,7 @@ a, button { touch-action: manipulation; }
 /* ---------- Download button: same shape + motion as the stat tiles above ----------
    rest = small inner corners, hover = big tile corners, press = soft square */
 .project-actions #download-trigger { border-radius: var(--r-inner); }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .project-actions #download-trigger:hover { border-radius: var(--r-tile); transform: translateY(-2px); }
 }
 .project-actions #download-trigger:active,
@@ -285,7 +285,7 @@ img, video { max-width: 100%; height: auto; }
 }
 .cm-tr-btn svg { width: 20px; height: 20px; fill: currentColor; pointer-events: none; }
 .cm-tr-btn.is-active { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
-@media (hover: hover) { .cm-tr-btn:hover { border-radius: 14px !important; } }
+@media (hover: hover) and (pointer: fine) { .cm-tr-btn:hover { border-radius: 14px !important; } }
 .cm-tr-btn:active { border-radius: 14px !important; transform: scale(.95); }
 
 /* round translate button: exact circle wherever it sits (toolbar or sidebar), never stretched */
@@ -350,24 +350,32 @@ button.cm-tr-btn, .rel-rail button.cm-tr-btn, .rel-toolbar button.cm-tr-btn {
   .color-menu { position: fixed; top: 4.6rem; left: 50%; inset-inline-end: auto; translate: -50% 0; transform-origin: top center; width: min(300px, calc(100vw - 2rem)); }
 }
 
-.color-modes { display: flex; gap: 2px; }
+/* colour styles: the app's filter pills (same names, same morph: square-ish at rest, round when picked) */
+.color-modes-title { font-size: .78rem; font-weight: 600; letter-spacing: .02em; color: var(--md-on-surface-variant); margin-bottom: -6px; }
+.color-modes { display: flex; flex-wrap: wrap; gap: 8px; }
 .color-modes button {
-  flex: 1; min-height: 40px; border: 0; cursor: pointer; font: inherit; font-size: .85rem; font-weight: 500;
-  background: var(--md-surface-container-highest); color: var(--md-on-surface-variant);
-  border-radius: 6px; position: relative; overflow: hidden;
-  transition: background-color .2s var(--effects), color .2s var(--effects), border-radius .4s var(--spring-default);
+  min-height: 36px; padding: 0 14px; border: 0; cursor: pointer; font: inherit; font-size: .85rem; font-weight: 600;
+  background: var(--md-secondary-container); color: var(--md-on-secondary-container);
+  border-radius: 12px; position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 6px;
+  transition: background-color .24s var(--effects), color .24s var(--effects), border-radius .26s var(--spring-default), padding .26s var(--spring-default);
 }
-.color-modes button:first-child { border-radius: 20px 6px 6px 20px; }
-.color-modes button:last-child { border-radius: 6px 20px 20px 6px; }
-.color-modes button.is-active { background: var(--md-primary); color: var(--md-on-primary); }
+.color-modes button::before {
+  content: ""; height: 18px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.55 17.6 4.6 12.65l1.4-1.4 3.55 3.55 8.45-8.45 1.4 1.4z'/%3E%3C/svg%3E") center / 18px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.55 17.6 4.6 12.65l1.4-1.4 3.55 3.55 8.45-8.45 1.4 1.4z'/%3E%3C/svg%3E") center / 18px no-repeat;
+  width: 0; margin-inline-end: -6px; opacity: 0;
+  transition: width .26s var(--spring-default), margin .26s var(--spring-default), opacity .2s var(--effects);
+}
+.color-modes button.is-active { background: var(--md-primary); color: var(--md-on-primary); border-radius: 18px; }
+.color-modes button.is-active::before { width: 18px; margin-inline-end: 0; opacity: 1; }
 .color-random { transition: background-color .2s var(--effects), border-radius .4s var(--spring-default); }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .color-random:hover { background: color-mix(in srgb, var(--md-secondary-container) 78%, var(--md-on-secondary-container)); }
 }
 .color-random:active { background: color-mix(in srgb, var(--md-secondary-container) 65%, var(--md-on-secondary-container)); }
 
 .color-random.is-active { background: var(--md-primary); color: var(--md-on-primary); }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .color-random.is-active:hover { background: color-mix(in srgb, var(--md-primary) 82%, #000); }
 }
 .color-random.is-active:active { background: color-mix(in srgb, var(--md-primary) 68%, #000); }
@@ -398,7 +406,7 @@ button.cm-tr-btn, .rel-rail button.cm-tr-btn, .rel-toolbar button.cm-tr-btn {
   .footer .footer-links.footer-buttons { max-width: 100%; }
   .footer .footer-links.footer-buttons a { min-height: 44px; padding: 0 1rem; font-size: .85rem; }
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .footer .footer-links.footer-buttons a:hover { border-radius: var(--r-hover); transform: translateY(-2px); color: var(--md-on-secondary-container); }
 }
 .footer .footer-links.footer-buttons a:active, .footer .footer-links.footer-buttons a.is-pressed {
@@ -420,7 +428,7 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 .back-link, .back-link:hover { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 /* .reveal also sets transform/transition; keep the shared button motion on top of it */
 .back-link.reveal { transition: border-radius .5s var(--spring-default), transform .35s var(--spring-fast), opacity .7s var(--m3-emphasized-decel), background-color .2s var(--effects); }
-@media (hover: hover) { .back-link.reveal.in-view:hover { border-radius: var(--r-hover); transform: translateY(-2px); } }
+@media (hover: hover) and (pointer: fine) { .back-link.reveal.in-view:hover { border-radius: var(--r-hover); transform: translateY(-2px); } }
 .back-link.reveal.in-view:active, .back-link.reveal.in-view.is-pressed { border-radius: var(--r-press); transform: scale(.95); transition-duration: .2s; }
 
 /* ---------- Mobile: every button bubble is a full pill, separated like the info chips ---------- */
@@ -511,7 +519,7 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 .project-actions a, .project-actions button, .contact-links a,
 .footer .footer-links.footer-buttons a, .rel-asset, .rel-plat-sum { min-height: var(--btn-h-lg); }
 .back-link, .about-cta, .help-external-link, .lang-toggle, .rel-filter-btn:not(.cm-tr-btn),
-.rel-gh, .rel-more, .cm-btn, .color-random, .web-warn-actions a, .web-warn-actions button { min-height: var(--btn-h); }
+.rel-gh, .rel-more, .cm-btn, .color-random { min-height: var(--btn-h); }
 .about-cta, .back-link, .help-external-link, .lang-toggle, .rel-gh, .rel-more { border-radius: var(--r-btn); }
 .rel-toggle { border-radius: var(--r-chip); }
 .rel-filter-btn:not(.cm-tr-btn):first-child { border-radius: var(--r-btn) var(--r-inner) var(--r-inner) var(--r-btn); }
@@ -519,7 +527,6 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 .cm-btn:first-child { border-radius: var(--r-btn) var(--r-inner) var(--r-inner) var(--r-btn); }
 .cm-btn:last-child  { border-radius: var(--r-inner) var(--r-btn) var(--r-btn) var(--r-inner); }
 .cm-btn:only-child  { border-radius: var(--r-btn); }
-.web-warn-actions a, .web-warn-actions button { border-radius: var(--r-btn); }
 /* same text style */
 .project-actions a, .project-actions button, .contact-links a,
 .footer .footer-links.footer-buttons a, .back-link, .about-cta, .help-external-link,
@@ -551,7 +558,7 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 }
 
 /* 5) same hover: shape + lift, colour state layer (mouse only) */
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .project-actions a:hover, .project-actions button:hover, .project-actions #download-trigger:hover,
   .contact-links a:hover, .footer .footer-links.footer-buttons a:hover,
   .about-cta:hover, .help-external-link:hover, .lang-toggle:hover,
@@ -580,8 +587,7 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   .project-actions a:not(.tonal):hover, .project-actions button:not(.tonal):hover,
   .contact-links a:first-child:hover, .rel-filter-btn.is-active:hover, .cm-tr-btn.is-active:hover,
   .cm-btn.is-zip:hover, .color-modes button.is-active:hover, .color-random.is-active:hover,
-  .rel-card.is-latest .rel-asset:hover, .rel-card.is-latest .rel-plat-sum:hover,
-  .web-warn-open:hover {
+  .rel-card.is-latest .rel-asset:hover, .rel-card.is-latest .rel-plat-sum:hover {
     background-color: color-mix(in srgb, var(--md-primary) 86%, var(--md-on-primary));
     color: var(--md-on-primary);
   }
@@ -701,7 +707,109 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   background: color-mix(in srgb, var(--md-primary) 14%, var(--md-surface-container-high));
   border: 2px solid color-mix(in srgb, var(--md-primary) 55%, transparent); box-sizing: border-box;
 }
-.project-logo svg { position: relative; z-index: 1; }
+.project-logo svg, .project-logo img { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   .project-hero-grid::after, .project-hero-grid::before { animation: none !important; }
+}
+
+/* ==========================================================
+   APP PARITY — the site mirrors the phone app (Material 3 Expressive)
+   ========================================================== */
+
+/* No dead band between the hero and the first section */
+.project-page-header { padding-bottom: 2.5rem; }
+.project-page-header .project-actions { margin-bottom: 2.5rem; }
+.project-page-header + section { padding-top: 2.5rem; }
+
+/* Hero text reads on the coloured glow in both themes */
+.project-page-desc { color: var(--md-on-surface); opacity: .86; }
+
+/* Three phones fanned out: the app's own screens, the middle one in front */
+.hero-phones {
+  position: relative; display: flex; justify-content: center; align-items: flex-end;
+  width: min(760px, 100%); margin: 0 auto; height: clamp(360px, 62vw, 560px);
+  pointer-events: none;
+}
+.hero-phone {
+  position: absolute; bottom: 0; width: clamp(170px, 30vw, 300px); height: auto; aspect-ratio: 9 / 16;
+  object-fit: cover; border-radius: clamp(22px, 3.2vw, 34px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  animation: hero-phone-in .9s var(--spring-default) both;
+}
+.hero-phone.is-center { z-index: 2; animation-delay: .1s; }
+.hero-phone.is-left  { --x: -62%; --r: -8deg; transform: translateX(var(--x)) rotate(var(--r)) scale(.86); transform-origin: bottom center; opacity: .92; animation-delay: .22s; }
+.hero-phone.is-right { --x: 62%;  --r: 8deg;  transform: translateX(var(--x)) rotate(var(--r)) scale(.86); transform-origin: bottom center; opacity: .92; animation-delay: .3s; }
+@keyframes hero-phone-in {
+  from { opacity: 0; translate: 0 60px; }
+  to   { translate: 0 0; }
+}
+@media (max-width: 640px) {
+  .hero-phones { height: 98vw; max-height: 520px; overflow: visible; }
+  .hero-phone { width: 52vw; }
+  .hero-phone.is-left  { --x: -48%; }
+  .hero-phone.is-right { --x: 48%; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-phone { animation: none; } }
+
+/* GitHub numbers: one connected row of three tiles on every screen (it stacked on phones) */
+@media (max-width: 640px) {
+  .gh-stats { flex-direction: row !important; width: 100%; min-height: 0 !important; }
+  .gh-stats .gh-stat svg { margin-bottom: .3rem !important; }
+  .gh-stats .gh-stat-label { margin-left: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .gh-stats .gh-stat-value { font-size: 1.35rem; }
+  .gh-stats .gh-stat { flex: 1 1 0; min-width: 0; padding: 12px 10px !important; flex-direction: column !important; align-items: flex-start !important; }
+  .gh-stats .gh-stat:first-child { border-radius: 28px var(--r-inner) var(--r-inner) 28px !important; }
+  .gh-stats .gh-stat:last-child  { border-radius: var(--r-inner) 28px 28px var(--r-inner) !important; }
+}
+
+/* ==========================================================
+   APP FILTER PILLS: same as the app's filter pills (search, years, rankings)
+   separate pills, radius 12 -> 20 when selected, a check slides in
+   ========================================================== */
+.rel-filter { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.rel-filter::-webkit-scrollbar { display: none; }
+.rel-filter .rel-filter-btn:not(.cm-tr-btn),
+.rel-filter .rel-filter-btn:not(.cm-tr-btn):first-child,
+.rel-filter .rel-filter-btn:not(.cm-tr-btn):last-child {
+  flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 12px;
+  background: var(--md-surface-container-high); color: var(--md-on-surface-variant);
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+}
+.rel-filter .rel-filter-btn:not(.cm-tr-btn)::before {
+  content: ""; height: 18px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.55 17.6 4.6 12.65l1.4-1.4 3.55 3.55 8.45-8.45 1.4 1.4z'/%3E%3C/svg%3E") center / 18px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.55 17.6 4.6 12.65l1.4-1.4 3.55 3.55 8.45-8.45 1.4 1.4z'/%3E%3C/svg%3E") center / 18px no-repeat;
+  width: 0; margin-inline-end: -8px; opacity: 0;
+  transition: width .3s var(--spring-default), margin .3s var(--spring-default), opacity .2s var(--effects);
+}
+.rel-filter .rel-filter-btn.is-active:not(.cm-tr-btn),
+.rel-filter .rel-filter-btn.is-active:not(.cm-tr-btn):hover {
+  border-radius: 20px; background: var(--md-secondary-container); color: var(--md-on-secondary-container);
+}
+.rel-filter .rel-filter-btn.is-active:not(.cm-tr-btn)::before { width: 18px; margin-inline-end: 0; opacity: 1; }
+.rel-filter .rel-filter-btn:not(.cm-tr-btn).is-pressed,
+.rel-filter .rel-filter-btn:not(.cm-tr-btn):active { transform: scale(.95); border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .rel-filter .rel-filter-btn::before { transition: none; }
+}
+
+/* Hero phones: the fan stays inside a phone screen (the side ones used to stick out) */
+@media (max-width: 640px) {
+  .hero-phones { height: 88vw; }
+  .hero-phone { width: 46vw; }
+  .hero-phone.is-left  { --x: -40%; --r: -6deg; transform: translateX(var(--x)) rotate(var(--r)) scale(.8); }
+  .hero-phone.is-right { --x: 40%;  --r: 6deg;  transform: translateX(var(--x)) rotate(var(--r)) scale(.8); }
+}
+
+/* ---------- Touch screens: no hover state ----------
+   A finger leaves :hover "stuck" on the last tapped element (lift, zoom, arrow shift),
+   which looked like a glitchy half-played animation. Only the press feedback stays. */
+@media (hover: none), (pointer: coarse) {
+  .theme-toggle:hover:not(:active):not(.is-pressed), .lang-toggle:hover:not(:active):not(.is-pressed),
+  .nav-logo:hover:not(:active):not(.is-pressed), .project-card:hover:not(:active),
+  .project-tags span:hover:not(:active):not(.is-pressed), .feature-chips span:hover:not(:active):not(.is-pressed),
+  .showcase-media:hover:not(:active), .help-external-link:hover:not(:active):not(.is-pressed),
+  .help-tile:hover:not(:active), .project-card:hover .project-img img, .project-card:hover .project-img.logo-tile svg,
+  a:hover .arrow-icon, .md-ripple:hover .arrow-icon, .help-tile:hover .help-tile-arrow { transform: none; }
+  .project-tags span:hover { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 }

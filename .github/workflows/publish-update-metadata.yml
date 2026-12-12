@@ -4,8 +4,21 @@ name: Publish update metadata (app auto-update)
 # was created by release.yml or manually. Completely separate from the
 # build/release process: this only feeds the in-app update checker.
 on:
+  # Releases created by hand
   release:
     types: [published]
+  # Called by release.yml (a GITHUB_TOKEN release does not fire the event above)
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v5.0.0)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -21,57 +34,41 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      # The release event already includes the list of attached files
-      # (assets), so we can read the APK download URLs directly from it —
-      # no need to rebuild or re-download anything.
-      - name: Extract APK URLs from the release assets
-        id: assets
-        run: |
-          echo '${{ toJson(github.event.release.assets) }}' > assets.json
-          UNIVERSAL=$(jq -r '.[] | select(.name=="app-universal-release.apk")   | .browser_download_url' assets.json)
-          ARM64=$(jq -r       '.[] | select(.name=="app-arm64-v8a-release.apk")   | .browser_download_url' assets.json)
-          ARMEABI=$(jq -r     '.[] | select(.name=="app-armeabi-v7a-release.apk") | .browser_download_url' assets.json)
-          X86_64=$(jq -r      '.[] | select(.name=="app-x86_64-release.apk")      | .browser_download_url' assets.json)
-          echo "universal=$UNIVERSAL" >> "$GITHUB_OUTPUT"
-          echo "arm64=$ARM64"         >> "$GITHUB_OUTPUT"
-          echo "armeabi=$ARMEABI"     >> "$GITHUB_OUTPUT"
-          echo "x86_64=$X86_64"       >> "$GITHUB_OUTPUT"
+      # Read the release from the API, so every trigger works the same way.
+      - name: Read the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
 
       # Stable releases -> update.json, pre-releases -> update_beta.json
       - name: Pick metadata filename
         id: file
         run: |
-          if [ "${{ github.event.release.prerelease }}" = "true" ]; then
+          if [ "$(jq -r .prerelease release.json)" = "true" ]; then
             echo "filename=update_beta.json" >> "$GITHUB_OUTPUT"
           else
             echo "filename=update.json" >> "$GITHUB_OUTPUT"
           fi
 
-      # FIX: pass the release body through an env var so that special
-      # characters (backticks, quotes, $, newlines) don't break the shell.
-      # Previously, ${{ github.event.release.body }} was expanded inline
-      # inside the heredoc, causing jq / the shell to choke on release notes
-      # that contain markdown formatting.
+      # jq builds the file, so special characters in the notes are safe.
       - name: Write the metadata JSON file
-        env:
-          RELEASE_BODY: ${{ github.event.release.body }}
         run: |
           mkdir -p public
-          NOTES=$(jq -Rs . <<< "$RELEASE_BODY")
-          cat > public/${{ steps.file.outputs.filename }} << EOF
-          {
-            "tag": "${{ github.event.release.tag_name }}",
-            "version": "${{ github.event.release.tag_name }}",
-            "apk_url": "${{ steps.assets.outputs.universal }}",
-            "apk_arm64_url": "${{ steps.assets.outputs.arm64 }}",
-            "apk_armeabi_url": "${{ steps.assets.outputs.armeabi }}",
-            "apk_x86_64_url": "${{ steps.assets.outputs.x86_64 }}",
-            "release_url": "${{ github.event.release.html_url }}",
-            "notes": $NOTES,
-            "published_at": "${{ github.event.release.published_at }}",
-            "prerelease": ${{ github.event.release.prerelease }}
-          }
-          EOF
+          jq '
+            def url(n): ([.assets[] | select(.name == n) | .browser_download_url][0] // "");
+            {
+              tag: .tag_name,
+              version: .tag_name,
+              apk_url: url("app-universal-release.apk"),
+              apk_arm64_url: url("app-arm64-v8a-release.apk"),
+              apk_armeabi_url: url("app-armeabi-v7a-release.apk"),
+              apk_x86_64_url: url("app-x86_64-release.apk"),
+              release_url: .html_url,
+              notes: (.body // ""),
+              published_at: .published_at,
+              prerelease: .prerelease
+            }' release.json > "public/${{ steps.file.outputs.filename }}"
 
       # Push only this one file to gh-pages, keep the other channel's file.
       - name: Publish metadata to gh-pages

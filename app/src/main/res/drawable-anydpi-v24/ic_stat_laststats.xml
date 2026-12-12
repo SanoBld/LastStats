@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon: the LastStats logo (three bars and a dot), white on transparent as Android asks.
+     Vector, so it stays sharp on every screen density. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="700" android:viewportHeight="700">
+    <group android:translateX="-162" android:translateY="-245">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M385,374h0a36,36 0 0 1 36,36v218a36,36 0 0 1 -36,36h-0a36,36 0 0 1 -36,-36v-218a36,36 0 0 1 36,-36zM512,299h0a36,36 0 0 1 36,36v368a36,36 0 0 1 -36,36h-0a36,36 0 0 1 -36,-36v-368a36,36 0 0 1 36,-36zM639,399h0a36,36 0 0 1 36,36v168a36,36 0 0 1 -36,36h-0a36,36 0 0 1 -36,-36v-168a36,36 0 0 1 36,-36zM512,795a48,48 0 1 1 0,96a48,48 0 1 1 0,-96z" />
+    </group>
+</vector>

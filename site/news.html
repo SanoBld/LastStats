@@ -6,6 +6,7 @@
 <title>LastStats | Actus</title>
 <meta name="description" content="Toutes les actualités de LastStats.">
 <meta name="theme-color" content="#10617D">
+<script src="js/palette-data.js"></script>
 <script src="js/palette.js"></script>
 <script>(function(d){var r=d.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;r.classList.add('pre-anim','gsap-on');try{if(!localStorage.getItem('ls_intro'))r.classList.add('show-loader')}catch(e){}setTimeout(function(){r.classList.remove('pre-anim','show-loader')},6000)})(document)</script>
 <link rel="preload" href="assets/fonts/GoogleSansFlex-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -28,11 +29,11 @@
   <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
 
   <nav class="nav">
-    <a href="index.html" class="nav-logo md-ripple" aria-label="Home">
-      <span class="ms" aria-hidden="true">home</span>
+    <a href="help.html" class="nav-logo md-ripple" aria-label="Aide">
+      <span class="ms" aria-hidden="true">help</span>
     </a>
     <div class="nav-toggles">
-      <a href="news.html" class="nav-logo nav-news md-ripple" aria-label="Actus"><span class="ms" aria-hidden="true">newspaper</span></a>
+      <a href="index.html" class="nav-logo md-ripple" aria-label="Accueil" data-i18n-aria="common.home"><span class="ms" aria-hidden="true">home</span></a>
       <button type="button" class="lang-toggle md-ripple" aria-label="Switch to English">EN</button>
       <button id="theme-toggle" class="theme-toggle md-ripple" aria-label="Changer de thème">
         <span class="dot"></span>

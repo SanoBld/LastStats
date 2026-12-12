@@ -1,0 +1,8 @@
+allprojects {
+  tasks.register("printCp") {
+    doLast {
+      def c = project.configurations.findByName("desktopRuntimeClasspath")
+      if (c != null) new File(System.getProperty("cpOut")).text = c.files.join(File.pathSeparator)
+    }
+  }
+}

@@ -8,6 +8,10 @@
     const el = e.target.closest(SEL);
     if (!el) return;
     el.classList.add('is-pressed');
+    // a light tick under the finger, like the app (Android browsers; ignored elsewhere)
+    if (e.pointerType === 'touch' && navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      try { navigator.vibrate(8); } catch (_) {}
+    }
     // release once, then drop all three listeners (a leftover pointerleave
     // listener used to cut short the pressed shape of the next press)
     const events = ['pointerup', 'pointercancel', 'pointerleave'];

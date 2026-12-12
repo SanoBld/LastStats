@@ -1,0 +1,1241 @@
+package com.sanobld.laststats.ui.screens.recap
+
+import androidx.compose.runtime.collectAsState as collectFlowAsState
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.text.TextStyle
+import com.sanobld.laststats.ui.theme.LocalReducedMotion
+import com.sanobld.laststats.ui.theme.MaterialShapes
+import com.sanobld.laststats.ui.components.AppLogo
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CropLandscape
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.HideImage
+import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import com.sanobld.laststats.ui.theme.m3Clickable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.core.L
+import com.sanobld.laststats.core.encodePng
+import com.sanobld.laststats.core.tx
+import com.sanobld.laststats.data.local.Prefs
+import com.sanobld.laststats.data.local.ScrobblesStore
+import com.sanobld.laststats.data.local.collectAsState
+import com.sanobld.laststats.data.model.RankedEntry
+import com.sanobld.laststats.data.model.Scrobble
+import com.sanobld.laststats.data.model.YearFriends
+import com.sanobld.laststats.data.model.YearRecapData
+import com.sanobld.laststats.data.remote.LastFmService
+import com.sanobld.laststats.data.repository.ScrobblesRepository
+import com.sanobld.laststats.domain.LibraryMerge
+import com.sanobld.laststats.domain.RecapEngine
+import com.sanobld.laststats.domain.YearFriendsLoader
+import com.sanobld.laststats.system.AppShare
+import com.sanobld.laststats.ui.components.M3Chip
+import com.sanobld.laststats.ui.components.M3Corners
+import com.sanobld.laststats.ui.components.M3LinearProgress
+import com.sanobld.laststats.ui.components.M3Overlay
+import com.sanobld.laststats.ui.components.M3Spinner
+import com.sanobld.laststats.ui.components.M3TonalButton
+import com.sanobld.laststats.ui.components.rememberNetImage
+import com.sanobld.laststats.ui.components.NetImageState
+import com.sanobld.laststats.ui.components.showM3Confetti
+import com.sanobld.laststats.ui.navigation.NavController
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import androidx.compose.material.icons.rounded.FastForward
+import com.sanobld.laststats.ui.theme.toShape
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.math.max
+import kotlin.math.min
+
+fun openYearRecap(nav: NavController) {
+    nav.push("year_recap") { YearRecapPage(it) }
+}
+
+private sealed interface ShareJob {
+    class Summary(val kind: String) : ShareJob
+    class Slide(val index: Int) : ShareJob
+}
+
+/** The picture of the profile has this hash in its address when the person has no picture. */
+private const val DEFAULT_AVATAR = "2a96cbd8b46e442fc41c2b86b821562f"
+
+/** Colours of the slide texts when a full screen cover sits behind them. */
+private fun onImageScheme(b: ColorScheme): ColorScheme = b.copy(
+    primary = lerp(b.primary, Color.White, 0.55f),
+    onPrimary = Color.Black,
+    onPrimaryContainer = Color.White,
+    primaryContainer = Color(0x61000000),
+    secondaryContainer = Color(0x52000000),
+    onSecondaryContainer = Color.White,
+    tertiaryContainer = Color(0x52000000),
+    onTertiaryContainer = Color.White,
+    surfaceContainerHighest = Color(0x40FFFFFF),
+    surfaceContainerLow = Color(0x59000000),
+    surfaceContainer = Color(0x59000000),
+    surfaceContainerHigh = Color(0x66000000),
+    onSurface = Color.White,
+    onSurfaceVariant = Color.White.copy(alpha = 0.78f),
+    outlineVariant = Color.White.copy(alpha = 0.3f),
+)
+
+/**
+ * Gives a slide the colours of what is really behind it: text for a picture when it is shown on its
+ * cover ([onImage]), the plain theme otherwise. Parts that read MaterialTheme (charts, packs, chips)
+ * then always contrast with their background, on screen and in the shared picture alike.
+ */
+@Composable
+internal fun YrSlideScheme(base: ColorScheme, onImage: Boolean, content: @Composable () -> Unit) {
+    val sc = if (onImage) onImageScheme(base) else base
+    MaterialTheme(colorScheme = sc, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides sc.onSurface) { content() }
+    }
+}
+
+/** Story style recap of a whole year: totals, tops, months, hours, streaks, discoveries, friends and a card to share. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun YearRecapPage(nav: NavController) {
+    // Colours of the story: the year's own colour on the "ready?" screen, then (option in the ⋮ menu)
+    // the colour of the cover on screen, like the posters with "Colours from the artwork"
+    var seed by remember { mutableStateOf<Color?>(null) }
+    val app = MaterialTheme.colorScheme
+    val settings = AppContainer.instance.settings
+    val harmony by settings.collectAsState(Prefs.colorHarmony)
+    val oled by settings.collectAsState(Prefs.oledMode)
+    // Theme and font are read here, so a change in the style sheet reaches the whole story at once
+    val themeMode by settings.collectAsState(Prefs.theme)
+    val fontKey by settings.collectAsState(Prefs.appFont)
+    val customFamily by com.sanobld.laststats.data.local.CustomFontStore.family.collectFlowAsState()
+    val expressiveFonts = com.sanobld.laststats.ui.theme.rememberExpressiveFonts()
+    val typography = remember(fontKey, customFamily, expressiveFonts) {
+        com.sanobld.laststats.ui.theme.appTypography(
+            com.sanobld.laststats.ui.theme.FontCatalog.familyFor(fontKey, customFamily),
+            if (fontKey == com.sanobld.laststats.ui.theme.FontCatalog.DEFAULT_KEY) expressiveFonts else null,
+        )
+    }
+    val dark = com.sanobld.laststats.ui.theme.isDarkFor(themeMode, androidx.compose.foundation.isSystemInDarkTheme())
+    val target = remember(seed, dark, harmony, oled, app, themeMode) {
+        val sd = seed
+        if (sd == null) app else {
+            val sc = com.sanobld.laststats.ui.theme.buildAppScheme(sd, dark, harmony, fromImage = true)
+            if (dark && oled) com.sanobld.laststats.ui.theme.applyOled(sc, harmony) else sc
+        }
+    }
+    var from by remember { mutableStateOf(app) }
+    var shown by remember { mutableStateOf(app) }
+    val k = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(target) {
+        from = shown
+        k.snapTo(0f)
+        k.animateTo(1f, androidx.compose.animation.core.tween(700)) {
+            shown = com.sanobld.laststats.ui.theme.lerpScheme(from, target, value)
+        }
+        shown = target
+    }
+    MaterialTheme(colorScheme = shown, typography = typography, shapes = MaterialTheme.shapes) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides shown.onSurface) {
+            YearRecapBody(nav) { seed = it }
+        }
+    }
+}
+
+/** A colour of its own for each year (the "ready?" screen of 2025 is not the one of 2026). */
+private fun yearSeed(year: Int): Color =
+    Color.hsv(((year * 67) % 360).toFloat(), 0.62f, 0.86f)
+
+@Composable
+private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
+    val base = MaterialTheme.colorScheme
+    val container = AppContainer.instance
+    val settings = container.settings
+    val scope = rememberCoroutineScope()
+    val me by settings.collectAsState(Prefs.username)
+    val apiKey by settings.collectAsState(Prefs.apiKey)
+    val secret by settings.collectAsState(Prefs.secretKey)
+    val sessionKey by settings.collectAsState(Prefs.sessionKey)
+    val service = remember(me, apiKey, secret, sessionKey) { LastFmService(apiKey, me, secret, sessionKey) }
+
+    val tz = remember { TimeZone.currentSystemDefault() }
+    // Finished years, plus the current year from December 1st (as Spotify Wrapped).
+    val lastYear = remember {
+        val n = Clock.System.now().toLocalDateTime(tz)
+        if (n.monthNumber == 12) n.year else n.year - 1
+    }
+    val years = remember {
+        val reg = ScrobblesRepository.registrationYear().coerceIn(2002, lastYear + 1)
+        (lastYear downTo min(reg, lastYear)).toList()
+    }
+    var year by remember { mutableStateOf(lastYear) }
+    // The year is chosen first; nothing is downloaded before that
+    var chosen by remember { mutableStateOf(false) }
+    // 0 = the history of the year, 1 = the friends, 2 = pictures and songs (what the loading screen says)
+    var stage by remember { mutableStateOf(0) }
+    var skipFriends by remember { mutableStateOf(false) }
+    var askSkip by remember { mutableStateOf(false) }
+    var yearRecords by remember { mutableStateOf<List<Scrobble>>(emptyList()) }
+    val blendState = remember(year, service) { YrBlendState() }
+    var data by remember { mutableStateOf<YearRecapData?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var fetched by remember { mutableStateOf(false) }
+    var fetchProg by remember { mutableStateOf(0f) }
+    var failed by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var friends by remember { mutableStateOf<YearFriends?>(null) }
+    var twinTrack by remember { mutableStateOf<RankedEntry?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    // Years fully prepared during this visit: going back to one of them is instant
+    val loadedYears = remember(service) { HashMap<Int, Pair<YearRecapData, YearFriends?>>() }
+    var yearsOpen by remember { mutableStateOf(false) }
+    var styleOpen by remember { mutableStateOf(false) }
+    var job by remember { mutableStateOf<ShareJob?>(null) }
+    // The story waits on the "ready?" screen until the person taps "Let's go"
+    var started by remember { mutableStateOf(false) }
+    // Highest slide reached, so a slide seen once does not play its animations again
+    var visited by remember { mutableStateOf(0) }
+
+    var bgMode by remember { mutableStateOf(YrBg.from(settings.get(Prefs.yearBg), YrBg.Full)) }
+    var heroBg by remember { mutableStateOf(YrBg.from(settings.get(Prefs.yearHeroBg).ifEmpty { settings.get(Prefs.yearBg) }, YrBg.Full)) }
+    // What goes behind each share card is chosen per card (summary, profile, top artists...)
+    var sumBg by remember { mutableStateOf(parseSumBg(settings.get(Prefs.yearSumBg))) }
+
+    var pageCount by remember { mutableStateOf(1) }
+    val pagerState = rememberPagerState { max(pageCount, 1) }
+    val preview = remember { YrPreview() }
+    val styleBackup = remember { YrStyleBackup().also { it.recoverLeftover() } }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            preview.release()
+            styleBackup.restore()
+        }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            preview.poll()
+            // Often enough for smooth fades (in at the start, out and back in when the song loops)
+            delay(60)
+        }
+    }
+
+    // Load the year, then the friends part
+    LaunchedEffect(year, service, reload, chosen) {
+        if (!chosen) return@LaunchedEffect
+        stage = 0
+        skipFriends = false
+        askSkip = false
+        preview.stop()
+        started = false
+        visited = 0
+        data = null
+        friends = null
+        twinTrack = null
+        loading = true
+        fetched = false
+        fetchProg = 0f
+        failed = false
+        progress = null
+        // Not awaited: while loading the pager is not on screen, and scrolling a pager that was never
+        // laid out waits forever (the recap stayed on "Your recap is coming").
+        if (pagerState.currentPage != 0) launch { pagerState.scrollToPage(0) }
+        loadedYears[year]?.let { (savedData, savedFriends) ->
+            friends = savedFriends
+            twinTrack = savedFriends?.linkTrack
+            data = savedData
+            fetched = true
+            loading = false
+            return@LaunchedEffect
+        }
+        try {
+            // The saved history is used at once, even when a few scrobbles lack their details:
+            // downloading the whole year again could take minutes (ListenBrainz) and looked frozen.
+            val saved = ScrobblesStore.getRecords(year)
+            val records = if (!saved.isNullOrEmpty()) {
+                saved
+            } else {
+                ScrobblesRepository.loadYear(year, service, onProgress = { l, t -> progress = if (t > 0) (l.toFloat() / t).coerceIn(0f, 1f) else null })
+            }
+            yearRecords = records
+            val reg = ScrobblesRepository.registrationYear()
+            var prior: MutableList<List<Scrobble>>? = ArrayList()
+            for (y in reg until year) {
+                val rs = if (ScrobblesStore.isYearCached(y)) ScrobblesStore.getRecords(y) else null
+                if (rs == null) {
+                    prior = null
+                    break
+                }
+                prior?.add(rs)
+            }
+            val known = LibraryMerge.knownSync(me)
+            val nowMs = Clock.System.now().toEpochMilliseconds()
+            val result = withContext(Dispatchers.Default) {
+                RecapEngine.computeYear(records, year, reg, known, prior, nowMs, tz)
+            }
+            // Everything is gathered first, then published in one go: no slide fills up while it is watched
+            var fr: YearFriends? = null
+            if (result.total > 0) {
+                stage = 1
+                // The friends part can be skipped from the loading screen: what is ready so far is kept
+                var partial: YearFriends? = null
+                val friendsJob = async {
+                    val store = container.friendsLibrary
+                    // Saved libraries are read from disk first, or the links would be computed on an empty map
+                    store.init()
+                    progress = null
+                    var f = YearFriendsLoader.load(
+                        service, year, result.topArtistNames, store.libraries.value, nowMs, tz,
+                        mineTracks = result.tracksAll,
+                    )
+                    partial = f
+                    // Friends whose library was never downloaded have no link: download them all, then link again
+                    f?.let { base ->
+                        store.syncMissing(YearFriendsLoader.wanted(base), service, onProgress = { n, t -> progress = n.toFloat() / t })
+                        f = YearFriendsLoader.relink(base, result.topArtistNames, result.tracksAll, store.libraries.value)
+                        partial = f
+                    }
+                    progress = null
+                    yrPrefetchStats(service, result)
+                    f
+                }
+                while (friendsJob.isActive && !skipFriends) delay(100)
+                fr = if (friendsJob.isCompleted && !friendsJob.isCancelled) {
+                    friendsJob.await()
+                } else {
+                    friendsJob.cancel()
+                    partial
+                }
+                progress = null
+            }
+            stage = 2
+            friends = fr
+            // The music of the "what links you" slide is a song that really links both of you
+            // (not the twin's own number one, which says nothing about you)
+            twinTrack = fr?.linkTrack
+            data = result
+            loading = false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            loading = false
+            failed = true
+        }
+    }
+
+    // Profile picture of the person, for the share card
+    val photoUrl by produceState("", service) {
+        value = try {
+            val u = service.getUserInfo()?.image?.best ?: ""
+            if (u.isEmpty() || u.contains(DEFAULT_AVATAR)) "" else u
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            ""
+        }
+    }
+    val photoState = rememberNetImage(photoUrl, 720)
+    val photo: ImageBitmap? = (photoState as? NetImageState.Ready)?.bitmap
+    val photoDark by produceState(false, photo) {
+        val bmp = photo
+        value = if (bmp == null) false else withContext(Dispatchers.Default) { isDark(bmp) }
+    }
+
+    val d = data
+    val ready = d != null && d.total > 0
+    val s = if (bgMode == YrBg.Full) onImageScheme(base) else base
+    val heroFg = if (heroBg == YrBg.Full) Color.White else base.onSurface
+    val yrHaptics by settings.collectAsState(Prefs.yearHaptics)
+    val pulse = rememberYrPulse(!LocalReducedMotion.current, preview, yrHaptics)
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(base.surface)) {
+        val cardW = min(maxWidth.value - 56f, 320f).coerceIn(180f, 320f).dp
+
+        val summary: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+            if (d != null) {
+                SummaryBlock(
+                    cardW = cardW, year = year, username = me, d = d, photo = photo, photoDark = photoDark,
+                    sumBg = sumBg,
+                    onSumBg = { kind, bg ->
+                        val next = sumBg + (kind to bg)
+                        sumBg = next
+                        settings.put(Prefs.yearSumBg, encodeSumBg(next))
+                    },
+                    sharing = job != null,
+                    onShare = { job = ShareJob.Summary(it) },
+                    onStyle = { styleOpen = true },
+                )
+            }
+        }
+        val candidates = remember(friends) {
+            val f = friends
+            if (f == null) {
+                emptyList()
+            } else {
+                (f.board.sortedByDescending { it.total }.map { it.name to it.image } + f.images.entries.map { it.key to it.value })
+                    .filter { it.first.isNotEmpty() }.distinctBy { it.first.lowercase() }
+            }
+        }
+        val blendSlide: @Composable () -> Unit = {
+            YrBlendSlide(base, blendState, year, friends?.myImage?.ifEmpty { null } ?: photoUrl, candidates, service) { yearRecords }
+        }
+        val slides = if (ready && d != null) buildYearSlides(d, year, s, heroFg, friends, twinTrack, summary, blendSlide, blendReady = { blendState.result != null }) else emptyList()
+        val count = slides.size
+        SideEffect { if (pageCount != count) pageCount = count }
+        val page = pagerState.currentPage.coerceIn(0, max(count - 1, 0))
+        val last = ready && page >= count - 1
+        val cur = slides.getOrNull(page)
+        // One background mode for every slide: changing it once keeps it for the whole story
+        val mode = bgMode
+        val bgReq = if (ready && !last && mode != YrBg.None) cur?.bg else null
+        val bgFull = bgReq != null && mode == YrBg.Full
+        val bgBand = bgReq != null && mode == YrBg.Band
+        val onImg = bgFull || bgBand
+        val topFg = if (onImg) Color.White else base.onSurface
+        val slidesNow = rememberUpdatedState(slides)
+
+        // Real loading before the story: every picture and every song is downloaded first
+        // (songs go to temporary files deleted when the story closes), so nothing loads during it
+        LaunchedEffect(ready, year) {
+            val dd = data
+            if (!ready || fetched || dd == null) return@LaunchedEffect
+            stage = 2
+            val sl = slidesNow.value
+            val songs = sl.mapNotNull { it.preview }.distinct()
+            val pics = (
+                sl.mapNotNull { it.bg } +
+                    dd.artists.take(15).map { PvReq.of("artists", it) } +
+                    dd.tracks.take(15).map { PvReq.of("tracks", it) } +
+                    dd.albums.take(15).map { PvReq.of("albums", it) } +
+                    // Covers of the "what links you" and friend tree slides
+                    friends?.shared.orEmpty().take(2).map { PvReq("artists", it, "") } +
+                    friends?.tree.orEmpty().mapNotNull {
+                        when {
+                            it.track.isNotEmpty() -> PvReq("tracks", it.track, it.artist)
+                            it.artist.isNotEmpty() -> PvReq("artists", it.artist, "")
+                            else -> null
+                        }
+                    }
+                ).distinct()
+            val avatars = friends?.let { f -> (f.images.values + f.board.map { it.image } + f.myImage).filter { it.isNotEmpty() }.distinct() }.orEmpty()
+            val total = (songs.size + pics.size).coerceAtLeast(1)
+            var done = 0
+            kotlinx.coroutines.withTimeoutOrNull(90_000) {
+                kotlinx.coroutines.coroutineScope {
+                    val imgs = launch {
+                        pics.chunked(6).forEach { group ->
+                            group.map { q -> async { yrPrefetchImage(q) } }.forEach { it.await() }
+                            done += group.size
+                            fetchProg = done.toFloat() / total
+                        }
+                    }
+                    launch { avatars.chunked(6).forEach { group -> group.map { async { yrPrefetchUrl(it) } }.forEach { it.await() } } }
+                    preview.prefetch(songs) {
+                        done++
+                        fetchProg = done.toFloat() / total
+                    }
+                    imgs.join()
+                }
+            }
+            fetchProg = 1f
+            fetched = true
+            loadedYears[year] = dd to friends
+        }
+        LaunchedEffect(page) { if (page > visited) visited = page }
+        val coverColours by settings.collectAsState(Prefs.yearCoverColours)
+        val colourReq = cur?.bg
+        LaunchedEffect(started, ready, year, colourReq, coverColours) {
+            when {
+                // A colour chosen in the style sheet wins over the year colour
+                !coverColours -> onSeed(null)
+                !started || !ready -> onSeed(yearSeed(year))
+                colourReq != null -> {
+                    val url = yrResolveUrl(colourReq.type, colourReq.name, colourReq.artist)
+                    com.sanobld.laststats.ui.theme.ArtworkColor.seedOf(url)?.let { onSeed(it) }
+                }
+            }
+        }
+        LaunchedEffect(page, ready, started) {
+            if (!ready || !started) {
+                preview.stop()
+                return@LaunchedEffect
+            }
+            preview.playFor(slidesNow.value.getOrNull(page)?.preview)
+        }
+        LaunchedEffect(page, ready) {
+            if (ready && slidesNow.value.size > 1 && page == slidesNow.value.size - 1) showM3Confetti()
+        }
+
+        fun go(to: Int) {
+            scope.launch { pagerState.animateScrollToPage(to.coerceIn(0, max(count - 1, 0))) }
+        }
+
+        // Background: soft tonal gradient + Material shapes floating along the edges (as in the original app)
+        Box(
+            Modifier.fillMaxSize().background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to base.primaryContainer.copy(alpha = 0.75f), 0.55f to base.surface, 1f to base.surface,
+                ),
+            ),
+        )
+
+        Crossfade(
+            targetState = if (started) bgReq?.let { it to bgBand } else null,
+            animationSpec = tween(450),
+            modifier = Modifier.fillMaxSize(),
+            label = "yrBackdrop",
+        ) { t ->
+            if (t != null) YrBackdrop(t.first, t.second)
+        }
+        // Floating shapes, also over a full screen picture where they become see-through
+        CompositionLocalProvider(LocalYrPulse provides pulse) {
+            YrShapeField(
+                layout = if (ready && started) page else -1,
+                colors = if (bgFull && started) {
+                    listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.06f))
+                } else {
+                    listOf(
+                        base.primary.copy(alpha = 0.14f), base.tertiary.copy(alpha = 0.12f),
+                        base.secondary.copy(alpha = 0.12f), base.primaryContainer.copy(alpha = 0.5f),
+                    )
+                },
+                calm = !ready || !started,
+            )
+        }
+
+        CompositionLocalProvider(LocalYrPulse provides pulse, LocalYrHaptics provides yrHaptics, LocalYrService provides service) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                // Story segments
+                if (ready && started) {
+                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 8.dp, end = 14.dp)) {
+                        for (i in 0 until count) {
+                            val fill by animateFloatAsState(if (i <= page) 1f else 0f, tween(350), label = "seg")
+                            Box(
+                                Modifier.weight(1f).padding(horizontal = 2.dp, vertical = 6.dp).height(4.dp).clip(RoundedCornerShape(4.dp))
+                                    .background(if (onImg) Color.White.copy(alpha = 0.3f) else base.primary.copy(alpha = 0.2f))
+                                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { go(i) },
+                            ) {
+                                Box(Modifier.fillMaxWidth(fill).fillMaxHeight().background(if (onImg) Color.White else base.primary))
+                            }
+                        }
+                    }
+                }
+                // Disc (now playing) on the left, share in the middle, menu and close on the right
+                Box(Modifier.fillMaxWidth().height(60.dp).padding(start = 12.dp, end = 8.dp)) {
+                    if (ready && started && preview.title.isNotEmpty()) {
+                        Box(Modifier.align(Alignment.CenterStart)) {
+                            YrDisc(preview.cover, preview.playing, preview.progress, if (onImg) Color.White else base.primary, base) { preview.toggle() }
+                        }
+                    }
+                    if (ready && started && !last && cur?.shareable?.invoke() != false) {
+                        FilledTonalButton(
+                            onClick = { if (job == null) job = ShareJob.Slide(page) },
+                            enabled = job == null,
+                            modifier = Modifier.align(Alignment.Center),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp),
+                        ) {
+                            Icon(Icons.Rounded.IosShare, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(L.commonShare, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+                    if (ready && started && !last) {
+                        Box {
+                            var menu by remember { mutableStateOf(false) }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, null, tint = topFg) }
+                            DropdownMenu(menu, { menu = false }, shape = RoundedCornerShape(20.dp)) {
+                                // Vibrations of the story (beats, cards) on or off
+                                DropdownMenuItem(
+                                    text = { Text(tx("yr_vibrations")) },
+                                    leadingIcon = { Icon(Icons.Rounded.Vibration, null) },
+                                    trailingIcon = {
+                                        androidx.compose.material3.Switch(
+                                            checked = yrHaptics,
+                                            onCheckedChange = { settings.put(Prefs.yearHaptics, it) },
+                                            modifier = Modifier.height(24.dp),
+                                        )
+                                    },
+                                    onClick = { settings.put(Prefs.yearHaptics, !yrHaptics) },
+                                )
+                                val coverOn by settings.collectAsState(Prefs.yearCoverColours)
+                                DropdownMenuItem(
+                                    text = { Text(tx("yr_cover_colours")) },
+                                    leadingIcon = { Icon(Icons.Rounded.Palette, null) },
+                                    trailingIcon = {
+                                        androidx.compose.material3.Switch(
+                                            checked = coverOn,
+                                            onCheckedChange = { settings.put(Prefs.yearCoverColours, it) },
+                                            modifier = Modifier.height(24.dp),
+                                        )
+                                    },
+                                    onClick = { settings.put(Prefs.yearCoverColours, !coverOn) },
+                                )
+                                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                                for (m in YrBg.entries) {
+                                    DropdownMenuItem(
+                                        text = { Text(tx("yr_bg_${m.key}")) },
+                                        leadingIcon = {
+                                            Icon(
+                                                when (m) {
+                                                    YrBg.Full -> Icons.Rounded.Fullscreen
+                                                    YrBg.Band -> Icons.Rounded.CropLandscape
+                                                    YrBg.None -> Icons.Rounded.HideImage
+                                                },
+                                                null,
+                                            )
+                                        },
+                                        trailingIcon = { if (m == mode) Icon(Icons.Rounded.Check, null, tint = base.primary) },
+                                        onClick = {
+                                            menu = false
+                                            bgMode = m
+                                            heroBg = m
+                                            settings.put(Prefs.yearBg, m.key)
+                                            settings.put(Prefs.yearHeroBg, m.key)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    FilledTonalIconButton(onClick = { nav.pop() }) { Icon(Icons.Rounded.Close, null) }
+                    }
+                }
+
+                // Loading, then the content, with a soft crossfade between them
+                val phase = when {
+                    !chosen -> -1
+                    loading -> 0
+                    ready && !fetched -> 1
+                    else -> 2
+                }
+                androidx.compose.animation.Crossfade(phase, Modifier.weight(1f).fillMaxWidth(), animationSpec = tween(450), label = "yrPhase") { ph ->
+                Box(Modifier.fillMaxSize()) {
+                    when {
+                        ph == -1 -> YrYearPicker(base, years) { y ->
+                            year = y
+                            chosen = true
+                        }
+                        // The history of the year itself cannot be skipped (there is nothing to show without it)
+                        ph == 0 -> YrLoading(
+                            base, progress,
+                            if (stage == 1) tx("yr_stage_friends") else tx("yr_prep"),
+                            onSkip = if (stage == 1) ({ askSkip = true }) else null,
+                        )
+                        ph == 1 -> YrLoading(base, fetchProg, tx("yr_prefetch"), onSkip = { askSkip = true })
+                        failed || !ready -> Column(
+                            Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(if (failed) Icons.Rounded.CloudOff else Icons.Rounded.MusicOff, null, Modifier.size(48.dp), tint = yrSoft(base))
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                if (failed) tx("yr_error") else tx("yr_empty", mapOf("year" to "$year")),
+                                textAlign = TextAlign.Center, color = yrSoft(base), fontSize = 15.sp,
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Box {
+                                M3Chip("$year", false, { yearsOpen = true }, icon = Icons.Rounded.ExpandMore)
+                                YearMenu(yearsOpen, years, year, { yearsOpen = false }) {
+                                    yearsOpen = false
+                                    if (it != year) year = it
+                                }
+                            }
+                            if (failed) {
+                                Spacer(Modifier.height(12.dp))
+                                FilledTonalButton(onClick = { reload++ }) { Text(tx("yr_retry")) }
+                            }
+                        }
+                        !started -> YrGateScreen(
+                            base, year,
+                            yearChip = {
+                                Box {
+                                    M3Chip("$year", false, { yearsOpen = true }, icon = Icons.Rounded.ExpandMore)
+                                    YearMenu(yearsOpen, years, year, { yearsOpen = false }) {
+                                        yearsOpen = false
+                                        if (it != year) year = it
+                                    }
+                                }
+                            },
+                            onGo = { started = true },
+                        )
+                        else -> {
+                            val nav2 = remember(pagerState, count) {
+                                YrNav(current = { pagerState.currentPage }, next = { from -> if (pagerState.currentPage == from) go(from + 1) })
+                            }
+                            CompositionLocalProvider(LocalYrNav provides nav2) {
+                                Box(
+                                    Modifier.fillMaxSize().pointerInput(page, count, cur?.interactive) {
+                                        detectTapGestures { off ->
+                                            // Like a story: left third = back, the rest = next. Not on slides you play with.
+                                            if (cur?.interactive == true || page >= count - 1) return@detectTapGestures
+                                            if (off.x < size.width / 3f) go(page - 1)
+                                            else if (!YrAskMemory.answer(page)) go(page + 1)
+                                        }
+                                    },
+                                ) {
+                                    VerticalPager(
+                                        pagerState, Modifier.fillMaxSize(), beyondViewportPageCount = 0,
+                                        // A short swipe is enough to change slide (like a story): 15 % of the
+                                        // screen or a quick flick, instead of half the screen
+                                        flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
+                                            state = pagerState,
+                                            snapPositionalThreshold = 0.15f,
+                                            snapAnimationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f),
+                                        ),
+                                    ) { i ->
+                                        // Slides start their animations only once reached
+                                        val reached = i <= visited || i == pagerState.targetPage
+                                        Box(
+                                            Modifier.fillMaxSize().graphicsLayer {
+                                                val off = ((pagerState.currentPage - i) + pagerState.currentPageOffsetFraction).let { kotlin.math.abs(it) }.coerceIn(0f, 1f)
+                                                alpha = 1f - 0.6f * off
+                                                val k = 1f - 0.12f * off
+                                                scaleX = k
+                                                scaleY = k
+                                            },
+                                        ) {
+                                            if (reached) {
+                                                val playHere: (PvReq?) -> Unit = { req ->
+                                                    if (pagerState.currentPage == i) scope.launch { preview.playFor(req) }
+                                                }
+                                                val sd = slides.getOrNull(i)
+                                                val onImg = sd?.bg != null && (if (sd.hero) heroBg else bgMode) == YrBg.Full
+                                                CompositionLocalProvider(LocalYrIndex provides i, LocalYrPlay provides playHere) {
+                                                    YrSlideScheme(base, onImg) { sd?.content?.invoke() }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                }
+            }
+        }
+
+        if (styleOpen) YearRecapStyleSheet(styleBackup) { styleOpen = false }
+
+        // Skipping the loading: a word of warning first, as some parts may be missing or late
+        if (askSkip) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { askSkip = false },
+                icon = { Icon(Icons.Rounded.FastForward, null) },
+                title = { Text(tx("yr_skip_t")) },
+                text = { Text(if (loading) tx("yr_skip_body_friends") else tx("yr_skip_body")) },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        askSkip = false
+                        if (loading) skipFriends = true else fetched = true
+                    }) { Text(tx("yr_skip_go")) }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { askSkip = false }) { Text(tx("yr_skip_wait")) }
+                },
+            )
+        }
+
+        val j = job
+        if (j != null && d != null) {
+            val idx = if (j is ShareJob.Slide) j.index.coerceIn(0, max(count - 1, 0)) else count - 1
+            val kind = (j as? ShareJob.Summary)?.kind ?: "summary"
+            val kindBg = effectiveSumBg(sumBg, kind, photo != null)
+            val def = slides.getOrNull(idx)
+            val slideMode = if (def?.hero == true) heroBg else bgMode
+            val cover = if (j is ShareJob.Slide) (if (slideMode != YrBg.None) def?.bg else null) else null
+            // The slides download public numbers (world / hidden gem): they need the same service as on screen
+            CompositionLocalProvider(LocalYrService provides service) {
+            YrShareDialog(
+                single = j is ShareJob.Slide,
+                year = year, username = me, d = d,
+                photo = if (j is ShareJob.Summary) photo else null,
+                backdrop = kindBg,
+                photoDark = photoDark,
+                cover = if (j is ShareJob.Summary) yrSumCover(kind, kindBg, d) else cover,
+                kind = kind,
+                heroCover = j is ShareJob.Slide && cover != null && slideMode == YrBg.Full,
+                slideContent = if (j is ShareJob.Slide) def?.content?.let { c ->
+                    val onImg = cover != null && slideMode == YrBg.Full
+                    @Composable { YrSlideScheme(base, onImg) { c() } }
+                } else null,
+                fileName = if (j is ShareJob.Slide) "laststats_year_${me}_${year}_${idx + 1}.png" else "laststats_year_${me}_${year}_$kind.png",
+                onDone = { job = null },
+            )
+            }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun YearMenu(open: Boolean, years: List<Int>, selected: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    // Bubble menu with a bounce (Metrolist style); the old chip grid in a dropdown crashed (two scrolls)
+    com.sanobld.laststats.ui.components.M3BubbleMenu(
+        expanded = open, onDismiss = onDismiss, options = years, selected = selected,
+        onSelect = onPick, label = { "$it" },
+    )
+}
+
+/** Cards that can be shared from the last slide, one per page. */
+private val SumKinds = listOf("summary", "profile", "artists", "tracks", "albums")
+
+/** Background choice of every share card, read from the saved text. A plain value (older versions) fits all cards. */
+private fun parseSumBg(raw: String): Map<String, String> {
+    if (raw.isEmpty()) return emptyMap()
+    if (!raw.contains('=')) return mapOf("*" to raw)
+    val out = HashMap<String, String>()
+    for (part in raw.split(';')) {
+        val kv = part.split('=', limit = 2)
+        if (kv.size == 2 && kv[0].isNotEmpty() && kv[1].isNotEmpty()) out[kv[0]] = kv[1]
+    }
+    return out
+}
+
+private fun encodeSumBg(m: Map<String, String>): String = m.entries.joinToString(";") { "${it.key}=${it.value}" }
+
+/**
+ * What fills the band of the card [kind]: "cover" (the #1 of the card), "profile" (the photo) or "none".
+ * The profile card already shows the photo in its body: it only offers the #1 cover or nothing.
+ * Without a photo, "profile" falls back to the cover.
+ */
+private fun effectiveSumBg(m: Map<String, String>, kind: String, hasPhoto: Boolean): String {
+    val v = m[kind] ?: m["*"] ?: if (kind == "profile") "none" else "cover"
+    return when {
+        v == "profile" && (kind == "profile" || !hasPhoto) -> if (kind == "profile") "none" else "cover"
+        else -> v
+    }
+}
+
+/** The cover in the band of a card of the last slide, for its background choice [bg]. */
+private fun yrSumCover(kind: String, bg: String, d: YearRecapData): PvReq? =
+    if (bg == "cover") yrTopOf(if (kind == "profile" || kind == "summary") "artists" else kind, d) else null
+
+/**
+ * The last slide: several 9:16 cards to swipe (summary, profile, top artists, tracks, albums),
+ * what to show behind each one, and the share and style buttons.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.SummaryBlock(
+    cardW: Dp,
+    year: Int,
+    username: String,
+    d: YearRecapData,
+    photo: ImageBitmap?,
+    photoDark: Boolean,
+    sumBg: Map<String, String>,
+    onSumBg: (kind: String, bg: String) -> Unit,
+    sharing: Boolean,
+    onShare: (String) -> Unit,
+    onStyle: () -> Unit,
+) {
+    val base = MaterialTheme.colorScheme
+    val kinds = remember(d) {
+        SumKinds.filter {
+            when (it) {
+                "tracks" -> d.tracks.isNotEmpty()
+                "albums" -> d.albums.isNotEmpty()
+                "artists" -> d.artists.isNotEmpty()
+                else -> true
+            }
+        }
+    }
+    val pager = androidx.compose.foundation.pager.rememberPagerState { kinds.size }
+    val kind = kinds.getOrElse(pager.currentPage) { "summary" }
+    val bg = effectiveSumBg(sumBg, kind, photo != null)
+    val cardH = cardW * 16f / 9f
+    val haptic = com.sanobld.laststats.core.rememberHaptics()
+    LaunchedEffect(pager) {
+        androidx.compose.runtime.snapshotFlow { pager.currentPage }.collect { haptic(com.sanobld.laststats.core.M3Haptic.Selection) }
+    }
+    // Carousel: the card in front at full size, its neighbours peek smaller and dimmed.
+    // Every card is the real 360 x 640 card scaled into its slot (same drawing as the shared picture).
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    // Height of the card that really fits the page width: no empty band above or below it
+    val pageH = if (cardH < (maxWidth - 88.dp) * 16f / 9f) cardH else (maxWidth - 88.dp) * 16f / 9f
+    androidx.compose.foundation.pager.HorizontalPager(
+        pager, Modifier.fillMaxWidth().height(pageH),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 44.dp),
+        pageSpacing = 4.dp,
+    ) { i ->
+        val k = kinds[i]
+        val kBg = effectiveSumBg(sumBg, k, photo != null)
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                val off = kotlin.math.abs((pager.currentPage - i) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+                val sc = 1f - 0.1f * off
+                scaleX = sc
+                scaleY = sc
+                alpha = 1f - 0.45f * off
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            YrScaledCard {
+                YrShareCard(
+                    year = year, username = username, data = d, hours = yrHours(d.total),
+                    photo = photo, photoDark = photoDark,
+                    cover = yrSumCover(k, kBg, d), heroCover = false, slide = null, kind = k, backdrop = kBg,
+                )
+            }
+        }
+    }
+    }
+    // Page dots
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        kinds.forEachIndexed { i, _ ->
+            val on = i == pager.currentPage
+            val w by androidx.compose.animation.core.animateDpAsState(if (on) 20.dp else 6.dp, label = "dot")
+            Box(Modifier.padding(horizontal = 3.dp).size(w, 6.dp).clip(RoundedCornerShape(3.dp)).background(if (on) base.primary else base.primary.copy(alpha = 0.3f)))
+        }
+    }
+    // What goes behind the card on screen: one connected button group
+    val options = buildList {
+        add("cover" to tx("yr_bg_top1"))
+        if (photo != null && kind != "profile") add("profile" to tx("yr_bg_photo"))
+        add("none" to tx("yr_sum_none"))
+    }
+    Row(
+        Modifier.padding(top = 12.dp).align(Alignment.CenterHorizontally).clip(RoundedCornerShape(24.dp)),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEachIndexed { i, (v, label) ->
+            val on = v == bg
+            val c by androidx.compose.animation.animateColorAsState(if (on) base.primary else base.secondaryContainer, label = "bgOpt")
+            val fc by androidx.compose.animation.animateColorAsState(if (on) base.onPrimary else base.onSecondaryContainer, label = "bgOptFg")
+            val outer = 24.dp
+            val inner by androidx.compose.animation.core.animateDpAsState(if (on) 24.dp else 6.dp, label = "bgOptR")
+            val shape = RoundedCornerShape(
+                topStart = if (i == 0) outer else inner, bottomStart = if (i == 0) outer else inner,
+                topEnd = if (i == options.lastIndex) outer else inner, bottomEnd = if (i == options.lastIndex) outer else inner,
+            )
+            Box(
+                Modifier.height(44.dp).clip(shape).background(c)
+                    .m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Selection); onSumBg(kind, v) }, shape = shape)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = fc, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Button(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Medium); onShare(kind) }, enabled = !sharing, modifier = Modifier.height(52.dp)) {
+            if (sharing) M3Spinner(Modifier.size(18.dp), color = base.onPrimary)
+            else Icon(Icons.Rounded.IosShare, null)
+            Spacer(Modifier.width(8.dp))
+            Text(L.commonShare, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(10.dp))
+        FilledTonalIconButton(onClick = onStyle, modifier = Modifier.size(52.dp)) { Icon(Icons.Rounded.Palette, tx("yr_style")) }
+    }
+}
+
+/**
+ * Draws the card at 1080 x 1920 pixels off the normal size, waits for the pictures, turns it into a PNG and shares it.
+ * The card is shown small on screen while this runs.
+ */
+@Composable
+private fun YrShareDialog(
+    single: Boolean,
+    year: Int,
+    username: String,
+    d: YearRecapData,
+    photo: ImageBitmap?,
+    photoDark: Boolean,
+    cover: PvReq?,
+    heroCover: Boolean,
+    slideContent: (@Composable () -> Unit)?,
+    fileName: String,
+    kind: String = "summary",
+    backdrop: String = "none",
+    onDone: () -> Unit,
+) {
+    val shareWait = remember { com.sanobld.laststats.ui.components.ShareWait() }
+    val layer = rememberGraphicsLayer()
+    LaunchedEffect(Unit) {
+        // Wait for the covers and the downloaded numbers to be drawn.
+        shareWait.awaitReady(12_000)
+        try {
+            // Some data never arrived (loader still on the card): do not share a picture with a loader in it
+            if (shareWait.missing > 0) throw IllegalStateException("share card incomplete")
+            val bmp = layer.toImageBitmap()
+            AppShare.shareBytes(fileName, encodePng(bmp))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            M3Overlay.toast(tx("yr_share_err"))
+        }
+        onDone()
+    }
+    Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, dismissOnBackPress = false)) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val fit = min(constraints.maxWidth / 1080f, constraints.maxHeight / 1920f) * 0.9f
+            CompositionLocalProvider(LocalDensity provides Density(3f, 1f), LocalYrInstant provides single) {
+                Box(
+                    Modifier
+                        .graphicsLayer { scaleX = fit; scaleY = fit }
+                        .requiredSize(360.dp, 640.dp)
+                        .drawWithContent {
+                            layer.record { this@drawWithContent.drawContent() }
+                            drawLayer(layer)
+                        },
+                ) {
+ com.sanobld.laststats.ui.components.ShareContent(shareWait) {
+                    YrShareCard(
+                        year = year, username = username, data = d, hours = yrHours(d.total),
+                        photo = photo, photoDark = photoDark, cover = cover, heroCover = heroCover, slide = slideContent, kind = kind, backdrop = backdrop,
+                    )
+                }
+}
+            }
+        }
+    }
+}
+
+/** True when the picture is mostly dark, so the header text on it must be white. */
+private fun isDark(bmp: ImageBitmap): Boolean {
+    val w = bmp.width
+    val h = bmp.height
+    if (w <= 0 || h <= 0) return false
+    val px = IntArray(w * h)
+    bmp.readPixels(px, 0, 0, w, h)
+    val step = max(1, min(w, h) / 32)
+    var sum = 0.0
+    var n = 0
+    var y = 0
+    while (y < h) {
+        var x = 0
+        while (x < w) {
+            val p = px[y * w + x]
+            if ((p ushr 24) >= 200) {
+                sum += 0.299 * ((p shr 16) and 255) + 0.587 * ((p shr 8) and 255) + 0.114 * (p and 255)
+                n++
+            }
+            x += step
+        }
+        y += step
+    }
+    return n > 0 && sum / n < 140
+}
+
+/** Loading screen: the logo in a turning shape, what is happening, and a wavy progress line. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun YrLoading(s: ColorScheme, progress: Float?, label: String = tx("yr_prep"), onSkip: (() -> Unit)? = null) {
+    Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        PulseBlob(130.dp, s.primaryContainer, MaterialShapes.Cookie9) {
+            com.sanobld.laststats.ui.components.MonoMark(72.dp, com.sanobld.laststats.ui.components.monoMarkColor(s.primaryContainer))
+        }
+        Spacer(Modifier.height(28.dp))
+        // Same words as the original app: what is being prepared, then the wavy line
+        Text(
+            label, textAlign = TextAlign.Center, color = s.onSurface,
+            fontSize = 20.sp, fontWeight = FontWeight.Black, lineHeight = 24.sp,
+        )
+        Spacer(Modifier.height(24.dp))
+        if (progress == null) {
+            LinearWavyProgressIndicator(Modifier.width(200.dp))
+        } else {
+            val v by animateFloatAsState(progress, tween(400), label = "yrLoad")
+            LinearWavyProgressIndicator(progress = { v }, modifier = Modifier.width(200.dp))
+            Spacer(Modifier.height(8.dp))
+            Text("${(v * 100).toInt()} %", color = yrSoft(s), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        if (onSkip != null) {
+            // Shown after a moment: a quick load never offers it
+            var show by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(2500)
+                show = true
+            }
+            Spacer(Modifier.height(28.dp))
+            androidx.compose.animation.AnimatedVisibility(show, enter = androidx.compose.animation.fadeIn(tween(300))) {
+                androidx.compose.material3.OutlinedButton(onClick = onSkip, shape = RoundedCornerShape(24.dp)) {
+                    Icon(Icons.Rounded.FastForward, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tx("yr_skip"), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+/** First screen of the recap: which year to relive. Nothing is downloaded before the choice. */
+@Composable
+private fun YrYearPicker(s: ColorScheme, years: List<Int>, onPick: (Int) -> Unit) {
+    val counts = remember(years) { years.associateWith { ScrobblesStore.getRecords(it)?.size } }
+    val haptic = com.sanobld.laststats.core.rememberHaptics()
+    val shapes = yrPulseShapes
+    val bgs = listOf(s.primaryContainer, s.tertiaryContainer, s.secondaryContainer)
+    val fgs = listOf(s.onPrimaryContainer, s.onTertiaryContainer, s.onSecondaryContainer)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(12.dp))
+        YrBlurTitle(
+            tx("yr_pick_h"),
+            TextStyle(color = s.onSurface, fontSize = 30.sp, fontWeight = FontWeight.Black, lineHeight = 34.sp, textAlign = TextAlign.Center),
+        )
+        Spacer(Modifier.height(8.dp))
+        YrReveal(250) { Text(tx("yr_pick_s"), textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+        Spacer(Modifier.height(24.dp))
+        years.chunked(2).forEachIndexed { r, row ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEachIndexed { c, y ->
+                    val i = r * 2 + c
+                    YrReveal(300 + i * 70, pop = true, modifier = Modifier.weight(1f)) {
+                        val clip = remember(i) { shapes[i % shapes.size].toShape() }
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(bgs[i % 3])
+                                .m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onPick(y) })
+                                .padding(vertical = 18.dp, horizontal = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.fillMaxSize().clip(clip).background(fgs[i % 3].copy(alpha = 0.14f)))
+                                Text("'${(y % 100).toString().padStart(2, '0')}", color = fgs[i % 3], fontSize = 18.sp, fontWeight = FontWeight.Black)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Text("$y", color = fgs[i % 3], fontSize = 24.sp, fontWeight = FontWeight.Black)
+                            val n = counts[y]
+                            Text(
+                                if (n != null && n > 0) tx("yr_pick_n", mapOf("n" to yrFmt(n))) else tx("yr_pick_dl"),
+                                color = fgs[i % 3].copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** "Your recap is ready": the year and a big "Let's go" button. */
+@Composable
+private fun YrGateScreen(s: ColorScheme, year: Int, yearChip: @Composable () -> Unit, onGo: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        YrYearTiles("$year", s)
+        Spacer(Modifier.height(36.dp))
+        YrBlurTitle(
+            tx("yr_ready", mapOf("year" to "$year")),
+            TextStyle(color = s.onSurface, fontSize = 30.sp, fontWeight = FontWeight.Black, lineHeight = 34.sp, textAlign = TextAlign.Center),
+        )
+        Spacer(Modifier.height(10.dp))
+        YrReveal(400) {
+            Text(tx("yr_ready_s"), textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(20.dp))
+        yearChip()
+        Spacer(Modifier.height(28.dp))
+        YrReveal(700, pop = true) {
+            Button(
+                onClick = onGo,
+                modifier = Modifier.height(64.dp).widthIn(min = 200.dp),
+                shape = RoundedCornerShape(32.dp),
+            ) {
+                Icon(Icons.Rounded.PlayArrow, null, Modifier.size(26.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(tx("yr_go"), fontSize = 18.sp, fontWeight = FontWeight.Black)
+            }
+        }
+    }
+}

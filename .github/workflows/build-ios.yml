@@ -1,21 +1,20 @@
 name: Build iOS
 
 # Reusable: called by build-all.yml / release.yml, also runnable manually.
-# Language: Fastlane (Ruby) -> ios/fastlane/Fastfile, lane "unsigned_ipa".
-# No code signing (no Apple certificate needed on CI): the .ipa is unsigned,
-# sideload it with AltStore / Sideloadly / TrollStore, or re-sign it yourself.
+# Builds an UNSIGNED .ipa (no Apple account needed). Install it with a sideloading
+# tool such as AltStore or Sideloadly, which sign it with your own Apple ID.
 on:
   workflow_call:
     inputs:
       version:
-        description: 'Version to build (e.g. 2.7.0). Empty = dev build'
+        description: 'Version to build (e.g. 5.0.0). Empty = dev build'
         required: false
         type: string
         default: ''
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to build (e.g. 2.7.0). Empty = dev build'
+        description: 'Version to build (e.g. 5.0.0). Empty = dev build'
         required: false
         type: string
         default: ''
@@ -24,37 +23,75 @@ jobs:
   build:
     runs-on: macos-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Install Flutter
-        uses: subosito/flutter-action@v2
+      - uses: actions/setup-java@v5
         with:
-          channel: 'stable'
-          cache: true
+          distribution: 'temurin'
+          java-version: '21'
 
-      - name: Set up Ruby + Fastlane
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-          bundler-cache: true
-          working-directory: ios
+      - uses: gradle/actions/setup-gradle@v4
 
-      - name: Get dependencies
-        run: flutter pub get
-      - name: Generate launcher icons
-        run: dart run flutter_launcher_icons
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
-      - name: Build unsigned .ipa (Fastlane)
-        working-directory: ios
+      - name: Generate Xcode project
         env:
+          IN_VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="${IN_VERSION:-0.0.0-dev.${{ github.run_number }}}"
+          MARKETING="${VERSION%%-*}"
+          cd iosApp
+          sed -i '' "s/MARKETING_VERSION: \"5.0.0\"/MARKETING_VERSION: \"$MARKETING\"/" project.yml
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"${{ github.run_number }}\"/" project.yml
+          xcodegen generate
+
+      # KSP runs the Kotlin/Native compiler before Gradle has downloaded it on a clean runner.
+      # Download it first, from a clean folder, so a half-installed copy is never used.
+      - name: Prepare Kotlin/Native toolchain
+        run: |
+          chmod +x gradlew
+          rm -rf ~/.konan/kotlin-native-prebuilt-*
+          ./gradlew commonizeNativeDistribution --no-daemon
+
+      - name: Build app (unsigned)
+        env:
+          IN_VERSION: ${{ inputs.version }}
           LS_KEYS: ${{ secrets.LS_KEYS }}
           LS_SECRETS: ${{ secrets.LS_SECRETS }}
-          APP_VERSION: ${{ inputs.version }}
-          RUN_NUMBER: ${{ github.run_number }}
-        run: bundle exec fastlane unsigned_ipa
+        run: |
+          chmod +x gradlew
+          VERSION="${IN_VERSION:-0.0.0-dev.${{ github.run_number }}}"
+          export ORG_GRADLE_PROJECT_versionName="$VERSION"
+          export ORG_GRADLE_PROJECT_versionCode=${{ github.run_number }}
+          set -o pipefail
+          cd iosApp
+          xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 \
+            build 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      # Short list of the real errors, shown on the run summary page.
+      - name: Show errors
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo '### Build errors'
+            echo '```'
+            grep -E '^e: |: error: ' build.log | sed -E 's#^e: ##; s#(file://)?[^ ]*/(shared|app|desktop|iosApp)/#\2/#' | awk '!seen[$0]++' | head -80
+            grep -E 'What went wrong' -A2 build.log | head -12
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Package .ipa
+        run: |
+          mkdir -p dist ipa/Payload
+          cp -R iosApp/build/Build/Products/Release-iphoneos/LastStats.app ipa/Payload/
+          (cd ipa && zip -qr "$GITHUB_WORKSPACE/dist/LastStats.ipa" Payload)
+          ls -la dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: laststats-ios-ipa
-          path: LastStats-ios.ipa
+          name: ios-ipa
+          path: dist/LastStats.ipa

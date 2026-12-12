@@ -31,3 +31,14 @@
 
 /* keep the dots of indented sub-items on the same vertical line as the section dots */
 .rel-nav-item.is-sub::before { left: calc(-1.2rem - .8rem - 1.5px); }
+
+/* phones: keep the page exactly as wide as the screen (long words, wide chip row) and stop text auto-zoom */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 900px) {
+  html, body { overflow-x: hidden; max-width: 100%; }
+  .toc-page, .toc-main, .rel-layout, .toc-main .legal-content { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .toc-page .rel-layout { align-items: stretch; }
+  .legal-block { overflow-wrap: anywhere; word-break: break-word; box-sizing: border-box; padding: 1.1rem 1.1rem; }
+  .legal-block p, .legal-block h2, .legal-block li { font-size: inherit; max-width: 100%; }
+  .legal-block p { font-size: .92rem; }
+}

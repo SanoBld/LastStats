@@ -1,0 +1,364 @@
+package com.sanobld.laststats.data.repository
+
+import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.data.local.DataCache
+import com.sanobld.laststats.data.local.Prefs
+import com.sanobld.laststats.data.local.ScrobblesStore
+import com.sanobld.laststats.data.model.Scrobble
+import com.sanobld.laststats.data.model.UserProfile
+import com.sanobld.laststats.data.remote.LastFmService
+import com.sanobld.laststats.data.remote.LbAdapter
+import com.sanobld.laststats.domain.HistoryMerge
+import kotlin.concurrent.Volatile
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
+
+/** Full download of every year, or only what is new since the last sync. */
+enum class SyncMode { Full, Incremental }
+
+/** Progress of a history sync, read by the sync screen and the notifications. */
+data class SyncProgress(
+    val isLoading: Boolean = false,
+    val mode: SyncMode = SyncMode.Full,
+    val currentYear: Int = 0,
+    val yearIndex: Int = 0,
+    val totalYears: Int = 0,
+    /** Scrobbles read so far (this year, or this sync). */
+    val loaded: Int = 0,
+    /** Scrobbles to read, 0 when not known (ListenBrainz does not tell). */
+    val total: Int = 0,
+    /** Scrobbles that were new in an incremental sync. */
+    val newCount: Int = 0,
+    /** True for the last state of a sync. */
+    val finished: Boolean = false,
+    /** True when the sync ended with a failed download, so the history is not up to date. */
+    val failed: Boolean = false,
+) {
+    val isIdle: Boolean get() = !isLoading && !finished
+
+    /** 0.0 to 1.0 over all years. */
+    val fraction: Double
+        get() {
+            if (finished) return 1.0
+            if (totalYears <= 0) return 0.0
+            val inYear = if (total > 0) (loaded.toDouble() / total).coerceIn(0.0, 1.0) else 0.0
+            return ((yearIndex + inYear) / totalYears).coerceIn(0.0, 1.0)
+        }
+
+    companion object {
+        val Idle = SyncProgress()
+    }
+}
+
+/**
+ * The whole listening history on the device. Years are downloaded page by page (200 per page, 200 ms apart),
+ * saved in [ScrobblesStore], and later only the new scrobbles are fetched.
+ * When both services are linked and the merge is on, the other service fills the holes (see [HistoryMerge]).
+ */
+object ScrobblesRepository {
+    private const val PAGE_DELAY_MS = 200L
+    private const val PAGE_SIZE = 200
+
+    /**
+     * An incremental sync starts this long before the newest saved scrobble. A scrobbler that was offline
+     * sends its plays later with their old times: asking only for "newer than the last one" would lose them.
+     * Plays already saved are recognised and kept once.
+     */
+    private const val OVERLAP_SECONDS = 3L * 86_400L
+
+    private val _progress = MutableStateFlow(SyncProgress.Idle)
+
+    /** Progress of the running sync. */
+    val progress: StateFlow<SyncProgress> = _progress
+
+    @Volatile
+    var isRunning: Boolean = false
+        private set
+
+    /** One sync at a time: the home screen, charts, background task and onboarding may all ask at once. */
+    private val runLock = Mutex()
+
+    private val yearLock = Mutex()
+    private val yearsInLoading = HashSet<Int>()
+
+    private val settings get() = AppContainer.instance.settings
+
+    private fun tz(): TimeZone = TimeZone.currentSystemDefault()
+
+    private fun nowSec(): Long = Clock.System.now().epochSeconds
+
+    private fun yearOf(ts: Long): Int = Instant.fromEpochSeconds(ts).toLocalDateTime(tz()).year
+
+    /** True before the first sync ever finished. */
+    val isFirstLoad: Boolean get() = ScrobblesStore.getMeta() == null
+
+    /**
+     * Year the account was created, from the saved profile. Falls back to three years ago
+     * when the profile is not saved yet or its date is not believable.
+     */
+    fun registrationYear(): Int {
+        val nowYear = yearOf(nowSec())
+        val info = DataCache.getStaleAs(DataCache.keyUserInfo(), UserProfile.serializer())
+        val reg = info?.registeredAt ?: 0L
+        if (reg > 0L) {
+            val y = yearOf(reg)
+            if (y in 1970..nowYear) return y
+        }
+        return nowYear - 3
+    }
+
+    /** Unix seconds of January 1st of [year] and the end of its range (now for the current year). */
+    fun yearRange(year: Int, nowSec: Long = nowSec(), tz: TimeZone = tz()): Pair<Long, Long> {
+        val from = LocalDate(year, 1, 1).atStartOfDayIn(tz).epochSeconds
+        val currentYear = Instant.fromEpochSeconds(nowSec).toLocalDateTime(tz).year
+        val to = if (year == currentYear) nowSec else LocalDate(year + 1, 1, 1).atStartOfDayIn(tz).epochSeconds
+        return from to to
+    }
+
+    /**
+     * One record per play (same time, track and artist: the key of the database), oldest first.
+     * Two different tracks at the same second are both kept.
+     */
+    fun dedupeSorted(records: List<Scrobble>): List<Scrobble> {
+        val seen = HashSet<String>(records.size * 2)
+        val out = ArrayList<Scrobble>(records.size)
+        for (r in records) if (seen.add("${r.ts}\u0001${r.track}\u0001${r.artist}")) out.add(r)
+        out.sortBy { it.ts }
+        return out
+    }
+
+    private class Fetched(val records: List<Scrobble>, val ok: Boolean)
+
+    /**
+     * Reads the main service from [from] to [to] (unix seconds). A failing page stops the read and
+     * [Fetched.ok] is false, so a half year is never saved as done.
+     */
+    private suspend fun fetchMain(
+        service: LastFmService,
+        from: Long,
+        to: Long?,
+        onProgress: (loaded: Int, total: Int) -> Unit,
+    ): Fetched {
+        val out = ArrayList<Scrobble>()
+        if (DataSource.lb) {
+            return try {
+                val rows = LbAdapter.fetchRange(service.username, from, to) { n -> onProgress(n, 0) }
+                for (r in rows) out.add(Scrobble(r.ts, r.track, r.artist, r.album))
+                Fetched(out, true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Fetched(out, false)
+            }
+        }
+        var page = 1
+        var totalPages = 1
+        var ok = true
+        do {
+            try {
+                val res = pageWithRetry(service, page, from, to)
+                totalPages = res.totalPages
+                onProgress(out.size, res.total.toInt())
+                for (t in res.tracks) {
+                    if (t.nowPlaying || t.playedAt <= 0L) continue
+                    out.add(Scrobble(t.playedAt, t.name, t.artist, t.album))
+                }
+                page++
+                if (page <= totalPages) delay(PAGE_DELAY_MS)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                ok = false
+                break
+            }
+        } while (page <= totalPages)
+        return Fetched(out, ok)
+    }
+
+    /**
+     * One page, tried up to three times (1 s, then 3 s apart): a short network drop in the middle of a
+     * long download no longer throws the whole year away.
+     */
+    private suspend fun pageWithRetry(service: LastFmService, page: Int, from: Long, to: Long?) =
+        run {
+            var last: Exception? = null
+            for (attempt in 0 until 3) {
+                try {
+                    return@run service.getRecentTracks(limit = PAGE_SIZE, page = page, from = from, to = to)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    last = e
+                    if (attempt < 2) delay(if (attempt == 0) 1_000L else 3_000L)
+                }
+            }
+            throw last ?: IllegalStateException("page $page")
+        }
+
+    /**
+     * Downloads (or reloads) a whole year and saves it. A year that is already saved complete is returned
+     * as is unless [force] is set. Returns an empty list when the same year is already being loaded.
+     */
+    suspend fun loadYear(
+        year: Int,
+        service: LastFmService,
+        force: Boolean = false,
+        onProgress: ((loaded: Int, total: Int) -> Unit)? = null,
+    ): List<Scrobble> {
+        if (!force && ScrobblesStore.isYearCached(year) && ScrobblesStore.isYearComplete(year)) {
+            return ScrobblesStore.getRecords(year).orEmpty()
+        }
+        val started = yearLock.withLock { yearsInLoading.add(year) }
+        if (!started) return emptyList()
+        try {
+            val (from, to) = yearRange(year)
+            val fetched = fetchMain(service, from, to) { l, t -> onProgress?.invoke(l, t) }
+            var ok = fetched.ok
+            var records = withContext(Dispatchers.Default) { dedupeSorted(fetched.records) }
+            if (DataSource.mergeActive(settings)) {
+                try {
+                    val other = HistoryMerge.fetchOther(settings, from, to)
+                    records = withContext(Dispatchers.Default) { HistoryMerge.combine(records, other) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    ok = false
+                }
+            }
+            ScrobblesStore.setYear(year, records, complete = ok)
+            ScrobblesStore.setLastSync()
+            return records
+        } finally {
+            yearLock.withLock { yearsInLoading.remove(year) }
+        }
+    }
+
+    /**
+     * Full import, year by year, from the registration year to now. Years already saved complete are skipped
+     * (the current one too: its new scrobbles come from [syncNew] right after), so a restored backup is cheap.
+     */
+    suspend fun loadAll(service: LastFmService, force: Boolean = false) {
+        if (!runLock.tryLock()) return
+        isRunning = true
+        val regYear = registrationYear()
+        val currentYear = yearOf(nowSec())
+        val years = (regYear..currentYear).toList()
+        try {
+            for ((i, year) in years.withIndex()) {
+                if (!force && ScrobblesStore.isYearCached(year) && ScrobblesStore.isYearComplete(year)) continue
+                _progress.value = SyncProgress(true, SyncMode.Full, year, i, years.size)
+                loadYear(year, service, force) { loaded, total ->
+                    _progress.value = SyncProgress(true, SyncMode.Full, year, i, years.size, loaded, total)
+                }
+            }
+        } finally {
+            isRunning = false
+            runLock.unlock()
+            // A year that broke early is saved as not complete: the next sync downloads it again
+            _progress.value = SyncProgress(
+                isLoading = false, mode = SyncMode.Full, totalYears = years.size, finished = true,
+                failed = ScrobblesStore.incompleteYears().isNotEmpty(),
+            )
+        }
+        if (!force && ScrobblesStore.lastCachedTimestamp() > 0L) syncNew(service, fromLoadAll = true)
+    }
+
+    /**
+     * Fetches only the scrobbles newer than the last saved one and adds them. Returns how many were new.
+     * With no history yet it starts a full import. With a half-loaded year it reloads everything.
+     */
+    suspend fun syncNew(service: LastFmService, fromLoadAll: Boolean = false): Int {
+        if (isRunning) return 0
+        val lastTs = ScrobblesStore.lastCachedTimestamp()
+        if (lastTs == 0L) {
+            if (!fromLoadAll) loadAll(service)
+            return 0
+        }
+        if (ScrobblesStore.incompleteYears().isNotEmpty() && !fromLoadAll) {
+            loadAll(service)
+            return 0
+        }
+        if (!runLock.tryLock()) return 0
+        isRunning = true
+        _progress.value = SyncProgress(true, SyncMode.Incremental, totalYears = 1)
+        var added = 0
+        var failed = false
+        try {
+            val now = nowSec()
+            val fetchFrom = (lastTs + 1 - OVERLAP_SECONDS).coerceAtLeast(1L)
+            val fetched = fetchMain(service, fetchFrom, if (DataSource.lb) null else now) { l, t ->
+                _progress.value = SyncProgress(true, SyncMode.Incremental, totalYears = 1, loaded = l, total = t)
+            }
+            // Pages come newest first: a partial result would push the last time forward and leave a hole for good.
+            val newRecords = ArrayList<Scrobble>()
+            val syncOk = fetched.ok
+            if (syncOk) newRecords.addAll(fetched.records)
+
+            if (syncOk && DataSource.mergeActive(settings)) {
+                val pending = settings.get(Prefs.mergePending).toLong()
+                val from = if (pending > 0L && pending < fetchFrom) pending else fetchFrom
+                try {
+                    val other = HistoryMerge.fetchOther(settings, from = from)
+                    if (other.isNotEmpty()) {
+                        val base = ArrayList<Scrobble>(newRecords)
+                        for (y in yearOf(from)..yearOf(now)) {
+                            base.addAll(ScrobblesStore.getRecords(y).orEmpty().filter { it.ts >= from - HistoryMerge.TOLERANCE })
+                        }
+                        newRecords.addAll(HistoryMerge.fill(base, other))
+                    }
+                    settings.put(Prefs.mergePending, 0)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The other service is retried from the start of this gap at the next sync.
+                    if (pending == 0L) settings.put(Prefs.mergePending, (lastTs + 1).toInt())
+                }
+            }
+            if (syncOk) {
+                // With nothing new this still saves the time of the sync.
+                added = ScrobblesStore.addNew(newRecords)
+            } else {
+                failed = true
+            }
+        } finally {
+            isRunning = false
+            runLock.unlock()
+            _progress.value = SyncProgress(
+                isLoading = false, mode = SyncMode.Incremental, totalYears = 1, newCount = added,
+                finished = true, failed = failed,
+            )
+        }
+        return added
+    }
+
+    /**
+     * Scrobbles of the whole history on the device when both services are joined, else 0.
+     * The counter of the profile comes from one service only: it does not know the plays of the other one.
+     */
+    fun mergedLocalCount(): Long =
+        if (DataSource.mergeActive(settings)) ScrobblesStore.getTotalScrobbleCount().toLong() else 0L
+
+    /** Number of plays to show for the account itself: the larger of the service counter and the joined history. */
+    fun displayTotal(remote: Long): Long = maxOf(remote, mergedLocalCount())
+
+    /** Throws the saved history away and downloads everything again. */
+    suspend fun forceReload(service: LastFmService) = loadAll(service, force = true)
+
+    /** Back to the idle state (after the sync screen showed the result). */
+    fun resetProgress() {
+        if (!isRunning) _progress.value = SyncProgress.Idle
+    }
+}

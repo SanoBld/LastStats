@@ -1,0 +1,415 @@
+package com.sanobld.laststats.ui.screens.charts
+
+import com.sanobld.laststats.core.launchSafely
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.GridOn
+import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.material.icons.rounded.Weekend
+import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState as collectFlowAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.draw
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.core.L
+import com.sanobld.laststats.core.encodePng
+import com.sanobld.laststats.core.fmtDateDmy
+import com.sanobld.laststats.core.sanitizeName
+import com.sanobld.laststats.core.tx
+import com.sanobld.laststats.data.local.Prefs
+import com.sanobld.laststats.data.local.collectAsState
+import com.sanobld.laststats.data.remote.LastFmService
+import com.sanobld.laststats.data.repository.ScrobblesRepository
+import com.sanobld.laststats.domain.ChartsEngine
+import com.sanobld.laststats.system.AppShare
+import com.sanobld.laststats.ui.components.M3Chip
+import com.sanobld.laststats.ui.components.M3EmptyState
+import com.sanobld.laststats.ui.components.M3LabelButton
+import com.sanobld.laststats.ui.components.M3Refresh
+import com.sanobld.laststats.ui.components.ShareCardFrame
+import com.sanobld.laststats.ui.components.SkeletonBlock
+import com.sanobld.laststats.ui.components.SkeletonLayout
+import com.sanobld.laststats.ui.components.SkeletonList
+import com.sanobld.laststats.ui.theme.m3Clickable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.todayIn
+
+@Composable
+fun ChartsPage() {
+    val container = AppContainer.instance
+    val settings = container.settings
+    val username by settings.collectAsState(Prefs.username)
+    val apiKey by settings.collectAsState(Prefs.apiKey)
+    val secret by settings.collectAsState(Prefs.secretKey)
+    val sessionKey by settings.collectAsState(Prefs.sessionKey)
+    val scope = rememberCoroutineScope()
+    val vm = remember(username, apiKey, secret, sessionKey) {
+        ChartsViewModel(LastFmService(apiKey, username, secret, sessionKey), scope)
+    }
+    DisposableEffect(vm) {
+        vm.start()
+        onDispose { vm.stop() }
+    }
+    val state by vm.state.collectFlowAsState()
+    val service = remember(vm) { LastFmService(apiKey, username, secret, sessionKey) }
+    AnimatedContent(
+        targetState = when {
+            state.loading -> 0
+            state.error != null -> 1
+            else -> 2
+        },
+        transitionSpec = {
+            (fadeIn(tween(340, delayMillis = 85, easing = com.sanobld.laststats.ui.theme.M3Motion.EaseOut)) +
+                androidx.compose.animation.slideInVertically(tween(340, delayMillis = 85, easing = com.sanobld.laststats.ui.theme.M3Motion.SpatialDefault)) { 36 } +
+                androidx.compose.animation.scaleIn(tween(340, delayMillis = 85, easing = com.sanobld.laststats.ui.theme.M3Motion.SpatialDefault), initialScale = 0.92f)) togetherWith
+                fadeOut(tween(170, easing = com.sanobld.laststats.ui.theme.M3Motion.EaseIn))
+        },
+        label = "charts",
+    ) { phase ->
+        when (phase) {
+            0 -> SkeletonList(layout = SkeletonLayout.Charts, header = true)
+            1 -> Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                M3EmptyState(icon = Icons.Rounded.ErrorOutline, message = state.error.orEmpty())
+                Spacer(Modifier.height(8.dp))
+                M3LabelButton(label = L.commonRetry, onClick = { vm.load() })
+            }
+            else -> ChartsContent(state, vm, service)
+        }
+    }
+}
+
+private class ExportKind(val id: String, val title: String, val icon: ImageVector)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: LastFmService) {
+    val s = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val years = remember(state.availableYears) { listOf(0) + state.availableYears.sortedDescending() }
+    val calendar = state.calendar
+    val hasCalendar = calendar != null && calendar.isNotEmpty()
+    var pickExport by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf<String?>(null) }
+
+    val kinds = buildList {
+        if (!state.monthly.isNullOrEmpty()) add(ExportKind("trend", tx("ui_scrobble_progression"), Icons.Rounded.ShowChart))
+        if (state.hourly != null && state.weekday != null) add(ExportKind("habits", tx("ui_listening_habits"), Icons.Rounded.AccessTime))
+        if (state.hourly?.values?.any { it > 0 } == true) add(ExportKind("daypart", tx("cx_daypart"), Icons.Rounded.WbTwilight))
+        if (state.weekday?.values?.any { it > 0 } == true) add(ExportKind("weekend", tx("cx_weekend"), Icons.Rounded.Weekend))
+        if (artistItems(state).isNotEmpty()) add(ExportKind("artists", tx("cx_artist_distribution"), Icons.Rounded.Mic))
+        if (albumItems(state).isNotEmpty()) add(ExportKind("albums", tx("ui_album_distribution"), Icons.Rounded.Album))
+        if (state.tags.isNotEmpty()) add(ExportKind("genres", tx("ui_your_musical_genres"), Icons.Rounded.Equalizer))
+        if (hasCalendar) {
+            add(ExportKind("calendar", tx("ui_listening_calendar"), Icons.Rounded.GridOn))
+            add(ExportKind("streaks", tx("ui_listening_streaks"), Icons.Rounded.LocalFireDepartment))
+            add(ExportKind("intensity", tx("cx_intensity"), Icons.Rounded.BarChart))
+            add(ExportKind("busiest", tx("cx_busiest"), Icons.Rounded.EmojiEvents))
+        }
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(L.chartsTitle, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = s.primary)
+            FilledTonalIconButton(onClick = { pickExport = true }, enabled = kinds.isNotEmpty()) {
+                Icon(Icons.Rounded.IosShare, tx("ui_export_a_chart"))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        LazyRow(Modifier.fillMaxWidth().height(44.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(years) { y ->
+                M3Chip(label = if (y == 0) tx("ui_all_time") else "$y", selected = y == state.selectedYear, onSelected = { vm.selectYear(y) })
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        val dim by animateFloatAsState(if (state.yearDataLoading) 0.6f else 1f, tween(200), label = "dim")
+        M3Refresh(onRefresh = { vm.load(); delay(700) }, modifier = Modifier.weight(1f).alpha(dim)) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val wide = maxWidth >= 840.dp
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 48.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
+                    HistoryBanner(state) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
+                    val sections = chartSections(state, wide, today) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
+                    var held: Section? = null
+                    for (sec in sections) {
+                        if (wide && sec.pairable) {
+                            val h = held
+                            if (h == null) held = sec
+                            else {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                                    Box(Modifier.weight(1f)) { h.content() }
+                                    Box(Modifier.weight(1f)) { sec.content() }
+                                }
+                                held = null
+                            }
+                        } else {
+                            held?.let { it.content(); held = null }
+                            sec.content()
+                        }
+                    }
+                    held?.content()
+                }
+            }
+        }
+    }
+
+    if (pickExport) {
+        ModalBottomSheet(onDismissRequest = { pickExport = false }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
+                Text(tx("ui_export_a_chart"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
+                for (k in kinds) {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).m3Clickable(onClick = { pickExport = false; exporting = k.id }, shape = RoundedCornerShape(24.dp)).padding(horizontal = 12.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(k.icon, null, tint = s.primary)
+                        Spacer(Modifier.width(14.dp))
+                        Text(k.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+    val id = exporting
+    if (id != null) {
+        val kind = kinds.firstOrNull { it.id == id }
+        if (kind == null) exporting = null
+        else ChartExport(kind.title, state, id, today) { exporting = null }
+    }
+}
+
+@Composable
+private fun ChartExport(title: String, state: ChartsState, id: String, today: LocalDate, onDone: () -> Unit) {
+    val badge = if (state.isAllTime) tx("ui_all_time") else "${state.selectedYear}"
+    val footer = "${L.chartsExportGeneratedOn} ${fmtDateDmy(today)}"
+    val settings = com.sanobld.laststats.AppContainer.instance.settings
+    val me = settings.get(com.sanobld.laststats.data.local.Prefs.displayName).trim()
+        .ifEmpty { settings.get(com.sanobld.laststats.data.local.Prefs.username) }
+    com.sanobld.laststats.ui.components.ShareCaptureDialog("laststats_${id}_${today}.png", onDone) {
+        ShareCardFrame(title = title, kicker = me, footer = footer, badge = badge, flexible = true) {
+            Box(Modifier.fillMaxWidth()) { ChartBody(id, state, today) }
+        }
+    }
+}
+
+private fun artistItems(state: ChartsState): List<ChartRow> =
+    if (state.isAllTime) state.topArtists else state.topArtistsYear.ifEmpty { if (state.availableYears.contains(state.selectedYear)) state.topArtists else emptyList() }
+
+private fun albumItems(state: ChartsState): List<ChartRow> =
+    if (state.isAllTime) state.topAlbums else state.topAlbumsYear.ifEmpty { if (state.availableYears.contains(state.selectedYear)) state.topAlbums else emptyList() }
+
+private fun heatRange(state: ChartsState, today: LocalDate): Pair<LocalDate, LocalDate> {
+    val ys = if (state.isAllTime) state.availableYears.ifEmpty { listOf(today.year) } else listOf(state.selectedYear)
+    val first = ys.min()
+    val last = ys.max()
+    val start = LocalDate(first, 1, 1)
+    val end = if (last == today.year) today else LocalDate(last, 12, 31)
+    return start to end
+}
+
+/** The chart for [id], used by the page and by the share image. */
+@Composable
+private fun ChartBody(id: String, state: ChartsState, today: LocalDate) {
+    val calendar = state.calendar.orEmpty()
+    val (hs, he) = remember(state.selectedYear, state.availableYears) { heatRange(state, today) }
+    when (id) {
+        "trend" -> TrendChart(state.monthly.orEmpty())
+        "habits" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ClockChart(state.hourly.orEmpty())
+            WeekChart(state.weekday.orEmpty())
+        }
+        "daypart" -> DaypartChart(state.hourly.orEmpty())
+        "weekend" -> WeekendCard(state.weekday.orEmpty())
+        "artists" -> ShareDonut(artistItems(state), { sanitizeName(it.name) }, { it.plays.toLong() })
+        "albums" -> ShareDonut(albumItems(state), { sanitizeName(it.name) }, { it.plays.toLong() })
+        "genres" -> GenreChart(state.tags)
+        "calendar" -> GhCalendar(calendar, hs, he)
+        "streaks" -> StreakCard(calendar)
+        "intensity" -> IntensityChart(calendar)
+        "busiest" -> BusiestDays(calendar)
+    }
+}
+
+private class Section(val index: Int, val pairable: Boolean, val content: @Composable () -> Unit)
+
+@Composable
+private fun chartSections(state: ChartsState, wide: Boolean, today: LocalDate, onLoadHistory: () -> Unit): List<Section> {
+    val out = ArrayList<Section>()
+    val calendar = state.calendar
+    val periodLabel = if (state.isAllTime) tx("ui_all_time") else "${state.selectedYear}"
+    val hasFull = state.hasFullYearData || (state.isAllTime && state.availableYears.isNotEmpty())
+    val yearTxt = "${state.selectedYear}"
+    val habitsSub = if (state.isAllTime) {
+        if (state.hourlyCount > 0) tx("ui_based_on_scrobbles_all", mapOf("v_hourlyCou" to "${state.hourlyCount}")) else tx("ui_all_available_years")
+    } else if (hasFull) {
+        tx("ui_based_on_scrobbles_fro", mapOf("v_hourlyCou" to "${state.hourlyCount}", "v_selectedY" to yearTxt))
+    } else if (state.hourlyCount > 0) {
+        tx("ui_based_on_recent_scrobb", mapOf("v_hourlyCou" to "${state.hourlyCount}"))
+    } else {
+        tx("ui_analysing_your_last_20")
+    }
+    val artists = artistItems(state)
+    val albums = albumItems(state)
+    val usingFallback = !state.isAllTime && state.topArtistsYear.isEmpty() && state.availableYears.contains(state.selectedYear) && state.topArtists.isNotEmpty()
+    val topLabel = if (usingFallback) tx("ui_all_time_loading", mapOf("v_selectedY" to yearTxt)) else if (state.isAllTime) tx("ui_all_time_2") else yearTxt
+
+    out.add(Section(0, false) {
+        ChartSec(0, tx("ui_scrobble_progression"), Icons.Rounded.ShowChart, periodLabel) {
+            if (!state.monthly.isNullOrEmpty()) ChartBody("trend", state, today) else EmptyYearCard()
+        }
+    })
+    out.add(Section(1, false) {
+        ChartSec(1, tx("ui_listening_habits"), Icons.Rounded.AccessTime, habitsSub) {
+            if (state.hourlyLoading && state.hourly == null) SkeletonBlock(height = 220.dp)
+            else if (state.hourly != null && state.weekday != null) {
+                if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                    Box(Modifier.weight(1f)) { ClockChart(state.hourly) }
+                    Box(Modifier.weight(1f)) { WeekChart(state.weekday) }
+                } else ChartBody("habits", state, today)
+            }
+        }
+    })
+    if (state.hourly?.values?.any { it > 0 } == true) out.add(Section(5, true) { ChartSec(5, tx("cx_daypart"), Icons.Rounded.WbTwilight) { ChartBody("daypart", state, today) } })
+    if (state.weekday?.values?.any { it > 0 } == true) out.add(Section(10, true) { ChartSec(10, tx("cx_weekend"), Icons.Rounded.Weekend) { ChartBody("weekend", state, today) } })
+    out.add(Section(2, true) {
+        ChartSec(2, tx("cx_artist_distribution"), Icons.Rounded.Mic, topLabel) {
+            if (state.yearDataLoading && artists.isEmpty()) SkeletonBlock(height = 180.dp)
+            else if (artists.isNotEmpty()) ChartBody("artists", state, today) else EmptyYearCard()
+        }
+    })
+    out.add(Section(3, true) {
+        ChartSec(3, tx("ui_album_distribution"), Icons.Rounded.Album, topLabel) {
+            if (state.yearDataLoading && albums.isEmpty()) SkeletonBlock(height = 180.dp)
+            else if (albums.isNotEmpty()) ChartBody("albums", state, today) else EmptyYearCard()
+        }
+    })
+    out.add(Section(4, true) {
+        ChartSec(4, tx("ui_your_musical_genres"), Icons.Rounded.Equalizer, tx("ui_based_on_your_top_arti")) {
+            if (state.tagsLoading) SkeletonBlock(height = 180.dp)
+            else if (state.tags.isNotEmpty()) ChartBody("genres", state, today)
+        }
+    })
+    val (hs, he) = heatRange(state, today)
+    val calSub = if (state.isAllTime) {
+        if (hs.year != he.year) tx("ui_daily_activity_to", mapOf("first" to "${hs.year}", "last" to "${he.year}")) else tx("ui_daily_activity_all_yea")
+    } else if (hasFull) {
+        tx("ui_daily_activity", mapOf("v_selectedY" to yearTxt))
+    } else if (state.selectedYear != today.year) {
+        tx("ui_load_history_to_see", mapOf("v_selectedY" to yearTxt))
+    } else {
+        tx("ui_daily_activity_last_12")
+    }
+    out.add(Section(6, false) {
+        ChartSec(6, tx("ui_listening_calendar"), Icons.Rounded.GridOn, calSub) {
+            if (state.isAllTime) {
+                if (calendar != null && calendar.isNotEmpty()) ChartBody("calendar", state, today)
+                else NoDataCard(0, onLoadHistory, tx("ui_all_years"))
+            } else if (state.calendarLoading && calendar == null) SkeletonBlock(height = 180.dp)
+            else if (calendar != null) ChartBody("calendar", state, today)
+            else if (!hasFull && state.selectedYear != today.year) NoDataCard(state.selectedYear, onLoadHistory)
+        }
+    })
+    if (calendar != null && calendar.isNotEmpty()) {
+        out.add(Section(7, false) { ChartSec(7, tx("ui_listening_streaks"), Icons.Rounded.LocalFireDepartment) { ChartBody("streaks", state, today) } })
+        out.add(Section(8, true) { ChartSec(8, tx("cx_intensity"), Icons.Rounded.BarChart) { ChartBody("intensity", state, today) } })
+        out.add(Section(9, true) { ChartSec(9, tx("cx_busiest"), Icons.Rounded.EmojiEvents) { ChartBody("busiest", state, today) } })
+    }
+    return out
+}
+
+@Composable
+private fun HistoryBanner(state: ChartsState, onLoad: () -> Unit) {
+    val s = MaterialTheme.colorScheme
+    val p = state.history
+    // ListenBrainz never tells the total, so a full download (several years) counts as big too
+    if (p.finished || p.isIdle) return
+    if (p.total < BIG_SYNC && p.totalYears <= 1) return
+    if (p.isLoading) {
+        val yearLabel = if (p.currentYear > 0) " ${p.currentYear}" else ""
+        val pct = (p.fraction * 100).toInt()
+        Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(28.dp)).background(s.primaryContainer).padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(tx("ui_loading_history", mapOf("yearLabel" to yearLabel, "pct" to "$pct")), style = MaterialTheme.typography.bodySmall, color = s.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(s.onPrimaryContainer.copy(alpha = 0.18f))) {
+                Box(Modifier.fillMaxWidth(p.fraction.toFloat().coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(s.primary))
+            }
+            Spacer(Modifier.height(5.dp))
+            Text(tx("ui_charts_will_be_more_ac"), fontSize = 10.sp, color = s.onPrimaryContainer.copy(alpha = 0.6f))
+        }
+    } else if (p.isIdle) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(28.dp)).background(s.surfaceContainerLow).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.CloudDownload, null, Modifier.size(16.dp), tint = s.primary)
+            Spacer(Modifier.width(10.dp))
+            Text(tx("ui_load_the_full_history_"), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
+            Spacer(Modifier.width(10.dp))
+            M3LabelButton(label = tx("ui_load"), onClick = onLoad)
+        }
+    }
+}

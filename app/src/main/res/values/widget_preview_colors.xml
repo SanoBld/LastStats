@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colours of the widget picker previews -->
+<resources>
+    <color name="widget_pv_accent">#6750A4</color>
+    <color name="widget_pv_on_accent">#FFFFFF</color>
+    <color name="widget_pv_tertiary">#7D5260</color>
+    <color name="widget_pv_on_tertiary">#FFFFFF</color>
+    <color name="widget_pv_tertiary_bg">#F2DCE3</color>
+    <color name="widget_pv_on_tertiary_bg">#31111D</color>
+    <color name="widget_pv_secondary">#625B71</color>
+    <color name="widget_pv_secondary_bg">#E8DEF8</color>
+    <color name="widget_pv_on_secondary_bg">#1D192B</color>
+    <color name="widget_pv_container">#EADDFF</color>
+    <color name="widget_pv_on_container">#21005D</color>
+</resources>

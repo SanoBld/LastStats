@@ -102,11 +102,10 @@ jobs:
           git tag ${{ steps.meta.outputs.tag }} || true
           git push origin ${{ steps.meta.outputs.tag }} || true
 
-      # Keeps pubspec.yaml's `version:` line in sync with every release, so
-      # PackageInfo (used by UpdateService.currentVersion) reports the right
-      # version even in local/dev builds, not just CI-built releases where
-      # --build-name already overrides it at build time.
-      - name: Sync pubspec.yaml version and commit to main
+      # Keeps version.properties in sync with every release, so local/dev
+      # builds report the right version too, not just CI-built releases
+      # where -PversionName already overrides it at build time.
+      - name: Sync version.properties and commit to master
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -115,47 +114,33 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          # Work from main's actual tip, not the tag's commit, so this always
+          # Work from master's actual tip, not the tag's commit, so this always
           # pushes a clean fast-forward regardless of what the tag points to.
           git fetch origin master
           git checkout master
 
-          sed -i "s/^version: .*/version: $VERSION+${{ github.run_number }}/" pubspec.yaml
+          sed -i "s/^VERSION_NAME=.*/VERSION_NAME=$VERSION/; s/^VERSION_CODE=.*/VERSION_CODE=${{ github.run_number }}/" version.properties
 
-          if git diff --quiet -- pubspec.yaml; then
-            echo "pubspec.yaml already up to date, nothing to commit."
+          if git diff --quiet -- version.properties; then
+            echo "version.properties already up to date, nothing to commit."
           else
-            git add pubspec.yaml
+            git add version.properties
             git commit -m "chore: bump version to $VERSION [skip ci]"
             git push origin HEAD:master
           fi
 
-  # Each platform builds in its own separate workflow file, receiving the
-  # resolved version so the compiled app shows/compares against it.
-  windows:
-    needs: resolve
-    uses: ./.github/workflows/build-windows.yml
-    secrets: inherit
-    with:
-      version: ${{ needs.resolve.outputs.version }}
-
-  macos:
-    needs: resolve
-    uses: ./.github/workflows/build-macos.yml
-    secrets: inherit
-    with:
-      version: ${{ needs.resolve.outputs.version }}
-
-  linux:
-    needs: resolve
-    uses: ./.github/workflows/build-linux.yml
-    secrets: inherit
-    with:
-      version: ${{ needs.resolve.outputs.version }}
-
+  # The build runs in its own workflow file, receiving the resolved version
+  # so the compiled app shows/compares against it.
   android:
     needs: resolve
     uses: ./.github/workflows/build-android.yml
+    secrets: inherit
+    with:
+      version: ${{ needs.resolve.outputs.version }}
+
+  desktop:
+    needs: resolve
+    uses: ./.github/workflows/build-desktop.yml
     secrets: inherit
     with:
       version: ${{ needs.resolve.outputs.version }}
@@ -167,9 +152,18 @@ jobs:
     with:
       version: ${{ needs.resolve.outputs.version }}
 
-  # Once all 5 builds are done, gather everything and publish the release.
+  # Feeds the in-app updater (update.json / update_beta.json).
+  update-metadata:
+    needs: [ resolve, publish-release ]
+    uses: ./.github/workflows/publish-update-metadata.yml
+    permissions:
+      contents: write
+    with:
+      tag: ${{ needs.resolve.outputs.tag }}
+
+  # Once the builds are done, gather every file and publish the release.
   publish-release:
-    needs: [ resolve, windows, macos, linux, android, ios ]
+    needs: [ resolve, android, desktop, ios ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -213,38 +207,18 @@ jobs:
             | `app-armeabi-v7a-release.apk` | Older 32-bit phones |
             | `app-x86_64-release.apk` | Emulators / x86 tablets |
 
-            ### iOS
-            | File | Use case |
-            |------|----------|
-            | `LastStats-ios.ipa` | Unsigned: install with AltStore / Sideloadly / TrollStore (or re-sign it yourself) |
-
             ### Desktop
             | File | Platform |
             |------|----------|
-            | `LastStats-Setup-x64.exe` | **Windows (x64) — recommended installer** |
-            | `LastStats-Setup-arm64.exe` | **Windows on ARM (Snapdragon) — recommended installer** |
+            | `LastStats-Setup.exe` | **Windows (x64) — recommended installer** (also used by the in-app updater) |
             | `laststats-windows.zip` | Windows (x64), portable / no install |
-            | `laststats-windows-arm64.zip` | Windows on ARM, portable / no install |
-            | `LastStats-linux-x64.deb` | **Linux x64 (Debian/Ubuntu/Mint) — recommended installer** |
-            | `LastStats-linux-arm64.deb` | **Linux ARM64 (Debian/Ubuntu, Raspberry Pi...) — recommended installer** |
-            | `LastStats-linux-x64.rpm` | **Linux x64 (Fedora/openSUSE/RHEL) — recommended installer** |
-            | `LastStats-linux-arm64.rpm` | **Linux ARM64 (Fedora/openSUSE) — recommended installer** |
-            | `install-linux.sh` | Linux, any CPU: picks the right package for your distro |
-            | `LastStats-x86_64.AppImage` | Linux x64, any distro (portable) |
-            | `LastStats-aarch64.AppImage` | Linux ARM64, any distro (portable) |
-            | `laststats-linux.zip`   | Linux x64, manual install |
-            | `laststats-linux-arm64.zip` | Linux ARM64, manual install |
-            | `LastStats-macos-arm64.dmg` | **macOS Apple Silicon (M1 and later) — recommended installer** (drag to Applications) |
-            | `LastStats-macos-x64.dmg` | **macOS Intel — recommended installer** (drag to Applications) |
-            | `LastStats-macos.dmg`   | macOS universal (Intel + Apple Silicon) installer |
-            | `laststats-macos-arm64.zip` | macOS Apple Silicon, manual install |
-            | `laststats-macos-x64.zip` | macOS Intel, manual install |
-            | `laststats-macos.zip`   | macOS universal, manual install |
-
-      # NOTE: publishing the update.json / update_beta.json file for the
-      # app's auto-update check is handled by a separate workflow:
-      # publish-update-metadata.yml — it triggers automatically once this
-      # release is published, no action needed here.
+            | `laststats-linux.deb` / `laststats-linux-arm64.deb` | **Linux (Debian/Ubuntu/Mint) — recommended** |
+            | `laststats-linux.rpm` / `laststats-linux-arm64.rpm` | **Linux (Fedora/openSUSE/RHEL) — recommended** |
+            | `LastStats.AppImage` / `LastStats-arm64.AppImage` | Linux x64 / ARM64, any distro (portable) |
+            | `laststats-linux.zip` / `laststats-linux-arm64.zip` | Linux, manual install |
+            | `LastStats-macos-arm64.dmg` | **macOS Apple Silicon (M1 and later) — recommended installer** |
+            | `LastStats-macos-x64.dmg` | **macOS Intel — recommended installer** |
+            | `laststats-macos-arm64.zip` / `laststats-macos-x64.zip` | macOS, manual install |
 
       # Discord: same script as the news workflow (full changelog, bold, lists, tables)
       - name: Send Discord Beta Notification
