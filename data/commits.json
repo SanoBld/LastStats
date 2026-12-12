@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-12T22:21:33Z",
+  "updated": "2026-12-12T23:11:43Z",
   "commits": [
+    {
+      "sha": "af7917aae6f3ac3df51aa7d62317e92e74bba319",
+      "message": "site",
+      "date": "2026-12-12T23:11:01Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/af7917aae6f3ac3df51aa7d62317e92e74bba319",
+      "tags": []
+    },
     {
       "sha": "c5604f287e048b477d7e0536c771f07a02788ce4",
       "message": "Add scrobble backup functionality to download listening history from Last.fm and ListenBrainz\n\n- Implemented a new JavaScript file (backup.js) for handling the backup process.\n- Added functions to fetch and merge listening history from Last.fm and ListenBrainz.\n- Included data cleaning and deduplication logic to ensure accurate records.\n- Created file download options for various formats including JSON, Excel, HTML, and PDF.\n- Enhanced user interface elements for input and progress tracking during the backup process.",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/8627d32bed3c72e0504b285dd1fa1d90636b06fd",
-      "tags": []
-    },
-    {
-      "sha": "28fdfd4cf19910f0e23a911027fe182c7c6754e1",
-      "message": "feat: améliorer la réactivité de la page des versions avec des ajustements CSS et une mise à jour du comportement de défilement",
-      "date": "2026-10-06T09:40:31Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/28fdfd4cf19910f0e23a911027fe182c7c6754e1",
       "tags": []
     }
   ]

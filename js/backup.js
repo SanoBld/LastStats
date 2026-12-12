@@ -15,7 +15,6 @@
   };
   const lang = () => (window.i18n && window.i18n.lang) || document.documentElement.lang || 'fr';
   const nf = (n) => new Intl.NumberFormat(lang()).format(n);
-  const df = (ts) => new Intl.DateTimeFormat(lang(), { dateStyle: 'medium' }).format(new Date(ts * 1000));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const LFM_API = 'https://ws.audioscrobbler.com/2.0/';
@@ -127,11 +126,15 @@
       checkStop();
       try {
         const res = await fetch(url, opts);
+        const left = Number(res.headers.get('X-RateLimit-Remaining'));
+        const resetIn = Number(res.headers.get('X-RateLimit-Reset-In'));
         if (res.status === 429) {
           const wait = Number(res.headers.get('X-RateLimit-Reset-In')) || 2 + attempt * 3;
           await sleep(wait * 1000);
           continue;
         }
+        // Nearly out of requests: wait for the window to reset instead of being refused.
+        if (res.headers.has('X-RateLimit-Remaining') && left <= 1 && resetIn > 0) await sleep(resetIn * 1000);
         if (res.status === 204) return null;
         // ListenBrainz may answer with a "verifying your browser" page instead of JSON.
         if (!/json/i.test(res.headers.get('Content-Type') || '')) throw new BlockedError('html');
@@ -158,7 +161,7 @@
         const b = r && r.body;
         if (b && b.error) {
           if (b.error === 6) throw new UserError(tr('bk.err.lfm_user', 'Utilisateur Last.fm introuvable : {u}.', { u: user }));
-          if (b.error === 10 || b.error === 26) throw new UserError(tr('bk.err.lfm_key', 'Cette clé API Last.fm ne fonctionne pas. Ouvre « Clé API Last.fm » et colle la tienne.'));
+          if (b.error === 10 || b.error === 26) throw new UserError(tr('bk.err.lfm_key', 'Cette clé API Last.fm ne fonctionne pas. Réessayez plus tard, ou collez votre propre clé si vous avez un abonnement Last.fm Pro.'));
           if (b.error === 17) throw new UserError(tr('bk.err.lfm_private', 'Ce profil Last.fm cache ses écoutes récentes.'));
           await sleep(1500 * (attempt + 1)); // 8, 11, 16, 29: Last.fm is busy, try again
           continue;
@@ -216,7 +219,7 @@
       // Refused (bot check, no CORS header) or down: the token is what lets the API know who asks.
       throw new UserError(token
         ? tr('bk.err.lb_blocked_token', 'ListenBrainz refuse la demande pour le moment. Vérifie ton jeton ou réessaie dans quelques minutes.')
-        : tr('bk.err.lb_blocked', 'ListenBrainz refuse la demande. Ouvre « Jeton ListenBrainz », colle ton jeton et réessaie.'));
+        : tr('bk.err.lb_blocked', 'ListenBrainz refuse la demande. Ouvrez « Jeton ListenBrainz », collez votre jeton et réessayez.'));
     }
   }
   async function lbPages(user, token, from, to, progress) {
@@ -249,7 +252,6 @@
       progress(out.length, 0, span > 0 && last ? Math.min(1, (to - last) / span) : null);
       if (reached || ls.length < 1000 || !last) break;
       max = last;
-      await sleep(250);
     }
     return out;
   }
@@ -258,15 +260,6 @@
   const pad = (n) => String(n).padStart(2, '0');
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
   const safe = (s) => String(s || 'scrobbles').replace(/[^\w.-]+/g, '_');
-
-  function download(name, text, type) {
-    const blob = new Blob([text], { type });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-  }
 
   // The app's backup file: one entry per year, each one a JSON text {v:2, ts, ok, data:[[ts,track,artist,album]]}.
   // Years are split in local time, like the app. A year cut by the chosen dates is marked not complete,
@@ -300,7 +293,27 @@
     });
   }
 
-  // Texts of the Excel file and of the report, in the page's language.
+  // ── Dates and lengths in the page's language ──────────────────────────────────────────────
+  const dfLong = (ts) => new Intl.DateTimeFormat(lang(), { dateStyle: 'long', timeStyle: 'short' }).format(new Date(ts * 1000));
+  const dfDay = (ts) => new Intl.DateTimeFormat(lang(), { dateStyle: 'long' }).format(new Date(ts * 1000));
+  // "1 year and 12 days": whole years, then months, then days, between two times.
+  function duration(a, b) {
+    const d1 = new Date(a * 1000), d2 = new Date(b * 1000);
+    let y = d2.getFullYear() - d1.getFullYear();
+    let m = d2.getMonth() - d1.getMonth();
+    let d = d2.getDate() - d1.getDate();
+    if (d < 0) { m--; d += new Date(d2.getFullYear(), d2.getMonth(), 0).getDate(); }
+    if (m < 0) { y--; m += 12; }
+    const unit = (n, u) => new Intl.NumberFormat(lang(), { style: 'unit', unit: u, unitDisplay: 'long' }).format(n);
+    const parts = [];
+    if (y) parts.push(unit(y, 'year'));
+    if (m) parts.push(unit(m, 'month'));
+    if (d || !parts.length) parts.push(unit(d, 'day'));
+    try { return new Intl.ListFormat(lang(), { type: 'conjunction' }).format(parts); } catch (e) { return parts.join(', '); }
+  }
+  const pct = (f) => new Intl.NumberFormat(lang(), { style: 'percent', maximumFractionDigits: 0 }).format(Math.max(0, Math.min(1, f)));
+
+  // Texts of the files (Excel, web page, PDF), in the page's language.
   function labels() {
     const l = lang();
     return {
@@ -314,45 +327,51 @@
       perDay: tr('bk.r.per_day', 'écoutes par jour'), byYear: tr('bk.r.by_year', 'Par année'), topsTitle: tr('bk.r.tops', 'Classements'),
       topArtists: tr('bk.r.top_artists', 'Artistes les plus écoutés'), topTracks: tr('bk.r.top_tracks', 'Titres les plus écoutés'),
       topAlbums: tr('bk.r.top_albums', 'Albums les plus écoutés'), history: tr('bk.r.history', 'Historique complet'),
-      search: tr('bk.r.search', 'Rechercher un titre, un artiste, un album…'), page: tr('bk.r.page', 'Page {p} sur {n}'),
+      search: tr('bk.r.search', 'Rechercher un titre, un artiste, un album'), page: tr('bk.r.page', 'Page {p} sur {n}'),
       madeWith: tr('bk.r.made_with', 'Créé avec'),
+      overview: tr('bk.r.overview', 'Vue d’ensemble'), byMonth: tr('bk.r.by_month', 'Par mois'),
+      byHour: tr('bk.r.by_hour', 'Par heure'), byWeekday: tr('bk.r.by_weekday', 'Par jour de la semaine'),
+      first: tr('bk.res.first', 'premier scrobble'), last: tr('bk.res.last', 'dernier scrobble'), length: tr('bk.res.length', 'durée'),
+      activeDays: tr('bk.r.active_days', 'jours d’écoute'), bestDay: tr('bk.r.best_day', 'journée record'),
+      sources: tr('bk.r.sources', 'Sources'), all: tr('bk.r.all', 'Tout'), allYears: tr('bk.r.all_years', 'Toutes les années'),
+      noMatch: tr('bk.r.no_match', 'Aucun résultat'),
+      firstListen: tr('bk.r.first_listen', 'première écoute'),
+      periodText: (a, b) => tr('bk.r.period', 'Du {a} au {b}', { a: dfDay(a), b: dfDay(b) }),
+      dateLong: dfLong, duration,
     };
   }
+
   const baseName = (r) => 'scrobbles_' + safe(r.users[r.main]) + '_' + today();
   function downloadBlob(name, blob) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
+  // Each format gives a file. The PDF takes a while on a big history: it reports its progress.
   const FORMATS = {
-    laststats: (r) => download('laststats_backup_' + today() + '.json', buildLastStats(r), 'application/json'),
-    xlsx: (r) => downloadBlob(baseName(r) + '.xlsx', window.BkExport.xlsx(r, labels())),
-    html: (r) => download(baseName(r) + '.html', window.BkExport.report(r, labels()), 'text/html;charset=utf-8'),
-    // PDF: the report laid out for paper, opened in a new tab where the browser's print dialog saves it as PDF.
-    // That is the only way every alphabet (Japanese, Arabic...) shows right without shipping huge fonts.
-    pdf: (r) => {
-      const blob = new Blob([window.BkExport.report(r, labels(), { print: true })], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const w = window.open(url, '_blank');
-      if (!w) { downloadBlob(baseName(r) + '_print.html', blob); setStatus(tr('bk.err.popup', 'Ton navigateur a bloqué le nouvel onglet : ouvre le fichier téléchargé puis choisis « Enregistrer au format PDF » dans l’impression.'), 'error'); }
-      setTimeout(() => URL.revokeObjectURL(url), 120000);
-    },
+    laststats: async (r) => downloadBlob('laststats_backup_' + today() + '.json', new Blob([buildLastStats(r)], { type: 'application/json' })),
+    xlsx: async (r) => downloadBlob(baseName(r) + '.xlsx', window.BkExport.xlsx(r, labels())),
+    html: async (r) => downloadBlob(baseName(r) + '.html', new Blob([await window.BkExport.report(r, labels())], { type: 'text/html;charset=utf-8' })),
+    pdf: async (r, onProgress) => downloadBlob(baseName(r) + '.pdf', await window.BkPdf.build(r, labels(), onProgress)),
   };
 
   // ── Page ────────────────────────────────────────────────────────────────────────────────────
   let running = false;
+  let building = false;
   let result = null;
+  const baseTitle = document.title;
 
   const el = {
     lfmUser: $('bk-lfm-user'), lfmKey: $('bk-lfm-key'), lbUser: $('bk-lb-user'), lbToken: $('bk-lb-token'),
     mainBox: $('bk-main'), rangeTo: $('bk-to'), rangeFrom: $('bk-from'), rangeBox: $('bk-range-dates'),
     start: $('bk-start'), stop: $('bk-stop'), status: $('bk-status'), progress: $('bk-progress'),
-    result: $('bk-result'), summary: $('bk-summary'),
+    result: $('bk-result'), summary: $('bk-summary'), notify: $('bk-notify'), notifyRow: $('bk-notify-row'),
   };
   const state = { main: 'lfm', range: 'all' };
+  const S = window.Smooth || { show: (e) => { e.hidden = false; }, hide: (e) => { e.hidden = true; }, toggle: (e, on) => { e.hidden = !on; } };
 
   function setSeg(box, value) {
     box.querySelectorAll('[data-value]').forEach((b) => {
@@ -374,16 +393,16 @@
   }
 
   function refreshForm() {
-    const both = el.lfmUser.value.trim() && el.lbUser.value.trim();
-    el.mainBox.hidden = !both;
-    el.rangeBox.hidden = state.range !== 'dates';
+    const both = !!(el.lfmUser.value.trim() && el.lbUser.value.trim());
+    S.toggle(el.mainBox, both);
+    S.toggle(el.rangeBox, state.range === 'dates');
     el.start.disabled = running || !(el.lfmUser.value.trim() || el.lbUser.value.trim());
   }
 
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify({
-        lfm: el.lfmUser.value.trim(), lb: el.lbUser.value.trim(), main: state.main,
+        lfm: el.lfmUser.value.trim(), lb: el.lbUser.value.trim(), main: state.main, notify: el.notify.checked,
       }));
     } catch (e) {}
   }
@@ -393,6 +412,7 @@
       if (s.lfm) el.lfmUser.value = s.lfm;
       if (s.lb) el.lbUser.value = s.lb;
       if (s.main === 'lb' || s.main === 'lfm') state.main = s.main;
+      el.notify.checked = !!s.notify && 'Notification' in window && Notification.permission === 'granted';
     } catch (e) {}
   }
 
@@ -409,33 +429,81 @@
     return siteKeys.length ? siteKeys[Math.floor(Math.random() * siteKeys.length)] : '';
   }
 
-  // One row per service: name, count and a bar.
+  // ── Progress: the app's wavy line, and the percentage in the tab title ──
+  // Wavy line of Material 3 Expressive: a moving wave up to the progress, a small gap, then the flat track
+  // with a stop dot at its end. Without a known total it runs as an indeterminate wave.
+  function wave() {
+    const w = document.createElement('div');
+    w.className = 'bk-wave is-indeterminate';
+    w.setAttribute('role', 'progressbar');
+    w.setAttribute('aria-valuemin', '0');
+    w.setAttribute('aria-valuemax', '100');
+    w.innerHTML = '<span class="bk-wave-active"></span><span class="bk-wave-track"></span>';
+    return {
+      el: w,
+      set(f) {
+        if (f == null) { w.classList.add('is-indeterminate'); w.removeAttribute('aria-valuenow'); return; }
+        w.classList.remove('is-indeterminate');
+        const v = Math.max(0, Math.min(1, f));
+        w.style.setProperty('--p', v);
+        w.classList.toggle('is-full', v >= 1);
+        w.setAttribute('aria-valuenow', String(Math.round(v * 100)));
+      },
+    };
+  }
+
+  const shares = new Map(); // job -> fraction done, for the tab title
+  function titleProgress() {
+    if (!shares.size) { document.title = baseTitle; return; }
+    let sum = 0;
+    shares.forEach((v) => { sum += v; });
+    document.title = pct(sum / shares.size) + ' | ' + baseTitle;
+  }
+
+  // One row per service: name, count and the wavy line.
   function progressRow(id, label) {
     const row = document.createElement('div');
     row.className = 'bk-prog-row';
-    row.innerHTML = '<div class="bk-prog-head"><span class="bk-prog-name"></span><span class="bk-prog-count"></span></div>' +
-      '<div class="bk-bar"><div class="bk-bar-fill"></div></div>';
+    row.innerHTML = '<div class="bk-prog-head"><span class="bk-prog-name"></span><span class="bk-prog-count"></span></div>';
     row.querySelector('.bk-prog-name').textContent = label;
+    const w = wave();
+    row.appendChild(w.el);
     el.progress.appendChild(row);
     const count = row.querySelector('.bk-prog-count');
-    const bar = row.querySelector('.bk-bar-fill');
+    shares.set(id, 0);
     return {
       // `fraction` is used when the total is unknown but the share of time already covered is.
       set(n, total, fraction) {
-        count.textContent = total ? nf(n) + ' / ' + nf(total) : nf(n);
         const f = total ? n / total : fraction;
-        if (f != null) { row.classList.remove('is-indeterminate'); bar.style.width = Math.min(100, f * 100) + '%'; }
-        else row.classList.add('is-indeterminate');
+        count.textContent = (total ? nf(n) + ' / ' + nf(total) : nf(n)) + (f != null ? ', ' + pct(f) : '');
+        w.set(f == null ? null : f);
+        if (f != null) { shares.set(id, Math.min(1, f)); titleProgress(); }
       },
-      done(n) { count.textContent = nf(n); bar.style.width = '100%'; row.classList.remove('is-indeterminate'); row.classList.add('is-done'); },
-      fail() { row.classList.add('is-failed'); row.classList.remove('is-indeterminate'); },
+      done(n) { count.textContent = nf(n); w.set(1); row.classList.add('is-done'); shares.set(id, 1); titleProgress(); },
+      fail() { row.classList.add('is-failed'); w.set(0); },
     };
   }
 
   function setStatus(text, kind) {
     el.status.textContent = text || '';
     el.status.className = 'bk-status' + (kind ? ' is-' + kind : '');
-    el.status.hidden = !text;
+    S.toggle(el.status, !!text);
+  }
+
+  // ── Notification at the end (also when the tab is in the background) ──
+  const canNotify = () => 'Notification' in window && window.isSecureContext;
+  async function askNotify() {
+    if (!canNotify()) return false;
+    if (Notification.permission === 'granted') return true;
+    if (Notification.permission === 'denied') return false;
+    return (await Notification.requestPermission()) === 'granted';
+  }
+  function notify(title, body) {
+    if (!el.notify.checked || !canNotify() || Notification.permission !== 'granted') return;
+    try {
+      const n = new Notification(title, { body, icon: 'assets/img/favicon-light.png', tag: 'ls-backup' });
+      n.onclick = () => { window.focus(); n.close(); };
+    } catch (e) { /* some phones only allow notifications from an installed app */ }
   }
 
   function dayStart(v) { const d = new Date(v + 'T00:00:00'); return Math.floor(d.getTime() / 1000); }
@@ -456,7 +524,7 @@
     let key = el.lfmKey.value.trim();
     if (lfm && !key) key = await siteKey();
     if (lfm && !key) {
-      setStatus(tr('bk.err.no_key', 'La clé Last.fm de LastStats n’est pas disponible : ouvre « Clé API Last.fm » et colle la tienne.'), 'error');
+      setStatus(tr('bk.err.no_key', 'La clé Last.fm de LastStats n’est pas disponible pour le moment.'), 'error');
       $('bk-key-details').open = true;
       el.lfmKey.focus();
       return;
@@ -464,23 +532,24 @@
 
     save();
     running = true; stopFlag = false; result = null;
-    el.result.hidden = true;
+    shares.clear();
+    S.hide(el.result);
     el.progress.innerHTML = '';
-    el.progress.hidden = false;
-    el.stop.hidden = false;
+    S.show(el.progress);
+    S.show(el.stop);
     document.body.classList.add('bk-running');
     refreshForm();
-    setStatus(tr('bk.status.loading', 'Téléchargement en cours. Garde cette page ouverte.'));
+    setStatus(tr('bk.status.loading', 'Téléchargement en cours. Gardez cette page ouverte.'));
 
     const main = lfm && lb ? state.main : (lfm ? 'lfm' : 'lb');
     const jobs = [];
     const got = {};
     if (lfm) {
-      const p = progressRow('lfm', 'Last.fm · ' + lfm);
+      const p = progressRow('lfm', 'Last.fm: ' + lfm);
       jobs.push(fetchLastFm(lfm, key, from, to, p.set).then((l) => { got.lfm = dedupe(l.sort(byTs)); p.done(got.lfm.length); }, (e) => { p.fail(); throw e; }));
     }
     if (lb) {
-      const p = progressRow('lb', 'ListenBrainz · ' + lb);
+      const p = progressRow('lb', 'ListenBrainz: ' + lb);
       jobs.push(fetchListenBrainz(lb, token, from, to, p.set).then((l) => { got.lb = dedupe(l.sort(byTs)); p.done(got.lb.length); }, (e) => { p.fail(); throw e; }));
     }
 
@@ -493,8 +562,7 @@
       const otherKey = main === 'lfm' ? 'lb' : 'lfm';
       let added = [];
       if (got[otherKey]) {
-        setStatus(tr('bk.status.merging', 'Fusion des deux historiques…'));
-        await sleep(30);
+        setStatus(tr('bk.status.merging', 'Fusion des deux historiques'));
         added = fill(base, got[otherKey]).map((s) => Object.assign(s, { src: otherKey }));
       }
       const list = base.concat(added).sort(byTs);
@@ -503,23 +571,30 @@
         users: Object.assign({}, lfm ? { lfm } : {}, lb ? { lb } : {}),
         counts: { lfm: got.lfm ? got.lfm.length : null, lb: got.lb ? got.lb.length : null, added: added.length, other: otherKey },
       };
-      revealResult();
       setStatus('');
+      S.hide(el.progress);
+      revealResult();
+      notify(tr('bk.n.done_title', 'Vos scrobbles sont prêts'), tr('bk.n.done_body', '{n} scrobbles récupérés. Choisissez un format de fichier.', { n: nf(list.length) }));
     } catch (e) {
-      if (e instanceof StopError) setStatus(tr('bk.status.stopped', 'Téléchargement arrêté.'));
-      else if (e instanceof UserError) setStatus(e.message, 'error');
-      else setStatus(tr('bk.err.network', 'Le téléchargement a échoué (réseau ou service indisponible). Réessaie dans un moment.'), 'error');
+      let msg;
+      if (e instanceof StopError) msg = tr('bk.status.stopped', 'Téléchargement arrêté.');
+      else if (e instanceof UserError) msg = e.message;
+      else msg = tr('bk.err.network', 'Le téléchargement a échoué (réseau ou service indisponible). Réessayez dans un moment.');
+      setStatus(msg, e instanceof StopError ? '' : 'error');
+      if (!(e instanceof StopError)) notify(tr('bk.n.fail_title', 'Le téléchargement a échoué'), msg);
     } finally {
       running = false;
-      el.stop.hidden = true;
+      shares.clear();
+      titleProgress();
+      S.hide(el.stop);
       document.body.classList.remove('bk-running');
       refreshForm();
     }
   }
 
-  function chip(label, value) {
+  function tile(label, value, wide) {
     const d = document.createElement('div');
-    d.className = 'bk-stat';
+    d.className = 'bk-stat' + (wide ? ' is-wide' : '');
     d.innerHTML = '<span class="bk-stat-value"></span><span class="bk-stat-label"></span>';
     d.firstChild.textContent = value;
     d.lastChild.textContent = label;
@@ -530,23 +605,54 @@
     if (!result) return;
     const r = result;
     el.summary.innerHTML = '';
-    el.summary.appendChild(chip(tr('bk.res.total', 'scrobbles au total'), nf(r.list.length)));
-    if (r.counts.lfm !== null) el.summary.appendChild(chip(tr('bk.res.from_lfm', 'depuis Last.fm'), nf(r.counts.lfm)));
-    if (r.counts.lb !== null) el.summary.appendChild(chip(tr('bk.res.from_lb', 'depuis ListenBrainz'), nf(r.counts.lb)));
+    el.summary.appendChild(tile(tr('bk.res.total', 'scrobbles au total'), nf(r.list.length)));
+    if (r.counts.lfm !== null) el.summary.appendChild(tile(tr('bk.res.from_lfm', 'depuis Last.fm'), nf(r.counts.lfm)));
+    if (r.counts.lb !== null) el.summary.appendChild(tile(tr('bk.res.from_lb', 'depuis ListenBrainz'), nf(r.counts.lb)));
     if (r.counts.lfm !== null && r.counts.lb !== null) {
       const other = r.counts.other === 'lfm' ? 'Last.fm' : 'ListenBrainz';
-      el.summary.appendChild(chip(tr('bk.res.added', 'ajoutés par {s} à la fusion', { s: other }), nf(r.counts.added)));
+      el.summary.appendChild(tile(tr('bk.res.added', 'ajoutés par {s} à la fusion', { s: other }), nf(r.counts.added)));
     }
     if (r.list.length) {
-      el.summary.appendChild(chip(tr('bk.res.period', 'période'), df(r.list[0].ts) + ' → ' + df(r.list[r.list.length - 1].ts)));
+      const a = r.list[0].ts, b = r.list[r.list.length - 1].ts;
+      el.summary.appendChild(tile(tr('bk.res.first', 'premier scrobble'), dfLong(a), true));
+      el.summary.appendChild(tile(tr('bk.res.last', 'dernier scrobble'), dfLong(b), true));
+      el.summary.appendChild(tile(tr('bk.res.length', 'durée'), duration(a, b), true));
     }
-    el.result.querySelectorAll('[data-format]').forEach((b) => { b.disabled = !r.list.length; });
+    el.result.querySelectorAll('[data-format]').forEach((b) => { b.disabled = !r.list.length || building; });
     $('bk-empty').hidden = r.list.length > 0;
-    el.result.hidden = false;
   }
   function revealResult() {
     showResult();
-    el.result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    S.show(el.result, { scroll: true });
+  }
+
+  // A file button shows its own wavy line while the file is made.
+  async function makeFile(btn) {
+    if (!result || building) return;
+    const kind = btn.dataset.format;
+    building = true;
+    el.result.querySelectorAll('[data-format]').forEach((b) => { b.disabled = true; });
+    btn.classList.add('is-busy');
+    const w = wave();
+    w.el.classList.add('bk-file-wave');
+    btn.querySelector('.bk-file-text').appendChild(w.el);
+    shares.clear();
+    shares.set('file', 0);
+    const onProgress = (f) => { w.set(f); shares.set('file', f); titleProgress(); };
+    try {
+      await new Promise((res) => requestAnimationFrame(() => res())); // let the line show before the work starts
+      await FORMATS[kind](result, onProgress);
+      if (kind === 'pdf') notify(tr('bk.n.pdf_title', 'Votre PDF est prêt'), tr('bk.n.pdf_body', 'Il est dans vos téléchargements.'));
+    } catch (e) {
+      setStatus(tr('bk.err.file', 'Le fichier n’a pas pu être créé. Réessayez.'), 'error');
+    } finally {
+      building = false;
+      shares.clear();
+      titleProgress();
+      w.el.remove();
+      btn.classList.remove('is-busy');
+      showResult();
+    }
   }
 
   function init() {
@@ -562,15 +668,26 @@
     el.stop.addEventListener('click', () => { stopFlag = true; });
     el.result.addEventListener('click', (e) => {
       const b = e.target.closest('[data-format]');
-      if (b && result && FORMATS[b.dataset.format]) FORMATS[b.dataset.format](result);
+      if (b && !b.disabled) makeFile(b);
     });
-    window.addEventListener('beforeunload', (e) => { if (running) { e.preventDefault(); e.returnValue = ''; } });
+    if (canNotify()) {
+      el.notify.addEventListener('change', async () => {
+        if (el.notify.checked && !(await askNotify())) {
+          el.notify.checked = false;
+          setStatus(tr('bk.err.notify', 'Les notifications sont bloquées pour ce site dans votre navigateur.'), 'error');
+        }
+        save();
+      });
+    } else {
+      el.notifyRow.hidden = true;
+    }
+    window.addEventListener('beforeunload', (e) => { if (running || building) { e.preventDefault(); e.returnValue = ''; } });
     const placeholders = () => document.querySelectorAll('[data-i18n-ph]').forEach((i) => {
       if (!i.dataset.phFr) i.dataset.phFr = i.placeholder;
       i.placeholder = tr(i.dataset.i18nPh, i.dataset.phFr);
     });
     placeholders();
-    if (window.i18n) window.i18n.onChange(() => { placeholders(); if (!el.result.hidden) showResult(); refreshForm(); });
+    if (window.i18n) window.i18n.onChange(() => { placeholders(); if (result) showResult(); refreshForm(); });
     refreshForm();
   }
 

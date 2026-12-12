@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LastStats · Sauvegarder mes scrobbles</title>
+<title>LastStats | Sauvegarde</title>
 <meta name="description" content="Téléchargez tout votre historique Last.fm et ListenBrainz dans un fichier : pour l'app LastStats, Excel, une page web ou un PDF.">
 <meta name="theme-color" content="#10617D">
 <script src="js/palette-data.js"></script>
@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/animations.css">
 <link rel="icon" href="assets/img/favicon-light.png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="assets/img/favicon-dark.png" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="css/fonts-intl.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/project.css">
 <link rel="stylesheet" href="css/help.css">
@@ -93,7 +94,7 @@
               <label class="bk-field">
                 <span class="bk-label" data-i18n="bk.token.label">Votre jeton</span>
                 <input id="bk-lb-token" type="password" name="listenbrainz-token" autocomplete="off" spellcheck="false" autocapitalize="off"
-                       placeholder="xxxxxxxx-xxxx-…">
+                       placeholder="xxxxxxxx-xxxx-xxxx">
               </label>
               <p class="bk-hint" data-i18n-html="bk.token.hint">Il se trouve dans <a href="https://listenbrainz.org/settings/" target="_blank" rel="noopener">vos réglages ListenBrainz</a>. Il sert seulement à lire vos écoutes et n’est jamais enregistré.</p>
             </details>
@@ -130,6 +131,14 @@
       </div>
 
       <!-- 3. go -->
+      <label class="bk-switch-row reveal" id="bk-notify-row">
+        <span class="bk-switch-text">
+          <span class="bk-switch-title" data-i18n="bk.notify.title">Me prévenir à la fin</span>
+          <span class="bk-switch-desc" data-i18n="bk.notify.desc">Une notification arrive quand vos scrobbles sont prêts, même si vous êtes sur un autre onglet.</span>
+        </span>
+        <input type="checkbox" id="bk-notify" class="bk-switch" role="switch">
+      </label>
+
       <div class="bk-actions reveal">
         <button id="bk-start" type="submit" class="rel-gh bk-primary md-ripple">
           <span class="ms" aria-hidden="true">download</span>
@@ -156,7 +165,7 @@
           <span class="ms" aria-hidden="true">smartphone</span>
           <span class="bk-file-text">
             <span class="bk-file-name" data-i18n="bk.f.app">Pour l’app LastStats (.json)</span>
-            <span class="bk-file-desc" data-i18n="bk.f.app_d">À ouvrir dans l’app : Paramètres › Sauvegarde &amp; restauration › Restaurer une sauvegarde. Votre historique est fusionné avec celui déjà sur l’appareil.</span>
+            <span class="bk-file-desc" data-i18n="bk.f.app_d">À ouvrir dans l’app : Paramètres &gt; Sauvegarde &amp; restauration &gt; Restaurer une sauvegarde. Votre historique est fusionné avec celui déjà sur l’appareil.</span>
           </span>
         </button>
         <button type="button" class="bk-file md-ripple" data-format="xlsx">
@@ -170,14 +179,14 @@
           <span class="ms" aria-hidden="true">code</span>
           <span class="bk-file-text">
             <span class="bk-file-name" data-i18n="bk.f.html">Page web (.html)</span>
-            <span class="bk-file-desc" data-i18n="bk.f.html_d">Un rapport aux couleurs du site : chiffres, années, classements et tout l’historique avec une recherche. S’ouvre dans n’importe quel navigateur.</span>
+            <span class="bk-file-desc" data-i18n="bk.f.html_d">Un rapport aux couleurs du site, avec toutes vos données : chiffres, années, mois, heures, classements complets et tout l’historique avec recherche et filtres. S’ouvre dans n’importe quel navigateur.</span>
           </span>
         </button>
         <button type="button" class="bk-file md-ripple" data-format="pdf">
           <span class="ms" aria-hidden="true">description</span>
           <span class="bk-file-text">
             <span class="bk-file-name" data-i18n="bk.f.pdf">PDF</span>
-            <span class="bk-file-desc" data-i18n="bk.f.pdf_d">Le même rapport, mis en page pour l’impression. Choisissez « Enregistrer au format PDF » dans la fenêtre qui s’ouvre. Un gros historique fait beaucoup de pages.</span>
+            <span class="bk-file-desc" data-i18n="bk.f.pdf_d">Un document prêt à imprimer ou à partager : chiffres, années, classements et tout l’historique. Un gros historique fait beaucoup de pages et prend un peu de temps.</span>
           </span>
         </button>
       </div>
@@ -214,9 +223,11 @@
   <script src="js/main.js"></script>
   <script src="js/cursor.js"></script>
   <script src="js/ripple.js"></script>
+  <script src="js/smooth.js"></script>
   <script src="js/expressive.js"></script>
   <script src="js/nav-autohide.js"></script>
   <script src="js/backup-export.js"></script>
+  <script src="js/backup-pdf.js"></script>
   <script src="js/backup.js"></script>
 </body>
 </html>

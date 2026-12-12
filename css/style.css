@@ -47,9 +47,14 @@
   --shape-xl: 28px;
   --shape-full: 999px;
 
-  --font-display: 'Google Sans Flex', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-body: 'Google Sans Flex', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Google Sans Flex for Latin, then the Noto Sans pieces of css/fonts-intl.css for every other alphabet.
+     Han characters take the Japanese or Chinese shapes depending on the page language. */
+  --font-intl: 'Noto Sans', 'Noto Sans Arabic', 'Noto Sans Hebrew', 'Noto Sans Thai', 'Noto Sans JP', 'Noto Sans KR', 'Noto Sans SC', 'Noto Sans TC';
+  --font-display: 'Google Sans Flex', var(--font-intl), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Google Sans Flex', var(--font-intl), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
+html:lang(zh) { --font-intl: 'Noto Sans', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans JP', 'Noto Sans KR', 'Noto Sans Arabic', 'Noto Sans Hebrew', 'Noto Sans Thai'; }
+html:lang(ko) { --font-intl: 'Noto Sans', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans Arabic', 'Noto Sans Hebrew', 'Noto Sans Thai'; }
 
 [data-theme="dark"] {
   --md-primary: #83D1F0;
