@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-12T22:08:56Z",
+  "updated": "2026-12-12T22:21:33Z",
   "commits": [
+    {
+      "sha": "c5604f287e048b477d7e0536c771f07a02788ce4",
+      "message": "Add scrobble backup functionality to download listening history from Last.fm and ListenBrainz\n\n- Implemented a new JavaScript file (backup.js) for handling the backup process.\n- Added functions to fetch and merge listening history from Last.fm and ListenBrainz.\n- Included data cleaning and deduplication logic to ensure accurate records.\n- Created file download options for various formats including JSON, Excel, HTML, and PDF.\n- Enhanced user interface elements for input and progress tracking during the backup process.",
+      "date": "2026-12-12T22:20:58Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/c5604f287e048b477d7e0536c771f07a02788ce4",
+      "tags": []
+    },
     {
       "sha": "bdd7c259e33de275031816dab316518fa057964f",
       "message": "kotlin hehe",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/28fdfd4cf19910f0e23a911027fe182c7c6754e1",
-      "tags": []
-    },
-    {
-      "sha": "7e8cb4d585a65db4e2be7e11565a0b2c1ba7405a",
-      "message": "feat: ajouter un chargement infini sur la page des versions avec un indicateur de chargement",
-      "date": "2026-10-06T09:27:44Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/7e8cb4d585a65db4e2be7e11565a0b2c1ba7405a",
       "tags": []
     }
   ]
