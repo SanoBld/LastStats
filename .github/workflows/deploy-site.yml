@@ -78,6 +78,18 @@ jobs:
           curl -fsSL "https://sanobld.github.io/LastStats/news.json" -o site/data/news.json || echo '{"items":[]}' > site/data/news.json
           jq '{count: (.items | length)}' site/data/news.json
 
+      # Built-in Last.fm API keys for the scrobble backup page (backup.html), same pool as the app.
+      # Only the API keys (LS_KEYS) are published: a Last.fm API key is public by design (it is
+      # sent in every request), the shared secrets (LS_SECRETS) never leave GitHub.
+      # Without the secret the file is empty and the page asks for the person's own key.
+      - name: Generate Last.fm keys for the backup page
+        env:
+          LS_KEYS: ${{ secrets.LS_KEYS }}
+        run: |
+          mkdir -p site/data
+          printf '%s' "$LS_KEYS" | jq -Rs '{lastfm: (split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0)))}' > site/data/keys.json
+          jq '{lastfm_keys: (.lastfm | length)}' site/data/keys.json
+
       # README + default branch: the site reads this copy instead of calling the API
       - name: Generate README data
         env:
