@@ -119,10 +119,13 @@
   let stopFlag = false;
   const checkStop = () => { if (stopFlag) throw new StopError('stopped'); };
 
-  // GET with 3 tries for network errors, server errors and rate limits. `parse` may throw UserError.
+  // GET that keeps trying through network errors, server errors and rate limits.
+  // When ListenBrainz refuses requests that come too fast, its answer has no CORS header: the browser
+  // then only sees a network error. So network errors are tried again too, waiting longer each time
+  // (1, 2, 4, 8, 15, 15, 15 s: about a minute and a half before giving up).
   async function getJson(url, opts) {
     let last = null;
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 8; attempt++) {
       checkStop();
       try {
         const res = await fetch(url, opts);
@@ -143,7 +146,7 @@
       } catch (e) {
         if (e instanceof BlockedError) throw e;
         last = e;
-        await sleep(800 * (attempt + 1));
+        if (attempt < 7) await sleep(Math.min(15000, 1000 * 2 ** attempt));
       }
     }
     throw last || new Error('network');
@@ -218,7 +221,7 @@
       if (e instanceof StopError || e instanceof UserError) throw e;
       // Refused (bot check, no CORS header) or down: the token is what lets the API know who asks.
       throw new UserError(token
-        ? tr('bk.err.lb_blocked_token', 'ListenBrainz refuse la demande pour le moment. Vérifie ton jeton ou réessaie dans quelques minutes.')
+        ? tr('bk.err.lb_blocked_token', 'ListenBrainz refuse la demande pour le moment. Vérifiez votre jeton ou réessayez dans quelques minutes.')
         : tr('bk.err.lb_blocked', 'ListenBrainz refuse la demande. Ouvrez « Jeton ListenBrainz », collez votre jeton et réessayez.'));
     }
   }
@@ -252,6 +255,7 @@
       progress(out.length, 0, span > 0 && last ? Math.min(1, (to - last) / span) : null);
       if (reached || ls.length < 1000 || !last) break;
       max = last;
+      await sleep(300); // a short pause between pages keeps ListenBrainz from refusing the next one
     }
     return out;
   }

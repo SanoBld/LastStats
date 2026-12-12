@@ -83,15 +83,17 @@
 .bk-prog-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bk-prog-count { font-variant-numeric: tabular-nums; color: var(--md-on-surface-variant); white-space: nowrap; }
 /* Wavy progress line, like the app (Material 3 Expressive LinearWavyProgressIndicator):
-   a moving wave up to the progress, a 4px gap, then the flat track with a stop dot at its end. */
+   a moving wave up to the progress, a 4px gap, then the flat track with a stop dot at its end.
+   The wave path runs past both edges of its 24px tile: each tile edge then falls inside one smooth
+   stroke, so the tiles join without a notch (a path ending at the edge is cut square there). */
 .bk-wave {
   --p: 0; --wave-c: var(--md-primary); --track-c: var(--md-secondary-container);
   display: flex; align-items: center; gap: 4px; height: 12px; position: relative; overflow: hidden;
 }
 .bk-wave-active {
   flex: 0 0 auto; width: calc(var(--p) * (100% - 4px)); height: 12px; min-width: 0; background: var(--wave-c);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 6 Q6 1 12 6 T24 6' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 24px 12px repeat-x;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 6 Q6 1 12 6 T24 6' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 24px 12px repeat-x;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M-12 6 Q-6 11 0 6 T12 6 T24 6 T36 6' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 24px 12px repeat-x;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M-12 6 Q-6 11 0 6 T12 6 T24 6 T36 6' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 24px 12px repeat-x;
   animation: bk-wave-run 1.1s linear infinite;
   transition: width .45s cubic-bezier(.05,.7,.1,1);
 }
@@ -103,8 +105,7 @@
 .bk-wave.is-full .bk-wave-track { display: none; }
 .bk-wave.is-full .bk-wave-active { width: 100%; }
 /* no total known yet: a wave segment travels along the track */
-.bk-wave.is-indeterminate .bk-wave-track { flex-basis: 100%; }
-.bk-wave.is-indeterminate .bk-wave-track::after { display: none; }
+.bk-wave.is-indeterminate .bk-wave-track { flex-basis: 100%; visibility: hidden; }
 .bk-wave.is-indeterminate .bk-wave-active {
   position: absolute; left: 0; top: 0; width: 38%;
   animation: bk-wave-run 1.1s linear infinite, bk-wave-slide 1.8s cubic-bezier(.2,0,0,1) infinite;

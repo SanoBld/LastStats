@@ -79,8 +79,11 @@
   // <details>: the content unfolds and folds back instead of jumping.
   function details() {
     document.addEventListener('click', (e) => {
+      // Already handled by the page's own script (the versions page animates its file lists itself):
+      // a second animation on the same click would close what the first one opens.
+      if (e.defaultPrevented) return;
       const sum = e.target.closest('details > summary');
-      if (!sum || reduced()) return;
+      if (!sum || reduced() || sum.closest('[data-no-smooth]')) return;
       const d = sum.parentElement;
       const body = [...d.children].filter((c) => c !== sum);
       if (!body.length || !d.animate) return;
