@@ -47,6 +47,14 @@
   gsap.set(titles, { visibility: 'hidden' });
 
   function splitTitle(h, delay) {
+    // The home title is painted with the logo gradient (clipped to its text): split letters lose
+    // that paint, so it rises as one word instead
+    if (h.classList.contains('brand-title')) {
+      gsap.set(h, { visibility: 'visible' });
+      // rise() also stops the CSS transition of .reveal, which otherwise held the fade back
+      rise([h], { y: 14, duration: .6, delay: Math.max(0, delay - .08) });
+      return;
+    }
     var s = new SplitText(h, { type: 'chars,words', mask: 'words' });
     gsap.set(h, { visibility: 'visible' });
     gsap.from(s.chars, {

@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T10:09:24Z",
+  "updated": "2026-12-13T10:26:13Z",
   "commits": [
+    {
+      "sha": "db595c734006994236014d46f051dc71c66fa75c",
+      "message": "Ajout du style et de la fonctionnalité du titre de la page d'accueil pour qu'il corresponde au logo, avec un nouveau fichier de police pour le titre.",
+      "date": "2026-12-13T10:25:51Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/db595c734006994236014d46f051dc71c66fa75c",
+      "tags": []
+    },
     {
       "sha": "a02119b07e30ee3a8f8f5bfc982d8856f5acc901",
       "message": "Améliorer la présentation des classements et des récapitulatifs, ajouter un composant BadgeNumber pour les numéros de rang, et mettre à jour les traductions dans plusieurs langues.",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/3c7a1c44a44053aeaef9b9de34e299e36db92063",
-      "tags": []
-    },
-    {
-      "sha": "ed65827539bc47d047ff12fbf7c8434968385045",
-      "message": "feat: ajouter une FAQ sur les images manquantes et améliorer la gestion des tailles d'image pour les URL d'artwork",
-      "date": "2026-10-07T16:46:50Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/ed65827539bc47d047ff12fbf7c8434968385045",
       "tags": []
     }
   ]
