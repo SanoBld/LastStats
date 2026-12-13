@@ -275,7 +275,7 @@ object RecapEngine {
         val artistByKey = LinkedHashMap<String, Int>()
         val artistSpell = HashMap<String, LinkedHashMap<String, Int>>()
         val keyMemo = HashMap<String, String>()
-        val artistKeyOf: (String) -> String = { a -> if (LibraryMerge.mergeOn) keyMemo.getOrPut(a) { LibraryMerge.artistKey(a) } else a }
+        val artistKeyOf: (String) -> String = { a -> if (LibraryMerge.mergeOn) keyMemo.getOrPut(a) { LibraryMerge.groupKey(a) } else a }
         val trackCount = LinkedHashMap<String, Int>()
         val trackRep = HashMap<String, Scrobble>()
         val albumCount = LinkedHashMap<String, Int>()

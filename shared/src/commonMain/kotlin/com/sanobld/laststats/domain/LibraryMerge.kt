@@ -154,6 +154,12 @@ object LibraryMerge {
     private val ambiguousSplit = Regex("""\s*,\s*|\s+&\s+|\s+x\s+|\s+\+\s+|\s+and\s+|\s+vs\.?\s+""", RegexOption.IGNORE_CASE)
     private val closingBrackets = Regex("""[)\]]+\s*$""")
 
+    /**
+     * Key used to count an artist: the spellings of one artist ("GIMS", "Gims") meet only when the
+     * "merge spellings" setting is on, so the rankings, the history and the year recap all follow it.
+     */
+    fun groupKey(name: String): String = if (mergeOn) artistKey(name) else name
+
     /** Key of an artist: same key means same artist. "The Beatles" and "Beatles" match, "The Who" keeps its "the". */
     fun artistKey(name: String): String {
         var k = alnum(name)
@@ -332,10 +338,10 @@ object LibraryMerge {
         for (a in raw) {
             val parts = if (splitOn) artistParts(a.name, known, ambiguous = true) else listOf(a.name)
             if (parts.size <= 1) {
-                put(groups, if (active) artistKey(a.name) else a.name, Entry(a, false))
+                put(groups, groupKey(a.name), Entry(a, false))
             } else {
                 for (part in parts) {
-                    put(groups, artistKey(part), Entry(Artist(name = part, playCount = a.playCount), true))
+                    put(groups, groupKey(part), Entry(Artist(name = part, playCount = a.playCount), true))
                 }
             }
         }
@@ -410,7 +416,7 @@ class LocalTally(private val known: Set<String>) {
             val parts = if (LibraryMerge.splitOn) LibraryMerge.artistParts(name, known, ambiguous = true) else listOf(name)
             for (p in parts) {
                 if (p.isEmpty()) continue
-                val key = if (LibraryMerge.active) LibraryMerge.artistKey(p) else p
+                val key = LibraryMerge.groupKey(p)
                 add(key, p, "")
             }
             return

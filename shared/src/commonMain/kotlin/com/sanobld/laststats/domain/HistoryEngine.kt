@@ -39,7 +39,7 @@ object HistoryEngine {
         for (t in l) {
             if (t.artist.isEmpty()) continue
             val parts = if (LibraryMerge.splitOn) LibraryMerge.artistParts(t.artist, known, ambiguous = true) else listOf(t.artist)
-            for (p in parts) set.add(if (LibraryMerge.active) LibraryMerge.artistKey(p) else p)
+            for (p in parts) set.add(LibraryMerge.groupKey(p))
         }
         return set.size
     }

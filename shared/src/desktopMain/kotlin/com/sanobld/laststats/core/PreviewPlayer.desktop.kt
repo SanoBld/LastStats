@@ -17,43 +17,45 @@ import javazoom.jl.decoder.SampleBuffer
  * Plays a preview on the desktop: MP3 with the JLayer decoder, WAV with the Java sound API,
  * from a web address or a local file ("file://C:\x.mp3" is accepted, the Windows form too).
  * Volume is applied on the samples, so fades work everywhere (no mixer control needed).
+ *
+ * Each [load] starts its own [Run] with its own sound line and flags: a song that is still
+ * stopping (stuck on the network, for example) can never play over the next one or take its line.
  */
 private class JLayerPreviewPlayer : PreviewPlayer {
-    @Volatile private var stop = false
+    /** One song being played: everything the decoding thread and the player share about it. */
+    private class Run(val src: String) {
+        @Volatile var stop = false
 
-    @Volatile private var paused = false
+        @Volatile var paused = false
 
-    @Volatile private var line: SourceDataLine? = null
+        @Volatile var line: SourceDataLine? = null
 
-    @Volatile private var hasEnded = false
+        @Volatile var ended = false
 
-    @Volatile private var hasFailed = false
+        @Volatile var failed = false
 
-    @Volatile private var playing = false
+        @Volatile var playing = false
 
-    @Volatile private var thread: Thread? = null
+        @Volatile var lengthMs = 0L
 
-    @Volatile private var lengthMs = 0L
+        // A paused copy (loaded in advance) must not start its sound before resume()
+        val gate = Object()
+        var thread: Thread? = null
+    }
+
+    @Volatile private var cur: Run? = null
 
     @Volatile private var volume = 1f
 
-    // Each load() starts a new run: an older run that is still stopping must not flag a failure
-    @Volatile private var gen = 0
-
-    // A paused copy (loaded in advance) must not start its sound before resume()
-    private val gate = Object()
-
     override fun load(url: String) {
         release()
-        stop = false
-        // pause() called right after load() is kept: the decoder waits for resume()
-        hasEnded = false
-        hasFailed = false
-        lengthMs = 0L
-        val my = ++gen
-        val t = Thread({ run(url, my) }, "preview-player")
+        // A new song always starts playing; pause() called right after load() is kept
+        // (the decoder then waits for resume() before any sound comes out)
+        val r = Run(url)
+        cur = r
+        val t = Thread({ run(r) }, "preview-player")
         t.isDaemon = true
-        thread = t
+        r.thread = t
         t.start()
     }
 
@@ -72,20 +74,23 @@ private class JLayerPreviewPlayer : PreviewPlayer {
                 // file:///C:/x -> C:/x on Windows, file:///home/x -> /home/x elsewhere
                 if (rest.length > 1 && rest[1] == ':') rest else "/$rest"
             }
-            p = try {
-                java.net.URLDecoder.decode(p.replace("+", "%2B"), "UTF-8")
-            } catch (_: Exception) {
-                p
+            // Only a real file URL is decoded ("%20" -> " "); a plain path is kept as it is
+            if (!File(p).exists()) {
+                p = try {
+                    java.net.URLDecoder.decode(p.replace("+", "%2B"), "UTF-8")
+                } catch (_: Exception) {
+                    p
+                }
             }
         }
         return FileInputStream(File(p))
     }
 
-    private fun waitIfPaused() {
-        synchronized(gate) {
-            while (paused && !stop) {
+    private fun waitIfPaused(r: Run) {
+        synchronized(r.gate) {
+            while (r.paused && !r.stop) {
                 try {
-                    gate.wait(100)
+                    r.gate.wait(100)
                 } catch (_: InterruptedException) {
                     return
                 }
@@ -93,11 +98,21 @@ private class JLayerPreviewPlayer : PreviewPlayer {
         }
     }
 
-    private fun openLine(format: AudioFormat): SourceDataLine {
+    private fun openLine(r: Run, format: AudioFormat): SourceDataLine {
         val l = AudioSystem.getSourceDataLine(format)
-        l.open(format)
-        l.start()
-        line = l
+        // About a quarter of a second of buffer: fades and pauses are heard at once
+        val quarter = (format.frameRate / 4).toInt().coerceAtLeast(1) * format.frameSize
+        try {
+            l.open(format, quarter)
+        } catch (_: Exception) {
+            l.open(format)
+        }
+        if (r.stop) {
+            l.close()
+            throw IllegalStateException("stopped")
+        }
+        r.line = l
+        if (!r.paused) l.start()
         return l
     }
 
@@ -115,45 +130,55 @@ private class JLayerPreviewPlayer : PreviewPlayer {
         }
     }
 
-    private fun run(src: String, my: Int) {
+    private fun run(r: Run) {
         var raw: InputStream? = null
         try {
-            raw = BufferedInputStream(open(src), 64 * 1024)
+            raw = BufferedInputStream(open(r.src), 64 * 1024)
             raw.mark(16)
             val head = ByteArray(4)
             val n = raw.read(head)
             raw.reset()
             val isWav = n == 4 && head[0] == 'R'.code.toByte() && head[1] == 'I'.code.toByte() &&
                 head[2] == 'F'.code.toByte() && head[3] == 'F'.code.toByte()
-            if (isWav) playWav(raw) else playMp3(raw)
-            if (!stop && my == gen) {
-                waitIfPaused()
-                line?.drain()
-                hasEnded = true
+            if (isWav) playWav(r, raw) else playMp3(r, raw)
+            if (!r.stop) {
+                waitIfPaused(r)
+                r.line?.drain()
+                if (!r.stop) r.ended = true
             }
         } catch (_: Exception) {
-            if (!stop && my == gen) hasFailed = true
+            if (!r.stop) r.failed = true
         } finally {
-            if (my == gen) playing = false
+            r.playing = false
             try {
                 raw?.close()
             } catch (_: Exception) {
             }
+            // The line of a song that was stopped is closed here too, in case it opened late
+            if (r.stop) {
+                try {
+                    r.line?.close()
+                } catch (_: Exception) {
+                }
+            }
         }
     }
 
-    private fun playMp3(input: InputStream) {
+    private fun playMp3(r: Run, input: InputStream) {
         val bits = Bitstream(input)
         val decoder = Decoder()
         var elapsedMs = 0f
+        var frames = 0
         try {
-            while (!stop) {
+            while (!r.stop) {
                 val header = bits.readFrame() ?: break
                 val out = decoder.decodeFrame(header, bits) as SampleBuffer
+                frames++
                 // Waits here (before the line starts) while a preloaded copy is paused
-                waitIfPaused()
-                if (stop) break
-                val l = line ?: openLine(
+                waitIfPaused(r)
+                if (r.stop) break
+                val l = r.line ?: openLine(
+                    r,
                     AudioFormat(decoder.outputFrequency.toFloat(), 16, decoder.outputChannels, true, false),
                 )
                 val shorts = out.buffer
@@ -164,10 +189,10 @@ private class JLayerPreviewPlayer : PreviewPlayer {
                     bytes[i * 2 + 1] = (shorts[i].toInt() shr 8).toByte()
                 }
                 scale(bytes, bytes.size)
-                playing = !paused
+                r.playing = !r.paused
                 l.write(bytes, 0, bytes.size)
                 elapsedMs += header.ms_per_frame()
-                lengthMs = elapsedMs.toLong()
+                r.lengthMs = elapsedMs.toLong()
                 bits.closeFrame()
             }
         } finally {
@@ -176,9 +201,11 @@ private class JLayerPreviewPlayer : PreviewPlayer {
             } catch (_: Exception) {
             }
         }
+        // Not a single MP3 frame (an HTML error page, an empty file...): the song cannot be played
+        if (frames == 0 && !r.stop) throw IllegalStateException("no audio")
     }
 
-    private fun playWav(input: InputStream) {
+    private fun playWav(r: Run, input: InputStream) {
         var ais: AudioInputStream = AudioSystem.getAudioInputStream(input)
         val base = ais.format
         if (base.encoding != AudioFormat.Encoding.PCM_SIGNED || base.sampleSizeInBits != 16 || base.isBigEndian) {
@@ -189,17 +216,17 @@ private class JLayerPreviewPlayer : PreviewPlayer {
             ais = AudioSystem.getAudioInputStream(target, ais)
         }
         val format = ais.format
-        lengthMs = if (ais.frameLength > 0) (ais.frameLength * 1000f / format.frameRate).toLong() else 0L
+        r.lengthMs = if (ais.frameLength > 0) (ais.frameLength * 1000f / format.frameRate).toLong() else 0L
         val buf = ByteArray(4096 - 4096 % format.frameSize.coerceAtLeast(1))
         try {
-            while (!stop) {
+            while (!r.stop) {
                 val read = ais.read(buf, 0, buf.size)
                 if (read <= 0) break
-                waitIfPaused()
-                if (stop) break
-                val l = line ?: openLine(format)
+                waitIfPaused(r)
+                if (r.stop) break
+                val l = r.line ?: openLine(r, format)
                 scale(buf, read)
-                playing = !paused
+                r.playing = !r.paused
                 l.write(buf, 0, read)
             }
         } finally {
@@ -211,45 +238,53 @@ private class JLayerPreviewPlayer : PreviewPlayer {
     }
 
     override fun pause() {
-        paused = true
-        playing = false
-        line?.stop()
+        val r = cur ?: return
+        r.paused = true
+        r.playing = false
+        r.line?.stop()
     }
 
     override fun resume() {
-        synchronized(gate) {
-            paused = false
-            gate.notifyAll()
+        val r = cur ?: return
+        synchronized(r.gate) {
+            r.paused = false
+            r.gate.notifyAll()
         }
-        line?.start()
-        playing = line != null
+        val l = r.line
+        l?.start()
+        r.playing = l != null
     }
 
     override fun setVolume(v: Float) {
         volume = v.coerceIn(0f, 1f)
     }
 
-    override val positionMs: Long get() = (line?.microsecondPosition ?: 0L) / 1000L
+    override val positionMs: Long get() = (cur?.line?.microsecondPosition ?: 0L) / 1000L
 
     /** Previews last about 30 seconds. The real length is only known once the stream has been read. */
-    override val durationMs: Long get() = if (lengthMs > 0 && ended) lengthMs else maxOf(lengthMs, 30_000L)
-    override val isPlaying: Boolean get() = playing && !paused && !hasEnded
-    override val ended: Boolean get() = hasEnded
-    override val failed: Boolean get() = hasFailed
+    override val durationMs: Long
+        get() {
+            val r = cur ?: return 0L
+            return if (r.lengthMs > 0 && r.ended) r.lengthMs else maxOf(r.lengthMs, 30_000L)
+        }
+    override val isPlaying: Boolean get() = cur?.let { it.playing && !it.paused && !it.ended } ?: false
+    override val ended: Boolean get() = cur?.ended ?: false
+    override val failed: Boolean get() = cur?.failed ?: false
 
     override fun release() {
-        stop = true
-        synchronized(gate) { gate.notifyAll() }
-        val l = line
-        line = null
+        val r = cur ?: return
+        cur = null
+        r.stop = true
+        synchronized(r.gate) { r.gate.notifyAll() }
+        val l = r.line
         try {
             l?.stop()
+            l?.flush()
             l?.close()
         } catch (_: Exception) {
         }
-        thread?.interrupt()
-        thread = null
-        playing = false
+        r.thread?.interrupt()
+        r.playing = false
     }
 }
 
