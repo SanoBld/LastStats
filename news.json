@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "id": "news_1797181882",
+      "title": "Update v5.0.0",
+      "body": "The app is now built with Kotlin! To install **v5.0.0**, you must ==uninstall the previous version (Flutter)== first.\n\n**Tip:** Don't forget to **back up your data** in the app settings before making the switch.\n\nHappy Wrapped :)",
+      "type": "update",
+      "emoji": "🚀",
+      "date": "13/12"
+    },
+    {
       "id": "news_1796143369",
       "title": "Last.fm API is back & Upcoming Update!",
       "body": "Great news! **Last.fm** has officially restored my access to their API. This API key will be reopened to everyone, allowing you to access your listening data for free.\n\nBecause of this, an update for **LastStats** is coming soon to bring back **Last.fm integration**, along with several new options and features. Stay tuned!",
