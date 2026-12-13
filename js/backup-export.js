@@ -79,7 +79,8 @@
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const col = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
 
-  // One sheet. A cell is a string, a number, or {d: excel date number}. Style 1 = bold header, 2 = date.
+  // One sheet. A cell is a string, a number, {d: excel date number}, {t: length in seconds} or {link, text}.
+  // Styles: 1 = bold header, 2 = date, 3 = length (m:ss), 4 = link (blue, underlined).
   function sheet(header, rows, widths) {
     const out = [];
     out.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -88,7 +89,17 @@
       '<cols>' + widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>');
     const cell = (v, r, c, style) => {
       const ref = col(c) + r;
-      if (v && typeof v === 'object') return '<c r="' + ref + '" s="2"><v>' + v.d + '</v></c>';
+      if (v && typeof v === 'object') {
+        if (v.t !== undefined) return '<c r="' + ref + '" s="3"><v>' + v.t / 86400 + '</v></c>';
+        if (v.link !== undefined) {
+          // A clickable link (HYPERLINK formula); an address too long for a formula stays plain text
+          if (!v.link) return '<c r="' + ref + '"/>';
+          const q = (t) => String(t).replace(/"/g, '""');
+          if (v.link.length > 250) return cell(v.link, r, c);
+          return '<c r="' + ref + '" s="4" t="str"><f>' + x('HYPERLINK("' + q(v.link) + '","' + q(v.text || v.link).slice(0, 250) + '")') + '</f><v>' + x(v.text || v.link) + '</v></c>';
+        }
+        return '<c r="' + ref + '" s="2"><v>' + v.d + '</v></c>';
+      }
       if (typeof v === 'number') return '<c r="' + ref + '"' + (style ? ' s="' + style + '"' : '') + '><v>' + v + '</v></c>';
       return '<c r="' + ref + '" t="inlineStr"' + (style ? ' s="' + style + '"' : '') + '><is><t xml:space="preserve">' + x(v) + '</t></is></c>';
     };
@@ -102,6 +113,14 @@
   }
 
   const MAX_ROWS = 1048575; // Excel's limit, header excluded
+
+  // Links of a play: its Last.fm page (made from the names when Last.fm did not give it), its MusicBrainz
+  // recording, and the name of the site where it can be listened to.
+  const lfmPart = (t) => encodeURIComponent(String(t || '').trim()).replace(/%20/g, '+');
+  const lfmUrl = (s) => s.lfm || (s.artist && s.track ? 'https://www.last.fm/music/' + lfmPart(s.artist) + '/_/' + lfmPart(s.track) : '');
+  const mbUrl = (s) => (s.mb ? 'https://musicbrainz.org/recording/' + s.mb : '');
+  const hostOf = (u) => { try { return u ? new URL(u).hostname.replace(/^(www|open|music)\./, '') : ''; } catch (e) { return ''; } };
+  const mmss = (sec) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   // Excel date in local time (what the person sees in the app).
   const excelDate = (ts) => (ts - new Date(ts * 1000).getTimezoneOffset() * 60) / 86400 + 25569;
 
@@ -115,10 +134,16 @@
       const p = pics.get(window.BkImages.keyOf(kind, e.label));
       return row.concat([p ? p.url : '']);
     };
-    const plays = r.list.slice(-MAX_ROWS).reverse()
-      .map((s) => [{ d: excelDate(s.ts) }, s.artist, s.track, s.album, src[s.src] || s.src, s.ts]);
+    // Every play with its details: length, player, loved, and links (Last.fm, MusicBrainz, where to listen)
+    const plays = r.list.slice(-MAX_ROWS).reverse().map((s) => [
+      { d: excelDate(s.ts) }, s.artist, s.track, s.album, src[s.src] || s.src,
+      s.dur ? { t: s.dur } : '', s.client || '', s.loved ? '\u2665' : '',
+      { link: lfmUrl(s), text: 'Last.fm' }, { link: mbUrl(s), text: s.mb ? 'MusicBrainz' : '' }, { link: s.play || '', text: hostOf(s.play) },
+      s.ts,
+    ]);
     const sheets = [
-      { name: L.sheetScrobbles, xml: sheet([L.colDate, L.colArtist, L.colTrack, L.colAlbum, L.colSource, 'Timestamp'], plays, [18, 28, 36, 32, 14, 13]) },
+      { name: L.sheetScrobbles, xml: sheet([L.colDate, L.colArtist, L.colTrack, L.colAlbum, L.colSource, L.colLength, L.colPlayer, L.colLoved, 'Last.fm', 'MusicBrainz', L.colListen, 'Timestamp'],
+        plays, [18, 28, 36, 32, 14, 9, 16, 8, 11, 14, 16, 13]) },
       { name: L.sheetArtists, xml: sheet(['#', L.colArtist, L.colPlays].concat(pics ? [L.colImage] : []), t.artists.slice(0, MAX_ROWS).map((e, i) => withPic([i + 1, e.label[0], e.n], 'artists', e)), [7, 40, 12, 60]) },
       { name: L.sheetTracks, xml: sheet(['#', L.colTrack, L.colArtist, L.colPlays].concat(pics ? [L.colImage] : []), t.tracks.slice(0, MAX_ROWS).map((e, i) => withPic([i + 1, e.label[0], e.label[1], e.n], 'tracks', e)), [7, 40, 30, 12, 60]) },
       { name: L.sheetAlbums, xml: sheet(['#', L.colAlbum, L.colArtist, L.colPlays].concat(pics ? [L.colImage] : []), t.albums.slice(0, MAX_ROWS).map((e, i) => withPic([i + 1, e.label[0], e.label[1], e.n], 'albums', e)), [7, 40, 30, 12, 60]) },
@@ -148,14 +173,17 @@
         '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
       { name: 'xl/styles.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-        '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm"/></numFmts>' +
-        '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+        '<numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm"/><numFmt numFmtId="165" formatCode="[m]:ss"/></numFmts>' +
+        '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font>' +
+        '<font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts>' +
         '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
         '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-        '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+        '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
         '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
-        '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
+        '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+        '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+        '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
         '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
         '</styleSheet>' },
     ];
@@ -252,7 +280,10 @@ td{padding:.5rem .6rem;border-bottom:1px solid var(--md-outline-variant);vertica
 td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.d{white-space:nowrap;color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums}
 td.s{white-space:nowrap;font-size:.78rem;color:var(--md-on-surface-variant)}
-td{vertical-align:middle}td.r{color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums;width:3rem}
+td{vertical-align:middle}td.links{white-space:nowrap}
+.lk{display:inline-block;font-size:.75rem;font-weight:600;color:var(--md-primary);text-decoration:none;padding:.15rem .5rem;border-radius:8px;background:var(--md-surface-container-high);margin:.1rem .25rem .1rem 0}
+.lk:hover{text-decoration:underline}.heart{color:var(--md-primary)}td small{color:var(--md-on-surface-variant)}
+td.r{color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums;width:3rem}
 .empty{text-align:center;color:var(--md-on-surface-variant);padding:2rem 0}
 footer{text-align:center;color:var(--md-on-surface-variant);font-size:.8rem;margin-top:3rem}
 footer a{color:var(--md-primary)}
@@ -289,20 +320,42 @@ for(var i=0;i<R.length;i++){var r=R[i],d=new Date(r[0]*1000),y=d.getFullYear(),m
  add(A,low(r[2]),[r[2]],r[0]);add(T,low(r[1])&&low(r[1])+'\\u0001'+low(r[2]),[r[1],r[2]],r[0]);add(B,low(r[3])&&low(r[3])+'\\u0001'+low(r[2]),[r[3],r[2]],r[0]);}
 function sorted(m){return Array.from(m.values()).sort(function(a,b){return b.n-a.n||a.f-b.f})}
 var LA=sorted(A),LT=sorted(T),LB=sorted(B),IMG=D.img||{},HAS=Object.keys(IMG).length>0;
-function pic(kd,e,cls){var u=IMG[kd+'|'+e.k];return u?'<img class="'+(cls||'pic')+(kd==='a'?' round':'')+'" src="'+u+'" alt="" loading="lazy">':(HAS?'<span class="'+(cls||'pic')+' none'+(kd==='a'?' round':'')+'"></span>':'')}
+function attr(s){return esc(s).replace(/"/g,'&quot;')}
+var CORE=window.__core,SRCS=D.srcs||[],LAZY=!!(CORE&&SRCS.length);
+function pic(kd,e,cls){var u=IMG[kd+'|'+e.k],c=(cls||'pic')+(kd==='a'?' round':'');
+ if(u)return '<img class="'+c+'" src="'+u+'" alt="" loading="lazy">';
+ if(LAZY)return '<span class="'+c+' none lazy" data-kd="'+kd+'" data-n="'+attr(e.l[0])+'" data-a="'+attr(e.l[1]||'')+'"></span>';
+ return HAS?'<span class="'+c+' none"></span>':''}
+// Pictures of the rows that have none inside the file: found when they scroll into view (needs internet),
+// with the same search as the backup page, and remembered by the browser for the next opening.
+var lazyCache={},lazyQ=[],lazyRun=0,off={},strikes={},KIND={a:'artists',t:'tracks',b:'albums'};
+try{lazyCache=JSON.parse(localStorage.getItem('laststats-report-pics')||'{}')}catch(e){}
+function lazySave(){try{localStorage.setItem('laststats-report-pics',JSON.stringify(lazyCache))}catch(e){}}
+function lazyPut(el,u){if(!u)return;var i=document.createElement('img');i.className=el.className.replace(' none','').replace(' lazy','');i.alt='';i.src=u;i.onerror=function(){i.replaceWith(el)};el.replaceWith(i)}
+async function lazyFind(kd,n,a){var kind=KIND[kd],order=(kind==='artists'?D.artistOrder:SRCS).filter(function(x){return SRCS.indexOf(x)>=0});
+ for(var i=0;i<order.length;i++){var id=order[i];if(off[id])continue;try{var u=await CORE.ask(id,kind,n,a,'');if(u)return u}catch(e){if(e instanceof CORE.Throttled&&(strikes[id]=(strikes[id]||0)+1)>=3)off[id]=1}}return ''}
+function lazyPump(){while(lazyRun<3&&lazyQ.length){var el=lazyQ.shift();if(!el.isConnected)continue;lazyRun++;
+ (function(el){var k=el.dataset.kd+'|'+el.dataset.n+'\u0001'+el.dataset.a;
+  lazyFind(el.dataset.kd,el.dataset.n,el.dataset.a).then(function(u){lazyCache[k]=u;lazySave();lazyPut(el,u)}).catch(function(){}).then(function(){lazyRun--;lazyPump()})})(el)}}
+var lazyObs=LAZY&&'IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(en){if(!en.isIntersecting)return;lazyObs.unobserve(en.target);
+ var el=en.target,k=el.dataset.kd+'|'+el.dataset.n+'\u0001'+el.dataset.a;if(k in lazyCache){lazyPut(el,lazyCache[k]);return}lazyQ.push(el);lazyPump()})},{rootMargin:'200px'}):null;
+function lazyWatch(root){if(lazyObs)root.querySelectorAll('.lazy').forEach(function(el){lazyObs.observe(el)})}
 var first=R.length?R[R.length-1][0]:0,last=R.length?R[0][0]:0,dayKeys=Object.keys(days),best=null;
 dayKeys.forEach(function(k){if(!best||days[k]>days[best])best=k});
 var span=R.length?Math.max(1,Math.round((last-first)/86400)+1):0;
 function tile(v,l,alt){return '<div class="stat'+(alt?' alt':'')+'"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>'}
 var st=tile(nf.format(R.length),L.total)+tile(nf.format(LA.length),L.artists)+tile(nf.format(LT.length),L.tracks)+tile(nf.format(LB.length),L.albums)+
  tile(nf.format(dayKeys.length),L.activeDays)+tile(nf.format(span?Math.round(R.length/span):0),L.perDay);
+var secs=0,known=0,loved=0;for(var j=0;j<R.length;j++){if(R[j][5]){secs+=R[j][5];known++}if(R[j][9])loved++}
+if(known){var hh=Math.round(secs/3600);st+=tile(nf.format(hh)+' h',L.listenTime+(known<R.length?' ('+Math.round(known/R.length*100)+' %)':''))}
+if(loved)st+=tile(nf.format(loved),L.lovedCount);
 if(src[0])st+=tile(nf.format(src[0]),'Last.fm');if(src[1])st+=tile(nf.format(src[1]),'ListenBrainz');
 if(R.length){st+=tile(dfl.format(new Date(first*1000)),L.first,1)+tile(dfl.format(new Date(last*1000)),L.last,1)+tile(D.duration,L.length,1);
  if(best){var bd=new Date(Math.floor(best/10000),Math.floor(best/100)%100-1,best%100);st+=tile(dfd.format(bd)+', '+nf.format(days[best]),L.bestDay,1)}}
 $('stats').innerHTML=st;
 // the number ones, with their pictures
 if(HAS&&R.length){var ones=[['a',LA[0],L.colArtist],['t',LT[0],L.colTrack],['b',LB[0],L.colAlbum]].filter(function(x){return x[1]});
- $('ones').innerHTML=ones.map(function(x){var e=x[1];return '<div class="one">'+pic(x[0],e,'big')+'<div><span>#1 '+esc(x[2])+'</span><b>'+esc(e.l[0])+'</b>'+(e.l[1]?'<em>'+esc(e.l[1])+'</em>':'')+'<i>'+nf.format(e.n)+' '+esc(D.lang==='de'?L.colPlays:L.colPlays.toLocaleLowerCase(D.lang))+'</i></div></div>'}).join('');$('ones').hidden=false}
+ $('ones').innerHTML=ones.map(function(x){var e=x[1];return '<div class="one">'+pic(x[0],e,'big')+'<div><span>#1 '+esc(x[2])+'</span><b>'+esc(e.l[0])+'</b>'+(e.l[1]?'<em>'+esc(e.l[1])+'</em>':'')+'<i>'+nf.format(e.n)+' '+esc(D.lang==='de'?L.colPlays:L.colPlays.toLocaleLowerCase(D.lang))+'</i></div></div>'}).join('');$('ones').hidden=false;lazyWatch($('ones'))}
 var ys=Object.keys(years).map(Number).sort(),maxY=Math.max.apply(null,ys.map(function(y){return years[y]}).concat([1]));
 $('years').innerHTML=ys.map(function(y){return '<div class="yr"><span>'+y+'</span><div class="bar"><i style="width:'+(years[y]/maxY*100).toFixed(1)+'%"></i></div><em>'+nf.format(years[y])+'</em></div>'}).join('');
 var maxM=1;for(var k in months)maxM=Math.max(maxM,months[k]);
@@ -325,7 +378,7 @@ var kind='a',rq='';
 var rp=pager($('rank'),$('rinfo'),$('rprev'),$('rnext'),100);
 rp.draw=function(items,off){var two=kind!=='a';
  $('rhead').innerHTML='<tr><th>#</th><th>'+esc(kind==='a'?L.colArtist:kind==='t'?L.colTrack:L.colAlbum)+'</th>'+(two?'<th>'+esc(L.colArtist)+'</th>':'')+'<th class="hide-s">'+esc(L.firstListen)+'</th><th class="n">'+esc(L.colPlays)+'</th></tr>';
- $('rbody').innerHTML=items.length?items.map(function(e){return '<tr><td class="r">'+nf.format(e.rank)+'</td><td>'+(HAS?'<span class="nm">'+pic(kind,e)+'<span>'+esc(e.l[0])+'</span></span>':esc(e.l[0]))+'</td>'+(two?'<td>'+esc(e.l[1])+'</td>':'')+'<td class="d hide-s">'+esc(dfd.format(new Date(e.f*1000)))+'</td><td class="n">'+nf.format(e.n)+'</td></tr>'}).join(''):'<tr><td colspan="5" class="empty">'+esc(L.noMatch)+'</td></tr>'};
+ $('rbody').innerHTML=items.length?items.map(function(e){return '<tr><td class="r">'+nf.format(e.rank)+'</td><td>'+(HAS||LAZY?'<span class="nm">'+pic(kind,e)+'<span>'+esc(e.l[0])+'</span></span>':esc(e.l[0]))+'</td>'+(two?'<td>'+esc(e.l[1])+'</td>':'')+'<td class="d hide-s">'+esc(dfd.format(new Date(e.f*1000)))+'</td><td class="n">'+nf.format(e.n)+'</td></tr>'}).join(''):'<tr><td colspan="5" class="empty">'+esc(L.noMatch)+'</td></tr>';lazyWatch($('rbody'))};
 [LA,LT,LB].forEach(function(l){l.forEach(function(e,i){e.rank=i+1})});
 function rfilter(){var l=kind==='a'?LA:kind==='t'?LT:LB;rp.set(rq?l.filter(function(e){return (e.l.join('\\u0001')).toLowerCase().indexOf(rq)>=0}):l)}
 document.querySelectorAll('#rkind button').forEach(function(b){b.addEventListener('click',function(){kind=b.dataset.k;document.querySelectorAll('#rkind button').forEach(function(x){x.classList.toggle('on',x===b)});rfilter()})});
@@ -333,7 +386,14 @@ var rt;$('rq').addEventListener('input',function(){clearTimeout(rt);rt=setTimeou
 rfilter();
 // ---- history
 var hp=pager($('hist'),$('hinfo'),$('hprev'),$('hnext'),200);
-hp.draw=function(rows){$('hbody').innerHTML=rows.length?rows.map(function(r){return '<tr><td class="d">'+esc(dfs.format(new Date(r[0]*1000)))+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[1])+'</td><td class="hide-s">'+esc(r[3])+'</td><td class="s hide-s">'+SRC[r[4]]+'</td></tr>'}).join(''):'<tr><td colspan="5" class="empty">'+esc(L.noMatch)+'</td></tr>'};
+function lfmPart(t){return encodeURIComponent(String(t||'').trim()).replace(/%20/g,'+')}
+function host(u){try{return new URL(u).hostname.replace(/^(www|open|music)\./,'')}catch(e){return ''}}
+function mmss(x){return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')}
+function links(r){var lf=r[8]||(r[2]&&r[1]?'https://www.last.fm/music/'+lfmPart(r[2])+'/_/'+lfmPart(r[1]):''),o='';
+ if(lf)o+='<a class="lk" href="'+esc(lf)+'" target="_blank" rel="noopener">Last.fm</a>';
+ if(r[6])o+='<a class="lk" href="https://musicbrainz.org/recording/'+esc(r[6])+'" target="_blank" rel="noopener">MusicBrainz</a>';
+ if(r[7])o+='<a class="lk" href="'+esc(r[7])+'" target="_blank" rel="noopener">'+esc(host(r[7])||L.colListen)+'</a>';return o}
+hp.draw=function(rows){$('hbody').innerHTML=rows.length?rows.map(function(r){return '<tr><td class="d">'+esc(dfs.format(new Date(r[0]*1000)))+'</td><td>'+esc(r[2])+'</td><td>'+(r[9]?'<span class="heart" aria-hidden="true">\u2665</span> ':'')+esc(r[1])+'</td><td class="hide-s">'+esc(r[3])+'</td><td class="n d hide-s">'+(r[5]?mmss(r[5]):'')+'</td><td class="s hide-s">'+SRC[r[4]]+(r[10]?'<br><small>'+esc(r[10])+'</small>':'')+'</td><td class="links">'+links(r)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">'+esc(L.noMatch)+'</td></tr>'};
 var ysel=$('hy');ysel.innerHTML='<option value="">'+esc(L.allYears)+'</option>'+ys.slice().reverse().map(function(y){return '<option>'+y+'</option>'}).join('');
 var ssel=$('hs');ssel.innerHTML='<option value="">'+esc(L.sources)+': '+esc(L.all)+'</option>'+(src[0]?'<option value="0">Last.fm</option>':'')+(src[1]?'<option value="1">ListenBrainz</option>':'');
 if(!(src[0]&&src[1]))ssel.hidden=true;
@@ -350,9 +410,14 @@ hfilter();
     const period = list.length ? L.periodText(list[0].ts, list[list.length - 1].ts) : '';
     // Newest first, compact rows: [ts, track, artist, album, source (0 Last.fm, 1 ListenBrainz)]
     const rows = [];
-    for (let i = list.length - 1; i >= 0; i--) { const s = list[i]; rows.push([s.ts, s.track, s.artist, s.album, s.src === 'lb' ? 1 : 0]); }
+    // then the details: [5] length in s, [6] MusicBrainz recording, [7] where to listen, [8] Last.fm page
+    // (given by Last.fm; the report makes it from the names otherwise), [9] loved, [10] player
+    for (let i = list.length - 1; i >= 0; i--) {
+      const s = list[i];
+      rows.push([s.ts, s.track, s.artist, s.album, s.src === 'lb' ? 1 : 0, s.dur || 0, s.mb || '', s.play || '', s.lfm || '', s.loved ? 1 : 0, s.client || '']);
+    }
     const keep = ['total', 'artists', 'tracks', 'albums', 'activeDays', 'perDay', 'first', 'last', 'length', 'bestDay', 'page', 'colArtist',
-      'colTrack', 'colAlbum', 'colPlays', 'firstListen', 'noMatch', 'allYears', 'sources', 'all'];
+      'colTrack', 'colAlbum', 'colPlays', 'firstListen', 'noMatch', 'allYears', 'sources', 'all', 'listenTime', 'lovedCount', 'colListen'];
     const labels = {};
     keep.forEach((k) => { labels[k] = L[k]; });
     // Pictures (when asked): small JPEGs inside the file, so it works offline
@@ -360,6 +425,8 @@ hfilter();
     if (r.images) r.images.forEach((v, k) => { img[k] = v.data; });
     const data = JSON.stringify({
       lang: L.lang, labels, rows, img,
+      // the services that find the pictures of the other rows when the file is opened (needs internet)
+      srcs: r.images ? r.imgSources || [] : [], artistOrder: window.BkImages ? window.BkImages.ARTIST_ORDER : [],
       duration: list.length ? L.duration(list[0].ts, list[list.length - 1].ts) : '',
     }).replace(/</g, '\\u003c');
 
@@ -387,11 +454,14 @@ hfilter();
       '<section class="view" id="v-hist"><h2>' + h(L.history) + '</h2><div class="card" id="hist">' +
         '<div class="tools"><input id="hq" type="search" placeholder="' + h(L.search) + '"><select id="hy"></select><select id="hs"></select></div>' +
         '<div class="wrap"><table><thead><tr><th>' + h(L.colDate) + '</th><th>' + h(L.colArtist) + '</th><th>' + h(L.colTrack) +
-        '</th><th class="hide-s">' + h(L.colAlbum) + '</th><th class="hide-s">' + h(L.colSource) + '</th></tr></thead><tbody id="hbody"></tbody></table></div>' +
+        '</th><th class="hide-s">' + h(L.colAlbum) + '</th><th class="n hide-s">' + h(L.colLength) + '</th><th class="hide-s">' + h(L.colSource) +
+        '</th><th>' + h(L.colLinks) + '</th></tr></thead><tbody id="hbody"></tbody></table></div>' +
         '<div class="pager"><button id="hprev" type="button" aria-label="-"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z" fill="currentColor"/></svg></button><span id="hinfo"></span><button id="hnext" type="button" aria-label="+"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z" fill="currentColor"/></svg></button></div>' +
       '</div></section>' +
       '<footer>' + h(L.madeWith) + ' <a href="https://sanobld.github.io/LastStats/">LastStats</a>, ' + h(new Intl.DateTimeFormat(L.lang, { dateStyle: 'long' }).format(new Date())) + '</footer>' +
-      '</main><script type="application/json" id="data">' + data + '</script><script>' + REPORT_JS + '</script></body></html>';
+      '</main><script type="application/json" id="data">' + data + '</script>' +
+      (r.images && window.BkImages ? '<script>window.__core=(' + window.BkImages.coreSource + ')();</script>' : '') +
+      '<script>' + REPORT_JS + '</script></body></html>';
   }
 
   window.BkExport = { xlsx, report, tops };

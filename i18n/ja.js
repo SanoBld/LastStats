@@ -530,4 +530,11 @@ window.I18N.ja = {
   "bk.img.sources": "ソース（アプリと同じ順番）",
   "bk.img.note": "YouTube Music と TheAudioDB は Web ページから読み込めないため、アプリでのみ使われます。",
   "bk.x.image": "画像",
+  "bk.x.length": "長さ",
+  "bk.x.player": "プレーヤー",
+  "bk.x.loved": "お気に入り",
+  "bk.x.listen": "聴く",
+  "bk.x.links": "リンク",
+  "bk.r.listen_time": "時間の再生",
+  "bk.r.loved": "お気に入りの曲",
 };

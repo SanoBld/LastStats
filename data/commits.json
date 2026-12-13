@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-12T23:47:13Z",
+  "updated": "2026-12-13T00:25:27Z",
   "commits": [
+    {
+      "sha": "b2c11c243432228831d9bca7ffc932c025d25fba",
+      "message": "Refactor image backup logic and enhance data handling\n\n- Moved image matching logic into a dedicated function `imageCore` for better organization and reusability.\n- Improved artist and title matching with a new `near` function to handle slight variations in names.\n- Updated the `fill` function to merge records from different sources, preserving unique details such as duration and MusicBrainz IDs.\n- Adjusted PDF generation to include track duration and improved column widths for better layout.\n- Enhanced Last.fm data retrieval to include additional track details and links.\n- Updated translations for new columns in the PDF report.",
+      "date": "2026-12-13T00:25:02Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/b2c11c243432228831d9bca7ffc932c025d25fba",
+      "tags": []
+    },
     {
       "sha": "3b22e730ecae9103962097473f32a1f215295d7b",
       "message": "scrobble site",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/4e04e3efef05a4db84fb149a0c5610d41f28c620",
-      "tags": []
-    },
-    {
-      "sha": "933aeebeb905937abfc72c89f0f2d62d8307497e",
-      "message": "Add French translations, enhance releases page with platform grouping, and improve legal section layout\n\n- Updated French translations in fr.js for tutorial and legal sections.\n- Enhanced releases.js to group downloadable files by platform, improving user experience.\n- Modified legal.html to include a table of contents and improved layout for better navigation.\n- Added toc.css for styling the table of contents and toc.js for its functionality.",
-      "date": "2026-10-06T21:10:27Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/933aeebeb905937abfc72c89f0f2d62d8307497e",
       "tags": []
     }
   ]

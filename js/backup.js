@@ -68,34 +68,48 @@
     if (k.startsWith('the') && k.length > 6) k = k.slice(3);
     return k;
   }
-  const sameArtist = (a, b) => a === b || (a.length >= 3 && b.length >= 3 && (a.includes(b) || b.includes(a)));
-
-  // The records of `extra` that are not already in `base`: same title and artist within 60 s = same play.
-  // One base record absorbs one extra record, so a real repeat stays (HistoryMerge.fill).
-  const TOLERANCE = 60;
-  function fill(base, extra) {
-    const groups = new Map();
-    for (const r of base.slice().sort(byTs)) {
-      const k = alnum(cleanTrack(r.track));
-      let g = groups.get(k);
-      if (!g) { g = { t: [], a: [], u: [] }; groups.set(k, g); }
-      g.t.push(r.ts); g.a.push(artistKey(r.artist)); g.u.push(false);
+  // Same text, or (both at least 4 characters) one character added, removed or changed:
+  // "Ke$ha" / "Kesha" (HistoryMerge.near).
+  function near(a, b) {
+    if (a === b) return true;
+    if (a.length < 4 || b.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0, diff = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++diff > 1) return false;
+      if (a.length > b.length) i++;
+      else if (a.length < b.length) j++;
+      else { i++; j++; }
     }
+    return diff + (a.length - i) + (b.length - j) <= 1;
+  }
+  const sameArtist = (a, b) => a === b || (a.length >= 3 && b.length >= 3 && (a.includes(b) || b.includes(a))) || near(a, b);
+
+  // The records of `extra` that are not already in `base`: same title and artist within 60 s = same play,
+  // also when a name is written with one character apart. One base record absorbs one extra record, so a
+  // real repeat stays; an exact match is preferred to a near one. Same rules as the app (HistoryMerge.fill).
+  // onMatch(baseRecord, extraRecord) is called for each pair found as the same play.
+  const TOLERANCE = 60;
+  function fill(base, extra, onMatch) {
+    const B = base.slice().sort(byTs);
+    const ts = B.map((r) => r.ts);
+    const titles = B.map((r) => alnum(cleanTrack(r.track)));
+    const artists = B.map((r) => artistKey(r.artist));
+    const used = new Uint8Array(B.length);
     const out = [];
     for (const r of extra.slice().sort(byTs)) {
-      const g = groups.get(alnum(cleanTrack(r.track)));
-      let hit = -1;
-      if (g) {
-        let lo = 0, hi = g.t.length;
-        while (lo < hi) { const m = (lo + hi) >>> 1; if (g.t[m] < r.ts - TOLERANCE) lo = m + 1; else hi = m; }
-        const a = artistKey(r.artist);
-        let best = Infinity;
-        for (let i = lo; i < g.t.length && g.t[i] <= r.ts + TOLERANCE; i++) {
-          if (!g.u[i] && sameArtist(g.a[i], a)) { const d = Math.abs(g.t[i] - r.ts); if (d < best) { best = d; hit = i; } }
-        }
-        if (hit >= 0) g.u[hit] = true;
+      const k = alnum(cleanTrack(r.track));
+      const a = artistKey(r.artist);
+      let lo = 0, hi = B.length;
+      while (lo < hi) { const m = (lo + hi) >>> 1; if (ts[m] < r.ts - TOLERANCE) lo = m + 1; else hi = m; }
+      let hit = -1, bestExact = false, best = Infinity;
+      for (let i = lo; i < B.length && ts[i] <= r.ts + TOLERANCE; i++) {
+        if (used[i] || !near(titles[i], k) || !sameArtist(artists[i], a)) continue;
+        const exact = titles[i] === k && artists[i] === a;
+        const d = Math.abs(ts[i] - r.ts);
+        if ((exact && !bestExact) || (exact === bestExact && d < best)) { hit = i; bestExact = exact; best = d; }
       }
-      if (hit < 0) out.push(r);
+      if (hit >= 0) { used[hit] = 1; if (onMatch) onMatch(B[hit], r); } else out.push(r);
     }
     return out;
   }
@@ -157,6 +171,7 @@
     const call = async (page) => {
       const q = new URLSearchParams({
         method: 'user.getrecenttracks', user, api_key: key, format: 'json', limit: '200', page: String(page), to: String(to),
+        extended: '1', // artist page and MusicBrainz id, and whether the track is loved
       });
       if (from) q.set('from', String(from));
       for (let attempt = 0; attempt < 4; attempt++) {
@@ -182,12 +197,19 @@
         if (x['@attr'] && x['@attr'].nowplaying) continue;
         const ts = Number(x.date && x.date.uts);
         if (!ts) continue;
-        out.push({
+        const rec = {
           ts,
           track: String(x.name || ''),
           artist: String((x.artist && (x.artist['#text'] || x.artist.name)) || ''),
           album: String((x.album && x.album['#text']) || ''),
-        });
+        };
+        // Details: Last.fm page of the track, MusicBrainz ids it knows, loved or not (no duration here)
+        if (x.url) rec.lfm = String(x.url);
+        if (x.mbid) rec.mb = String(x.mbid);
+        if (x.album && x.album.mbid) rec.mbRel = String(x.album.mbid);
+        if (x.artist && x.artist.mbid) rec.mbArtist = String(x.artist.mbid);
+        if (x.loved === '1') rec.loved = true;
+        out.push(rec);
       }
       return out;
     };
@@ -248,7 +270,24 @@
         if (!ts) continue;
         if (from && ts < from) { reached = true; continue; }
         const m = l.track_metadata || {};
-        out.push({ ts, track: String(m.track_name || ''), artist: String(m.artist_name || ''), album: String(m.release_name || '') });
+        const info = m.additional_info || {};
+        const map = m.mbid_mapping || {};
+        const rec = { ts, track: String(m.track_name || ''), artist: String(m.artist_name || ''), album: String(m.release_name || '') };
+        // Details: length, player, MusicBrainz ids (ListenBrainz links most plays to MusicBrainz) and a
+        // link to listen to the track (Spotify, Deezer, Tidal, YouTube...)
+        const ms = Number(info.duration_ms) || (Number(info.duration) || 0) * 1000;
+        if (ms > 0) rec.dur = Math.round(ms / 1000);
+        const client = info.submission_client || info.media_player || info.music_service_name || '';
+        if (client) rec.client = String(client);
+        const mb = map.recording_mbid || info.recording_mbid;
+        if (mb) rec.mb = String(mb);
+        const rel = map.release_mbid || info.release_mbid;
+        if (rel) rec.mbRel = String(rel);
+        const am = (map.artist_mbids && map.artist_mbids[0]) || (info.artist_mbids && info.artist_mbids[0]);
+        if (am) rec.mbArtist = String(am);
+        const play = info.origin_url || ((map.url_rels || []).find((u) => /streaming/.test(u.type || '')) || {}).url || '';
+        if (play) rec.play = String(play);
+        out.push(rec);
       }
       const last = Number(ls[ls.length - 1].listened_at);
       const span = to - oldest;
@@ -324,6 +363,9 @@
       lang: l, rtl: document.documentElement.dir === 'rtl',
       colDate: tr('bk.x.date', 'Date'), colArtist: tr('bk.x.artist', 'Artiste'), colTrack: tr('bk.x.track', 'Titre'),
       colAlbum: tr('bk.x.album', 'Album'), colSource: tr('bk.x.source', 'Source'), colPlays: tr('bk.x.plays', 'Écoutes'), colImage: tr('bk.x.image', 'Image'),
+      colLength: tr('bk.x.length', 'Durée'), colPlayer: tr('bk.x.player', 'Lecteur'), colLoved: tr('bk.x.loved', 'Aimé'),
+      colListen: tr('bk.x.listen', 'Écouter'), colLinks: tr('bk.x.links', 'Liens'),
+      listenTime: tr('bk.r.listen_time', 'heures d’écoute'), lovedCount: tr('bk.r.loved', 'titres aimés'),
       sheetScrobbles: tr('bk.x.sheet_scrobbles', 'Scrobbles'), sheetArtists: tr('bk.x.sheet_artists', 'Artistes'),
       sheetTracks: tr('bk.x.sheet_tracks', 'Titres'), sheetAlbums: tr('bk.x.sheet_albums', 'Albums'),
       reportTitle: tr('bk.r.title', 'Mon historique d’écoute'), total: tr('bk.res.total', 'scrobbles au total'),
@@ -364,6 +406,7 @@
       r.imgCache = { id, map: await window.BkImages.collect(r, { sources: imgState.sources, lfmKey: key, onProgress: (f) => onProgress(f * 0.7) }) };
     }
     r.images = r.imgCache.map;
+    r.imgSources = imgState.sources.slice();
     return (f) => onProgress(0.7 + f * 0.3);
   }
 
@@ -585,7 +628,10 @@
       let added = [];
       if (got[otherKey]) {
         setStatus(tr('bk.status.merging', 'Fusion des deux historiques'));
-        added = fill(base, got[otherKey]).map((s) => Object.assign(s, { src: otherKey }));
+        // A play found in both services keeps the details only the other one has (length, ids, links)
+        const DETAILS = ['dur', 'client', 'mb', 'mbRel', 'mbArtist', 'play', 'lfm', 'loved'];
+        const share = (b, x) => { for (const k of DETAILS) if (b[k] === undefined && x[k] !== undefined) b[k] = x[k]; };
+        added = fill(base, got[otherKey], share).map((s) => Object.assign(s, { src: otherKey }));
       }
       const list = base.concat(added).sort(byTs);
       result = {

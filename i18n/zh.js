@@ -530,4 +530,11 @@ window.I18N.zh = {
   "bk.img.sources": "来源（与应用顺序相同）",
   "bk.img.note": "YouTube Music 和 TheAudioDB 无法从网页读取，仅在应用中使用。",
   "bk.x.image": "图片",
+  "bk.x.length": "时长",
+  "bk.x.player": "播放器",
+  "bk.x.loved": "喜爱",
+  "bk.x.listen": "收听",
+  "bk.x.links": "链接",
+  "bk.r.listen_time": "小时收听",
+  "bk.r.loved": "喜爱的歌曲",
 };

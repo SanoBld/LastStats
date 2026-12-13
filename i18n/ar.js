@@ -530,4 +530,11 @@ window.I18N.ar = {
   "bk.img.sources": "المصادر، بترتيب التطبيق",
   "bk.img.note": "لا يمكن قراءة YouTube Music و TheAudioDB من صفحة ويب: يبقيان في التطبيق.",
   "bk.x.image": "صورة",
+  "bk.x.length": "المدة",
+  "bk.x.player": "المشغّل",
+  "bk.x.loved": "مفضّل",
+  "bk.x.listen": "استماع",
+  "bk.x.links": "روابط",
+  "bk.r.listen_time": "ساعات استماع",
+  "bk.r.loved": "مقاطع مفضّلة",
 };

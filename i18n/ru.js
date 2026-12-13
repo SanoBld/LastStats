@@ -530,4 +530,11 @@ window.I18N.ru = {
   "bk.img.sources": "Источники, в порядке приложения",
   "bk.img.note": "YouTube Music и TheAudioDB нельзя прочитать с веб-страницы: они остаются в приложении.",
   "bk.x.image": "Изображение",
+  "bk.x.length": "Длительность",
+  "bk.x.player": "Плеер",
+  "bk.x.loved": "Любимое",
+  "bk.x.listen": "Слушать",
+  "bk.x.links": "Ссылки",
+  "bk.r.listen_time": "часов прослушивания",
+  "bk.r.loved": "любимых треков",
 };

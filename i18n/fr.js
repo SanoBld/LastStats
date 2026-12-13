@@ -545,4 +545,11 @@ window.I18N.fr = {
   "bk.img.sources": "Sources, dans l’ordre de l’app",
   "bk.img.note": "YouTube Music et TheAudioDB ne peuvent pas être lus depuis une page web : ils restent dans l’app.",
   "bk.x.image": "Image",
+  "bk.x.length": "Durée",
+  "bk.x.player": "Lecteur",
+  "bk.x.loved": "Aimé",
+  "bk.x.listen": "Écouter",
+  "bk.x.links": "Liens",
+  "bk.r.listen_time": "heures d’écoute",
+  "bk.r.loved": "titres aimés",
 };
