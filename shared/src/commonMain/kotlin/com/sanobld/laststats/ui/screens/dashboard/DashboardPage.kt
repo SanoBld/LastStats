@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
@@ -172,10 +173,21 @@ fun DashboardPage() {
 
 @Composable
 private fun DashboardError(message: String, onRetry: () -> Unit) {
-    Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        M3EmptyState(icon = Icons.Rounded.ErrorOutline, message = message)
-        Spacer(Modifier.height(8.dp))
-        M3LabelButton(label = L.commonRetry, onClick = onRetry)
+    val nav = currentNav()
+    Box(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            M3EmptyState(icon = Icons.Rounded.ErrorOutline, message = message)
+            Spacer(Modifier.height(8.dp))
+            M3LabelButton(label = L.commonRetry, onClick = onRetry)
+        }
+        // Always a way out: a service problem (key, account, server) can be fixed from the settings
+        androidx.compose.material3.FilledTonalIconButton(
+            onClick = { nav.openSettings() },
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 16.dp),
+            shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+        ) {
+            androidx.compose.material3.Icon(Icons.Rounded.Settings, contentDescription = L.navSettings)
+        }
     }
 }
 

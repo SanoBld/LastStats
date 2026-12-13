@@ -174,11 +174,7 @@ private fun RankBody(type: String, list: RankList, key: String) {
     com.sanobld.laststats.ui.theme.M3Switcher(phase, label = "rank") { p ->
         when (p) {
             0 -> SkeletonList(layout = SkeletonLayout.Ranking)
-            1 -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                M3EmptyState(icon = Icons.Rounded.ErrorOutline, message = state.error.orEmpty())
-                Spacer(Modifier.height(8.dp))
-                M3LabelButton(label = L.commonRetry, onClick = { list.reload() })
-            }
+            1 -> com.sanobld.laststats.ui.components.M3ErrorState(state.error.orEmpty(), onRetry = { list.reload() })
             2 -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(L.commonNoResults, color = s.onSurfaceVariant)
             }

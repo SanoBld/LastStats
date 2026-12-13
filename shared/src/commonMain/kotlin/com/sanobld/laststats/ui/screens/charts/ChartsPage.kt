@@ -136,11 +136,7 @@ fun ChartsPage() {
     ) { phase ->
         when (phase) {
             0 -> SkeletonList(layout = SkeletonLayout.Charts, header = true)
-            1 -> Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                M3EmptyState(icon = Icons.Rounded.ErrorOutline, message = state.error.orEmpty())
-                Spacer(Modifier.height(8.dp))
-                M3LabelButton(label = L.commonRetry, onClick = { vm.load() })
-            }
+            1 -> com.sanobld.laststats.ui.components.M3ErrorState(state.error.orEmpty(), onRetry = { vm.load() }, modifier = Modifier.statusBarsPadding())
             else -> ChartsContent(state, vm, service)
         }
     }

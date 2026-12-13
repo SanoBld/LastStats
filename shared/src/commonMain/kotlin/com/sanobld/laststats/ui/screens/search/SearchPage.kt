@@ -292,11 +292,7 @@ private fun Results(state: SearchState, vm: SearchViewModel, onOpen: (SearchHit)
     com.sanobld.laststats.ui.theme.M3Switcher(phase, label = "res") { p ->
         when (p) {
             0 -> SkeletonList(layout = SkeletonLayout.Search)
-            1 -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                M3EmptyState(icon = Icons.Rounded.ErrorOutline, message = state.error.orEmpty())
-                Spacer(Modifier.height(8.dp))
-                M3LabelButton(label = L.commonRetry, onClick = { vm.retry() })
-            }
+            1 -> com.sanobld.laststats.ui.components.M3ErrorState(state.error.orEmpty(), onRetry = { vm.retry() })
             else -> if (state.tab == SearchTab.ALL) {
                 val order = remember(state.all, q) { SearchEngine.sectionOrder(state.all, q) }
                 if (order.isEmpty()) NoResults()

@@ -204,11 +204,7 @@ fun HistoryPage() {
         ) { (_, p) ->
             when (p) {
                 0 -> SkeletonList(layout = SkeletonLayout.History)
-                1 -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    M3EmptyState(icon = Icons.Rounded.ErrorOutline, message = state.error.orEmpty())
-                    Spacer(Modifier.height(8.dp))
-                    M3LabelButton(label = L.commonRetry, onClick = { vm.load() })
-                }
+                1 -> com.sanobld.laststats.ui.components.M3ErrorState(state.error.orEmpty(), onRetry = { vm.load() })
                 2 -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(Icons.Rounded.MusicOff, null, Modifier.size(48.dp), tint = s.onSurfaceVariant.copy(alpha = 0.35f))
                     Spacer(Modifier.height(12.dp))
