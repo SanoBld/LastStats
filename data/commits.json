@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T22:34:27Z",
+  "updated": "2026-12-13T22:56:52Z",
   "commits": [
+    {
+      "sha": "ae67e47853c7b543dccc9e835c85ec5bcf4919a9",
+      "message": "chore: bump version to 5.0.1 [skip ci]",
+      "date": "2026-12-13T22:44:09Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/ae67e47853c7b543dccc9e835c85ec5bcf4919a9",
+      "tags": []
+    },
     {
       "sha": "f25e0e75e1418f27507b40c8f508a10047cd7442",
       "message": "Ajout de nouvelles sections de paramètres pour les clés API, le journal des erreurs et la synchronisation des amis, avec des traductions mises à jour pour plusieurs langues.",
@@ -8,7 +17,9 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/f25e0e75e1418f27507b40c8f508a10047cd7442",
-      "tags": []
+      "tags": [
+        "v5.0.1"
+      ]
     },
     {
       "sha": "0543dcc0962734acbaf6df86a1a93d9d5e9b100a",
@@ -2710,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/8f3229af4759557a6aecc3f1d951200b4763ea21",
-      "tags": []
-    },
-    {
-      "sha": "351ca2c29d82ae8b7f9cba51056a6e6f9cd7a0d1",
-      "message": "Refactor strings to use localization in various screens and services\n\n- Updated friend card subtitle to use localized strings for online and offline status.\n- Changed tooltip messages in detail sheet and home screen to use localization.\n- Refactored appearance settings page to utilize localized strings for tooltips and titles.\n- Updated backup page to use localized dialog titles for folder selection.\n- Refactored notification service to use localized strings for channel names and notification messages.\n- Updated notification worker to load saved language preferences and use localization for update messages and sync notifications.\n- Refactored skeleton widget to use localized accessibility labels.",
-      "date": "2026-10-08T18:20:14Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/351ca2c29d82ae8b7f9cba51056a6e6f9cd7a0d1",
       "tags": []
     }
   ]
