@@ -874,6 +874,37 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   /* the colours still change (nothing moves), the light that sweeps across stops */
   .app-logo-sheen { animation: none; opacity: 0; }
 }
+
+/* ---------- Home title: same look as the logo ----------
+   Google Sans Flex with round ends (like the pills of the logo), semibold, set tight,
+   painted with the gradient of the logo (palette.js gives its colours in --logo-c1..4).
+   It shifts colour with the logo, at the same pace, and nothing else moves. On a light page the
+   logo colours are deepened a little so the word stays readable. */
+@font-face {
+  font-family: 'LastStats Title'; font-style: normal; font-display: block;
+  font-weight: 1 1000; font-stretch: 25% 151%;
+  src: url(../assets/fonts/GoogleSansFlex-Title.woff2) format('woff2');
+}
+.project-page-title.brand-title {
+  --t1: color-mix(in oklab, var(--logo-c1, #7eafff) 78%, #1d1b20);
+  --t2: color-mix(in oklab, var(--logo-c2, #5788fa) 80%, #1d1b20);
+  --t3: color-mix(in oklab, var(--logo-c3, #878ef2) 78%, #1d1b20);
+  --t4: color-mix(in oklab, var(--logo-c4, #a58ce3) 76%, #1d1b20);
+  font-family: 'LastStats Title', var(--font-display);
+  font-weight: 640; font-stretch: 100%; letter-spacing: -.035em; line-height: 1.05;
+  font-variation-settings: 'ROND' 100;
+  font-size: clamp(2.6rem, 8vw, 4.2rem);
+  width: fit-content; margin-left: auto; margin-right: auto; /* the gradient spans the word, not the page */
+  padding: 0 .04em .06em; /* the clip cuts what is outside the box */
+  color: var(--t2);
+  background-image: linear-gradient(115deg, var(--t1) 0%, var(--t2) 40%, var(--t3) 75%, var(--t4) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: logo-hue 6s ease-in-out infinite alternate;
+}
+[data-theme="dark"] .project-page-title.brand-title {
+  --t1: var(--logo-c1, #7eafff); --t2: var(--logo-c2, #5788fa); --t3: var(--logo-c3, #878ef2); --t4: var(--logo-c4, #a58ce3);
+}
 @media (prefers-reduced-motion: reduce) {
   .project-hero-grid::after, .project-hero-grid::before { animation: none !important; }
 }

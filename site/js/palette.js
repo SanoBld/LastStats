@@ -40,10 +40,14 @@
 
   // Logo follows the accent hue: the coloured logo whose hue is closest to the chosen color.
   const LOGOS = {"google":0,"google_rose":353,"google_orange":33,"google_yellow":38,"google_lime":113,"google_green":145,"google_turquoise":173,"google_cyan":193,"google_blue":223,"google_violet":273,"google_magenta":313};
+  // Colours of each logo's gradient (top, middle and bottom of the tall bar, end of the right bar):
+  // the big title of the home page is painted with them, so both look the same
+  const LOGO_COLORS = {"google":["#fe7c8d","#ee5b57","#d27957","#ffba2f"],"google_rose":["#ff7e99","#fa576d","#f29287","#e3b48c"],"google_orange":["#ffb97e","#faae57","#f2d987","#d8e38c"],"google_yellow":["#ffd857","#ffba31","#ff9823","#ff9700"],"google_lime":["#9aff7e","#6dfa57","#87f292","#8ce3b3"],"google_green":["#6ad398","#39b969","#65b573","#acc94a"],"google_turquoise":["#7effe4","#57fae4","#87e7f2","#8cbbe3"],"google_cyan":["#7ef0ff","#57d9fa","#87c3f2","#8c9fe3"],"google_blue":["#7eafff","#5788fa","#878ef2","#a58ce3"],"google_violet":["#b97eff","#ae57fa","#d987f2","#e38cd9"],"google_magenta":["#ff7eef","#fa57d9","#f287c3","#e38c9e"]};
   function setLogo(hue) {
     let best = 'google_blue', bd = 999;
     for (const k in LOGOS) { const d = Math.abs(LOGOS[k] - hue), dd = Math.min(d, 360 - d); if (dd < bd) { bd = dd; best = k; } }
     document.querySelectorAll('img.app-logo').forEach((im) => { const s = 'assets/img/logo/' + best + '.png'; if (im.getAttribute('src') !== s) im.setAttribute('src', s); if (im.parentElement) im.parentElement.style.setProperty('--logo-src', 'url("' + im.src + '")'); });
+    (LOGO_COLORS[best] || []).forEach((c, i) => document.documentElement.style.setProperty('--logo-c' + (i + 1), c));
   }
 
   document.addEventListener('DOMContentLoaded', () => setLogo(hue));
