@@ -137,7 +137,3 @@
 ### Downloads
 - Windows and Linux ARM64 builds; Windows installer per user, with silent updates that reopen the app
 - Release notes list the desktop files
-
-### API keys
-- No Last.fm key is written in the code any more: the built-in keys come from the GitHub secrets LS_KEYS (keys) and LS_SECRETS (shared secrets, same order), used by every build workflow
-- Built-in keys can now turn on favourites without typing a secret
