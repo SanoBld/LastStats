@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T22:30:37Z",
+  "updated": "2026-12-13T22:33:58Z",
   "commits": [
+    {
+      "sha": "f25e0e75e1418f27507b40c8f508a10047cd7442",
+      "message": "Ajout de nouvelles sections de paramètres pour les clés API, le journal des erreurs et la synchronisation des amis, avec des traductions mises à jour pour plusieurs langues.",
+      "date": "2026-12-13T22:33:32Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/f25e0e75e1418f27507b40c8f508a10047cd7442",
+      "tags": []
+    },
     {
       "sha": "0543dcc0962734acbaf6df86a1a93d9d5e9b100a",
       "message": "Ajout de nouvelles options pour afficher ou masquer les photos dans les widgets, y compris la photo de profil et la couverture de la dernière chanson, ainsi que la mise à jour des chaînes de caractères pour plusieurs langues.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/351ca2c29d82ae8b7f9cba51056a6e6f9cd7a0d1",
-      "tags": []
-    },
-    {
-      "sha": "d376801402a82f7945d6d17a01add96ec4421d2b",
-      "message": "feat: améliorer les animations des boutons sur la page des commits et des versions",
-      "date": "2026-10-08T12:41:25Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/d376801402a82f7945d6d17a01add96ec4421d2b",
       "tags": []
     }
   ]
