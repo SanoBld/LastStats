@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T12:02:35Z",
+  "updated": "2026-12-13T14:02:27Z",
   "commits": [
+    {
+      "sha": "6f181683d63a5d0a371c76b5336ca5f7e4c9cbda",
+      "message": "Mise à jour de la page d'accueil avec un nouveau style en blocs Material You, ajout d'un titre harmonisé avec le logo, et amélioration de la présentation de la page projet.",
+      "date": "2026-12-13T14:01:58Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/6f181683d63a5d0a371c76b5336ca5f7e4c9cbda",
+      "tags": []
+    },
     {
       "sha": "db595c734006994236014d46f051dc71c66fa75c",
       "message": "Ajout du style et de la fonctionnalité du titre de la page d'accueil pour qu'il corresponde au logo, avec un nouveau fichier de police pour le titre.",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/fb8a8c235511008bfdfecdeb4fb379693d2eaab0",
-      "tags": []
-    },
-    {
-      "sha": "3c7a1c44a44053aeaef9b9de34e299e36db92063",
-      "message": "feat: désactiver la sauvegarde de l'application dans le manifeste Android",
-      "date": "2026-10-07T18:01:06Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/3c7a1c44a44053aeaef9b9de34e299e36db92063",
       "tags": []
     }
   ]
