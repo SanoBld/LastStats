@@ -106,60 +106,7 @@
 }
 .project-actions a.tonal, .project-actions button.tonal { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 
-/* download modal: pick OS then architecture, then jumps straight to the
-   matching asset from the latest GitHub release */
-.dl-modal {
-  position: fixed; inset: 0; z-index: 1000;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(0, 0, 0, .6);
-  opacity: 0; visibility: hidden;
-  transition: opacity .25s var(--m3-standard), visibility 0s linear .25s;
-  padding: 1.5rem;
-}
-.dl-modal.is-open { opacity: 1; visibility: visible; transition: opacity .25s var(--m3-standard); }
-.dl-modal-box {
-  background: var(--md-surface-container-high);
-  border-radius: var(--shape-xl);
-  width: min(420px, 100%);
-  padding: 1.75rem;
-  box-shadow: 0 20px 60px -20px rgba(0, 0, 0, .6);
-  transform: scale(.96);
-  transition: transform .22s var(--m3-standard);
-}
-.dl-modal.is-open .dl-modal-box { transform: scale(1); }
-.dl-modal-title { font-family: var(--font-heading); font-size: 1.2rem; margin: 0 0 .3rem; }
-.dl-modal-sub { font-size: .85rem; color: var(--md-on-surface-variant); margin: 0 0 1.2rem; }
-.dl-modal-close {
-  position: absolute; top: 1.1rem; right: 1.1rem;
-  width: 36px; height: 36px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  background: transparent; border: none; color: var(--md-on-surface-variant); cursor: pointer;
-}
-.dl-modal-close:hover { background: var(--md-surface-container-highest); }
-.dl-modal-box { position: relative; }
-#dl-modal-content { transition: opacity .18s var(--m3-standard), filter .18s var(--m3-standard); }
-#dl-modal-content.is-switching { opacity: 0; filter: blur(6px); }
-.dl-step-title { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--md-on-surface-variant); margin: 0 0 .6rem; }
-.dl-options { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .4rem; }
-.dl-option {
-  display: flex; align-items: center; gap: .7rem;
-  width: 100%; text-align: left;
-  padding: .8rem .9rem;
-  border-radius: var(--shape-md);
-  background: var(--md-surface-container-low);
-  border: 1px solid transparent;
-  color: var(--md-on-surface);
-  font-family: inherit; font-size: .92rem; font-weight: 500;
-  cursor: pointer;
-  transition: background .2s var(--m3-standard), border-color .2s var(--m3-standard);
-}
-.dl-option:hover { background: var(--md-secondary-container); }
-.dl-option svg { flex-shrink: 0; }
-.dl-option-text { display: flex; flex-direction: column; gap: .15rem; }
-.dl-option-text small { font-weight: 400; color: var(--md-on-surface-variant); font-size: .78rem; }
-.dl-back { margin-top: .6rem; font-size: .82rem; color: var(--md-primary); background: none; border: none; cursor: pointer; padding: .3rem 0; font-family: inherit; }
-.dl-status { font-size: .85rem; color: var(--md-on-surface-variant); text-align: center; padding: 1rem 0; }
-.dl-status.is-error { color: var(--md-error, #b3261e); }
+/* download dialog: styled in expressive.css (Material 3 dialog / bottom sheet) */
 
 
 /* "About the app" text block, plain and readable */

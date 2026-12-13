@@ -180,7 +180,6 @@
 
 /* phones */
 @media (max-width: 520px) {
-  .bk-section { padding-left: 0; padding-right: 0; }
   .bk-card { padding: 1.2rem 1rem; }
   .bk-card h3 { font-size: 1.05rem; }
   .bk-account { padding: .9rem; }

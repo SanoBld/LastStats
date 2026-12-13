@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T09:37:38Z",
+  "updated": "2026-12-13T09:49:48Z",
   "commits": [
+    {
+      "sha": "14403c77d28eae9d61ef7dc495ceae39bd860ab4",
+      "message": "Refactor download modal styles and functionality\n\n- Removed old CSS styles for the download modal and updated comments to reflect the new styling approach using expressive.css.\n- Updated localization files for multiple languages to remove arrow symbols from back navigation text for consistency.\n- Enhanced the download modal JavaScript functionality to improve accessibility and user experience, including better focus management and drag-to-close feature.\n- Updated the rendering logic for various steps in the download process to utilize a more modular approach with improved visual hierarchy and iconography.",
+      "date": "2026-12-13T09:49:14Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/14403c77d28eae9d61ef7dc495ceae39bd860ab4",
+      "tags": []
+    },
     {
       "sha": "42058e2027c64592487de203c8dc8e8d7caa4eb3",
       "message": "Supprimer les sections obsolètes sur les clés API dans le changelog",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/cf4717b45b321d6bedf1d15c5f64ea0411136179",
-      "tags": []
-    },
-    {
-      "sha": "cb2cdda53bea5e85eb96f0b712f92484637dca64",
-      "message": "feat: ajouter une option de limitation des requêtes dans les paramètres API et mettre à jour les traductions",
-      "date": "2026-10-07T11:11:15Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/cb2cdda53bea5e85eb96f0b712f92484637dca64",
       "tags": []
     }
   ]

@@ -125,23 +125,166 @@ a, button { touch-action: manipulation; }
   .gh-stats .gh-stat:only-child  { border-radius: var(--r-tile); }
 }
 
-/* ---------- Download dialog (app: 250 ms in / 150 ms out, emphasized curves) ---------- */
+/* ---------- Download dialog: Material 3 basic dialog, bottom sheet on phones ----------
+   Open 250 ms on the emphasized decelerate curve, close 150 ms accelerate (as in the app).
+   Steps move on the shared X axis and the dialog height follows the step. */
+html.dl-lock, html.dl-lock body { overflow: hidden; }
+.dl-modal {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgb(0 0 0 / .32);                       /* M3 scrim */
+  opacity: 0; visibility: hidden;
+  transition: opacity .15s linear, visibility 0s linear .15s;
+}
+.dl-modal.is-open { opacity: 1; visibility: visible; transition: opacity .25s var(--effects); }
 .dl-modal-box {
-  border-radius: 28px; transform: scale(.92) translateY(16px); opacity: 0;
+  position: relative;
+  width: min(440px, 100%); max-height: calc(100dvh - 48px);
+  display: flex; flex-direction: column;
+  padding: 8px 24px 24px;
+  background: var(--md-surface-container-high); color: var(--md-on-surface);
+  border-radius: 28px;
+  box-shadow: 0 8px 24px -6px rgb(0 0 0 / .28);
+  transform: scale(.9) translateY(12px); opacity: 0; transform-origin: 50% 60%;
   transition: transform .15s var(--m3-emphasized-accel), opacity .15s linear;
 }
 .dl-modal.is-open .dl-modal-box {
   transform: none; opacity: 1;
-  transition: transform .25s var(--m3-emphasized-decel), opacity .2s var(--effects);
+  transition: transform .3s var(--m3-emphasized-decel), opacity .2s var(--effects);
 }
-#dl-modal-content { transition: opacity .15s var(--effects); }
-#dl-modal-content.is-switching { opacity: 0; filter: none; }
-.dl-options { gap: 2px; }
-.dl-option { border-radius: var(--r-inner); }
+.dl-modal-box.is-dragging { transition: none !important; }
+
+/* top row: back (appears from step 2) and close, 48 px touch targets */
+.dl-grab { display: none; }
+.dl-head { display: flex; align-items: center; justify-content: space-between; height: 48px; margin: 0 -12px; }
+.dl-icon-btn {
+  width: 48px; height: 48px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 50%; background: transparent; color: var(--md-on-surface-variant);
+  cursor: pointer; padding: 0;
+  transition: border-radius .5s var(--spring-default), transform .35s var(--spring-fast),
+              background-color .2s var(--effects), color .2s var(--effects), opacity .2s var(--effects);
+}
+.dl-icon-btn:focus-visible { outline: 2px solid var(--md-primary); outline-offset: -2px; }
+.dl-head-back { background: var(--md-secondary-container); color: var(--md-on-secondary-container);
+  width: 40px; height: 40px; margin-left: 4px;
+  opacity: 0; transform: scale(.4) translateX(8px); pointer-events: none; }
+.dl-head-back.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+.dl-head-back.is-shown:active { transform: scale(.9); border-radius: var(--r-press, 14px); }
+@media (hover: hover) and (pointer: fine) {
+  .dl-head-back.is-shown:hover { border-radius: var(--r-hover); }
+  .dl-modal-close:hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
+}
+
+/* the step: icon, headline, supporting text, then the list */
+.dl-viewport { overflow: hidden; transition: height .3s var(--m3-emphasized-decel); flex: 1 1 auto; min-height: 0; }
+#dl-modal-content { overflow-y: auto; max-height: calc(100dvh - 140px); padding: 2px; margin: -2px; }
+#dl-modal-content.is-out      { animation: dl-out-fwd .11s var(--m3-emphasized-accel) forwards; }
+#dl-modal-content.is-out-back { animation: dl-out-back .11s var(--m3-emphasized-accel) forwards; }
+#dl-modal-content.is-in       { animation: dl-in-fwd .3s var(--m3-emphasized-decel) both; }
+#dl-modal-content.is-in-back  { animation: dl-in-back .3s var(--m3-emphasized-decel) both; }
+@keyframes dl-out-fwd  { to { opacity: 0; transform: translateX(-30px); } }
+@keyframes dl-out-back { to { opacity: 0; transform: translateX(30px); } }
+@keyframes dl-in-fwd   { from { opacity: 0; transform: translateX(30px); } }
+@keyframes dl-in-back  { from { opacity: 0; transform: translateX(-30px); } }
+
+.dl-hero {
+  width: 56px; height: 56px; margin: 0 auto 14px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 18px;
+  background: var(--md-primary-container); color: var(--md-on-primary-container);
+  animation: dl-hero-in .45s var(--spring-default, var(--m3-emphasized-decel)) both;
+}
+.dl-hero .ms { font-size: 28px; }
+.dl-hero svg { width: 28px; height: 28px; }
+.dl-hero.is-error { background: var(--md-error-container, #f9dedc); color: var(--md-on-error-container, #410e0b); }
+@keyframes dl-hero-in { from { transform: scale(.6) rotate(-12deg); opacity: 0; } }
+.dl-modal-title {
+  font-family: var(--font-heading); font-size: 1.5rem; font-weight: 500; line-height: 1.25;
+  text-align: center; margin: 0 0 .4rem; color: var(--md-on-surface);
+}
+.dl-modal-sub { font-size: .9rem; line-height: 1.45; text-align: center; color: var(--md-on-surface-variant); margin: 0 0 1.25rem; }
+.dl-tag {
+  display: inline-block; vertical-align: middle; margin-left: .35rem;
+  padding: .15rem .6rem; border-radius: 8px;
+  font-family: var(--font-body, inherit); font-size: .78rem; font-weight: 600; line-height: 1.5;
+  background: var(--md-secondary-container); color: var(--md-on-secondary-container);
+}
+
+/* list items: leading icon, one or two lines, a chevron; joined like the app's lists */
+.dl-options { display: flex; flex-direction: column; gap: 2px; }
+.dl-option {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%; min-height: 56px; text-align: left;
+  padding: 10px 12px 10px 14px;
+  border: none; border-radius: var(--r-inner);
+  background: var(--md-surface-container-low); color: var(--md-on-surface);
+  font-family: inherit; font-size: .95rem; cursor: pointer;
+}
 .dl-option:first-child { border-radius: var(--r-card) var(--r-card) var(--r-inner) var(--r-inner); }
 .dl-option:last-child  { border-radius: var(--r-inner) var(--r-inner) var(--r-card) var(--r-card); }
 .dl-option:only-child  { border-radius: var(--r-card); }
-.dl-back { padding: .5rem 1rem; margin-left: -1rem; border-radius: 20px; }
+.dl-lead {
+  width: 40px; height: 40px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 12px; background: var(--md-surface-container-highest); color: var(--md-on-surface-variant);
+  transition: border-radius .5s var(--spring-default), background-color .2s var(--effects), color .2s var(--effects);
+}
+.dl-lead .ms { font-size: 22px; }
+.dl-lead svg { width: 22px; height: 22px; }
+.dl-option-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.dl-option-text strong { font-weight: 500; }
+.dl-option-text small { font-size: .8rem; line-height: 1.35; color: var(--md-on-surface-variant); }
+.dl-trail { display: flex; color: var(--md-on-surface-variant); flex: none; transition: transform .35s var(--spring-fast); }
+@media (hover: hover) and (pointer: fine) {
+  .dl-option:hover { background: var(--md-secondary-container); }
+  .dl-option:hover .dl-lead { background: var(--md-secondary); color: var(--md-on-secondary); border-radius: 50%; }
+  .dl-option:hover .dl-trail { transform: translateX(3px); }
+}
+.dl-option:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+/* the list items come in one after the other */
+.dl-options .dl-option { animation: dl-item-in .35s var(--m3-emphasized-decel) both; }
+.dl-options .dl-option:nth-child(2) { animation-delay: 30ms; }
+.dl-options .dl-option:nth-child(3) { animation-delay: 60ms; }
+.dl-options .dl-option:nth-child(4) { animation-delay: 90ms; }
+.dl-options .dl-option:nth-child(5) { animation-delay: 120ms; }
+@keyframes dl-item-in { from { opacity: 0; transform: translateY(8px); } }
+
+.dl-note { font-size: .8rem; line-height: 1.45; color: var(--md-on-surface-variant); margin: 1rem 2px 0; }
+.dl-status { text-align: center; color: var(--md-on-surface-variant); font-size: .9rem; line-height: 1.45; }
+.dl-status p { margin: 0 0 .5rem; }
+.dl-status .dl-file { font-weight: 600; color: var(--md-on-surface); word-break: break-all; }
+.dl-status .dl-tag { margin: 0; }
+.dl-status.is-error { color: var(--md-error, #b3261e); }
+
+/* M3 circular indeterminate progress, in the icon spot while the file is looked up */
+.dl-spinner { width: 28px; height: 28px; border-radius: 50%;
+  border: 3px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor;
+  animation: dl-spin .8s linear infinite; }
+@keyframes dl-spin { to { transform: rotate(360deg); } }
+
+/* phones: a bottom sheet with its handle, that slides up and can be pulled down */
+@media (max-width: 600px) {
+  .dl-modal { align-items: flex-end; padding: 0; }
+  .dl-modal-box {
+    width: 100%; max-height: 92dvh;
+    padding: 0 16px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    transform: translateY(100%); opacity: 1;
+    transition: transform .2s var(--m3-emphasized-accel);
+  }
+  .dl-modal.is-open .dl-modal-box { transform: none; transition: transform .4s var(--m3-emphasized-decel); }
+  .dl-grab { display: flex; justify-content: center; padding: 16px 0 4px; touch-action: none; cursor: grab; }
+  .dl-grab span { width: 32px; height: 4px; border-radius: 2px; background: var(--md-on-surface-variant); opacity: .4; }
+  .dl-head { touch-action: none; margin: -4px -8px 0; }
+  .dl-modal-title { font-size: 1.35rem; }
+  #dl-modal-content { max-height: calc(92dvh - 110px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl-modal-box, .dl-modal.is-open .dl-modal-box, .dl-viewport { transition: opacity .15s linear !important; transform: none !important; }
+  .dl-hero, .dl-options .dl-option, #dl-modal-content[class] { animation: none !important; }
+}
 
 /* ---------- Cards (app: 20px) ---------- */
 .help-card, .faq-list { border-radius: var(--r-card); }
