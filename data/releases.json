@@ -1,7 +1,143 @@
 {
-  "updated": "2026-12-13T22:56:51Z",
+  "updated": "2026-12-13T23:24:38Z",
   "stars": 7,
   "releases": [
+    {
+      "tag_name": "v5.0.1",
+      "name": "LastStats v5.0.1",
+      "published_at": "2026-12-13T23:22:22Z",
+      "prerelease": false,
+      "draft": false,
+      "body": "## LastStats v5.0.1\n\n### Widgets\n- The Scrobbles, This week and Loved widgets, and the four counters widget, now show a second value inside their Material shape: plays added today, days with music this week, days in a row, and plays per day\n- Top artists widget: the photos of your three top artists inside the Material shapes, with their rank, names and plays\n- Artist of the week widget: the artist photo inside the clover\n- Your profile picture in the Scrobbles, This week and Loved widgets, and the cover of the last song in the Today widget\n- New option to show or hide the photos in the widgets\n\n### App\n- A Settings button on every error screen (Dashboard, Rankings, Charts, History, Search), so a service or API key problem can always be fixed from the app\n- Settings: the big groups open on their own pages, no more long scrolling (Appearance: covers and shapes, interface, widgets; Dashboard: header and animations, Discover; Sync: friends; Backup: crash log; Account: API keys)\n- The notification for regular syncs is off by default (the full history download still shows its progress)\n\n### Updates\n- The update download ripples with the wavy line of the app\n- On Android 16, the download shows as a live update, with the percent in the status bar\n- An install that failed can be tried again at once for 30 minutes, without downloading the update again\n\n### Android\n| File | Use case |\n|------|----------|\n| `app-universal-release.apk` | Works on any phone (biggest file) |\n| `app-arm64-v8a-release.apk` | Most modern phones (2018+) |\n| `app-armeabi-v7a-release.apk` | Older 32-bit phones |\n| `app-x86_64-release.apk` | Emulators / x86 tablets |\n\n### Desktop\n| File | Platform |\n|------|----------|\n| `LastStats-Setup.exe` | **Windows (x64) — recommended installer** (also used by the in-app updater) |\n| `laststats-windows.zip` | Windows (x64), portable / no install |\n| `laststats-linux.deb` / `laststats-linux-arm64.deb` | **Linux (Debian/Ubuntu/Mint) — recommended** |\n| `laststats-linux.rpm` / `laststats-linux-arm64.rpm` | **Linux (Fedora/openSUSE/RHEL) — recommended** |\n| `LastStats.AppImage` / `LastStats-arm64.AppImage` | Linux x64 / ARM64, any distro (portable) |\n| `laststats-linux.zip` / `laststats-linux-arm64.zip` | Linux, manual install |\n| `LastStats-macos-arm64.dmg` | **macOS Apple Silicon (M1 and later) — recommended installer** |\n| `LastStats-macos-x64.dmg` | **macOS Intel — recommended installer** |\n| `laststats-macos-arm64.zip` / `laststats-macos-x64.zip` | macOS, manual install |\n**Full Changelog**: https://github.com/SanoBld/LastStats/compare/v5.0.0...v5.0.1",
+      "assets": [
+        {
+          "name": "app-arm64-v8a-release.apk",
+          "size": 43960481,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/app-arm64-v8a-release.apk"
+        },
+        {
+          "name": "app-armeabi-v7a-release.apk",
+          "size": 41861949,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/app-armeabi-v7a-release.apk"
+        },
+        {
+          "name": "app-universal-release.apk",
+          "size": 65146559,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/app-universal-release.apk"
+        },
+        {
+          "name": "app-x86_64-release.apk",
+          "size": 45041903,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/app-x86_64-release.apk"
+        },
+        {
+          "name": "LastStats-arm64.AppImage",
+          "size": 127867400,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats-arm64.AppImage"
+        },
+        {
+          "name": "laststats-linux-arm64.deb",
+          "size": 118597286,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/laststats-linux-arm64.deb"
+        },
+        {
+          "name": "laststats-linux-arm64.rpm",
+          "size": 130555011,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/laststats-linux-arm64.rpm"
+        },
+        {
+          "name": "laststats-linux-arm64.zip",
+          "size": 130816294,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/laststats-linux-arm64.zip"
+        },
+        {
+          "name": "laststats-linux.deb",
+          "size": 119137532,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/laststats-linux.deb"
+        },
+        {
+          "name": "laststats-linux.rpm",
+          "size": 119182691,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/laststats-linux.rpm"
+        },
+        {
+          "name": "laststats-linux.zip",
+          "size": 131552926,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/laststats-linux.zip"
+        },
+        {
+          "name": "LastStats-macos-arm64.dmg",
+          "size": 129700359,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats-macos-arm64.dmg"
+        },
+        {
+          "name": "laststats-macos-arm64.zip",
+          "size": 124252262,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/laststats-macos-arm64.zip"
+        },
+        {
+          "name": "LastStats-macos-x64.dmg",
+          "size": 131645818,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats-macos-x64.dmg"
+        },
+        {
+          "name": "laststats-macos-x64.zip",
+          "size": 125845060,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/laststats-macos-x64.zip"
+        },
+        {
+          "name": "LastStats-Setup-arm64.exe",
+          "size": 112575287,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats-Setup-arm64.exe"
+        },
+        {
+          "name": "LastStats-Setup.exe",
+          "size": 114401637,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats-Setup.exe"
+        },
+        {
+          "name": "laststats-windows-arm64.zip",
+          "size": 124862637,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/laststats-windows-arm64.zip"
+        },
+        {
+          "name": "laststats-windows.zip",
+          "size": 127635879,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/laststats-windows.zip"
+        },
+        {
+          "name": "LastStats.AppImage",
+          "size": 128715256,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.AppImage"
+        },
+        {
+          "name": "LastStats.ipa",
+          "size": 28762302,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.ipa"
+        }
+      ]
+    },
     {
       "tag_name": "v5.0.0",
       "name": "LastStats v5.0.0",
