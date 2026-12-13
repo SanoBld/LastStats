@@ -93,4 +93,30 @@ class HistoryMergeTest {
         val out2 = HistoryMerge.fill(base, listOf(s(1048), s(1049), s(1051)))
         assertEquals(1, out2.size)
     }
+
+    @Test
+    fun oneCharacterApartIsTheSamePlay() {
+        // "Ke$ha" / "Kesha" and a title with one letter more, inside the minute
+        assertTrue(HistoryMerge.fill(listOf(s(1000, "TiK ToK", "Ke\$ha")), listOf(s(1020, "TiK ToK", "Kesha"))).isEmpty())
+        assertTrue(HistoryMerge.fill(listOf(s(1000, "Blinding Light", "The Weeknd")), listOf(s(1010, "Blinding Lights", "The Weeknd"))).isEmpty())
+    }
+
+    @Test
+    fun oneCharacterApartOutsideTheMinuteIsAdded() {
+        assertEquals(1, HistoryMerge.fill(listOf(s(1000, "TiK ToK", "Ke\$ha")), listOf(s(1100, "TiK ToK", "Kesha"))).size)
+    }
+
+    @Test
+    fun twoCharactersApartIsAdded() {
+        assertEquals(1, HistoryMerge.fill(listOf(s(1000, "Lights", "Band")), listOf(s(1010, "Nightly", "Band"))).size)
+        assertEquals(1, HistoryMerge.fill(listOf(s(1000, "Song", "Kesha")), listOf(s(1010, "Song", "Kasha B"))).size)
+    }
+
+    @Test
+    fun exactMatchIsPreferredToNearOne() {
+        // The near record must stay free for the second play
+        val base = listOf(s(1000, "Lights", "Band"), s(1005, "Light", "Band"))
+        val out = HistoryMerge.fill(base, listOf(s(1001, "Light", "Band"), s(1004, "Lights", "Band")))
+        assertTrue(out.isEmpty())
+    }
 }

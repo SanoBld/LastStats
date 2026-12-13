@@ -354,11 +354,12 @@
 
     // Full history: one row per scrobble, newest first, text wrapped so nothing is cut.
     const cols = [
-      { key: 'date', label: L.colDate, w: 92 },
-      { key: 'artist', label: L.colArtist, w: 120 },
-      { key: 'track', label: L.colTrack, w: 140 },
-      { key: 'album', label: L.colAlbum, w: 113 },
-      { key: 'src', label: L.colSource, w: W - 2 * M - 92 - 120 - 140 - 113 },
+      { key: 'date', label: L.colDate, w: 86 },
+      { key: 'artist', label: L.colArtist, w: 108 },
+      { key: 'track', label: L.colTrack, w: 132 },
+      { key: 'album', label: L.colAlbum, w: 98 },
+      { key: 'dur', label: L.colLength, w: 34 },
+      { key: 'src', label: L.colSource, w: W - 2 * M - 86 - 108 - 132 - 98 - 34 },
     ];
     const FS = 7.5, LH = 9.2, PAD = 3.2;
     const header = () => {
@@ -376,13 +377,16 @@
     const total = list.length;
     for (let i = total - 1, done = 0; i >= 0; i--, done++) {
       const s = list[i];
-      const cells = { date: df(s.ts, dateOpts), artist: s.artist, track: s.track, album: s.album, src: SRC[s.src] || '' };
+      const cells = {
+        date: df(s.ts, dateOpts), artist: s.artist, track: s.track, album: s.album,
+        dur: s.dur ? Math.floor(s.dur / 60) + ':' + String(s.dur % 60).padStart(2, '0') : '', src: SRC[s.src] || '',
+      };
       const lines = cols.map((col) => wrap(cells[col.key], col.key === 'src' ? 6.5 : FS, false, col.w - 6));
       const h = Math.max(...lines.map((l) => l.length)) * LH + PAD * 2;
       if (y - h < M + 20) { newPage(); header(); }
       let x = M;
       cols.forEach((col, ci) => {
-        lines[ci].forEach((l, li) => text(page, l, x, y - PAD - 6.6 - li * LH, col.key === 'src' ? 6.5 : FS, { color: col.key === 'date' || col.key === 'src' ? MUTED : INK }));
+        lines[ci].forEach((l, li) => text(page, l, x, y - PAD - 6.6 - li * LH, col.key === 'src' ? 6.5 : FS, { color: col.key === 'date' || col.key === 'src' || col.key === 'dur' ? MUTED : INK }));
         x += col.w;
       });
       y -= h;

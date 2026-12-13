@@ -83,6 +83,7 @@
 - Friends from both services in one list, with a tag for the service; the app asks when the same name exists on both, and a friend can be linked or unlinked by hand from their page
 - ListenBrainz mode: artist, album and song facts (listeners, plays, bio, tags) also come from Last.fm with the built-in key
 - Account page shows the second service's profile; links, friend choices and both logins are saved in backups
+- Merge: a song written slightly differently on each service (one character more, less or different, like "Ke$ha" and "Kesha") now counts as one play when both listens are less than a minute apart
 
 ### Year recap
 - Compare yourself with a friend: pick someone, their whole year is downloaded, the two pictures meet and your match score rolls before the comparison shows up
@@ -93,6 +94,9 @@
 - Option "Artwork colours" (⋮), and the hero background choice is kept between visits
 - Share: 9:16 cards to swipe (summary, profile, top artists, tracks, albums) with a background per card; the card packs and your photo in the app's image shape appear in the shared picture
 - Paper-tear sound when opening a pack, and the song loop now blends into itself
+- Readable colours on every slide: slides without a picture behind them (like the sealed top 5 pack) no longer use white text on a light background, and the share page buttons are no longer grey
+- A sealed card pack shows the picture of the slide before instead of an empty background; the veil over full screen pictures is darker so lists stay readable
+- Share cards: bigger texts everywhere (names, rankings, numbers, labels); the background choice buttons share the screen width and fit large text sizes
 
 ### Widgets
 - New widgets: today's scrobbles, scrobble count, weekly scrobbles, streak, top artist, week chart, heatmap, loved tracks, year recap and overview, each drawn with your own colours
@@ -117,6 +121,15 @@
 - Android 16 native progress notifications, and notifications for the full sync
 - News: "Read all" button
 - Formal address in every language of the app and the website
+
+### Website
+- New scrobble backup page: download your whole Last.fm and ListenBrainz history (one service or both, merged like in the app), for all time or between two dates
+- Four files: one for the app (Settings > Backup & restore > Restore a backup), Excel, a web page report (overview, years, months, hours, full rankings, the whole history with search and filters) and a real PDF downloaded directly
+- Details for each listen: length, player, loved tracks, Last.fm, MusicBrainz and streaming links
+- Optional pictures of artists, tracks and albums from Apple Music, Deezer, MusicBrainz, Wikipedia and Last.fm, in the app's order; in the web page report, the pictures of the other rows load while scrolling
+- Wavy progress line like in the app, percentage in the tab title, and an optional notification when the download is done
+- Google Sans Flex on the whole site, with Noto Sans for the other alphabets (Cyrillic, Greek, Arabic, Hebrew, Thai, Japanese, Chinese, Korean), stored in the site itself
+- Blocks and lists unfold smoothly instead of popping in; buttons no longer move up into the one above on hover
 
 ### Downloads
 - Windows and Linux ARM64 builds; Windows installer per user, with silent updates that reopen the app
