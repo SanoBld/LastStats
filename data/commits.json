@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T09:36:55Z",
+  "updated": "2026-12-13T09:37:38Z",
   "commits": [
+    {
+      "sha": "42058e2027c64592487de203c8dc8e8d7caa4eb3",
+      "message": "Supprimer les sections obsolètes sur les clés API dans le changelog",
+      "date": "2026-12-13T09:37:12Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/42058e2027c64592487de203c8dc8e8d7caa4eb3",
+      "tags": []
+    },
     {
       "sha": "60a819f5aa862744c471ea6bfcae7940fe80538c",
       "message": "Refactor YearRecapSlides to use ytx for translation keys; remove LastFmLoginPage and StoryStyle; delete unused card-stack.js; add ScrobblesImportTest for merging scrobbles",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/cb2cdda53bea5e85eb96f0b712f92484637dca64",
-      "tags": []
-    },
-    {
-      "sha": "cd97bda45bbe7df4fb5517662923a6204e163199",
-      "message": "feat: désactiver le limiteur côté client et ajouter une logique de nouvelle tentative pour les erreurs de limite de taux Last.fm",
-      "date": "2026-10-07T09:44:08Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/cd97bda45bbe7df4fb5517662923a6204e163199",
       "tags": []
     }
   ]
