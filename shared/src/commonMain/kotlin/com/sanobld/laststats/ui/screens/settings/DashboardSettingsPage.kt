@@ -118,7 +118,7 @@ private fun sourceIcon(s: String): ImageVector = when (s) {
 
 /** Header picture, animations, visible sections, Discover filters, chart and stat cards. */
 @Composable
-fun DashboardSettingsPage(nav: NavController) {
+fun DashboardSettingsPage(nav: NavController, part: String = "main") {
     val settings = AppContainer.instance.settings
     val scope = rememberCoroutineScope()
 
@@ -170,8 +170,34 @@ fun DashboardSettingsPage(nav: NavController) {
     val isTop = headerSource in listOf("top_track", "top_album", "top_artist")
     val fbTop = fallbackType in listOf("top_track", "top_album", "top_artist")
 
-    SettingsPageFrame(nav, L.settingsDashboardSection) {
-        SettingsSection(L.settingsHeaderImage) {
+    val title = when (part) {
+        "header" -> tx("sub_dash_header")
+        "discover" -> L.dashDiscoverTitle
+        else -> L.settingsDashboardSection
+    }
+    SettingsPageFrame(nav, title) {
+        if (part == "main") {
+            // The big groups open their own page, so the main one stays short
+            SettingsSection(tx("ap_sub_title")) {
+                row {
+                    SettingActionRow(
+                        Icons.Rounded.Wallpaper, tx("sub_dash_header"),
+                        subtitle = tx("sub_dash_header_s"),
+                        onClick = { nav.push("settings_dashboard_header") { n -> DashboardSettingsPage(n, "header") } },
+                    )
+                }
+                if (showDiscover) {
+                    row {
+                        SettingActionRow(
+                            Icons.Rounded.Explore, L.dashDiscoverTitle,
+                            subtitle = tx("sub_dash_discover_s"),
+                            onClick = { nav.push("settings_dashboard_discover") { n -> DashboardSettingsPage(n, "discover") } },
+                        )
+                    }
+                }
+            }
+        }
+        if (part == "header") SettingsSection(L.settingsHeaderImage) {
             row {
                 SettingChoiceRow(
                     icon = Icons.Rounded.Wallpaper,
@@ -275,7 +301,7 @@ fun DashboardSettingsPage(nav: NavController) {
             }
         }
 
-        SettingsSection(L.dashAnimationBlurSection) {
+        if (part == "header") SettingsSection(L.dashAnimationBlurSection) {
             row {
                 SettingChoiceRow(
                     icon = Icons.Rounded.Animation,
@@ -314,7 +340,7 @@ fun DashboardSettingsPage(nav: NavController) {
             }
         }
 
-        SettingsSection(L.settingsVisibleSections) {
+        if (part == "main") SettingsSection(L.settingsVisibleSections) {
             row {
                 SettingActionRow(
                     icon = Icons.Rounded.SwapVert,
@@ -360,7 +386,7 @@ fun DashboardSettingsPage(nav: NavController) {
             }
         }
 
-        if (showDiscover) {
+        if (part == "discover") {
             SettingsSection(L.dashDiscoverTitle) {
                 row {
                     SettingSwitchRow(
@@ -400,7 +426,7 @@ fun DashboardSettingsPage(nav: NavController) {
             }
         }
 
-        SettingsSection(L.settingsDashboardChartSection) {
+        if (part == "main") SettingsSection(L.settingsDashboardChartSection) {
             row {
                 SettingChoiceRow(
                     icon = Icons.Rounded.Insights,
@@ -415,7 +441,7 @@ fun DashboardSettingsPage(nav: NavController) {
             }
         }
 
-        SettingsSection(L.dashStatCardsSectionLabel) {
+        if (part == "main") SettingsSection(L.dashStatCardsSectionLabel) {
             row {
                 SettingActionRow(
                     icon = Icons.Rounded.GridView,

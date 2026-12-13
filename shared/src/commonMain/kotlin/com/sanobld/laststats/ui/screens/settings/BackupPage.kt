@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDone
@@ -106,7 +107,7 @@ private fun fmtSize(bytes: Int): String =
 
 /** Export, import, automatic backup and the crash log. */
 @Composable
-fun BackupPage(nav: NavController) {
+fun BackupPage(nav: NavController, part: String = "main") {
     val container = AppContainer.instance
     val settings = container.settings
     val scope = rememberCoroutineScope()
@@ -226,8 +227,8 @@ fun BackupPage(nav: NavController) {
         }
     }
 
-    SettingsPageFrame(nav, L.settingsBackup) {
-        SettingsStatusCard(
+    SettingsPageFrame(nav, if (part == "crash") L.settingsCrashLog else L.settingsBackup) {
+        if (part == "main") SettingsStatusCard(
             on = autoOn,
             iconOn = Icons.Rounded.CloudDone,
             iconOff = Icons.Rounded.CloudOff,
@@ -239,7 +240,7 @@ fun BackupPage(nav: NavController) {
             },
         )
 
-        Column(
+        if (part == "main") Column(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
@@ -256,7 +257,7 @@ fun BackupPage(nav: NavController) {
             Text(L.settingsBackupInfo, style = MaterialTheme.typography.bodySmall, color = scheme.onPrimaryContainer)
         }
 
-        SettingsSection(L.settingsExport) {
+        if (part == "main") SettingsSection(L.settingsExport) {
             row {
                 SettingTile(
                     title = L.settingsExport,
@@ -293,7 +294,7 @@ fun BackupPage(nav: NavController) {
             }
         }
 
-        SettingsSection(L.settingsImport) {
+        if (part == "main") SettingsSection(L.settingsImport) {
             row {
                 SettingTile(
                     title = L.settingsImport,
@@ -313,7 +314,7 @@ fun BackupPage(nav: NavController) {
             }
         }
 
-        SettingsSection(L.backupAutoTitle) {
+        if (part == "main") SettingsSection(L.backupAutoTitle) {
             row {
                 SettingSwitchRow(
                     Icons.Rounded.Schedule,
@@ -393,7 +394,20 @@ fun BackupPage(nav: NavController) {
             }
         }
 
-        SettingsSection(L.settingsCrashLog) {
+        if (part == "main") {
+            // The crash log is for bug reports: on its own page
+            SettingsSection(tx("ap_sub_title")) {
+                row {
+                    SettingActionRow(
+                        Icons.Rounded.BugReport, L.settingsCrashLog,
+                        subtitle = tx("sub_crash_s"),
+                        onClick = { nav.push("settings_backup_crash") { n -> BackupPage(n, "crash") } },
+                    )
+                }
+            }
+        }
+
+        if (part == "crash") SettingsSection(L.settingsCrashLog) {
             row {
                 SettingTile(
                     title = L.settingsCrashLog,

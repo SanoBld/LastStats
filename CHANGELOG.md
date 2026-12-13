@@ -41,7 +41,7 @@
 
 ### App
 - A Settings button on every error screen (Dashboard, Rankings, Charts, History, Search), so a service or API key problem can always be fixed from the app
-- Appearance settings: covers and shapes, interface and widgets now open on their own pages, no more long scrolling
+- Settings: the big groups open on their own pages, no more long scrolling (Appearance: covers and shapes, interface, widgets; Dashboard: header and animations, Discover; Sync: friends; Backup: crash log; Account: API keys)
 - The notification for regular syncs is off by default (the full history download still shows its progress)
 
 ### Updates

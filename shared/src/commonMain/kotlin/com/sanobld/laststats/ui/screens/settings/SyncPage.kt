@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Download
@@ -78,7 +79,7 @@ private fun fmtStamp(sec: Long): String {
 
 /** Background scrobble sync, manual sync with live progress, and the friends library sync. */
 @Composable
-fun SyncPage(nav: NavController) {
+fun SyncPage(nav: NavController, part: String = "main") {
     val container = AppContainer.instance
     val settings = container.settings
     val friendsStore = container.friendsLibrary
@@ -134,8 +135,8 @@ fun SyncPage(nav: NavController) {
     val lastSyncStr = if (lastTs > 0) fmtStamp(lastTs) else L.syncNeverLabel
     val totalCached = ScrobblesStore.getTotalScrobbleCount()
 
-    SettingsPageFrame(nav, L.syncPageTitle) {
-        SettingsStatusCard(
+    SettingsPageFrame(nav, if (part == "friends") tx("ui_friends_sync") else L.syncPageTitle) {
+        if (part == "main") SettingsStatusCard(
             on = enabled,
             iconOn = Icons.Rounded.Sync,
             iconOff = Icons.Rounded.SyncDisabled,
@@ -143,7 +144,20 @@ fun SyncPage(nav: NavController) {
             subtitle = tx(if (enabled) "st_sync_on_s" else "st_sync_off_s"),
         )
 
-        SettingsSection(L.syncAutoTitle) {
+        if (part == "main") {
+            // Friends have their own page, so the main one stays short
+            SettingsSection(tx("ap_sub_title")) {
+                row {
+                    SettingActionRow(
+                        Icons.Rounded.People, tx("ui_friends_sync"),
+                        subtitle = tx("sub_sync_friends_s"),
+                        onClick = { nav.push("settings_sync_friends") { n -> SyncPage(n, "friends") } },
+                    )
+                }
+            }
+        }
+
+        if (part == "main") SettingsSection(L.syncAutoTitle) {
             row {
                 SettingSwitchRow(
                     icon = Icons.Rounded.Sync,
@@ -174,7 +188,7 @@ fun SyncPage(nav: NavController) {
             }
         }
 
-        SettingsSection(L.syncManualTitle) {
+        if (part == "main") SettingsSection(L.syncManualTitle) {
             row {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text(L.syncLastSyncLabel, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
@@ -234,7 +248,7 @@ fun SyncPage(nav: NavController) {
             }
         }
 
-        SettingsSection(tx("ui_friends_sync")) {
+        if (part == "friends") SettingsSection(tx("ui_friends_sync")) {
             val total = friendNames.size
             val synced = friendNames.count { libraries.containsKey(it.lowercase()) && it.lowercase() !in failedSet }
             val failedCount = friendNames.count { it.lowercase() in failedSet }
@@ -387,7 +401,7 @@ fun SyncPage(nav: NavController) {
             }
         }
 
-        Text(L.syncNotifNote, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        if (part == "main") Text(L.syncNotifNote, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
     }
 }
 

@@ -243,6 +243,17 @@ fun AccountPage(nav: NavController, username: String, keysOnly: Boolean = false)
                 Text(L.settingsConnectedProfile, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
 
+            // API keys (or the ListenBrainz token) have their own page
+            SettingsSection(tx("ap_sub_title")) {
+                row {
+                    SettingActionRow(
+                        Icons.Rounded.Key, tx("conn_keys"),
+                        subtitle = tx("sub_keys_s"),
+                        onClick = { nav.push("settings_account_keys") { n -> AccountPage(n, username, keysOnly = true) } },
+                    )
+                }
+            }
+
             SettingsSection(L.settingsDisplayNameSection) {
                 row {
                     OutlinedTextField(
