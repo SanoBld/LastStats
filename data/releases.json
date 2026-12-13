@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-13T17:42:00Z",
+  "updated": "2026-12-13T21:00:48Z",
   "stars": 7,
   "releases": [
     {
@@ -13,127 +13,127 @@
         {
           "name": "app-arm64-v8a-release.apk",
           "size": 43938385,
-          "download_count": 0,
+          "download_count": 5,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/app-arm64-v8a-release.apk"
         },
         {
           "name": "app-armeabi-v7a-release.apk",
           "size": 41839849,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/app-armeabi-v7a-release.apk"
         },
         {
           "name": "app-universal-release.apk",
           "size": 65124463,
-          "download_count": 0,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/app-universal-release.apk"
         },
         {
           "name": "app-x86_64-release.apk",
           "size": 45019807,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/app-x86_64-release.apk"
         },
         {
           "name": "LastStats-arm64.AppImage",
           "size": 127834632,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/LastStats-arm64.AppImage"
         },
         {
           "name": "laststats-linux-arm64.deb",
           "size": 118527274,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/laststats-linux-arm64.deb"
         },
         {
           "name": "laststats-linux-arm64.rpm",
           "size": 130519926,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/laststats-linux-arm64.rpm"
         },
         {
           "name": "laststats-linux-arm64.zip",
           "size": 130782020,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/laststats-linux-arm64.zip"
         },
         {
           "name": "laststats-linux.deb",
           "size": 119106326,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/laststats-linux.deb"
         },
         {
           "name": "laststats-linux.rpm",
           "size": 119136451,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/laststats-linux.rpm"
         },
         {
           "name": "laststats-linux.zip",
           "size": 131518652,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/laststats-linux.zip"
         },
         {
           "name": "LastStats-macos-arm64.dmg",
           "size": 129557484,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/LastStats-macos-arm64.dmg"
         },
         {
           "name": "laststats-macos-arm64.zip",
           "size": 124217831,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/laststats-macos-arm64.zip"
         },
         {
           "name": "LastStats-macos-x64.dmg",
           "size": 131653961,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/LastStats-macos-x64.dmg"
         },
         {
           "name": "laststats-macos-x64.zip",
           "size": 125810629,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/laststats-macos-x64.zip"
         },
         {
           "name": "LastStats-Setup-arm64.exe",
           "size": 112542091,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/LastStats-Setup-arm64.exe"
         },
         {
           "name": "LastStats-Setup.exe",
           "size": 114369211,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/LastStats-Setup.exe"
         },
         {
           "name": "laststats-windows-arm64.zip",
           "size": 124827845,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/laststats-windows-arm64.zip"
         },
         {
           "name": "laststats-windows.zip",
           "size": 127601085,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/laststats-windows.zip"
         },
         {
           "name": "LastStats.AppImage",
           "size": 128682488,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/LastStats.AppImage"
         },
         {
           "name": "LastStats.ipa",
           "size": 28726987,
-          "download_count": 0,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/LastStats.ipa"
         }
       ]

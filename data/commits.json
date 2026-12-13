@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T17:42:02Z",
+  "updated": "2026-12-13T21:00:49Z",
   "commits": [
+    {
+      "sha": "6268863d3edf5fd3a3587a753880e53346440c38",
+      "message": "Ajout d'un composant M3ErrorState pour gérer les erreurs de manière cohérente sur plusieurs pages, remplaçant les implémentations précédentes.",
+      "date": "2026-12-13T21:00:19Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/6268863d3edf5fd3a3587a753880e53346440c38",
+      "tags": []
+    },
     {
       "sha": "d40ce4ab7ca1222c6a4afc81a269696b5732d837",
       "message": "Refactor artist key handling in LibraryMerge and RecapEngine for consistent grouping",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/a0ed6dcea873686e23490c0ddb9c681cf0ba4891",
-      "tags": []
-    },
-    {
-      "sha": "e3719cd8747b61dc11ed23978479e141f60fb80c",
-      "message": "Refactor OfflineImageCache: Simplify metadata handling, remove RAM cache, and streamline download logic\n\n- Removed unnecessary RAM cache and related methods to simplify memory management.\n- Streamlined metadata loading and saving processes for better performance.\n- Consolidated image download logic to reduce redundancy and improve clarity.\n- Enhanced error handling during image downloads and cache management.\n- Updated image retrieval methods to directly use cached data or download as needed.",
-      "date": "2026-10-08T05:41:29Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/e3719cd8747b61dc11ed23978479e141f60fb80c",
       "tags": []
     }
   ]
