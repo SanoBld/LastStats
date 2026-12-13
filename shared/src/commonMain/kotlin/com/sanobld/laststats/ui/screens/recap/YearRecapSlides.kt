@@ -214,7 +214,7 @@ internal fun buildYearSlides(
             YrYearTiles("$year", s)
             Spacer(Modifier.height(36.dp))
             YrBlurTitle(
-                tx("yr_open_h", mapOf("year" to "$year")),
+                ytx("yr_open_h", mapOf("year" to "$year")),
                 TextStyle(color = s.onPrimaryContainer, fontSize = 30.sp, fontWeight = FontWeight.Black, lineHeight = 34.sp, textAlign = TextAlign.Center),
                 delayMs = 900,
             )
@@ -241,7 +241,7 @@ internal fun buildYearSlides(
     cur = introSong
     add {
         YrSlide {
-            Label(s, tx("yr_total_h", mapOf("year" to "$year")))
+            Label(s, ytx("yr_total_h", mapOf("year" to "$year")))
             Spacer(Modifier.height(18.dp))
             val cookie = MaterialShapes.Cookie12
             YrSuspense(
@@ -283,7 +283,7 @@ internal fun buildYearSlides(
                         Spacer(Modifier.height(14.dp))
                         Box(Modifier.height(64.dp), contentAlignment = Alignment.TopCenter) {
                             YrReveal(700) {
-                    val raw = tx("yr_hours", mapOf("h" to yrFmt(hours)))
+                    val raw = ytx("yr_hours", mapOf("h" to yrFmt(hours)))
                     val m = Regex("\\s*[\\(（]([^\\)）]*)[\\)）]").find(raw)
                     val main = if (m == null) raw else raw.replaceFirst(m.value, "")
                     YrReveal(0) {
@@ -316,7 +316,7 @@ internal fun buildYearSlides(
         used.add(kk(first))
         add(hero = true) {
             YrHeroSlide(center = {
-                HeroLabel(tx("yr_first_h", mapOf("year" to "$year")), heroFg)
+                HeroLabel(ytx("yr_first_h", mapOf("year" to "$year")), heroFg)
                 Spacer(Modifier.height(16.dp))
                 HeroName(first.name, heroFg)
                 HeroArtist(first.artist, heroFg)
@@ -366,7 +366,7 @@ internal fun buildYearSlides(
             else tx("yr_card_fav") to ex.ifEmpty { "—" },
         )
     }
-    fun pack(type: String, items: List<RankedEntry>, title: String, label: String) {
+    fun pack(type: String, items: List<RankedEntry>, titleKey: String, label: String) {
         if (items.isEmpty()) return
         val key = "$year:$type"
         val pick = items.getOrNull(YrPackMemory.picked[key] ?: 0) ?: items.first()
@@ -379,7 +379,7 @@ internal fun buildYearSlides(
         add(interactive = true, bg = if (opened) PvReq.of(type, pick) else before, noBg = !opened && before == null) {
             val play = LocalYrPlay.current
             YrPack(
-                key, year, type, title, label, items,
+                key, year, type, ytx(titleKey), label, items,
                 stats = { cardStats(type, it) },
                 onReveal = { play(songOf(type, items.first())) },
                 onPick = { play(songOf(type, it)) },
@@ -391,7 +391,7 @@ internal fun buildYearSlides(
         cur = PvReq.of("artists", d.artists.first())
         teaser(tx("yr_artists_t", mapOf("n" to yrFmt(d.uniqueArtists))), tx("yr_pack_intro"), Icons.Rounded.Person, yrPulseShapes[2])
     }
-    pack("artists", d.artists, tx("yr_pack_title"), tx("yr_top_artists"))
+    pack("artists", d.artists, "yr_pack_title", tx("yr_top_artists"))
 
     // Your #1 artist in the world: public Last.fm stats next to your own plays
     d.artists.firstOrNull()?.let { top ->
@@ -412,19 +412,20 @@ internal fun buildYearSlides(
             top10 < 25 -> "exp"
             else -> "loyal"
         }
-        val desc = when (kind) {
+        // Read in the slide: a share card says it in the first person
+        val desc: @Composable () -> String = { when (kind) {
             "tri" -> tx("yr_st_tri_s", mapOf("a" to a1.name, "b" to (a2?.name ?: ""), "n" to yrFmt(a1.count - (a2?.count ?: 0))))
-            "soul" -> tx("yr_st_soul_s", mapOf("a" to a1.name, "p" to "${pct(listOf(a1))}"))
-            "exp" -> tx("yr_st_exp_s", mapOf("p" to "$top10"))
-            else -> tx("yr_st_loyal_s", mapOf("p" to "${pct(d.artists.take(5))}"))
-        }
+            "soul" -> ytx("yr_st_soul_s", mapOf("a" to a1.name, "p" to "${pct(listOf(a1))}"))
+            "exp" -> ytx("yr_st_exp_s", mapOf("p" to "$top10"))
+            else -> ytx("yr_st_loyal_s", mapOf("p" to "${pct(d.artists.take(5))}"))
+        } }
         val song = PvReq.of("artists", if (kind == "tri" && a2 != null) a2 else a1)
         cur = song
         teaser(tx("yr_st_t"), tx("yr_st_s"), Icons.Rounded.Favorite, yrPulseShapes[5])
         cur = song
         add {
             YrSlide {
-                Label(s, tx("yr_st_h"))
+                Label(s, ytx("yr_st_h"))
                 Spacer(Modifier.height(22.dp))
                 // Fixed height: the label above does not jump when the verdict lands
                 Box(Modifier.height(380.dp), contentAlignment = Alignment.Center) {
@@ -474,7 +475,7 @@ internal fun buildYearSlides(
                 Spacer(Modifier.height(12.dp))
                 YrReveal(900) {
                     Text(
-                        boldMarks(desc, s.primary), textAlign = TextAlign.Center,
+                        boldMarks(desc(), s.primary), textAlign = TextAlign.Center,
                         color = s.onPrimaryContainer, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 23.sp,
                     )
                 }
@@ -487,7 +488,7 @@ internal fun buildYearSlides(
     }
 
     // Top tracks and top albums: same cards
-    pack("tracks", d.tracks, tx("yr_pack_title_t"), tx("yr_top_tracks"))
+    pack("tracks", d.tracks, "yr_pack_title_t", tx("yr_top_tracks"))
 
     // Your #1 song next to the whole world (Last.fm public numbers)
     d.tracks.firstOrNull()?.let { top ->
@@ -499,7 +500,7 @@ internal fun buildYearSlides(
         cur = lastPv
         add { YrGemSlide(s, d.tracks.take(15)) }
     }
-    pack("albums", d.albums, tx("yr_pack_title_a"), tx("yr_top_albums"))
+    pack("albums", d.albums, "yr_pack_title_a", tx("yr_top_albums"))
 
     // 5. Month by month
     val maxM = d.monthly.fold(0) { m, v -> if (v > m) v else m }
@@ -507,7 +508,7 @@ internal fun buildYearSlides(
     cur = d.monthTrack?.let { PvReq.of("tracks", it) } ?: uniqT(d.busiestTrack)
     add {
         YrSlide {
-            Label(s, tx("yr_months_h"))
+            Label(s, ytx("yr_months_h"))
             Spacer(Modifier.height(22.dp))
             Row(Modifier.fillMaxWidth().height(170.dp), verticalAlignment = Alignment.Bottom) {
                 for (i in 0 until 12) {
@@ -529,14 +530,14 @@ internal fun buildYearSlides(
             }
             Spacer(Modifier.height(22.dp))
             Text(
-                tx("yr_best_month", mapOf("m" to monthFull(bestMonth), "n" to yrFmt(maxM))),
+                ytx("yr_best_month", mapOf("m" to monthFull(bestMonth), "n" to yrFmt(maxM))),
                 textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
             )
             val bd = d.busiestDay
             if (bd != null) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    tx("yr_best_day", mapOf("d" to dayLabel(bd), "n" to yrFmt(d.busiestDayCount))),
+                    ytx("yr_best_day", mapOf("d" to dayLabel(bd), "n" to yrFmt(d.busiestDayCount))),
                     textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 14.sp,
                 )
             }
@@ -559,10 +560,10 @@ internal fun buildYearSlides(
     val favDay = d.weekday.indexOf(maxW)
     add {
         YrSlide {
-            Label(s, tx("yr_when_h"))
+            Label(s, ytx("yr_when_h"))
             Spacer(Modifier.height(14.dp))
             YrBlurTitle(
-                tx("yr_p_${persona.first}"),
+                ytx("yr_p_${persona.first}"),
                 TextStyle(color = s.primary, fontSize = 28.sp, fontWeight = FontWeight.Black),
                 delayMs = 150,
             )
@@ -583,7 +584,7 @@ internal fun buildYearSlides(
             }
             Spacer(Modifier.height(22.dp))
             Text(
-                tx("yr_peak", mapOf("h" to "$peakHour", "d" to if (favDay in weekdays.indices) weekdays[favDay] else "")),
+                ytx("yr_peak", mapOf("h" to "$peakHour", "d" to if (favDay in weekdays.indices) weekdays[favDay] else "")),
                 textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
             )
             d.peakTrack?.let { CtxTrack(s, tx("yr_ctx_peak"), it) }
@@ -594,7 +595,7 @@ internal fun buildYearSlides(
     cur = uniqT(if (d.tracksAll.size > 8) d.tracksAll[4 + Random(year + 7).nextInt(min(25, d.tracksAll.size - 4))] else null)
     add {
         YrSlide {
-            Label(s, tx("yr_streak_h"))
+            Label(s, ytx("yr_streak_h"))
             Spacer(Modifier.height(22.dp))
             YrCountUp(d.longestStreak, TextStyle(color = s.primary, fontSize = 72.sp, fontWeight = FontWeight.Black, lineHeight = 72.sp), delayMs = 300, durationMs = 1400)
             Spacer(Modifier.height(6.dp))
@@ -604,7 +605,7 @@ internal fun buildYearSlides(
             )
             Spacer(Modifier.height(18.dp))
             Text(
-                tx("yr_active", mapOf("n" to "${d.activeDays}", "t" to "${d.daysInRange}")),
+                ytx("yr_active", mapOf("n" to "${d.activeDays}", "t" to "${d.daysInRange}")),
                 textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 14.sp,
             )
         }
@@ -614,12 +615,12 @@ internal fun buildYearSlides(
     val streakT = d.streakTrack
     if (streakT != null && d.longestStreak > 1) {
         cur = PvReq.of("tracks", streakT)
-        add(hero = true) { TrackSlide(tx("yr_flame_h"), streakT, streakT.count, tx("yr_flame_s", mapOf("n" to "${d.longestStreak}")), heroFg) }
+        add(hero = true) { TrackSlide(ytx("yr_flame_h"), streakT, streakT.count, ytx("yr_flame_s", mapOf("n" to "${d.longestStreak}")), heroFg) }
     }
     val dayT = d.dayRecord
     if (dayT != null && dayT.count >= 2) {
         cur = PvReq.of("tracks", dayT)
-        add(hero = true) { TrackSlide(tx("yr_day_h"), dayT, dayT.count, tx("yr_day_s", mapOf("d" to d.dayRecordDate)), heroFg) }
+        add(hero = true) { TrackSlide(ytx("yr_day_h"), dayT, dayT.count, tx("yr_day_s", mapOf("d" to d.dayRecordDate)), heroFg) }
     }
 
     // 7b. Where the plays go
@@ -629,7 +630,7 @@ internal fun buildYearSlides(
             ?: PvReq.of("artists", d.artistsWide.firstOrNull { firstName == null || it.name != firstName } ?: d.artistsWide.first())
         add {
             YrSlide {
-                Label(s, tx("yr_share_h"))
+                Label(s, ytx("yr_share_h"))
                 Spacer(Modifier.height(16.dp))
                 ShareDonut(d.artistsWide, { it.name }, { it.count.toLong() })
                 val at = d.artistTrack
@@ -648,17 +649,17 @@ internal fun buildYearSlides(
             if (na != null) {
                 YrCountUp(na, TextStyle(color = s.primary, fontSize = 72.sp, fontWeight = FontWeight.Black, lineHeight = 72.sp), delayMs = 300, durationMs = 1400)
                 Spacer(Modifier.height(6.dp))
-                Text(tx("yr_new"), textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                Text(ytx("yr_new"), textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(18.dp))
             }
             Text(
-                tx("yr_unique", mapOf("a" to yrFmt(d.uniqueArtists), "t" to yrFmt(d.uniqueTracks))),
+                ytx("yr_unique", mapOf("a" to yrFmt(d.uniqueArtists), "t" to yrFmt(d.uniqueTracks))),
                 textAlign = TextAlign.Center,
                 color = if (na != null) yrSoft(s) else s.onPrimaryContainer,
                 fontSize = if (na != null) 14.sp else 20.sp,
                 fontWeight = if (na != null) FontWeight.SemiBold else FontWeight.ExtraBold,
             )
-            d.discTrack?.let { CtxTrack(s, tx("yr_ctx_disc"), it) }
+            d.discTrack?.let { CtxTrack(s, ytx("yr_ctx_disc"), it) }
         }
     }
 
@@ -666,16 +667,16 @@ internal fun buildYearSlides(
     if (friends != null && friends.board.isNotEmpty()) {
         val rows = (friends.board + YearFriendTotal("", d.total, friends.myImage)).sortedByDescending { it.total }
         val myRank = rows.indexOfFirst { it.name.isEmpty() } + 1
-        val rankLine = tx("yr_rank", mapOf("r" to "$myRank", "n" to "${rows.size}"))
+        val rankLine: @Composable () -> String = { ytx("yr_rank", mapOf("r" to "$myRank", "n" to "${rows.size}")) }
         val shown = rows.take(6).toMutableList()
         if (shown.none { it.name.isEmpty() }) shown[shown.size - 1] = rows[myRank - 1]
         val maxT = rows.first().total
         if (d.tracksAll.isNotEmpty()) cur = uniqT(d.tracksAll[(myRank - 1).coerceIn(0, d.tracksAll.size - 1)])
         add {
             YrSlide {
-                Label(s, tx("yr_friends_h"))
+                Label(s, ytx("yr_friends_h"))
                 Spacer(Modifier.height(10.dp))
-                YrBlurTitle(rankLine, TextStyle(color = s.primary, fontSize = 28.sp, fontWeight = FontWeight.Black), delayMs = 250)
+                YrBlurTitle(rankLine(), TextStyle(color = s.primary, fontSize = 28.sp, fontWeight = FontWeight.Black), delayMs = 250)
                 Spacer(Modifier.height(22.dp))
                 // Podium for the top 3, then the others as bars (you are always shown)
                 FriendPodium(s, rows.take(3), maxT)
@@ -700,12 +701,12 @@ internal fun buildYearSlides(
         cur = twinSong
         add {
             YrSlide {
-                YrBlurTitle(tx("yr_link_h"), TextStyle(color = s.primary, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center), delayMs = 100)
+                YrBlurTitle(ytx("yr_link_h"), TextStyle(color = s.primary, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center), delayMs = 100)
                 Spacer(Modifier.height(4.dp))
                 YrReveal(300) { Text(twin, textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.height(18.dp))
                 YrLink(
-                    s, friends.myImage, tx("yr_you"), friends.images[twin] ?: "", twin, friends.shared, friends.sharedCount,
+                    s, friends.myImage, ytx("yr_you"), friends.images[twin] ?: "", twin, friends.shared, friends.sharedCount,
                     song = if (friends.linkBoth) friends.linkTrack else null,
                 )
             }
@@ -720,9 +721,9 @@ internal fun buildYearSlides(
         }
         add {
             YrSlide {
-                YrBlurTitle(tx("yr_tree_h"), TextStyle(color = s.primary, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center), delayMs = 100)
+                YrBlurTitle(ytx("yr_tree_h"), TextStyle(color = s.primary, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center), delayMs = 100)
                 Spacer(Modifier.height(4.dp))
-                YrReveal(300) { Text(tx("yr_tree_s"), textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                YrReveal(300) { Text(ytx("yr_tree_s"), textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.height(14.dp))
                 YrTree(s, friends.myImage, branches)
             }
@@ -848,7 +849,7 @@ private fun FriendPodium(s: ColorScheme, top: List<YearFriendTotal>, maxT: Int) 
         for ((col, di) in order.withIndex()) {
             val r = top[di]
             val me = r.name.isEmpty()
-            val name = if (me) tx("yr_you") else r.name
+            val name = if (me) ytx("yr_you") else r.name
             val pos = listOf(1, 0, 2).indexOf(di)
             val h = remember { Animatable(if (skip) 1f else 0f) }
             LaunchedEffect(Unit) { if (h.value != 1f) h.animateTo(1f, tween(650 + col * 120, easing = EaseOutCubic)) }
@@ -904,10 +905,10 @@ private fun FriendBar(s: ColorScheme, r: YearFriendTotal, maxT: Int, delayMs: In
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("$rank", Modifier.width(26.dp), color = if (me) s.primary else yrSoft(s), fontSize = 15.sp, fontWeight = FontWeight.Black)
-            YrAvatar(r.image, if (me) tx("yr_you") else r.name, 32.dp)
+            YrAvatar(r.image, if (me) ytx("yr_you") else r.name, 32.dp)
             Spacer(Modifier.width(10.dp))
             Text(
-                if (me) tx("yr_you") else r.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                if (me) ytx("yr_you") else r.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = s.onPrimaryContainer, fontSize = 14.sp, fontWeight = if (me) FontWeight.Black else FontWeight.Bold,
             )
             YrCountUp(
@@ -1079,9 +1080,9 @@ private fun YrLink(s: ColorScheme, meUrl: String, meLabel: String, twinUrl: Stri
         }
     }
     val sentence = if (shared.size >= 2) {
-        tx("yr_link_s", mapOf("a" to shared[0], "b" to shared[1], "n" to "$sharedCount"))
+        ytx("yr_link_s", mapOf("a" to shared[0], "b" to shared[1], "n" to "$sharedCount"))
     } else {
-        tx("yr_link_s1", mapOf("a" to (shared.firstOrNull() ?: twin), "n" to "$sharedCount"))
+        ytx("yr_link_s1", mapOf("a" to (shared.firstOrNull() ?: twin), "n" to "$sharedCount"))
     }
     // Shrinks on narrow screens so the two pictures, the link and the artists always fit
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -1123,7 +1124,7 @@ private fun YrLink(s: ColorScheme, meUrl: String, meLabel: String, twinUrl: Stri
         Spacer(Modifier.height(10.dp))
         YrReveal(2500) {
             Text(
-                boldMarks(tx("yr_link_t", mapOf("t" to song.name, "a" to song.artist)), s.primary), textAlign = TextAlign.Center,
+                boldMarks(ytx("yr_link_t", mapOf("t" to song.name, "a" to song.artist)), s.primary), textAlign = TextAlign.Center,
                 color = yrSoft(s), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp,
             )
         }
@@ -1225,7 +1226,7 @@ private fun YrTree(s: ColorScheme, meUrl: String, nodes: List<YearFriendLink>) {
                                 scaleY = kk
                             }.clip(CircleShape).background(s.primary),
                             contentAlignment = Alignment.Center,
-                        ) { YrAvatarCircle(meUrl, tx("yr_you"), (meSize - 8f).dp) }
+                        ) { YrAvatarCircle(meUrl, ytx("yr_you"), (meSize - 8f).dp) }
                     }
                     nodes.forEachIndexed { i, node ->
                         val p = at(radius, angles[i])
@@ -1413,7 +1414,7 @@ private fun YrSongWorldSlide(s: ColorScheme, top: RankedEntry, year: Int) {
         }
     }
     YrSlide {
-        Label(s, tx("yr_song_world_h"))
+        Label(s, ytx("yr_song_world_h"))
         Spacer(Modifier.height(16.dp))
         YrReveal(150, pop = true) { YrImg(top.name, top.artist, "tracks", 140.dp, shapeIndex = 2) }
         Spacer(Modifier.height(10.dp))
@@ -1472,7 +1473,7 @@ private fun YrGemSlide(s: ColorScheme, tracks: List<RankedEntry>) {
         }
     }
     YrSlide {
-        Label(s, tx("yr_gem_h"))
+        Label(s, ytx("yr_gem_h"))
         Spacer(Modifier.height(18.dp))
         val g = gem
         ShareMissing(g == null)
@@ -1486,7 +1487,7 @@ private fun YrGemSlide(s: ColorScheme, tracks: List<RankedEntry>) {
             Spacer(Modifier.height(16.dp))
             YrReveal(700) {
                 Text(
-                    boldMarks(tx("yr_gem_text", mapOf("n" to yrFmt(g.second.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()), "mine" to yrFmt(g.first.count))), s.primary),
+                    boldMarks(ytx("yr_gem_text", mapOf("n" to yrFmt(g.second.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()), "mine" to yrFmt(g.first.count))), s.primary),
                     textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 23.sp,
                 )
             }
@@ -1512,7 +1513,7 @@ private fun YrWorldExplain(s: ColorScheme, plays: Long, listeners: Long, mine: I
             val avg = plays.toDouble() / listeners
             Spacer(Modifier.height(10.dp))
             Text(
-                boldMarks(tx("yr_world_avg", mapOf("avg" to f(kotlin.math.round(avg).toLong().coerceAtLeast(1)), "mine" to yrFmt(mine), "year" to "$year")), s.primary),
+                boldMarks(ytx("yr_world_avg", mapOf("avg" to f(kotlin.math.round(avg).toLong().coerceAtLeast(1)), "mine" to yrFmt(mine), "year" to "$year")), s.primary),
                 textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp,
             )
             val x = mine / avg

@@ -421,12 +421,33 @@ object BackupService {
 
         reloadRuntime()
         settings.flush()
+        if (restoreScrobbles && scrobbleMode != ScrobbleConflictMode.CancelScrobbles && history != null) syncAfterImport()
         return BackupResult(
             success = true,
             username = settings.get(Prefs.username).ifEmpty { username },
             apiKey = settings.get(Prefs.apiKey).ifEmpty { apiKey },
             isListenBrainz = DataSource.lb,
         )
+    }
+
+    /**
+     * Right after a history is restored: downloads the years the file lacks or holds only in part (from the
+     * account's first year to now), then the scrobbles newer than the file. Years already whole are skipped.
+     * It runs in the app's scope, so leaving the page does not stop it.
+     */
+    private fun syncAfterImport() {
+        val user = settings.get(Prefs.username)
+        val key = settings.get(Prefs.apiKey)
+        if (user.isEmpty() || key.isEmpty()) return
+        AppContainer.instance.appScope.launch {
+            try {
+                ScrobblesRepository.loadAll(LastFmService(apiKey = key, username = user))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Offline: the next sync does the same.
+            }
+        }
     }
 
     private fun writeValue(m: androidx.datastore.preferences.core.MutablePreferences, key: String, v: JsonElement) {

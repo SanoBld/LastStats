@@ -512,7 +512,7 @@ private fun ColumnScope.BlendResult(s: ColorScheme, b: YrBlend, myImage: String,
     // The two pictures overlapping, the score in a Material shape between them
     Box(Modifier.fillMaxWidth().height(110.dp), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            YrAvatar(myImage, tx("yr_you"), 84.dp)
+            YrAvatar(myImage, ytx("yr_you"), 84.dp)
             Spacer(Modifier.width(60.dp))
             YrAvatar(b.image, b.friend, 84.dp)
         }
@@ -541,7 +541,7 @@ private fun ColumnScope.BlendResult(s: ColorScheme, b: YrBlend, myImage: String,
     YrReveal(500, modifier = Modifier.fillMaxWidth()) {
         val max = maxOf(b.myTotal, b.theirTotal, 1)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            DuelBar(s, tx("yr_you"), b.myTotal, b.myTotal.toFloat() / max, s.primary)
+            DuelBar(s, ytx("yr_you"), b.myTotal, b.myTotal.toFloat() / max, s.primary)
             DuelBar(s, b.friend, b.theirTotal, b.theirTotal.toFloat() / max, s.tertiary)
         }
     }
@@ -684,7 +684,7 @@ private fun ColumnScope.BlendIntro(s: ColorScheme, b: YrBlend, myImage: String, 
         val x = far + (near - far) * meet.value
         val a = meet.value.coerceIn(0f, 1f)
         Box(Modifier.graphicsLayer { translationX = -x * density; alpha = a; rotationZ = -12f * (1f - a) }) {
-            YrAvatar(myImage, tx("yr_you"), 84.dp)
+            YrAvatar(myImage, ytx("yr_you"), 84.dp)
         }
         Box(Modifier.graphicsLayer { translationX = x * density; alpha = a; rotationZ = 12f * (1f - a) }) {
             YrAvatar(b.image, b.friend, 84.dp)

@@ -97,6 +97,8 @@
 - Readable colours on every slide: slides without a picture behind them (like the sealed top 5 pack) no longer use white text on a light background, and the share page buttons are no longer grey
 - A sealed card pack shows the picture of the slide before instead of an empty background; the veil over full screen pictures is darker so lists stay readable
 - Share cards: bigger texts everywhere (names, rankings, numbers, labels); the background choice buttons share the screen width and fit large text sizes
+- Share cards: new backgrounds, "#1 full screen", "Mosaic" (the covers of your year) and "Gradient", next to "#1 picture", "Profile picture" and "None"; texts and pictures adapt to each one
+- Shared pictures speak in the first person ("I listened to...", "My top artists") in every language, while the story on screen still speaks to you
 
 ### Widgets
 - New widgets: today's scrobbles, scrobble count, weekly scrobbles, streak, top artist, week chart, heatmap, loved tracks, year recap and overview, each drawn with your own colours
@@ -121,6 +123,7 @@
 - Android 16 native progress notifications, and notifications for the full sync
 - News: "Read all" button
 - Formal address in every language of the app and the website
+- Restoring a backup (from the app or the website) downloads the new scrobbles right after, and the years missing from the file, so the history has no holes; a play is put in the right year even when the file comes from another time zone
 
 ### Website
 - New scrobble backup page: download your whole Last.fm and ListenBrainz history (one service or both, merged like in the app), for all time or between two dates

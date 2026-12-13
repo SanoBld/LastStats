@@ -893,7 +893,8 @@ private fun parseSumBg(raw: String): Map<String, String> {
 private fun encodeSumBg(m: Map<String, String>): String = m.entries.joinToString(";") { "${it.key}=${it.value}" }
 
 /**
- * What fills the band of the card [kind]: "cover" (the #1 of the card), "profile" (the photo) or "none".
+ * What is behind the card [kind]: "cover" (the #1 of the card in a band), "full" (the #1 over the whole card),
+ * "mosaic" (the year's covers), "gradient" (colours only), "profile" (the photo) or "none".
  * The profile card already shows the photo in its body: it only offers the #1 cover or nothing.
  * Without a photo, "profile" falls back to the cover.
  */
@@ -907,7 +908,7 @@ private fun effectiveSumBg(m: Map<String, String>, kind: String, hasPhoto: Boole
 
 /** The cover in the band of a card of the last slide, for its background choice [bg]. */
 private fun yrSumCover(kind: String, bg: String, d: YearRecapData): PvReq? =
-    if (bg == "cover") yrTopOf(if (kind == "profile" || kind == "summary") "artists" else kind, d) else null
+    if (bg == "cover" || bg == "full") yrTopOf(if (kind == "profile" || kind == "summary") "artists" else kind, d) else null
 
 /**
  * The last slide: several 9:16 cards to swipe (summary, profile, top artists, tracks, albums),
@@ -987,27 +988,36 @@ private fun androidx.compose.foundation.layout.ColumnScope.SummaryBlock(
             Box(Modifier.padding(horizontal = 3.dp).size(w, 6.dp).clip(RoundedCornerShape(3.dp)).background(if (on) base.primary else base.primary.copy(alpha = 0.3f)))
         }
     }
-    // What goes behind the card on screen: one connected button group
+    // What goes behind the card on screen: one connected button group, three a row
     val options = buildList {
         add("cover" to tx("yr_bg_top1"))
+        add("full" to tx("yr_bg_top1_full"))
+        add("mosaic" to tx("yr_bg_mosaic"))
+        add("gradient" to tx("yr_bg_gradient"))
         if (photo != null && kind != "profile") add("profile" to tx("yr_bg_photo"))
         add("none" to tx("yr_sum_none"))
     }
     // The buttons share the width of the screen (a large text size never pushes one off screen)
-    Row(
-        Modifier.padding(top = 12.dp).padding(horizontal = 20.dp).fillMaxWidth().widthIn(max = 460.dp)
+    for ((rowIndex, rowOptions) in options.chunked(3).withIndex()) Row(
+        Modifier.padding(top = if (rowIndex == 0) 12.dp else 2.dp).padding(horizontal = 20.dp).fillMaxWidth().widthIn(max = 460.dp)
             .align(Alignment.CenterHorizontally).height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        options.forEachIndexed { i, (v, label) ->
+        val rows = (options.size + 2) / 3
+        rowOptions.forEachIndexed { i, (v, label) ->
             val on = v == bg
             val c by androidx.compose.animation.animateColorAsState(if (on) base.primary else base.secondaryContainer, label = "bgOpt")
             val fc by androidx.compose.animation.animateColorAsState(if (on) base.onPrimary else base.onSecondaryContainer, label = "bgOptFg")
             val outer = 24.dp
             val inner by androidx.compose.animation.core.animateDpAsState(if (on) 24.dp else 6.dp, label = "bgOptR")
+            // Round outside corners of the whole group only: the first row rounds its top, the last its bottom
+            val top = rowIndex == 0
+            val bottom = rowIndex == rows - 1
+            val first = i == 0
+            val last = i == rowOptions.lastIndex
             val shape = RoundedCornerShape(
-                topStart = if (i == 0) outer else inner, bottomStart = if (i == 0) outer else inner,
-                topEnd = if (i == options.lastIndex) outer else inner, bottomEnd = if (i == options.lastIndex) outer else inner,
+                topStart = if (first && top) outer else inner, bottomStart = if (first && bottom) outer else inner,
+                topEnd = if (last && top) outer else inner, bottomEnd = if (last && bottom) outer else inner,
             )
             Box(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(shape).background(c)

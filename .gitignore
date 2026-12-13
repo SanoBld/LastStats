@@ -28,3 +28,7 @@ iosApp/*.xcodeproj/
 iosApp/Sources/Info.plist
 *.ipa
 desktop/installer_output/
+
+# Python cache
+__pycache__/
+*.pyc

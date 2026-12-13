@@ -287,7 +287,10 @@ object ScrobblesRepository {
             if (!fromLoadAll) loadAll(service)
             return 0
         }
-        if (ScrobblesStore.incompleteYears().isNotEmpty() && !fromLoadAll) {
+        // A year never downloaded (a history restored from a file that starts later, for one) is a hole: the
+        // full load fills it and skips the years already whole.
+        val missing = (registrationYear()..yearOf(lastTs)).any { !ScrobblesStore.isYearCached(it) }
+        if ((ScrobblesStore.incompleteYears().isNotEmpty() || missing) && !fromLoadAll) {
             loadAll(service)
             return 0
         }

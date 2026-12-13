@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -502,6 +503,71 @@ internal fun YrCardCover(req: PvReq, full: Boolean, bandHeight: androidx.compose
     }
 }
 
+/** True inside a share card: its lines say "I", since the person posts them about themselves. */
+internal val LocalYrMe = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** [tx] for the story: inside a share card, the first person version (key + "_me") when there is one. */
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+internal fun ytx(key: String, args: Map<String, String>? = null): String {
+    if (LocalYrMe.current) {
+        val me = tx(key + "_me", args)
+        if (me != key + "_me") return me
+    }
+    return tx(key, args)
+}
+
+/** The covers of a mosaic card: the top of the card's list (artists for the summary and the profile). */
+internal fun yrMosaicOf(kind: String, d: YearRecapData): List<PvReq> {
+    val type = if (kind == "tracks" || kind == "albums") kind else "artists"
+    val list = when (type) {
+        "tracks" -> d.tracks
+        "albums" -> d.albums
+        else -> d.artists
+    }
+    return list.take(12).map { PvReq.of(type, it) }
+}
+
+/**
+ * The whole card covered with square covers, 3 a row, darkened like a full cover so the text reads.
+ * With fewer covers than squares they come back, shifted by one each row so two same covers never touch.
+ */
+@Composable
+private fun YrCardMosaic(reqs: List<PvReq>) {
+    Box(Modifier.requiredSize(360.dp, 640.dp)) {
+        Column {
+            for (r in 0 until 6) {
+                Row {
+                    for (c in 0 until 3) {
+                        val req = reqs[(r * 3 + c + r) % reqs.size]
+                        Box(Modifier.size(120.dp).clipToBounds()) { YrMosaicTile(req) }
+                    }
+                }
+            }
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(0f to Color(0xC0000000), 0.5f to Color(0xA6000000), 1f to Color(0xE0000000)),
+            ),
+        )
+    }
+}
+
+@Composable
+private fun YrMosaicTile(req: PvReq) {
+    val wait = com.sanobld.laststats.ui.components.LocalShareWait.current
+    val url by produceState(YrUrls.map[YrUrls.key(req.type, req.name, req.artist)] ?: "", req) {
+        if (value.isNotEmpty()) return@produceState
+        wait?.begin()
+        try {
+            value = yrResolveUrl(req.type, req.name, req.artist)
+        } finally {
+            wait?.end()
+        }
+    }
+    if (url.isNotEmpty()) FillImage(url, 360, Modifier.fillMaxSize()) { }
+}
+
 // ── Share card ───────────────────────────────────────────────────────────────
 
 /** One line of text that gets smaller until it fits. */
@@ -575,15 +641,21 @@ internal fun YrShareCard(
     slide: (@Composable () -> Unit)?,
     /** Which card: "summary", "artists", "tracks", "albums" or "profile". */
     kind: String = "summary",
-    /** What fills the band of a card of the last slide: "cover" (the #1), "profile" (the photo) or "none". */
+    /**
+     * What is behind a card of the last slide: "cover" (the #1 in a band), "full" (the #1 over the whole card),
+     * "mosaic" (the year's covers), "gradient" (colours, no picture), "profile" (the photo) or "none".
+     */
     backdrop: String = "none",
 ) {
     // "Colours of the cover": a card takes the colours of its own picture, not of the song playing.
     // A single slide already wears the colours of its slide.
-    if (slide == null) {
-        YrCardTheme(cover ?: yrTopOf(kind, data), photo) { YrShareCardBody(year, username, data, hours, photo, photoDark, cover, heroCover, null, kind, backdrop) }
-    } else {
-        YrShareCardBody(year, username, data, hours, photo, photoDark, cover, heroCover, slide, kind, "none")
+    // A shared card speaks for the person: "I listened to", not "you listened to"
+    CompositionLocalProvider(LocalYrMe provides true) {
+        if (slide == null) {
+            YrCardTheme(cover ?: yrTopOf(kind, data), photo) { YrShareCardBody(year, username, data, hours, photo, photoDark, cover, heroCover, null, kind, backdrop) }
+        } else {
+            YrShareCardBody(year, username, data, hours, photo, photoDark, cover, heroCover, slide, kind, "none")
+        }
     }
 }
 
@@ -649,29 +721,46 @@ private fun YrShareCardBody(
     // A picture band at the top: the #1 cover, or the photo. The body then never shows that same
     // picture again (it shows the other one, or none), so no card has its picture twice.
     val band = 230.dp
-    val coverBand = cover != null && !heroCover
-    val photoBand = photo != null && !heroCover && !coverBand && (single || (backdrop == "profile" && kind != "profile"))
-    val onImage = heroCover || coverBand || (photoBand && photoDark)
+    // A picture over the whole card (the cover of a slide, the #1, or the mosaic): the text is white on it
+    val fullCover = cover != null && (heroCover || backdrop == "full")
+    val mosaic = if (!single && backdrop == "mosaic") yrMosaicOf(kind, data) else emptyList()
+    val onFull = fullCover || mosaic.isNotEmpty()
+    val gradient = !single && backdrop == "gradient"
+    val coverBand = cover != null && !fullCover
+    val photoBand = photo != null && !onFull && !coverBand && (single || (backdrop == "profile" && kind != "profile"))
+    val onImage = onFull || coverBand || (photoBand && photoDark)
     val c1 = if (onImage) Color.White.copy(alpha = 0.85f) else yrSoft(scheme)
     val c2 = if (onImage) Color.White else scheme.onSurface
     val title = when {
-        single -> tx("yr_intro_h", mapOf("year" to "$year"))
+        single -> ytx("yr_intro_h", mapOf("year" to "$year"))
         kind == "artists" -> tx("yr_top_artists")
         kind == "tracks" -> tx("yr_top_tracks")
         kind == "albums" -> tx("yr_top_albums")
-        else -> tx("yr_intro_h", mapOf("year" to "$year"))
+        else -> ytx("yr_intro_h", mapOf("year" to "$year"))
     }
 
     Box(Modifier.size(360.dp, 640.dp).clip(RoundedCornerShape(28.dp)).background(shareSolidColor(scheme))) {
-        // Background: soft Material blobs, then the picture
-        if (!heroCover) {
+        // Background: the colours, soft Material blobs, then the picture
+        if (gradient) {
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.linearGradient(
+                        0f to scheme.primaryContainer, 0.55f to scheme.tertiaryContainer, 1f to scheme.secondaryContainer,
+                        start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset.Infinite,
+                    ),
+                ),
+            )
+        }
+        if (!onFull) {
             ShareBlob(220.dp, scheme.primary.copy(alpha = 0.08f), Modifier.align(Alignment.BottomEnd).offset(x = 70.dp, y = 70.dp), lobes = 10, amplitude = 0.09f)
             ShareBlob(160.dp, scheme.tertiary.copy(alpha = 0.08f), Modifier.align(Alignment.CenterStart).offset(x = (-90).dp, y = 60.dp), lobes = 7, amplitude = 0.14f)
         }
         if (cover != null) {
-            Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(if (heroCover) 640.dp else band)) {
-                YrCardCover(cover, heroCover, band)
+            Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(if (fullCover) 640.dp else band)) {
+                YrCardCover(cover, fullCover, band)
             }
+        } else if (mosaic.isNotEmpty()) {
+            YrCardMosaic(mosaic)
         } else if (photoBand && photo != null) {
             Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(band)) {
                 Box(Modifier.fillMaxSize().fadeBottom(0xE6).clipToBounds(), contentAlignment = Alignment.Center) {
@@ -684,30 +773,34 @@ private fun YrShareCardBody(
             ShareCardHeader(displayName, title, year, c1, c2, onImage)
             Spacer(Modifier.height(if (coverBand || photoBand) 92.dp else 14.dp))
             Column(Modifier.weight(1f).fillMaxWidth()) {
+                // Over a whole picture the tiles and names take the colours made for a picture
+                val onPic = onFull && !single
+                YrSlideScheme(scheme, onPic) {
                 when {
                     single -> com.sanobld.laststats.ui.components.ShareFit(Modifier.fillMaxSize(), fill = true) { slide?.invoke() }
-                    kind == "artists" || kind == "tracks" || kind == "albums" -> ShareTopBody(kind, data, firstPicture = !coverBand)
-                    kind == "profile" -> ShareProfileBody(displayName, username, data, hours, photo, artistPicture = !coverBand)
+                    kind == "artists" || kind == "tracks" || kind == "albums" -> ShareTopBody(kind, data, firstPicture = !coverBand && !fullCover)
+                    kind == "profile" -> ShareProfileBody(displayName, username, data, hours, photo, artistPicture = !coverBand && !fullCover)
                     else -> ShareSummaryBody(
                         username, data, hours,
                         hero = when {
                             photoBand -> SumHero.Artist
                             photo != null -> SumHero.Photo
-                            coverBand -> SumHero.None
+                            coverBand || fullCover -> SumHero.None
                             else -> SumHero.Artist
                         },
                         photo = photo,
                     )
+                }
                 }
             }
             Spacer(Modifier.height(10.dp))
             // Footer: who it is and the logo, the same on every card
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "@$username", Modifier.weight(1f), color = if (heroCover) Color.White.copy(alpha = 0.8f) else yrSoft(scheme),
+                    "@$username", Modifier.weight(1f), color = if (onFull) Color.White.copy(alpha = 0.8f) else yrSoft(scheme),
                     fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                ShareMark(if (heroCover) Color.White.copy(alpha = 0.8f) else yrSoft(scheme).copy(alpha = 0.8f))
+                ShareMark(if (onFull) Color.White.copy(alpha = 0.8f) else yrSoft(scheme).copy(alpha = 0.8f))
             }
         }
     }

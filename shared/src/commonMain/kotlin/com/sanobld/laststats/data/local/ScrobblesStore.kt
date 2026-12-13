@@ -464,27 +464,54 @@ object ScrobblesStore {
      */
     suspend fun importRawFromBackup(raw: Map<String, String>, mode: String) {
         init()
+        // Each scrobble goes to its year on this device: a file made elsewhere (the website, another time zone)
+        // can file a play of the night of December 31 under the next or the previous year.
+        val incoming = HashMap<Int, ArrayList<Scrobble>>()
+        val fileOk = HashMap<Int, Boolean>()
         for ((key, text) in raw) {
             if (!key.startsWith("year_")) continue
             val year = key.substring(5).toIntOrNull() ?: continue
             val parsed = withContext(Dispatchers.Default) { parseYear(text) } ?: continue
             if (mode == "refetch" && !parsed.ok) continue
+            fileOk[year] = (fileOk[year] ?: true) && parsed.ok
+            for (r in parsed.records) incoming.getOrPut(yearOf(r.ts)) { ArrayList() }.add(r)
+        }
 
-            val merged = withContext(Dispatchers.Default) {
-                val byTs = LinkedHashMap<Long, Scrobble>()
-                for (r in _years.value[year].orEmpty()) byTs[r.ts] = r
-                for (r in parsed.records) {
-                    val current = byTs[r.ts]
-                    if (current == null || (!current.hasMetadata && r.hasMetadata)) byTs[r.ts] = r
-                }
-                byTs.values.sortedBy { it.ts }
+        for ((year, records) in incoming) {
+            val merged = withContext(Dispatchers.Default) { mergeImported(_years.value[year].orEmpty(), records) }
+            // A year the file does not hold whole (only a few plays from the year next to it) is not complete
+            // unless this device already had it whole: the next sync downloads it, so no hole is left.
+            val had = if (isYearCached(year)) isYearComplete(year) else null
+            val complete = when (val ok = fileOk[year]) {
+                null -> had ?: false
+                else -> (had ?: true) && ok
             }
-            val complete = (_yearOk.value[year] ?: true) && parsed.ok
             setYear(year, merged, complete)
         }
         // Keep the newest sync time. The restored history is trusted, so the next sync asks only for newer scrobbles.
         val previous = _meta.value?.lastSyncTs ?: 0L
         setLastSync(if (previous > 0L) previous else nowMs())
+    }
+
+    /**
+     * The plays of a year on the device and of a file, oldest first. A play in both is kept once. At the same
+     * second, a copy with its track and artist replaces one without, and two different tracks are both kept.
+     */
+    internal fun mergeImported(current: List<Scrobble>, imported: List<Scrobble>): List<Scrobble> {
+        val byTs = LinkedHashMap<Long, ArrayList<Scrobble>>()
+        fun add(r: Scrobble) {
+            val same = byTs.getOrPut(r.ts) { ArrayList(1) }
+            if (same.any { it.track == r.track && it.artist == r.artist }) return
+            if (r.hasMetadata) {
+                same.removeAll { !it.hasMetadata }
+                same.add(r)
+            } else if (same.isEmpty()) {
+                same.add(r)
+            }
+        }
+        for (r in current) add(r)
+        for (r in imported) add(r)
+        return byTs.values.flatten().sortedBy { it.ts }
     }
 
     // ── Clear ────────────────────────────────────────────────────────────────
