@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T22:28:34Z",
+  "updated": "2026-12-13T22:30:03Z",
   "commits": [
+    {
+      "sha": "0543dcc0962734acbaf6df86a1a93d9d5e9b100a",
+      "message": "Ajout de nouvelles options pour afficher ou masquer les photos dans les widgets, y compris la photo de profil et la couverture de la dernière chanson, ainsi que la mise à jour des chaînes de caractères pour plusieurs langues.",
+      "date": "2026-12-13T22:29:38Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/0543dcc0962734acbaf6df86a1a93d9d5e9b100a",
+      "tags": []
+    },
     {
       "sha": "a47d837a2adb72606557606c5a496a209b0e11c0",
       "message": "Add widget artist photos and enhance appearance settings\n\n- Introduced new settings for displaying artist photos in widgets across multiple languages.\n- Updated localization files (ar.json, de.json, en.json, es.json, fr.json, it.json, ja.json, pt.json, ru.json, zh.json) with new strings for widget settings.\n- Modified Prefs.kt to include a new preference for widget images.\n- Enhanced WidgetService.kt to manage artist images for widgets.\n- Created WidgetArt.kt for handling artist photo caching and drawing.\n- Added AppearanceSubPages.kt to organize appearance settings into subpages for better navigation.\n- Updated UpdateInstallSheet.kt to improve the update progress indicator.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/d376801402a82f7945d6d17a01add96ec4421d2b",
-      "tags": []
-    },
-    {
-      "sha": "261627c01f60f4dd094296a9febfbba708dd97d2",
-      "message": "feat: ajouter une page \"Pushs\" avec liste des commits, options de filtrage et téléchargement ZIP",
-      "date": "2026-10-08T12:30:51Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/261627c01f60f4dd094296a9febfbba708dd97d2",
       "tags": []
     }
   ]
