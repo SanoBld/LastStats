@@ -3,7 +3,9 @@
 // repo from the trigger button's data-repo attribute so it stays reusable.
 //
 // The file names below MUST match what .github/workflows/build-*.yml produce
-// (and what the release notes / the in-app updater look for).
+// (and what the release notes / the in-app updater look for). The names of the
+// releases made before the Kotlin rewrite (up to v4.5.2) stay as fallbacks.
+// A choice whose file is not in the latest release is not offered.
 (function () {
   const trigger = document.getElementById('download-trigger');
   if (!trigger) return;
@@ -29,13 +31,16 @@
   const f = (fmt, name, fallbacks) => ({ fmt, name, fallbacks: fallbacks || [] });
 
   // Linux packages: same set for x64 and arm64.
-  const linuxFiles = (arch) => [
-    f('deb', `LastStats-linux-${arch}.deb`),
-    f('rpm', `LastStats-linux-${arch}.rpm`),
-    f('appimage', `LastStats-${arch === 'x64' ? 'x86_64' : 'aarch64'}.AppImage`, [`LastStats-linux-${arch}.AppImage`]),
-    f('zip', arch === 'x64' ? 'laststats-linux.zip' : 'laststats-linux-arm64.zip'),
-    f('script', 'install-linux.sh'),
-  ];
+  const linuxFiles = (arch) => {
+    const sfx = arch === 'x64' ? '' : '-arm64';
+    return [
+      f('appimage', `LastStats${sfx}.AppImage`, [`LastStats-${arch === 'x64' ? 'x86_64' : 'aarch64'}.AppImage`, `LastStats-linux-${arch}.AppImage`]),
+      f('deb', `laststats-linux${sfx}.deb`, [`LastStats-linux-${arch}.deb`]),
+      f('rpm', `laststats-linux${sfx}.rpm`, [`LastStats-linux-${arch}.rpm`]),
+      f('zip', `laststats-linux${sfx}.zip`),
+      f('script', 'install-linux.sh'),
+    ];
+  };
 
   const macFiles = (suffix) => [
     f('dmg', suffix ? `LastStats-macos-${suffix}.dmg` : 'LastStats-macos.dmg', ['LastStats-macos.dmg']),
@@ -48,7 +53,7 @@
       icon: '<svg width="18" height="18" viewBox="0 0 512 512"><path fill="#2f78d4" d="M96 96H416V247H265V96H247V247H96v18H247V416h18V265H416V416H96"/></svg>',
       archs: [
         { id: 'x64', label: '64 bits (x64)', subKey: 'dlArchPc',
-          files: [f('exe', 'LastStats-Setup-x64.exe'), f('zip', 'laststats-windows.zip')] },
+          files: [f('exe', 'LastStats-Setup.exe', ['LastStats-Setup-x64.exe']), f('zip', 'laststats-windows.zip')] },
         { id: 'arm64', label: 'ARM64', subKey: 'dlArchWinArm',
           files: [f('exe', 'LastStats-Setup-arm64.exe'), f('zip', 'laststats-windows-arm64.zip')] },
       ],
@@ -92,7 +97,7 @@
       icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>',
       archs: null,
       noteKey: 'dlIosNote',            // shown once the download starts
-      files: [f('ipa', 'LastStats-ios.ipa')],
+      files: [f('ipa', 'LastStats.ipa', ['LastStats-ios.ipa'])],
     },
   ];
 
@@ -141,6 +146,69 @@
     }
     return null;
   }
+
+  // Is this file in the latest release? Unknown while the release is loading: then it is offered.
+  const has = (file) => !latestRelease || !!findAsset(latestRelease.assets || [], file);
+  const filesOf = (platform, arch) => (arch ? arch.files : platform.files).filter(has);
+  const archsOf = (platform) => platform.archs.filter((a) => a.files.some(has));
+
+  // ---------- the file recommended for the visitor's device ----------
+  // The system and the processor come from the browser (User-Agent Client Hints when there are,
+  // the user agent and the graphics chip otherwise). The format is the one that suits most people:
+  // the installer on Windows and macOS, the AppImage on Linux (it runs on every distribution).
+  const REC_FMT = { windows: 'exe', macos: 'dmg', linux: 'appimage', android: 'apk', ios: 'ipa' };
+  function macArchFromGpu() {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl');
+      const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      const r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+      if (/Intel|AMD|Radeon|NVIDIA/i.test(r)) return 'x64';
+    } catch (e) {}
+    return 'arm64'; // every Mac sold since 2020
+  }
+  let devicePromise = null;
+  function detectDevice() {
+    if (devicePromise) return devicePromise;
+    devicePromise = (async () => {
+      const ua = navigator.userAgent || '';
+      const uad = navigator.userAgentData;
+      const plat = (uad && uad.platform) || navigator.platform || '';
+      let os = null;
+      if (/iPhone|iPad|iPod/.test(ua) || (/Mac/.test(plat) && navigator.maxTouchPoints > 1)) os = 'ios';
+      else if (/Android/i.test(ua)) os = 'android';
+      else if (/Win/i.test(plat) || /Windows/.test(ua)) os = 'windows';
+      else if (/Mac/i.test(plat) || /Mac OS X/.test(ua)) os = 'macos';
+      else if (/Linux|X11/i.test(plat + ' ' + ua)) os = 'linux';
+      if (!os) return null;
+      let cpu = '', bits = '';
+      try {
+        if (uad && uad.getHighEntropyValues) {
+          const h = await uad.getHighEntropyValues(['architecture', 'bitness']);
+          cpu = h.architecture || ''; bits = h.bitness || '';
+        }
+      } catch (e) {}
+      let arch = null;
+      if (os === 'windows') arch = cpu === 'arm' ? 'arm64' : 'x64';
+      else if (os === 'linux') arch = cpu === 'arm' || /aarch64|arm64/i.test(ua) ? 'arm64' : 'x64';
+      else if (os === 'macos') arch = cpu === 'x86' ? 'x64' : cpu === 'arm' ? 'arm64' : macArchFromGpu();
+      else if (os === 'android') arch = /x86_64|x86/i.test(ua) ? 'x86_64' : bits === '32' || /armv7|armv8l/i.test(ua) ? 'armv7' : 'arm64';
+      return { os, arch };
+    })().catch(() => null);
+    return devicePromise;
+  }
+  // { platform, arch, file } for this device, or null (unknown device, or no such file)
+  function recommendation(dev) {
+    if (!dev) return null;
+    const platform = PLATFORMS.find((p) => p.id === dev.os);
+    if (!platform) return null;
+    const arch = platform.archs ? platform.archs.find((a) => a.id === dev.arch) : null;
+    if (platform.archs && !arch) return null;
+    const files = filesOf(platform, arch);
+    const file = files.find((x) => x.fmt === REC_FMT[dev.os]) || files[0];
+    return file ? { platform, arch, file } : null;
+  }
+  let rec = null; // the current recommendation, to mark it in the lists
+  const recBadge = () => `<span class="dl-rec-badge">${t('dlRecommended', 'Recommandé')}</span>`;
 
   // Material 3 dialog: a basic dialog on large screens, a bottom sheet on phones.
   function buildModal() {
@@ -280,8 +348,30 @@
   function renderPlatformStep() {
     const content = modal.querySelector('#dl-modal-content');
     content.innerHTML = hero(ms('download'), t('dlTitle', 'Télécharger LastStats'), t('dlChooseOs', "Choisissez votre système d'exploitation."))
+      + '<div id="dl-rec-slot"></div>'
       + '<div class="dl-options" id="dl-platform-list"></div>';
     const list = content.querySelector('#dl-platform-list');
+    // The file for this device, on top; the full choice stays below it
+    const slot = content.querySelector('#dl-rec-slot');
+    Promise.all([detectDevice(), fetchLatestRelease().catch(() => null)]).then(([dev]) => {
+      rec = recommendation(dev);
+      if (!rec || !slot.isConnected) return;
+      const fmt = FORMATS[rec.file.fmt];
+      const what = [rec.platform.label, rec.arch && rec.arch.label, fmt.label].filter(Boolean).join(', ');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dl-rec md-ripple';
+      btn.innerHTML = `<span class="dl-lead">${rec.platform.icon}</span>
+        <span class="dl-option-text"><small>${t('dlRecFor', 'Recommandé pour cet appareil')}</small><strong>${what}</strong></span>
+        <span class="dl-trail">${ms('download')}</span>`;
+      const r = rec;
+      btn.addEventListener('click', () => go(() => resolveDownload(r.platform, r.arch, r.file, true), 1));
+      slot.appendChild(btn);
+      const other = document.createElement('p');
+      other.className = 'dl-section';
+      other.textContent = t('dlOtherOs', 'Autres systèmes et fichiers');
+      slot.appendChild(other);
+    });
     PLATFORMS.forEach((platform) => {
       list.appendChild(optionButton(platform.icon, platform.label, '', () => {
         if (platform.archs) go(() => renderArchStep(platform), 1);
@@ -299,16 +389,17 @@
       + '<div class="dl-options" id="dl-arch-list"></div>'
       + (note ? `<p class="dl-note">${note}</p>` : '');
     const list = content.querySelector('#dl-arch-list');
-    platform.archs.forEach((arch) => {
+    archsOf(platform).forEach((arch) => {
       const sub = arch.subKey ? t(arch.subKey, '') : '';
-      list.appendChild(optionButton(SVG.chip, arch.label, sub, () => go(() => chooseFile(platform, arch), 1)));
+      const mark = rec && rec.platform === platform && rec.arch === arch ? ' ' + recBadge() : '';
+      list.appendChild(optionButton(SVG.chip, arch.label + mark, sub, () => go(() => chooseFile(platform, arch), 1)));
     });
     setBack(() => go(renderPlatformStep, -1), t('dlBackOs', 'Changer de système'));
   }
 
   // Only one file for this choice -> download it; several -> ask the format.
   function chooseFile(platform, arch) {
-    const files = arch ? arch.files : platform.files;
+    const files = filesOf(platform, arch);
     if (files.length === 1) resolveDownload(platform, arch, files[0]);
     else renderFormatStep(platform, arch, files);
   }
@@ -319,10 +410,13 @@
     content.innerHTML = hero(platform.icon, arch ? `${platform.label} <span class="dl-tag">${arch.label}</span>` : platform.label, t('dlChooseFormat', 'Quel format ?'))
       + '<div class="dl-options" id="dl-format-list"></div>';
     const list = content.querySelector('#dl-format-list');
-    files.forEach((file) => {
+    // the recommended format first, with its badge
+    const recFile = files.find((x) => x.fmt === REC_FMT[platform.id]);
+    const sorted = recFile ? [recFile, ...files.filter((x) => x !== recFile)] : files;
+    sorted.forEach((file) => {
       const fmt = FORMATS[file.fmt];
       const sub = fmt.subKey ? t(fmt.subKey, '') : '';
-      list.appendChild(optionButton(ms(fmt.icon), fmt.label, sub, () => go(() => resolveDownload(platform, arch, file), 1)));
+      list.appendChild(optionButton(ms(fmt.icon), fmt.label + (file === recFile ? ' ' + recBadge() : ''), sub, () => go(() => resolveDownload(platform, arch, file), 1)));
     });
     setBack(() => go(() => (arch ? renderArchStep(platform) : renderPlatformStep()), -1));
   }
@@ -337,10 +431,11 @@
     setBack(back, t('dlBackRetry', 'Retour'));
   }
 
-  function resolveDownload(platform, arch, file) {
+  function resolveDownload(platform, arch, file, fromRec) {
     // Back goes to the step just before: the format list, the processor list or the systems
-    const files = arch ? arch.files : platform.files;
-    const back = () => go(() => (files.length > 1 ? renderFormatStep(platform, arch, files) : arch ? renderArchStep(platform) : renderPlatformStep()), -1);
+    // (straight back to the systems when the file came from the recommendation)
+    const files = filesOf(platform, arch);
+    const back = () => go(() => (fromRec ? renderPlatformStep() : files.length > 1 ? renderFormatStep(platform, arch, files) : arch ? renderArchStep(platform) : renderPlatformStep()), -1);
     renderStatus('busy', t('dlDownloadTitle', 'Téléchargement'), `<p>${t('dlSearching', 'Recherche de la dernière version…')}</p>`, back);
     fetchLatestRelease()
       .then((release) => {

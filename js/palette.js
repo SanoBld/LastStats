@@ -64,10 +64,44 @@
   }
   const swatch = (h) => scheme(h, 'mono', false).primary;
 
+  // Each style gets its own character on every page of the site. The schemes above are the app's,
+  // but the site draws most of its surfaces with the neutral and secondary roles, which barely move
+  // between styles. So, from the colours of the style itself:
+  //  - mono (tone on tone): calm, as it comes;
+  //  - tinted (immersive): the page and every block are washed with the accent;
+  //  - vivid: tonal buttons, chips and blocks take a deeper, more saturated accent;
+  //  - classic: neutral surfaces, the accent only where it matters (left as it comes);
+  //  - expressive: the second hue of the style (tertiary) takes the place of the secondary
+  //    colour, so buttons, chips and blocks show both hues.
+  // The "on" colours are kept or swapped with their container, so text stays readable.
+  const hx = (c) => [1, 3, 5].map((i) => parseInt(c.substr(i, 2), 16));
+  const mix = (a, b, t) => { const x = hx(a), y = hx(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  function tune(o, style, dark) {
+    const pc = o['primary-container'];
+    if (style === 'tinted') {
+      const k = dark ? 1.1 : 1;
+      o.background = o.surface = mix(o.background, pc, .5 * k);
+      [['surface-container-lowest', .45], ['surface-container-low', .6], ['surface-container', .7], ['surface-container-high', .8], ['surface-container-highest', .9]]
+        .forEach(([r, t]) => { o[r] = mix(o[r], pc, Math.min(.92, t * k)); });
+      // the blocks drawn with the primary container step a little deeper, so they still stand out
+      o['primary-container'] = mix(pc, o.primary, dark ? .18 : .12);
+    } else if (style === 'vivid') {
+      o['secondary-container'] = mix(pc, o.primary, dark ? .25 : .18);
+      o['on-secondary-container'] = o['on-primary-container'];
+      ['surface-container-high', 'surface-container-highest'].forEach((r) => { o[r] = mix(o[r], pc, .35); });
+      o['surface-container-low'] = mix(o['surface-container-low'], pc, .2);
+    } else if (style === 'expressive') {
+      o['secondary-container'] = o['tertiary-container'];
+      o['on-secondary-container'] = o['on-tertiary-container'];
+    }
+    return o;
+  }
+
   function apply(hue) {
   setLogo(hue);
-  const light = scheme(hue, mode, false);
-  const dark = scheme(hue, mode, true);
+  const light = tune(scheme(hue, mode, false), mode, false);
+  const dark = tune(scheme(hue, mode, true), mode, true);
+  document.documentElement.setAttribute('data-style', mode);
   const block = (o) => Object.keys(o).map((k) => `--md-${k}:${o[k]}`).join(';');
 
   // higher specificity than style.css, whatever the load order

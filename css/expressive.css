@@ -1110,3 +1110,62 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 .markdown-body img { max-width: 100%; height: auto; }
 /* long inline code (file paths, commands) breaks instead of widening the page */
 .markdown-body :not(pre) > code { overflow-wrap: anywhere; word-break: break-word; }
+
+/* ==========================================================
+   STYLES (Tone on tone, Immersive, Vivid, Classic, Expressive)
+   palette.js puts the chosen style in html[data-style] and already reshapes the colours
+   (immersive washes every surface, vivid deepens the tonal colours, expressive brings the
+   second hue). Here each style also picks its own mix of blocks on the home page and its
+   own chips, so the change shows at first sight. Each block keeps the text colour made for it.
+   ========================================================== */
+/* Immersive: soft, coloured blocks only, the hero wash at full strength */
+html[data-style="tinted"] .home .showcase-row:nth-child(3n+2) { --bk: var(--md-secondary-container); --on: var(--md-on-secondary-container); }
+html[data-style="tinted"] .project-hero-bg { opacity: 1; }
+/* Vivid: filled accent blocks lead, chips and stats in full colour */
+html[data-style="vivid"] .home .showcase-row:nth-child(3n+1) { --bk: var(--md-primary); --on: var(--md-on-primary); }
+html[data-style="vivid"] .home .showcase-row:nth-child(3n+2) { --bk: var(--md-secondary-container); --on: var(--md-on-secondary-container); }
+html[data-style="vivid"] .home .showcase-row:nth-child(3n+3) { --bk: var(--md-primary-container); --on: var(--md-on-primary-container); }
+html[data-style="vivid"] .home .about-app p:first-child { background: var(--md-primary); color: var(--md-on-primary); }
+html[data-style="vivid"] .feature-chips span { background: var(--md-primary); color: var(--md-on-primary); }
+html[data-style="vivid"] .gh-stats .gh-stat:nth-child(2) { background: var(--md-primary); color: var(--md-on-primary); }
+/* Classic: neutral blocks, the accent and the second hue as touches */
+html[data-style="classic"] .home .showcase-row:nth-child(3n+1) { --bk: var(--md-surface-container-high); --on: var(--md-on-surface); }
+html[data-style="classic"] .home .showcase-row:nth-child(3n+2) { --bk: var(--md-primary-container); --on: var(--md-on-primary-container); }
+html[data-style="classic"] .home .showcase-row:nth-child(3n+3) { --bk: var(--md-tertiary-container); --on: var(--md-on-tertiary-container); }
+html[data-style="classic"] .home .about-app p:first-child { background: var(--md-surface-container-high); color: var(--md-on-surface); }
+html[data-style="classic"] .project-hero-bg { opacity: .45; }
+/* Expressive: both hues take turns everywhere */
+html[data-style="expressive"] .home .showcase-row:nth-child(3n+2) { --bk: var(--md-tertiary); --on: var(--md-on-tertiary); }
+html[data-style="expressive"] .home .showcase-row:nth-child(3n+3) { --bk: var(--md-tertiary-container); --on: var(--md-on-tertiary-container); }
+html[data-style="expressive"] .home .about-app p:last-child { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
+html[data-style="expressive"] .feature-chips span:nth-child(odd) { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+html[data-style="expressive"] .help-card:nth-child(even), html[data-style="expressive"] .rel-card:not(.is-latest):nth-of-type(even) { background: color-mix(in srgb, var(--md-tertiary-container) 45%, var(--md-surface-container-low)); }
+
+/* ---------- Download dialog: the file recommended for this device ----------
+   A filled block on top of the systems list (one tap downloads), then a small
+   section title before the full choice. "Recommended" badges mark the same
+   processor and format in the next steps. */
+.dl-rec {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; text-align: left;
+  padding: 12px 16px 12px 14px; border: none; border-radius: var(--r-tile);
+  background: var(--md-primary-container); color: var(--md-on-primary-container);
+  font-family: inherit; font-size: 1rem; cursor: pointer;
+  transition: border-radius .5s var(--spring-default), transform .35s var(--spring-fast), background-color .2s var(--effects);
+  animation: dl-rec-in .45s var(--m3-emphasized-decel, cubic-bezier(.05,.7,.1,1)) backwards;
+}
+@keyframes dl-rec-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.dl-rec .dl-lead { background: var(--md-primary); color: var(--md-on-primary); border-radius: 50%; }
+.dl-rec .dl-lead svg path[fill="#333"], .dl-rec .dl-lead svg[fill="#333"] { fill: currentColor; }
+.dl-rec .dl-option-text small { color: color-mix(in srgb, var(--md-on-primary-container) 80%, transparent); font-weight: 500; }
+.dl-rec .dl-option-text strong { font-weight: 600; }
+.dl-rec .dl-trail { color: var(--md-on-primary-container); }
+.dl-rec:active { border-radius: var(--r-press); transform: scale(.98); }
+@media (hover: hover) and (pointer: fine) { .dl-rec:hover { border-radius: var(--r-card); } }
+.dl-rec:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.dl-section { margin: 1.1rem .25rem .5rem; font-size: .8rem; font-weight: 600; letter-spacing: .02em; color: var(--md-on-surface-variant); }
+.dl-rec-badge {
+  display: inline-block; vertical-align: middle; margin-left: .4rem; padding: .1rem .55rem; border-radius: 999px;
+  font-size: .7rem; font-weight: 600; line-height: 1.5;
+  background: var(--md-primary); color: var(--md-on-primary);
+}
+@media (prefers-reduced-motion: reduce) { .dl-rec { animation: none; } }

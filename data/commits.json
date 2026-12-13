@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T14:02:27Z",
+  "updated": "2026-12-13T15:19:17Z",
   "commits": [
+    {
+      "sha": "eb69ab8d2e9448aa101f90e3132044e657e271c5",
+      "message": "Add year recap tests for artist name merging and CSS styles for download dialog\n\n- Implement tests in RecapEngineTest to verify artist name merging behavior based on spelling variations.\n- Update expressive.css to enhance visual styles for different themes including immersive, vivid, classic, and expressive.\n- Add new translations for download recommendations in multiple languages (ar, de, en, es, fr, it, ja, pt, ru, zh).\n- Modify download-modal.js to include recommended file formats based on device detection.\n- Enhance palette.js to adjust color schemes dynamically based on selected styles.",
+      "date": "2026-12-13T15:18:54Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/eb69ab8d2e9448aa101f90e3132044e657e271c5",
+      "tags": []
+    },
     {
       "sha": "6f181683d63a5d0a371c76b5336ca5f7e4c9cbda",
       "message": "Mise à jour de la page d'accueil avec un nouveau style en blocs Material You, ajout d'un titre harmonisé avec le logo, et amélioration de la présentation de la page projet.",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/8fadc9e94ad5760c7bb62b99613871420e1415c6",
-      "tags": []
-    },
-    {
-      "sha": "fb8a8c235511008bfdfecdeb4fb379693d2eaab0",
-      "message": "feat: supprimer les références au mode hors ligne strict dans le code",
-      "date": "2026-10-07T18:03:36Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/fb8a8c235511008bfdfecdeb4fb379693d2eaab0",
       "tags": []
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-13T14:02:25Z",
+  "updated": "2026-12-13T15:19:15Z",
   "stars": 7,
   "releases": [
     {
@@ -151,7 +151,7 @@
         {
           "name": "LastStats-x86_64.AppImage",
           "size": 94484984,
-          "download_count": 14,
+          "download_count": 15,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/LastStats-x86_64.AppImage"
         }
       ]
