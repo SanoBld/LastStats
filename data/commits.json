@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-13T15:47:09Z",
+  "updated": "2026-12-13T17:42:02Z",
   "commits": [
     {
       "sha": "d40ce4ab7ca1222c6a4afc81a269696b5732d837",
@@ -8,7 +8,9 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/d40ce4ab7ca1222c6a4afc81a269696b5732d837",
-      "tags": []
+      "tags": [
+        "v5.0.0"
+      ]
     },
     {
       "sha": "eb69ab8d2e9448aa101f90e3132044e657e271c5",
