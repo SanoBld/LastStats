@@ -139,7 +139,10 @@
 - Download window redone in Material You: an icon above the title, a round back arrow, lists with icons, steps that slide sideways and a window that grows to fit each step; on phones it is a bottom sheet you can pull down to close
 - Backup page: the same side margins as the rest of the site on phones
 - Home page: the colours of the app logo shift back and forth and a soft light sweeps across it (only the colours change when less motion is asked)
-- Home page: the big LastStats title takes the look of the logo: rounded letters painted with its gradient, changing colour with it, and it now comes in together with the logo
+- Home page in Material You blocks, like the app dashboard: the introduction, each screen of "The app in detail" (a grid of coloured blocks, the screen rising from the bottom) and the gallery; text always takes the colour made for its block, in light and dark
+- Home page: the LastStats title in rounded letters, in the accent colour, coming in together with the logo
+- Project page: the README sits in a block, and it no longer makes the page wider than a phone screen
+- Phones: the GitHub numbers of the home page show their full label instead of cutting it
 
 ### Downloads
 - Windows and Linux ARM64 builds; Windows installer per user, with silent updates that reopen the app

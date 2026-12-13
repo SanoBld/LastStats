@@ -875,35 +875,21 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   .app-logo-sheen { animation: none; opacity: 0; }
 }
 
-/* ---------- Home title: same look as the logo ----------
-   Google Sans Flex with round ends (like the pills of the logo), semibold, set tight,
-   painted with the gradient of the logo (palette.js gives its colours in --logo-c1..4).
-   It shifts colour with the logo, at the same pace, and nothing else moves. On a light page the
-   logo colours are deepened a little so the word stays readable. */
+/* ---------- Home title ----------
+   Google Sans Flex with round ends (like the pills of the logo), semibold, set tight, in the
+   accent colour: the logo is picked from that same colour, so both go together. A plain colour
+   reads well on every background; the logo is the one that moves. */
 @font-face {
   font-family: 'LastStats Title'; font-style: normal; font-display: block;
   font-weight: 1 1000; font-stretch: 25% 151%;
   src: url(../assets/fonts/GoogleSansFlex-Title.woff2) format('woff2');
 }
 .project-page-title.brand-title {
-  --t1: color-mix(in oklab, var(--logo-c1, #7eafff) 78%, #1d1b20);
-  --t2: color-mix(in oklab, var(--logo-c2, #5788fa) 80%, #1d1b20);
-  --t3: color-mix(in oklab, var(--logo-c3, #878ef2) 78%, #1d1b20);
-  --t4: color-mix(in oklab, var(--logo-c4, #a58ce3) 76%, #1d1b20);
   font-family: 'LastStats Title', var(--font-display);
-  font-weight: 640; font-stretch: 100%; letter-spacing: -.035em; line-height: 1.05;
+  font-weight: 620; letter-spacing: -.035em; line-height: 1.05;
   font-variation-settings: 'ROND' 100;
   font-size: clamp(2.6rem, 8vw, 4.2rem);
-  width: fit-content; margin-left: auto; margin-right: auto; /* the gradient spans the word, not the page */
-  padding: 0 .04em .06em; /* the clip cuts what is outside the box */
-  color: var(--t2);
-  background-image: linear-gradient(115deg, var(--t1) 0%, var(--t2) 40%, var(--t3) 75%, var(--t4) 100%);
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: logo-hue 6s ease-in-out infinite alternate;
-}
-[data-theme="dark"] .project-page-title.brand-title {
-  --t1: var(--logo-c1, #7eafff); --t2: var(--logo-c2, #5788fa); --t3: var(--logo-c3, #878ef2); --t4: var(--logo-c4, #a58ce3);
+  color: var(--md-primary);
 }
 @media (prefers-reduced-motion: reduce) {
   .project-hero-grid::after, .project-hero-grid::before { animation: none !important; }
@@ -952,7 +938,8 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 @media (max-width: 640px) {
   .gh-stats { flex-direction: row !important; width: 100%; min-height: 0 !important; }
   .gh-stats .gh-stat svg { margin-bottom: .3rem !important; }
-  .gh-stats .gh-stat-label { margin-left: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  /* the label may take two lines ("Downloads" is long in some languages) instead of being cut */
+  .gh-stats .gh-stat-label { margin-left: 0 !important; white-space: normal; overflow-wrap: anywhere; hyphens: auto; line-height: 1.25; font-size: .74rem; max-width: 100%; }
   .gh-stats .gh-stat-value { font-size: 1.35rem; }
   .gh-stats .gh-stat { flex: 1 1 0; min-width: 0; padding: 12px 10px !important; flex-direction: column !important; align-items: flex-start !important; }
   .gh-stats .gh-stat:first-child { border-radius: 28px var(--r-inner) var(--r-inner) 28px !important; }
@@ -1027,3 +1014,99 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
     transform: none !important;
   }
 }
+
+/* ==========================================================
+   HOME IN BLOCKS (Material You, like the app's dashboard)
+   Every part after the hero sits in its own rounded block, in the tonal colours of the
+   palette (primary, secondary, tertiary containers). Text always takes the "on" colour of
+   the block it sits on, so it stays readable whatever the accent and the theme.
+   ========================================================== */
+.home { --block-r: 36px; --block-pad: clamp(1.25rem, 3.2vw, 2.25rem); }
+.home .gallery-section-title { margin-bottom: 1rem; padding-left: .25rem; }
+
+/* About the app: two blocks side by side */
+.home .about-app {
+  max-width: none; margin: 0 0 3.5rem;
+  display: grid; grid-template-columns: 1fr 1fr; gap: .75rem;
+}
+.home .about-app p {
+  margin: 0; padding: var(--block-pad); border-radius: var(--block-r);
+  font-size: 1.05rem; line-height: 1.65;
+  background: var(--md-surface-container-high); color: var(--md-on-surface);
+}
+.home .about-app p:first-child { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.home .about-app p:last-child { background: var(--md-surface-container-highest, var(--md-surface-container-high)); }
+@media (max-width: 760px) { .home .about-app { grid-template-columns: 1fr; } }
+
+/* The app in detail: a bento grid of blocks. The first is wide (text beside the screen);
+   the others go two by two, text on top and the screen rising from the bottom edge.
+   Three tones take turns: the accent container, a filled accent block, and a neutral one. */
+.home .showcase-progress { display: none; }
+.home .showcase { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-bottom: 3.5rem; }
+.home .showcase-row {
+  --bk: var(--md-surface-container-high); --on: var(--md-on-surface);
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; align-items: stretch; gap: 1.5rem;
+  padding: var(--block-pad) var(--block-pad) 0; border-radius: var(--block-r);
+  background: var(--bk); color: var(--on);
+}
+.home .showcase-row.from-right { flex-direction: column; }
+.home .showcase-row:nth-child(3n+1) { --bk: var(--md-primary-container); --on: var(--md-on-primary-container); }
+.home .showcase-row:nth-child(3n+2) { --bk: var(--md-primary); --on: var(--md-on-primary); }
+.home .showcase-row:nth-child(3n+3) { --bk: var(--md-surface-container-highest, var(--md-surface-container-high)); --on: var(--md-on-surface); }
+.home .showcase-text { order: -1; text-align: left; flex: 0 0 auto; }
+.home .showcase-text h3 {
+  color: var(--on); font-weight: 600; letter-spacing: -.01em;
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem); line-height: 1.2; margin-bottom: .6rem;
+}
+.home .showcase-text p { color: color-mix(in srgb, var(--on) 84%, transparent); font-size: 1rem; line-height: 1.6; }
+/* the screen peeks up from the bottom of the block */
+.home .showcase-media {
+  flex: 0 0 auto; width: min(64%, 270px); height: 330px; margin: auto auto 0;
+  border-radius: var(--r-tile) var(--r-tile) 0 0;
+  box-shadow: 0 -6px 30px -14px rgb(0 0 0 / .45);
+}
+.home .showcase-media img, .home .showcase-media video { height: auto; object-position: top; }
+/* wide blocks: the screen beside the text, whole */
+.home .showcase-row:first-child {
+  grid-column: 1 / -1; flex-direction: row; align-items: center; gap: clamp(1.5rem, 5vw, 4rem);
+  padding-bottom: var(--block-pad);
+}
+.home .showcase-row:first-child .showcase-text { order: 0; flex: 1; }
+.home .showcase-row:first-child .showcase-text h3 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); }
+.home .showcase-row:first-child .showcase-media {
+  width: 230px; height: auto; margin: 0; border-radius: var(--r-tile); box-shadow: 0 10px 30px -16px rgb(0 0 0 / .45);
+}
+@media (hover: hover) and (pointer: fine) {
+  .home .showcase-media:hover { transform: translateY(-6px); border-radius: var(--r-tile) var(--r-tile) 0 0; }
+  .home .showcase-row:first-child .showcase-media:hover { border-radius: 36px; }
+}
+@media (max-width: 760px) {
+  .home .showcase { grid-template-columns: 1fr; }
+  .home .showcase-row:first-child { flex-direction: column; align-items: stretch; padding-bottom: 0; }
+  .home .showcase-row:first-child .showcase-text { order: -1; }
+  .home .showcase-row:first-child .showcase-media {
+    width: min(64%, 260px); height: 300px; margin: auto auto 0; border-radius: var(--r-tile) var(--r-tile) 0 0;
+  }
+  .home .showcase-media { height: 300px; }
+}
+
+/* Gallery: the carousel in its own block */
+.home .m3-carousel {
+  max-width: none; padding: .5rem 0 1.25rem; border-radius: var(--block-r);
+  background: var(--md-surface-container-low); overflow: hidden;
+}
+.home .m3-carousel-hint { margin-top: .75rem; }
+
+/* Project page: the README in a block */
+.markdown-body {
+  padding: var(--block-pad, clamp(1.25rem, 3.2vw, 2.25rem)); border-radius: 36px;
+  background: var(--md-surface-container-low);
+}
+/* wide README parts (screenshot tables, code) scroll inside the block on a phone
+   instead of making the whole page wider than the screen */
+.markdown-body table { display: block; max-width: 100%; overflow-x: auto; }
+.markdown-body pre { max-width: 100%; overflow-x: auto; }
+.markdown-body img { max-width: 100%; height: auto; }
+/* long inline code (file paths, commands) breaks instead of widening the page */
+.markdown-body :not(pre) > code { overflow-wrap: anywhere; word-break: break-word; }
