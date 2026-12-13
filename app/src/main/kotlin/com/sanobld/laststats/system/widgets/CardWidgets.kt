@@ -334,6 +334,9 @@ abstract class CardWidgetProvider : AppWidgetProvider() {
     /** Paints the card in a [w] x [h] pixel canvas. [f] is pixels per dp. */
     internal abstract fun paint(context: Context, c: Canvas, w: Float, h: Float, f: Float, data: SharedPreferences, p: WidgetPalette)
 
+    /** Photos this widget shows; the missing ones are downloaded and the widget is drawn again. */
+    protected open fun images(data: SharedPreferences): List<String> = emptyList()
+
     /** Size used for the preview of the widget picker, in dp. */
     internal open val previewDp: Pair<Int, Int> = 180 to 180
 
@@ -372,6 +375,7 @@ abstract class CardWidgetProvider : AppWidgetProvider() {
                 // A widget never takes the app down.
             }
         }
+        WidgetArt.ensure(context, images(data)) { draw(context, manager, ids) }
     }
 
     internal fun render(context: Context, data: SharedPreferences, p: WidgetPalette, wDp: Int, hDp: Int): Bitmap {
@@ -584,6 +588,10 @@ internal object ArtMemory {
 open class CardTopArtistWidgetProvider : CardWidgetProvider() {
     override val previewDp = 220 to 110
 
+    override fun images(data: SharedPreferences): List<String> =
+        if (!data.getBoolean("widget_images", true)) emptyList()
+        else listOf(data.getString("top_artist_img", "") ?: "").filter { it.isNotEmpty() }
+
     override fun paint(context: Context, c: Canvas, w: Float, h: Float, f: Float, data: SharedPreferences, p: WidgetPalette) {
         val bg = CardKit.containerBg(p)
         val fg = p.onChip
@@ -597,10 +605,17 @@ open class CardTopArtistWidgetProvider : CardWidgetProvider() {
         val cx = pad + s / 2f
         val cy = h / 2f
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = p.accent
-        c.drawPath(CardKit.clover4(cx, cy, s), paint)
-        val initial = name?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "♪"
-        CardKit.number(c, initial, cx, cy + s * 0.15f, s * 0.42f, 10 * f, CardKit.onColor(p.accent), bold, s * 0.6f, Paint.Align.CENTER)
+        val clover = CardKit.clover4(cx, cy, s)
+        // The artist photo inside the clover, or their initial when there is no photo
+        val photo = images(data).firstOrNull()?.let { WidgetArt.cached(context, it) }
+        if (name != null && photo != null) {
+            WidgetArt.drawIn(c, clover, RectF(cx - s / 2f, cy - s / 2f, cx + s / 2f, cy + s / 2f), photo)
+        } else {
+            paint.color = p.accent
+            c.drawPath(clover, paint)
+            val initial = name?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "♪"
+            CardKit.number(c, initial, cx, cy + s * 0.15f, s * 0.42f, 10 * f, CardKit.onColor(p.accent), bold, s * 0.6f, Paint.Align.CENTER)
+        }
         val x = pad + s + 12 * f
         val room = w - pad - x
         if (room < 30 * f) return

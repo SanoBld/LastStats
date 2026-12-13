@@ -34,6 +34,16 @@
 
 ### Widgets
 - The Scrobbles, This week and Loved widgets, and the four counters widget, now show a second value inside their Material shape: plays added today, days with music this week, days in a row, and plays per day
+- Top artists widget: the photos of your three top artists inside the Material shapes, with their rank, names and plays
+- Artist of the week widget: the artist photo inside the clover
+- New option to show or hide artist photos in the widgets
 
 ### App
 - A Settings button on every error screen (Dashboard, Rankings, Charts, History, Search), so a service or API key problem can always be fixed from the app
+- Appearance settings: covers and shapes, interface and widgets now open on their own pages, no more long scrolling
+- The notification for regular syncs is off by default (the full history download still shows its progress)
+
+### Updates
+- The update download ripples with the wavy line of the app
+- On Android 16, the download shows as a live update, with the percent in the status bar
+- An install that failed can be tried again at once for 30 minutes, without downloading the update again

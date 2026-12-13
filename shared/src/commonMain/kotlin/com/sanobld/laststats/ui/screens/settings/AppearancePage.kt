@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.NightlightRound
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Schedule
@@ -113,8 +114,6 @@ fun AppearancePage(nav: NavController) {
     val artworkTheme by settings.collectAsState(Prefs.artworkColorTheme)
     val textScale by settings.collectAsState(Prefs.textScale)
     val appFont by settings.collectAsState(Prefs.appFont)
-    val widgetTint by settings.collectAsState(Prefs.widgetTint)
-    val widgetBg by settings.collectAsState(Prefs.widgetBg)
 
     val customName by CustomFontStore.name.collectFlowAsState()
     val customFamily by CustomFontStore.family.collectFlowAsState()
@@ -139,6 +138,9 @@ fun AppearancePage(nav: NavController) {
     val isDarkNow = scheme.surface.luminance() < 0.5f
 
     SettingsPageFrame(nav, L.settingsAppearance) {
+        // Covers, interface and widgets each open their own page
+        AppearanceSubPageLinks(nav)
+
         // ── Text ─────────────────────────────────────────────────────────────
         SettingsSection(tx("txt_sec")) {
             row {
@@ -455,48 +457,6 @@ fun AppearancePage(nav: NavController) {
                     { v -> settings.put(Prefs.artworkColorTheme, v) },
                     subtitle = L.apArtworkColorThemeSub,
                 )
-            }
-        }
-
-        AppearanceCoverSections()
-        AppearanceInterfaceSections()
-
-        if (SystemHost.widgets.supported) {
-            SettingsSection(tx("ui_android_widgets")) {
-                row {
-                    SettingActionRow(
-                        Icons.Rounded.Widgets, tx("wg_title"),
-                        subtitle = tx("wg_row_s"),
-                        onClick = { nav.push("widget_gallery") { n -> WidgetGalleryPage(n) } },
-                    )
-                }
-                row {
-                    SettingSwitchRow(
-                        Icons.Rounded.Palette, tx("ui_colored_widgets"), widgetTint,
-                        { v ->
-                            settings.put(Prefs.widgetTint, v)
-                            scope.launch { WidgetService.updateAll(themeOnly = true) }
-                        },
-                        subtitle = tx("ui_applies_the_accent_col"),
-                    )
-                }
-                row {
-                    SettingChoiceRow(
-                        icon = Icons.Rounded.Wallpaper,
-                        title = tx("ui_widget_bg"),
-                        description = tx("ui_widget_bg_d"),
-                        options = listOf(
-                            ChoiceOption("poster", tx("ui_widget_bg_poster")),
-                            ChoiceOption("plain", tx("ui_widget_bg_plain")),
-                            ChoiceOption("none", tx("ui_widget_bg_none")),
-                        ),
-                        value = widgetBg,
-                        onChanged = { v ->
-                            settings.put(Prefs.widgetBg, v)
-                            scope.launch { WidgetService.updateAll(themeOnly = true) }
-                        },
-                    )
-                }
             }
         }
 

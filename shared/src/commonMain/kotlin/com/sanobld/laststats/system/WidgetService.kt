@@ -62,6 +62,7 @@ object WidgetService {
             values["widget_tint"] = settings.get(Prefs.widgetTint)
             values["use_dynamic_color"] = settings.get(Prefs.useDynamicColor)
             values["widget_bg"] = settings.get(Prefs.widgetBg)
+            values["widget_images"] = settings.get(Prefs.widgetImages)
             values["username"] = username
             values.putAll(schemeValues())
             host.save(values)
@@ -118,7 +119,9 @@ object WidgetService {
             } catch (_: Exception) {
             }
 
-            data.putAll(overviewValues())
+            val overview = overviewValues()
+            data.putAll(overview)
+            if (settings.get(Prefs.widgetImages)) data.putAll(artistImages(overview))
             data["updated_at"] = t.toString()
             host.save(data)
             host.update(WidgetNames.all)
@@ -162,7 +165,8 @@ object WidgetService {
                 if (k.isNotEmpty()) weekArtists[k] = (weekArtists[k] ?: 0) + 1
             }
             val topWeek = weekArtists.entries.maxByOrNull { it.value }
-            val top = artists.entries.sortedByDescending { it.value }.take(3).map { names[it.key].orEmpty().replace("|", "/") }
+            val topEntries = artists.entries.sortedByDescending { it.value }.take(3)
+            val top = topEntries.map { names[it.key].orEmpty().replace("|", "/") }
             mapOf(
                 "top_artist_week" to (topWeek?.let { names[it.key].orEmpty() } ?: "—"),
                 "top_artist_plays" to (topWeek?.value?.toString() ?: ""),
@@ -171,6 +175,7 @@ object WidgetService {
                 "ov_months" to months.joinToString(","),
                 "ov_month_now" to now.toLocalDateTime(tz).monthNumber.toString(),
                 "ov_top" to top.joinToString("|"),
+                "ov_top_plays" to topEntries.joinToString("|") { it.value.toString() },
                 "ov_l_plays" to com.sanobld.laststats.core.tx("su_demo_plays"),
                 "ov_l_top" to com.sanobld.laststats.core.tx("su_demo_top"),
                 "ov_l_cal" to com.sanobld.laststats.core.tx("su_demo_calendar"),
@@ -200,6 +205,25 @@ object WidgetService {
         throw e
     } catch (_: Exception) {
         null
+    }
+
+    /**
+     * Photos of the top artists of the year and of the artist of the week, from the same sources
+     * as the app, so a widget shows the same picture as the rankings.
+     */
+    private suspend fun artistImages(overview: Map<String, Any>): Map<String, Any> {
+        val out = LinkedHashMap<String, Any>()
+        suspend fun photo(name: String): String = if (name.isBlank() || name == "—") "" else try {
+            ImageService.resolveArtist(name)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            ""
+        }
+        val top = (overview["ov_top"] as? String).orEmpty().split('|').filter { it.isNotBlank() }
+        if (top.isNotEmpty()) out["ov_top_img"] = top.map { photo(it).replace("|", "%7C") }.joinToString("|")
+        (overview["top_artist_week"] as? String)?.let { out["top_artist_img"] = photo(it) }
+        return out
     }
 
     private suspend fun resolveArt(track: String, artist: String): String = try {

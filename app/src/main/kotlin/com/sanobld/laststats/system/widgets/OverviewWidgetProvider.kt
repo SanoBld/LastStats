@@ -67,7 +67,13 @@ open class OverviewWidgetProvider : AppWidgetProvider() {
                 // A widget never takes the app down.
             }
         }
+        // Artist photos not downloaded yet: fetched in the background, then the widget is drawn again
+        if (part != 1) WidgetArt.ensure(context, topImages(data)) { draw(context, manager, ids) }
     }
+
+    private fun topImages(data: android.content.SharedPreferences): List<String> =
+        if (!data.getBoolean("widget_images", true)) emptyList()
+        else (data.getString("ov_top_img", "") ?: "").split('|').map { it.replace("%7C", "|") }
 
     /** The picture of this widget at [wDp] x [hDp], for the gallery of the app. */
     internal fun renderFor(context: Context, data: android.content.SharedPreferences, p: WidgetPalette, wDp: Int, hDp: Int): Bitmap =
@@ -146,7 +152,7 @@ open class OverviewWidgetProvider : AppWidgetProvider() {
             return bmp
         }
         if (part == 2) {
-            drawTop(c, RectF(0f, 0f, w.toFloat(), h.toFloat()), p, f, bold, medium, lTop, top)
+            drawTop(context, data, c, RectF(0f, 0f, w.toFloat(), h.toFloat()), p, f, bold, medium, lTop, top)
             return bmp
         }
         val wide = wDp >= 230 && hDp >= 100
@@ -155,7 +161,7 @@ open class OverviewWidgetProvider : AppWidgetProvider() {
         if (wide) {
             val x = leftW + gap
             val half = (h - gap) / 2f
-            drawTop(c, RectF(x, 0f, w.toFloat(), half), p, f, bold, medium, lTop, top)
+            drawTop(context, data, c, RectF(x, 0f, w.toFloat(), half), p, f, bold, medium, lTop, top)
             drawCalendar(c, RectF(x, half + gap, w.toFloat(), h.toFloat()), p, f, bold, lCal, heatmap(data))
         }
         return bmp
@@ -230,8 +236,12 @@ open class OverviewWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    /** Top artists: three numbered Material shapes and the name of the first. */
+    /**
+     * Top artists of the year: three Material shapes holding the artist photos (or their rank when
+     * there is no photo), a small rank badge on each, and the names with their plays when there is room.
+     */
     private fun drawTop(
+        context: Context, data: android.content.SharedPreferences,
         c: Canvas, r: RectF, p: WidgetPalette, f: Float, bold: Typeface, medium: Typeface, label: String, top: List<String>,
     ) {
         val bg = CardKit.tertiaryBg(p)
@@ -239,39 +249,77 @@ open class OverviewWidgetProvider : AppWidgetProvider() {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         CardKit.card(c, r, bg, 28 * f)
         val pad = 14 * f
-        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
-        WidgetLook.shadow(tp)
-        tp.typeface = bold
-        tp.textSize = 13 * f
-        tp.color = fg
-        c.drawText(TextUtils.ellipsize(label, tp, r.width() - 2 * pad, TextUtils.TruncateAt.END).toString(), r.left + pad, r.top + pad + 12 * f, tp)
+        CardKit.text(c, label, r.left + pad, r.top + pad + 12 * f, 13 * f, fg, bold, r.width() - 2 * pad)
 
-        val size = min(40 * f, r.height() - pad * 2 - 22 * f).coerceAtLeast(18 * f)
-        val cy = r.bottom - pad - size / 2f
+        val images = topImages(data)
+        val plays = (data.getString("ov_top_plays", "") ?: "").split('|')
+        fun photo(i: Int): android.graphics.Bitmap? = images.getOrNull(i)?.let { WidgetArt.cached(context, it) }
+        fun playsOf(i: Int): String = plays.getOrNull(i)?.toLongOrNull()?.let { context.getString(R.string.widget_card_plays, CardKit.fmt(it)) } ?: ""
         val colors = listOf(p.tertiary, p.accent, p.secondary)
         // Cookie 9, clover 4 and cookie 12, as in the app
         val shapes = listOf(9 to 0.16f, 4 to 0.34f, 12 to 0.12f)
-        val step = size * 0.72f
-        val np = TextPaint(Paint.ANTI_ALIAS_FLAG)
-        np.typeface = bold
-        np.textSize = size * 0.4f
-        np.textAlign = Paint.Align.CENTER
-        for (i in 0 until 3) {
-            val cx = r.left + pad + size / 2f + i * step
-            paint.color = colors[i]
-            c.drawPath(waves(cx, cy, size, shapes[i].first, shapes[i].second), paint)
-            np.color = onColor(colors[i])
-            c.drawText("${i + 1}", cx, cy + np.textSize * 0.36f, np)
+        val labelH = 22 * f
+        val areaTop = r.top + pad + labelH
+        val colW = (r.width() - 2 * pad) / 3f
+
+        // Tall card: one column per artist, the name (and plays) under each shape
+        val nameH = 16 * f
+        val playsH = 13 * f
+        val withPlays = r.height() >= 170 * f
+        val under = r.height() >= 120 * f && colW >= 44 * f
+        if (under) {
+            val textH = nameH + if (withPlays) playsH else 0f
+            val size = minOf(colW * 0.86f, r.bottom - pad - areaTop - textH - 6 * f, 96 * f).coerceAtLeast(24 * f)
+            val cy = areaTop + (r.bottom - pad - areaTop - textH - 6 * f) / 2f
+            for (i in 0 until 3) {
+                val cx = r.left + pad + colW * (i + 0.5f)
+                shape(c, paint, i, cx, cy, size, colors[i], shapes[i], photo(i), bold, f)
+                val name = top.getOrNull(i) ?: continue
+                val ny = cy + size / 2f + 6 * f + 12 * f
+                CardKit.text(c, name, cx, ny, 12.5f * f, fg, bold, colW - 6 * f, Paint.Align.CENTER)
+                if (withPlays) CardKit.text(c, playsOf(i), cx, ny + playsH, 10.5f * f, CardKit.alpha(fg, 0.75f), medium, colW - 6 * f, Paint.Align.CENTER)
+            }
+            return
         }
-        // Name of the number one beside the shapes, when there is room
+
+        // Low card: the three shapes side by side, the number one written beside them
+        val size = min(44 * f, r.height() - pad * 2 - labelH).coerceAtLeast(18 * f)
+        val cy = r.bottom - pad - size / 2f
+        val step = size * 0.78f
+        // Drawn from the third to the first, so the first stays on top where they overlap
+        for (i in 2 downTo 0) {
+            val cx = r.left + pad + size / 2f + i * step
+            shape(c, paint, i, cx, cy, size, colors[i], shapes[i], photo(i), bold, f)
+        }
         val first = top.firstOrNull() ?: return
         val nameX = r.left + pad + size + 2 * step + 10 * f
         val room = r.right - pad - nameX
         if (room < 40 * f) return
-        tp.typeface = medium
-        tp.textSize = 13 * f
-        tp.color = fg
-        c.drawText(TextUtils.ellipsize(first, tp, room, TextUtils.TruncateAt.END).toString(), nameX, cy + 5 * f, tp)
+        val p1 = playsOf(0)
+        CardKit.text(c, first, nameX, cy + if (p1.isEmpty()) 5 * f else -1 * f, 13.5f * f, fg, bold, room)
+        if (p1.isNotEmpty()) CardKit.text(c, p1, nameX, cy + 14 * f, 11 * f, CardKit.alpha(fg, 0.75f), medium, room)
+    }
+
+    /** One artist: the photo inside the Material shape (or the shape in colour with the rank), and a rank badge. */
+    private fun shape(
+        c: Canvas, paint: Paint, i: Int, cx: Float, cy: Float, size: Float, color: Int, wave: Pair<Int, Float>,
+        bmp: android.graphics.Bitmap?, bold: Typeface, f: Float,
+    ) {
+        val path = waves(cx, cy, size, wave.first, wave.second)
+        if (bmp != null) {
+            WidgetArt.drawIn(c, path, RectF(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f), bmp)
+            // Small rank badge at the bottom right, like the podium of the app
+            val b = (size * 0.32f).coerceIn(14 * f, 24 * f)
+            val bx = cx + size * 0.36f
+            val by = cy + size * 0.36f
+            paint.color = color
+            c.drawCircle(bx, by, b / 2f, paint)
+            CardKit.number(c, "${i + 1}", bx, by + b * 0.2f, b * 0.58f, 7 * f, onColor(color), bold, b, Paint.Align.CENTER)
+        } else {
+            paint.color = color
+            c.drawPath(path, paint)
+            CardKit.number(c, "${i + 1}", cx, cy + size * 0.14f, size * 0.4f, 8 * f, onColor(color), bold, size * 0.7f, Paint.Align.CENTER)
+        }
     }
 
     /** Daily plays of the last weeks, newest at the bottom right. */

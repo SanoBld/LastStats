@@ -176,7 +176,8 @@ object Prefs {
     val notifWeeklyEnabled = BoolPref("ls_notif_weekly_enabled", true)
     val notifMilestoneEnabled = BoolPref("ls_notif_milestone_enabled", true)
     val notifGrandEnabled = BoolPref("ls_notif_grand_enabled", true)
-    val notifSyncEnabled = BoolPref("ls_notif_sync_enabled", true)
+    // Off by default: a notification at every regular sync makes people swipe the app away by reflex
+    val notifSyncEnabled = BoolPref("ls_notif_sync_enabled", false)
     val notifSyncFullEnabled = BoolPref("ls_notif_sync_full_enabled", true)
     val notifSyncProgressDetail = BoolPref("ls_notif_sync_progress_detail", true)
     val notifDownloadEnabled = BoolPref("ls_notif_download_enabled", true)
@@ -198,6 +199,9 @@ object Prefs {
     val lastNotifiedUpdateVersion = StringPref("ls_last_notified_update_version")
     val localUpdateNews = StringPref("ls_local_update_news") // JSON of one news item
     val updatePendingVersion = StringPref("ls_update_pending_ver")
+    /** Downloaded update package kept for a while, so trying the install again does not download it again. */
+    val updateKeptUrl = StringPref("ls_update_kept_url")
+    val updateKeptAt = LongPref("ls_update_kept_at", 0L)
 
     // ── Automatic backup ─────────────────────────────────────────────────────
     val autoBackupEnabled = BoolPref("ls_auto_backup_enabled", false)
@@ -209,6 +213,8 @@ object Prefs {
     // ── Widgets and shares ───────────────────────────────────────────────────
     val widgetBg = StringPref("ls_widget_bg", "poster")
     val widgetTint = BoolPref("ls_widget_tint", false)
+    /** Artist photos in the Material shapes of the widgets (top artists, artist of the week). */
+    val widgetImages = BoolPref("ls_widget_images", true)
     val yearShareProfile = BoolPref("ls_year_share_profile", true)
     val yearSumBg = StringPref("ls_year_sum_bg", "cover")
 

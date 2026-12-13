@@ -15,6 +15,7 @@ import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import okio.FileSystem
 import okio.Path.Companion.toPath
@@ -49,6 +50,48 @@ object UpdateInstaller {
     }
 
     private fun updateDir() = (host.tempDir().ifEmpty { "${appDataDirectory()}/tmp" } + "/update").toPath()
+
+    /** A downloaded package stays this long: an install that failed can be tried again at once. */
+    private const val KEEP_MS = 30 * 60_000L
+
+    private fun nowMs() = Clock.System.now().toEpochMilliseconds()
+
+    /** The package of [url] downloaded less than 30 minutes ago, or null (an older one is deleted). */
+    private fun kept(url: String, name: String): okio.Path? {
+        val settings = AppContainer.instance.settings
+        val file = updateDir() / name
+        val fresh = settings.get(Prefs.updateKeptUrl) == url && nowMs() - settings.get(Prefs.updateKeptAt) < KEEP_MS
+        return try {
+            if (fresh && fs.exists(file) && (fs.metadata(file).size ?: 0L) > 0L) file else null.also { dropKept() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Remembers the package just downloaded, and deletes it after 30 minutes if it is still there. */
+    private fun keep(url: String) {
+        val settings = AppContainer.instance.settings
+        val at = nowMs()
+        settings.put(Prefs.updateKeptUrl, url)
+        settings.put(Prefs.updateKeptAt, at)
+        AppContainer.instance.appScope.launch {
+            kotlinx.coroutines.delay(KEEP_MS + 1_000)
+            // A newer download replaced it in the meantime: that one has its own timer
+            if (settings.get(Prefs.updateKeptAt) == at) dropKept()
+        }
+    }
+
+    /** Deletes the kept package. */
+    private fun dropKept() {
+        try {
+            val dir = updateDir()
+            if (fs.exists(dir)) fs.deleteRecursively(dir)
+        } catch (_: Exception) {
+        }
+        val settings = AppContainer.instance.settings
+        settings.remove(Prefs.updateKeptUrl)
+        settings.remove(Prefs.updateKeptAt)
+    }
 
     /**
      * Downloads [url] into the update folder. The job does not depend on any screen: closing the sheet
@@ -134,7 +177,10 @@ object UpdateInstaller {
             return InstallOutcome.Permission
         }
 
-        val file = fetch(url, if (android) "update.apk" else "LastStats-Setup.exe", "LastStats", onProgress)
+        val name = if (android) "update.apk" else "LastStats-Setup.exe"
+        // Downloaded less than 30 minutes ago (an install that failed or was closed): straight to the installer
+        val file = kept(url, name)?.also { onProgress(1.0) }
+            ?: fetch(url, name, "LastStats", onProgress)?.also { keep(url) }
             ?: return InstallOutcome.Fallback
 
         if (android) {
@@ -200,6 +246,9 @@ object UpdateInstaller {
     fun cleanupUpdateFiles() {
         try {
             val settings = AppContainer.instance.settings
+            // Kept for an install to try again: gone after 30 minutes, whatever happened
+            val keptAt = settings.get(Prefs.updateKeptAt)
+            if (keptAt > 0L && nowMs() - keptAt >= KEEP_MS) dropKept()
             val pending = settings.get(Prefs.updatePendingVersion)
             if (UpdateService.currentVersion == "0.0.0") return
             if (pending.isNotEmpty() && UpdateService.isNewerThanInstalled(pending)) return // not installed yet

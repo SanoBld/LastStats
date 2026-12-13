@@ -153,6 +153,11 @@ object NotificationBuilder {
             .setStyledByProgress(true)
             .setProgressSegments(listOf(Notification.ProgressStyle.Segment(max).setColor(accent(context, spec))))
         if (spec.indeterminate) style.setProgressIndeterminate(true) else style.setProgress(spec.progress.coerceIn(0, max))
+        // The app logo rides along the bar, like the system downloads
+        try {
+            style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_stat_laststats))
+        } catch (_: Throwable) {
+        }
         val b = Notification.Builder(context, spec.channel.id)
             .setSmallIcon(R.drawable.ic_stat_laststats)
             .setColor(accent(context, spec))
@@ -166,7 +171,14 @@ object NotificationBuilder {
             .setOnlyAlertOnce(spec.onlyAlertOnce)
             .setContentIntent(openApp(context, spec, null, spec.id * 16))
             .setStyle(style)
-            .addExtras(Bundle().apply { putString(NotifIntents.PAYLOAD, spec.payload) })
+            .addExtras(
+                Bundle().apply {
+                    putString(NotifIntents.PAYLOAD, spec.payload)
+                    // Live update: the progress is promoted to the top of the shade and shows as a chip
+                    // with the percent in the status bar (Notification.EXTRA_REQUEST_PROMOTED_ONGOING)
+                    if (spec.ongoing) putBoolean("android.requestPromotedOngoing", true)
+                },
+            )
         if (!spec.indeterminate) {
             // Percent shown in the status bar chip while it downloads
             b.setShortCriticalText("${(spec.progress.toLong() * 100 / max)} %")
