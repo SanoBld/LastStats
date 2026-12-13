@@ -44,6 +44,10 @@
     <string name="widget_card_total">Scrobbles</string>
     <string name="widget_card_week">Cette semaine</string>
     <string name="widget_card_loved">Aimés</string>
+    <string name="widget_shape_today">aujourd\'hui</string>
+    <string name="widget_shape_active">actifs</string>
+    <string name="widget_shape_streak">d\'affilée</string>
+    <string name="widget_shape_avg">par jour</string>
     <string name="widget_label_scrobbles">Total des scrobbles</string>
     <string name="widget_label_now_playing">Écoute en cours</string>
     <string name="widget_label_loved">Titres aimés</string>

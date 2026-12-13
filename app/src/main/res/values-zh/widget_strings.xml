@@ -34,6 +34,10 @@
     <string name="widget_card_total">Scrobble</string>
     <string name="widget_card_week">本周</string>
     <string name="widget_card_loved">喜欢</string>
+    <string name="widget_shape_today">今天</string>
+    <string name="widget_shape_active">天活跃</string>
+    <string name="widget_shape_streak">天连续</string>
+    <string name="widget_shape_avg">日均</string>
     <string name="widget_label_scrobbles">Scrobble 总数</string>
     <string name="widget_label_now_playing">正在播放</string>
     <string name="widget_label_loved">喜欢的曲目</string>

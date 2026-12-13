@@ -34,6 +34,10 @@
     <string name="widget_card_total">スクロブル</string>
     <string name="widget_card_week">今週</string>
     <string name="widget_card_loved">お気に入り</string>
+    <string name="widget_shape_today">今日</string>
+    <string name="widget_shape_active">日再生</string>
+    <string name="widget_shape_streak">日連続</string>
+    <string name="widget_shape_avg">1日平均</string>
     <string name="widget_label_scrobbles">スクロブル合計</string>
     <string name="widget_label_now_playing">再生中</string>
     <string name="widget_label_loved">お気に入りの曲</string>

@@ -50,6 +50,10 @@
     <string name="widget_card_total">Scrobbles</string>
     <string name="widget_card_week">This week</string>
     <string name="widget_card_loved">Loved</string>
+    <string name="widget_shape_today">today</string>
+    <string name="widget_shape_active">active</string>
+    <string name="widget_shape_streak">in a row</string>
+    <string name="widget_shape_avg">per day</string>
     <string name="widget_label_scrobbles">Total scrobbles</string>
     <string name="widget_label_now_playing">Now playing</string>
     <string name="widget_label_loved">Loved tracks</string>

@@ -245,6 +245,50 @@ internal object CardKit {
     private fun sameDay(data: SharedPreferences): Boolean =
         (data.getString("heat_day", "") ?: "") == dayKey(Calendar.getInstance())
 
+    /** Shape of a tile: 0 main colour, 1 tertiary, 2 secondary, 3 container. */
+    fun tileShape(tone: Int, cx: Float, cy: Float, s: Float): Path = when (tone) {
+        0 -> cookie9(cx, cy, s)
+        1 -> sunny(cx, cy, s)
+        2 -> clover4(cx, cy, s)
+        else -> cookie12(cx, cy, s)
+    }
+
+    /**
+     * Second value of a counter tile, shown inside its Material shape, with a few words under it:
+     * total -> plays added today, this week -> days with plays out of 7, loved -> days in a row,
+     * today -> average plays per day over the last seven days.
+     */
+    fun tileExtra(context: Context, data: SharedPreferences, tone: Int): Pair<String, String> {
+        val week = week(data)
+        return when (tone) {
+            0 -> "+" + fmt(today(data).toLong()) to context.getString(R.string.widget_shape_today)
+            1 -> "${week.count { it > 0 }}/7" to context.getString(R.string.widget_shape_active)
+            2 -> fmt(streak(data).toLong()) to context.getString(R.string.widget_shape_streak)
+            else -> fmt(Math.round(week.sum() / 7.0)) to context.getString(R.string.widget_shape_avg)
+        }
+    }
+
+    /** A Material shape filled with [color], holding [value] and, when there is room, [caption] under it. */
+    fun badge(
+        c: Canvas, path: Path, cx: Float, cy: Float, s: Float, color: Int, value: String, caption: String,
+        bold: Typeface, medium: Typeface, f: Float,
+    ) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = color
+        c.drawPath(path, paint)
+        if (s < 24 * f) return
+        val on = onColor(color)
+        val inner = s * 0.66f
+        if (s >= 46 * f && caption.isNotEmpty()) {
+            val capSize = (s * 0.14f).coerceIn(8f * f, 11f * f)
+            number(c, value, cx, cy + s * 0.05f, s * 0.30f, 8 * f, on, bold, inner, Paint.Align.CENTER)
+            number(c, caption, cx, cy + s * 0.05f + capSize + 3 * f, capSize, 6.5f * f, alpha(on, 0.85f), medium, s * 0.8f, Paint.Align.CENTER)
+        } else {
+            val size = s * 0.34f
+            number(c, value, cx, cy + size * 0.36f, size, 7 * f, on, bold, inner, Paint.Align.CENTER)
+        }
+    }
+
     /** Narrow day letters of the last seven days, oldest first. */
     fun dayLetters(): List<String> {
         val fmt = java.text.SimpleDateFormat("EEEEE", Locale.getDefault())
@@ -592,28 +636,24 @@ class CardCountersWidgetProvider : CardWidgetProvider() {
         val tiles = all.take(cols * rows)
         val tw = (w - gap * (cols - 1)) / cols
         val th = (h - gap * (rows - 1)) / rows
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         tiles.forEachIndexed { i, t ->
             val x = (i % cols) * (tw + gap)
             val y = (i / cols) * (th + gap)
             val r = RectF(x, y, x + tw, y + th)
             CardKit.card(c, r, t.bg, 24 * f)
             val fg = if (t.shape == 3) p.onChip else CardKit.onColor(t.bg)
-            val pad = 12 * f
-            // A small Material shape in the corner
-            val gs = min(18 * f, th * 0.22f)
-            paint.color = CardKit.alpha(fg, 0.9f)
+            val pad = 10 * f
+            // A Material shape in the corner holding a second value of the tile
+            val gs = minOf(th * 0.52f, tw * 0.42f, 56 * f)
             val gx = r.right - pad - gs / 2f
             val gy = r.top + pad + gs / 2f
-            val path = when (t.shape) {
-                0 -> CardKit.cookie9(gx, gy, gs)
-                1 -> CardKit.sunny(gx, gy, gs)
-                2 -> CardKit.clover4(gx, gy, gs)
-                else -> CardKit.cookie12(gx, gy, gs)
-            }
-            c.drawPath(path, paint)
-            CardKit.text(c, t.label, r.left + pad, r.top + pad + 11 * f, 11.5f * f, CardKit.alpha(fg, 0.8f), medium, tw - 2 * pad - gs - 4 * f)
-            CardKit.number(c, CardKit.fmt(t.value), r.left + pad, r.bottom - pad, min(26 * f, th * 0.34f), 10 * f, fg, bold, tw - 2 * pad)
+            val (extra, caption) = CardKit.tileExtra(context, data, t.shape)
+            CardKit.badge(c, CardKit.tileShape(t.shape, gx, gy, gs), gx, gy, gs, CardKit.alpha(fg, 0.92f), extra, caption, bold, medium, f)
+            CardKit.text(c, t.label, r.left + pad + 2 * f, r.top + pad + 13 * f, 11.5f * f, CardKit.alpha(fg, 0.8f), medium, tw - 2 * pad - gs - 6 * f)
+            // The number goes under the shape when there is room, else beside it
+            val numSize = min(26 * f, th * 0.34f)
+            val clear = r.bottom - pad - numSize > r.top + pad + gs
+            CardKit.number(c, CardKit.fmt(t.value), r.left + pad + 2 * f, r.bottom - pad, numSize, 10 * f, fg, bold, if (clear) tw - 2 * pad else tw - 2 * pad - gs - 6 * f)
         }
     }
 }
@@ -637,25 +677,20 @@ abstract class CardTileWidgetProvider : CardWidgetProvider() {
         CardKit.card(c, RectF(0f, 0f, w, h), bg, 28 * f)
         val bold = CardKit.font(context, true)
         val medium = CardKit.font(context, false)
-        val pad = 14 * f
-        val gs = min(22 * f, h * 0.2f)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = CardKit.alpha(fg, 0.9f)
+        val pad = 12 * f
+        // A Material shape in the corner holding a second value of the tile
+        val gs = minOf(h * 0.48f, w * 0.46f, 68 * f)
         val gx = w - pad - gs / 2f
         val gy = pad + gs / 2f
-        c.drawPath(
-            when (tone) {
-                0 -> CardKit.cookie9(gx, gy, gs)
-                1 -> CardKit.sunny(gx, gy, gs)
-                2 -> CardKit.clover4(gx, gy, gs)
-                else -> CardKit.cookie12(gx, gy, gs)
-            },
-            paint,
-        )
-        if (h > 90 * f && w > 90 * f) CardKit.logo(context, c, pad - 6 * f, pad - 6 * f, 30 * f, fg)
+        val (extra, caption) = CardKit.tileExtra(context, data, tone)
+        CardKit.badge(c, CardKit.tileShape(tone, gx, gy, gs), gx, gy, gs, CardKit.alpha(fg, 0.92f), extra, caption, bold, medium, f)
+        if (h > 90 * f && w - gs - 2 * pad > 34 * f) CardKit.logo(context, c, pad - 6 * f, pad - 6 * f, 30 * f, fg)
         val value = data.getString(valueKey, "0")?.toLongOrNull() ?: 0L
         val numSize = min(30 * f, h * 0.3f)
-        CardKit.number(c, CardKit.fmt(value), pad, h - pad - if (h > 80 * f) 18 * f else 0f, numSize, 10 * f, fg, bold, w - 2 * pad)
+        val base = h - pad - if (h > 80 * f) 18 * f else 0f
+        // The number goes under the shape when there is room, else beside it
+        val clear = base - numSize > pad + gs
+        CardKit.number(c, CardKit.fmt(value), pad, base, numSize, 10 * f, fg, bold, if (clear) w - 2 * pad else w - 2 * pad - gs - 6 * f)
         if (h > 80 * f) CardKit.text(c, context.getString(labelRes), pad, h - pad, 12 * f, CardKit.alpha(fg, 0.8f), medium, w - 2 * pad)
     }
 }

@@ -34,6 +34,10 @@
     <string name="widget_card_total">Скробблы</string>
     <string name="widget_card_week">Эта неделя</string>
     <string name="widget_card_loved">Любимые</string>
+    <string name="widget_shape_today">сегодня</string>
+    <string name="widget_shape_active">активных</string>
+    <string name="widget_shape_streak">подряд</string>
+    <string name="widget_shape_avg">в день</string>
     <string name="widget_label_scrobbles">Всего скробблов</string>
     <string name="widget_label_now_playing">Сейчас играет</string>
     <string name="widget_label_loved">Любимые треки</string>

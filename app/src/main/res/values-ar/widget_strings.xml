@@ -34,6 +34,10 @@
     <string name="widget_card_total">سكروبل</string>
     <string name="widget_card_week">هذا الأسبوع</string>
     <string name="widget_card_loved">المفضلة</string>
+    <string name="widget_shape_today">اليوم</string>
+    <string name="widget_shape_active">نشطة</string>
+    <string name="widget_shape_streak">متتالية</string>
+    <string name="widget_shape_avg">يوميًا</string>
     <string name="widget_label_scrobbles">إجمالي السكروبل</string>
     <string name="widget_label_now_playing">يُشغَّل الآن</string>
     <string name="widget_label_loved">المقاطع المفضلة</string>
