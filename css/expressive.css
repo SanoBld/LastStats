@@ -851,6 +851,29 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   border: 2px solid color-mix(in srgb, var(--md-primary) 55%, transparent); box-sizing: border-box;
 }
 .project-logo svg, .project-logo img { position: relative; z-index: 1; }
+/* the logo's own gradient moves: its colours slide along the colour wheel and back, and a
+   wide light and a deeper tone, clipped to the logo picture (palette.js gives its url in
+   --logo-src), sweep across it */
+.project-logo .app-logo-wrap { position: relative; display: block; width: 85%; height: 85%; }
+.project-logo .app-logo-wrap img { width: 100%; height: 100%; animation: logo-hue 6s ease-in-out infinite alternate; }
+.app-logo-sheen {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  -webkit-mask: var(--logo-src) center / contain no-repeat; mask: var(--logo-src) center / contain no-repeat;
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--md-tertiary) 85%, transparent) 0%, transparent 22%,
+    rgb(255 255 255 / .75) 38%, transparent 52%,
+    color-mix(in srgb, var(--md-primary) 80%, transparent) 70%, transparent 86%,
+    color-mix(in srgb, var(--md-tertiary) 85%, transparent) 100%);
+  background-size: 100% 300%;
+  mix-blend-mode: soft-light;
+  animation: logo-drift 4.5s ease-in-out infinite alternate;
+}
+@keyframes logo-drift { from { background-position: 50% 100%; } to { background-position: 50% 0%; } }
+@keyframes logo-hue { from { filter: hue-rotate(-35deg) saturate(1.15); } to { filter: hue-rotate(35deg) saturate(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  /* the colours still change (nothing moves), the light that sweeps across stops */
+  .app-logo-sheen { animation: none; opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .project-hero-grid::after, .project-hero-grid::before { animation: none !important; }
 }

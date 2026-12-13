@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T09:49:48Z",
+  "updated": "2026-12-13T10:08:54Z",
   "commits": [
+    {
+      "sha": "a02119b07e30ee3a8f8f5bfc982d8856f5acc901",
+      "message": "Améliorer la présentation des classements et des récapitulatifs, ajouter un composant BadgeNumber pour les numéros de rang, et mettre à jour les traductions dans plusieurs langues.",
+      "date": "2026-12-13T10:08:28Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/a02119b07e30ee3a8f8f5bfc982d8856f5acc901",
+      "tags": []
+    },
     {
       "sha": "14403c77d28eae9d61ef7dc495ceae39bd860ab4",
       "message": "Refactor download modal styles and functionality\n\n- Removed old CSS styles for the download modal and updated comments to reflect the new styling approach using expressive.css.\n- Updated localization files for multiple languages to remove arrow symbols from back navigation text for consistency.\n- Enhanced the download modal JavaScript functionality to improve accessibility and user experience, including better focus management and drag-to-close feature.\n- Updated the rendering logic for various steps in the download process to utilize a more modular approach with improved visual hierarchy and iconography.",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/ed65827539bc47d047ff12fbf7c8434968385045",
-      "tags": []
-    },
-    {
-      "sha": "cf4717b45b321d6bedf1d15c5f64ea0411136179",
-      "message": "feat: ajouter une section de paramètres pour le limiteur d'API et améliorer la gestion des délais d'attente dans le service d'image",
-      "date": "2026-10-07T16:05:10Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/cf4717b45b321d6bedf1d15c5f64ea0411136179",
       "tags": []
     }
   ]
