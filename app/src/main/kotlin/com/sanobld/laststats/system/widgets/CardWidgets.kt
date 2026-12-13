@@ -245,6 +245,25 @@ internal object CardKit {
     private fun sameDay(data: SharedPreferences): Boolean =
         (data.getString("heat_day", "") ?: "") == dayKey(Calendar.getInstance())
 
+    /** Photo URLs of a widget when the person keeps photos on (Settings > Widgets), else nothing. */
+    fun photos(data: SharedPreferences, vararg keys: String): List<String> =
+        if (!data.getBoolean("widget_images", true)) emptyList()
+        else keys.map { data.getString(it, "") ?: "" }.filter { it.isNotEmpty() }
+
+    /**
+     * The corner picture of a card: the photo of [url] in a Material cookie when it is downloaded,
+     * else the app logo, in the same [size] box at [x], [y].
+     */
+    fun cornerPhoto(context: Context, c: Canvas, url: String?, x: Float, y: Float, size: Float, logoColor: Int) {
+        val bmp = url?.let { WidgetArt.cached(context, it) }
+        if (bmp == null) {
+            logo(context, c, x - size * 0.2f, y - size * 0.2f, size * 1.2f, logoColor)
+            return
+        }
+        val box = RectF(x, y, x + size, y + size)
+        WidgetArt.drawIn(c, cookie12(box.centerX(), box.centerY(), size), box, bmp)
+    }
+
     /** Shape of a tile: 0 main colour, 1 tertiary, 2 secondary, 3 container. */
     fun tileShape(tone: Int, cx: Float, cy: Float, s: Float): Path = when (tone) {
         0 -> cookie9(cx, cy, s)
@@ -397,6 +416,9 @@ abstract class CardWidgetProvider : AppWidgetProvider() {
 open class CardTodayWidgetProvider : CardWidgetProvider() {
     override val previewDp = 160 to 160
 
+    // The cover of the last song in the corner
+    override fun images(data: SharedPreferences): List<String> = CardKit.photos(data, "track_art")
+
     override fun refresh(context: Context, done: (Boolean) -> Unit) =
         WidgetRefresher.refresh(context, this::class.java, today = true, done = done)
 
@@ -412,7 +434,7 @@ open class CardTodayWidgetProvider : CardWidgetProvider() {
         var y = pad
         val tall = h > 120 * f
         if (tall) {
-            CardKit.logo(context, c, pad - 6 * f, y - 6 * f, 34 * f, fg)
+            CardKit.cornerPhoto(context, c, images(data).firstOrNull(), pad, y - 2 * f, 28 * f, fg)
             y += 30 * f
         }
         CardKit.text(c, context.getString(R.string.widget_card_today), pad, y + 13 * f, 13 * f, CardKit.alpha(fg, 0.8f), medium, avail)
@@ -588,9 +610,7 @@ internal object ArtMemory {
 open class CardTopArtistWidgetProvider : CardWidgetProvider() {
     override val previewDp = 220 to 110
 
-    override fun images(data: SharedPreferences): List<String> =
-        if (!data.getBoolean("widget_images", true)) emptyList()
-        else listOf(data.getString("top_artist_img", "") ?: "").filter { it.isNotEmpty() }
+    override fun images(data: SharedPreferences): List<String> = CardKit.photos(data, "top_artist_img")
 
     override fun paint(context: Context, c: Canvas, w: Float, h: Float, f: Float, data: SharedPreferences, p: WidgetPalette) {
         val bg = CardKit.containerBg(p)
@@ -676,6 +696,9 @@ class CardCountersWidgetProvider : CardWidgetProvider() {
 /** One counter alone, as one tile of the counters card: label, big number and a small Material shape. */
 abstract class CardTileWidgetProvider : CardWidgetProvider() {
     override val previewDp = 140 to 140
+
+    // The profile picture in the corner
+    override fun images(data: SharedPreferences): List<String> = CardKit.photos(data, "avatar_url")
     protected abstract val valueKey: String
     protected abstract val labelRes: Int
     /** 0 main colour, 1 tertiary, 2 secondary, 3 container. */
@@ -699,7 +722,7 @@ abstract class CardTileWidgetProvider : CardWidgetProvider() {
         val gy = pad + gs / 2f
         val (extra, caption) = CardKit.tileExtra(context, data, tone)
         CardKit.badge(c, CardKit.tileShape(tone, gx, gy, gs), gx, gy, gs, CardKit.alpha(fg, 0.92f), extra, caption, bold, medium, f)
-        if (h > 90 * f && w - gs - 2 * pad > 34 * f) CardKit.logo(context, c, pad - 6 * f, pad - 6 * f, 30 * f, fg)
+        if (h > 90 * f && w - gs - 2 * pad > 34 * f) CardKit.cornerPhoto(context, c, images(data).firstOrNull(), pad, pad, 26 * f, fg)
         val value = data.getString(valueKey, "0")?.toLongOrNull() ?: 0L
         val numSize = min(30 * f, h * 0.3f)
         val base = h - pad - if (h > 80 * f) 18 * f else 0f
