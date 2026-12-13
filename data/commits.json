@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-13T21:35:28Z",
+  "updated": "2026-12-13T22:06:27Z",
   "commits": [
+    {
+      "sha": "412c83a01e3c6cd5d10bd6c1509672d0ac8adfca",
+      "message": "chore: sync app version with changelog [skip ci]",
+      "date": "2026-12-13T22:06:03Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/412c83a01e3c6cd5d10bd6c1509672d0ac8adfca",
+      "tags": []
+    },
+    {
+      "sha": "0f3165ea4e3e4df7fa470e1151e3e9ce2d463d03",
+      "message": "Ajout de nouvelles fonctionnalités de widget : affichage de valeurs supplémentaires dans les formes Material, mise à jour des chaînes de caractères pour plusieurs langues.",
+      "date": "2026-12-13T22:05:52Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/0f3165ea4e3e4df7fa470e1151e3e9ce2d463d03",
+      "tags": []
+    },
     {
       "sha": "6268863d3edf5fd3a3587a753880e53346440c38",
       "message": "Ajout d'un composant M3ErrorState pour gérer les erreurs de manière cohérente sur plusieurs pages, remplaçant les implémentations précédentes.",
@@ -2701,24 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/393c7b59b7fddb85fb09d786a4fc4e0002a180a0",
-      "tags": []
-    },
-    {
-      "sha": "8c01e127a9d5fdfaed090938451fb0254d08e532",
-      "message": "feat: ajouter des traductions pour les notifications de test et mettre à jour les outils de lecture",
-      "date": "2026-10-08T11:06:34Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/8c01e127a9d5fdfaed090938451fb0254d08e532",
-      "tags": []
-    },
-    {
-      "sha": "a0ed6dcea873686e23490c0ddb9c681cf0ba4891",
-      "message": "feat: supprimer le service de redimensionnement des images",
-      "date": "2026-10-08T05:42:35Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/a0ed6dcea873686e23490c0ddb9c681cf0ba4891",
       "tags": []
     }
   ]
