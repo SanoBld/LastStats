@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T01:02:18Z",
+  "updated": "2026-12-13T09:36:55Z",
   "commits": [
+    {
+      "sha": "60a819f5aa862744c471ea6bfcae7940fe80538c",
+      "message": "Refactor YearRecapSlides to use ytx for translation keys; remove LastFmLoginPage and StoryStyle; delete unused card-stack.js; add ScrobblesImportTest for merging scrobbles",
+      "date": "2026-12-13T09:36:30Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/60a819f5aa862744c471ea6bfcae7940fe80538c",
+      "tags": []
+    },
     {
       "sha": "b2c11c243432228831d9bca7ffc932c025d25fba",
       "message": "Refactor image backup logic and enhance data handling\n\n- Moved image matching logic into a dedicated function `imageCore` for better organization and reusability.\n- Improved artist and title matching with a new `near` function to handle slight variations in names.\n- Updated the `fill` function to merge records from different sources, preserving unique details such as duration and MusicBrainz IDs.\n- Adjusted PDF generation to include track duration and improved column widths for better layout.\n- Enhanced Last.fm data retrieval to include additional track details and links.\n- Updated translations for new columns in the PDF report.",
@@ -2708,15 +2717,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/cd97bda45bbe7df4fb5517662923a6204e163199",
-      "tags": []
-    },
-    {
-      "sha": "4e04e3efef05a4db84fb149a0c5610d41f28c620",
-      "message": "feat: Implement API HTTP service with rate limiting and usage tracking\n\n- Added `ApiHttp` class for handling HTTP requests with automatic API identification, rate limiting, and usage tracking.\n- Introduced `ApiRegistry` to define external services, their rate limits, and usage ceilings.\n- Created `ApiUsage` for tracking API call statistics, including total calls, errors, throttled requests, and skipped calls.\n- Implemented `CacheOwner` to manage user-specific cache data and ensure proper cache clearing when switching accounts.",
-      "date": "2026-10-07T05:02:39Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/4e04e3efef05a4db84fb149a0c5610d41f28c620",
       "tags": []
     }
   ]
