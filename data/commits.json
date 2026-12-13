@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-13T22:06:27Z",
+  "updated": "2026-12-13T22:28:00Z",
   "commits": [
+    {
+      "sha": "a47d837a2adb72606557606c5a496a209b0e11c0",
+      "message": "Add widget artist photos and enhance appearance settings\n\n- Introduced new settings for displaying artist photos in widgets across multiple languages.\n- Updated localization files (ar.json, de.json, en.json, es.json, fr.json, it.json, ja.json, pt.json, ru.json, zh.json) with new strings for widget settings.\n- Modified Prefs.kt to include a new preference for widget images.\n- Enhanced WidgetService.kt to manage artist images for widgets.\n- Created WidgetArt.kt for handling artist photo caching and drawing.\n- Added AppearanceSubPages.kt to organize appearance settings into subpages for better navigation.\n- Updated UpdateInstallSheet.kt to improve the update progress indicator.",
+      "date": "2026-12-13T22:27:39Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/a47d837a2adb72606557606c5a496a209b0e11c0",
+      "tags": []
+    },
     {
       "sha": "412c83a01e3c6cd5d10bd6c1509672d0ac8adfca",
       "message": "chore: sync app version with changelog [skip ci]",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/261627c01f60f4dd094296a9febfbba708dd97d2",
-      "tags": []
-    },
-    {
-      "sha": "393c7b59b7fddb85fb09d786a4fc4e0002a180a0",
-      "message": "Add Russian and Chinese localized strings for various app features and notifications",
-      "date": "2026-10-08T11:11:32Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/393c7b59b7fddb85fb09d786a4fc4e0002a180a0",
       "tags": []
     }
   ]
