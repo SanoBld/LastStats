@@ -99,6 +99,9 @@
 - Share cards: bigger texts everywhere (names, rankings, numbers, labels); the background choice buttons share the screen width and fit large text sizes
 - Share cards: new backgrounds, "#1 full screen", "Mosaic" (the covers of your year) and "Gradient", next to "#1 picture", "Profile picture" and "None"; texts and pictures adapt to each one
 - Shared pictures speak in the first person ("I listened to...", "My top artists") in every language, while the story on screen still speaks to you
+- Shared pictures no longer show the year twice: the title says "My year in music" and the year stays in its badge
+- The music of the recap stops when you leave the app and plays again when you come back
+- Podiums (rankings, recap): the rank number on the picture is centred in its badge
 
 ### Widgets
 - New widgets: today's scrobbles, scrobble count, weekly scrobbles, streak, top artist, week chart, heatmap, loved tracks, year recap and overview, each drawn with your own colours
@@ -135,6 +138,7 @@
 - Blocks and lists unfold smoothly instead of popping in; buttons no longer move up into the one above on hover
 - Download window redone in Material You: an icon above the title, a round back arrow, lists with icons, steps that slide sideways and a window that grows to fit each step; on phones it is a bottom sheet you can pull down to close
 - Backup page: the same side margins as the rest of the site on phones
+- Home page: the colours of the app logo shift back and forth and a soft light sweeps across it (only the colours change when less motion is asked)
 
 ### Downloads
 - Windows and Linux ARM64 builds; Windows installer per user, with silent updates that reopen the app

@@ -185,6 +185,29 @@ internal class YrPreview {
         playing = true
     }
 
+    // Paused because the app went to the background (not by the person): played again when it is back
+    private var heldByApp = false
+
+    /** The app is hidden (home button, another app, locked screen): the song stops, and goes on when it is shown again. */
+    fun appVisible(visible: Boolean) {
+        if (!visible) {
+            if (userPaused) return
+            heldByApp = true
+            userPaused = true
+            try {
+                player?.pause()
+                next?.pause()
+            } catch (_: Exception) {
+                // The player was already stopped.
+            }
+            playing = false
+        } else if (heldByApp) {
+            heldByApp = false
+            playing = false
+            toggle()
+        }
+    }
+
     fun toggle() {
         val p = player
         if (playing) {

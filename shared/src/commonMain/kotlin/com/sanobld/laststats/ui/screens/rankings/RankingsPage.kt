@@ -295,7 +295,7 @@ private fun Podium(items: List<RankItem>, type: String) {
                         Box(
                             Modifier.align(Alignment.BottomEnd).size(22.dp).background(s.surface, CircleShape).padding(2.dp).background(s.primary, CircleShape),
                             contentAlignment = Alignment.Center,
-                        ) { Text("${di + 1}", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = s.onPrimary) }
+                        ) { com.sanobld.laststats.ui.components.BadgeNumber("${di + 1}", s.onPrimary) }
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.Bold)

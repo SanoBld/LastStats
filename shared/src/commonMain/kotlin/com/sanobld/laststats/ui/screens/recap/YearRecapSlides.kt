@@ -865,7 +865,7 @@ private fun FriendPodium(s: ColorScheme, top: List<YearFriendTotal>, maxT: Int) 
                                 Modifier.align(Alignment.BottomEnd).size(22.dp).background(s.surface, CircleShape).padding(2.dp)
                                     .background(s.primary, CircleShape),
                                 contentAlignment = Alignment.Center,
-                            ) { Text("${di + 1}", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = s.onPrimary) }
+                            ) { com.sanobld.laststats.ui.components.BadgeNumber("${di + 1}", s.onPrimary) }
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(

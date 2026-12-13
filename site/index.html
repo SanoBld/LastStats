@@ -45,9 +45,13 @@
 
 
 
-    <!-- app logo, coloured logo picked by palette.js from the accent hue -->
+    <!-- app logo, coloured logo picked by palette.js from the accent hue;
+         its gradient slowly drifts (the sheen is the same picture used as a mask) -->
     <div class="project-logo reveal">
-      <img class="app-logo" src="assets/img/logo/google_blue.png" alt="LastStats" width="192" height="192">
+      <span class="app-logo-wrap">
+        <img class="app-logo" src="assets/img/logo/google_blue.png" alt="LastStats" width="192" height="192">
+        <span class="app-logo-sheen" aria-hidden="true"></span>
+      </span>
     </div>
 
     <h1 class="project-page-title reveal">LastStats</h1>

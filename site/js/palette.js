@@ -43,7 +43,7 @@
   function setLogo(hue) {
     let best = 'google_blue', bd = 999;
     for (const k in LOGOS) { const d = Math.abs(LOGOS[k] - hue), dd = Math.min(d, 360 - d); if (dd < bd) { bd = dd; best = k; } }
-    document.querySelectorAll('img.app-logo').forEach((im) => { const s = 'assets/img/logo/' + best + '.png'; if (im.getAttribute('src') !== s) im.setAttribute('src', s); });
+    document.querySelectorAll('img.app-logo').forEach((im) => { const s = 'assets/img/logo/' + best + '.png'; if (im.getAttribute('src') !== s) im.setAttribute('src', s); if (im.parentElement) im.parentElement.style.setProperty('--logo-src', 'url("' + im.src + '")'); });
   }
 
   document.addEventListener('DOMContentLoaded', () => setLogo(hue));

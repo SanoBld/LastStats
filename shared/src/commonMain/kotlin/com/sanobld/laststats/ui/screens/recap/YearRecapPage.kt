@@ -309,6 +309,9 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
             styleBackup.restore()
         }
     }
+    // Leaving the app stops the music of the recap; coming back plays it again
+    val appVisible by com.sanobld.laststats.core.AppVisibility.visible.collectFlowAsState()
+    LaunchedEffect(appVisible) { preview.appVisible(appVisible) }
     LaunchedEffect(Unit) {
         while (true) {
             preview.poll()
