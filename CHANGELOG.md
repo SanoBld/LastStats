@@ -133,6 +133,8 @@
 - Wavy progress line like in the app, percentage in the tab title, and an optional notification when the download is done
 - Google Sans Flex on the whole site, with Noto Sans for the other alphabets (Cyrillic, Greek, Arabic, Hebrew, Thai, Japanese, Chinese, Korean), stored in the site itself
 - Blocks and lists unfold smoothly instead of popping in; buttons no longer move up into the one above on hover
+- Download window redone in Material You: an icon above the title, a round back arrow, lists with icons, steps that slide sideways and a window that grows to fit each step; on phones it is a bottom sheet you can pull down to close
+- Backup page: the same side margins as the rest of the site on phones
 
 ### Downloads
 - Windows and Linux ARM64 builds; Windows installer per user, with silent updates that reopen the app

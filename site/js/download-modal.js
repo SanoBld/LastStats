@@ -13,15 +13,15 @@
 
   // File formats: label is language-neutral, subKey is translated (i18n.js).
   const FORMATS = {
-    exe:      { label: '.exe — Installer',                   subKey: 'dlFmtExe' },
-    zip:      { label: '.zip — Portable',                    subKey: 'dlFmtZip' },
-    dmg:      { label: '.dmg — Installer',                   subKey: 'dlFmtDmg' },
-    deb:      { label: '.deb — Debian / Ubuntu / Mint',      subKey: 'dlFmtDeb' },
-    rpm:      { label: '.rpm — Fedora / openSUSE / RHEL',    subKey: 'dlFmtRpm' },
-    appimage: { label: '.AppImage — Any distro',             subKey: 'dlFmtAppImage' },
-    script:   { label: 'install-linux.sh — One-line script', subKey: 'dlFmtScript' },
-    apk:      { label: '.apk',                               subKey: null },
-    ipa:      { label: '.ipa — Unsigned',                    subKey: 'dlFmtIpa' },
+    exe:      { label: '.exe',                              subKey: 'dlFmtExe',      icon: 'window' },
+    zip:      { label: '.zip',                              subKey: 'dlFmtZip',      icon: 'folder' },
+    dmg:      { label: '.dmg',                              subKey: 'dlFmtDmg',      icon: 'laptop_mac' },
+    deb:      { label: '.deb (Debian, Ubuntu, Mint)',       subKey: 'dlFmtDeb',      icon: 'archive' },
+    rpm:      { label: '.rpm (Fedora, openSUSE, RHEL)',     subKey: 'dlFmtRpm',      icon: 'archive' },
+    appimage: { label: '.AppImage',                         subKey: 'dlFmtAppImage', icon: 'apps' },
+    script:   { label: 'install-linux.sh',                  subKey: 'dlFmtScript',   icon: 'terminal' },
+    apk:      { label: '.apk',                              subKey: null,            icon: 'android' },
+    ipa:      { label: '.ipa',                              subKey: 'dlFmtIpa',      icon: 'phone_iphone' },
   };
 
   // A file = { fmt, name, fallbacks? }. "fallbacks" are older file names, used
@@ -96,9 +96,21 @@
     },
   ];
 
+  // Icons the site's Material Symbols subset lacks, drawn from the official Material paths.
+  const SVG = {
+    back: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
+    next: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
+    chip: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z"/></svg>',
+  };
+  const ms = (name) => `<span class="ms" aria-hidden="true">${name}</span>`;
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   let modal = null;
   let latestRelease = null;
   let fetchPromise = null;
+  let goBack = null;          // what the back button does on this step (null on the first one)
+  let lastFocus = null;
 
   function fetchLatestRelease() {
     if (fetchPromise) return fetchPromise;
@@ -110,12 +122,16 @@
         latestRelease = rel;
         return rel;
       });
+    fetchPromise.catch(() => { fetchPromise = null; }); // a later try can succeed
     return fetchPromise;
   }
 
   function t(key, fallback) {
-    return (window.i18n && i18n.t(key)) || fallback;
+    const v = window.i18n && i18n.t(key);
+    return v && v !== key ? v : fallback;
   }
+  // The back texts used to start with an arrow: the button now draws its own
+  const plain = (s) => String(s).replace(/^\s*[←<]\s*/, '');
 
   // exact (case-insensitive) file name lookup, trying the fallbacks in order
   function findAsset(assets, file) {
@@ -126,6 +142,7 @@
     return null;
   }
 
+  // Material 3 dialog: a basic dialog on large screens, a bottom sheet on phones.
   function buildModal() {
     const box = document.createElement('div');
     box.className = 'dl-modal';
@@ -133,150 +150,215 @@
     box.setAttribute('aria-hidden', 'true');
     box.innerHTML = `
       <div class="dl-modal-box" role="dialog" aria-modal="true" aria-labelledby="dl-modal-title">
-        <button type="button" class="dl-modal-close" id="dl-modal-close" aria-label="Fermer">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-        <div id="dl-modal-content"></div>
+        <div class="dl-grab" aria-hidden="true"><span></span></div>
+        <div class="dl-head">
+          <button type="button" class="dl-icon-btn dl-head-back md-ripple" id="dl-modal-back" tabindex="-1">${SVG.back}</button>
+          <button type="button" class="dl-icon-btn dl-modal-close md-ripple" id="dl-modal-close">${SVG.close}</button>
+        </div>
+        <div class="dl-viewport"><div id="dl-modal-content"></div></div>
       </div>`;
     document.body.appendChild(box);
     box.querySelector('#dl-modal-close').addEventListener('click', closeModal);
+    box.querySelector('#dl-modal-back').addEventListener('click', () => { if (goBack) goBack(); });
     box.addEventListener('click', (e) => { if (e.target === box) closeModal(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    document.addEventListener('keydown', (e) => {
+      if (!box.classList.contains('is-open')) return;
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'Tab') trapFocus(e);
+    });
+    dragToClose(box.querySelector('.dl-modal-box'));
     return box;
+  }
+
+  // Keyboard focus stays inside the dialog while it is open
+  function trapFocus(e) {
+    const items = [...modal.querySelectorAll('button:not([disabled])')].filter((b) => b.offsetParent && b.tabIndex !== -1);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
+  // Bottom sheet: pull it down by its top to close it
+  function dragToClose(sheet) {
+    let y0 = null, dy = 0;
+    const zone = (e) => e.target.closest('.dl-grab, .dl-head') && !e.target.closest('button');
+    sheet.addEventListener('pointerdown', (e) => {
+      if (!window.matchMedia('(max-width: 600px)').matches || !zone(e)) return;
+      y0 = e.clientY; dy = 0;
+      sheet.setPointerCapture(e.pointerId);
+      sheet.classList.add('is-dragging');
+    });
+    sheet.addEventListener('pointermove', (e) => {
+      if (y0 === null) return;
+      dy = Math.max(0, e.clientY - y0);
+      sheet.style.transform = `translateY(${dy}px)`;
+    });
+    const end = () => {
+      if (y0 === null) return;
+      y0 = null;
+      sheet.classList.remove('is-dragging');
+      sheet.style.transform = '';
+      if (dy > Math.min(140, sheet.offsetHeight * 0.3)) closeModal();
+    };
+    sheet.addEventListener('pointerup', end);
+    sheet.addEventListener('pointercancel', end);
   }
 
   function openModal() {
     if (!modal) modal = buildModal();
+    lastFocus = document.activeElement;
     renderPlatformStep();
     // force a reflow so the CSS transition also runs on the very first open
     void modal.offsetWidth;
     modal.classList.add('is-open');
     modal.removeAttribute('aria-hidden');
+    document.documentElement.classList.add('dl-lock');
+    setTimeout(() => { const b = modal.querySelector('.dl-option'); if (b) b.focus({ preventScroll: true }); }, 60);
     fetchLatestRelease().catch(() => {}); // warm the cache while the user picks
   }
 
   function closeModal() {
-    if (!modal) return;
+    if (!modal || !modal.classList.contains('is-open')) return;
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('dl-lock');
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   }
 
-  function withTransition(renderFn) {
+  // The back button grows in from step 2, and says where it goes
+  function setBack(fn, label) {
+    goBack = fn;
+    const b = modal.querySelector('#dl-modal-back');
+    b.classList.toggle('is-shown', !!fn);
+    b.tabIndex = fn ? 0 : -1;
+    b.setAttribute('aria-hidden', fn ? 'false' : 'true');
+    const text = plain(label || t('dlBack', 'Retour'));
+    b.setAttribute('aria-label', text);
+    b.title = text;
+  }
+
+  // Material shared axis: forward slides left, back slides right, and the dialog
+  // grows or shrinks to the new step instead of jumping.
+  function go(renderFn, dir) {
+    const vp = modal.querySelector('.dl-viewport');
     const content = modal.querySelector('#dl-modal-content');
-    content.classList.add('is-switching');
+    if (reduced()) { renderFn(); return; }
+    const from = vp.offsetHeight;
+    vp.style.height = from + 'px';
+    content.className = dir < 0 ? 'is-out-back' : 'is-out';
     setTimeout(() => {
       renderFn();
-      modal.querySelector('#dl-modal-content').classList.remove('is-switching');
-    }, 180);
+      content.className = dir < 0 ? 'is-in-back' : 'is-in';
+      const to = content.offsetHeight;
+      vp.style.height = to + 'px';
+      const done = () => { vp.style.height = ''; };
+      if (from === to) done(); else vp.addEventListener('transitionend', done, { once: true });
+      setTimeout(() => { content.className = ''; const b = content.querySelector('.dl-option'); if (b) b.focus({ preventScroll: true }); }, 320);
+    }, 110);
   }
 
-  // one button, with an optional small second line
-  function optionButton(html, onClick) {
+  function hero(iconHtml, title, sub) {
+    return `<div class="dl-hero">${iconHtml}</div>
+      <h3 class="dl-modal-title" id="dl-modal-title">${title}</h3>
+      ${sub ? `<p class="dl-modal-sub">${sub}</p>` : ''}`;
+  }
+
+  // One list item: leading icon, one or two lines, a chevron
+  function optionButton(lead, label, sub, onClick) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'dl-option md-ripple';
-    btn.innerHTML = html;
+    btn.innerHTML = `<span class="dl-lead">${lead}</span>
+      <span class="dl-option-text"><strong>${label}</strong>${sub ? `<small>${sub}</small>` : ''}</span>
+      <span class="dl-trail">${SVG.next}</span>`;
     btn.addEventListener('click', onClick);
     return btn;
-  }
-
-  function labelWithSub(label, sub) {
-    return sub
-      ? `<span class="dl-option-text"><strong>${label}</strong><small>${sub}</small></span>`
-      : `<span>${label}</span>`;
   }
 
   // Step 1: operating system
   function renderPlatformStep() {
     const content = modal.querySelector('#dl-modal-content');
-    content.innerHTML = `
-      <h3 class="dl-modal-title" id="dl-modal-title">${t('dlTitle', 'Télécharger LastStats')}</h3>
-      <p class="dl-modal-sub">${t('dlChooseOs', "Choisissez votre système d'exploitation.")}</p>
-      <div class="dl-options" id="dl-platform-list"></div>`;
+    content.innerHTML = hero(ms('download'), t('dlTitle', 'Télécharger LastStats'), t('dlChooseOs', "Choisissez votre système d'exploitation."))
+      + '<div class="dl-options" id="dl-platform-list"></div>';
     const list = content.querySelector('#dl-platform-list');
     PLATFORMS.forEach((platform) => {
-      list.appendChild(optionButton(`${platform.icon}<span>${platform.label}</span>`, () => {
-        if (platform.archs) withTransition(() => renderArchStep(platform));
-        else withTransition(() => chooseFile(platform, null));
+      list.appendChild(optionButton(platform.icon, platform.label, '', () => {
+        if (platform.archs) go(() => renderArchStep(platform), 1);
+        else go(() => chooseFile(platform, null), 1);
       }));
     });
+    setBack(null);
   }
 
   // Step 2: processor architecture
   function renderArchStep(platform) {
     const content = modal.querySelector('#dl-modal-content');
     const note = platform.archsNoteKey ? t(platform.archsNoteKey, '') : '';
-    content.innerHTML = `
-      <h3 class="dl-modal-title" id="dl-modal-title">${platform.label}</h3>
-      <p class="dl-modal-sub">${t('dlChooseArch', 'Quel type de processeur ?')}${note ? ` ${note}` : ''}</p>
-      <div class="dl-options" id="dl-arch-list"></div>
-      <button type="button" class="dl-back">${t('dlBackOs', '← Changer de système')}</button>`;
+    content.innerHTML = hero(platform.icon, platform.label, t('dlChooseArch', 'Quel type de processeur ?'))
+      + '<div class="dl-options" id="dl-arch-list"></div>'
+      + (note ? `<p class="dl-note">${note}</p>` : '');
     const list = content.querySelector('#dl-arch-list');
     platform.archs.forEach((arch) => {
       const sub = arch.subKey ? t(arch.subKey, '') : '';
-      list.appendChild(optionButton(labelWithSub(arch.label, sub),
-        () => withTransition(() => chooseFile(platform, arch))));
+      list.appendChild(optionButton(SVG.chip, arch.label, sub, () => go(() => chooseFile(platform, arch), 1)));
     });
-    content.querySelector('.dl-back').addEventListener('click', () => withTransition(renderPlatformStep));
+    setBack(() => go(renderPlatformStep, -1), t('dlBackOs', 'Changer de système'));
   }
 
   // Only one file for this choice -> download it; several -> ask the format.
   function chooseFile(platform, arch) {
     const files = arch ? arch.files : platform.files;
-    if (files.length === 1) resolveDownload(platform, files[0]);
+    if (files.length === 1) resolveDownload(platform, arch, files[0]);
     else renderFormatStep(platform, arch, files);
   }
 
   // Step 3: file format (installer, portable, .deb, .rpm, ...)
   function renderFormatStep(platform, arch, files) {
     const content = modal.querySelector('#dl-modal-content');
-    const title = arch ? `${platform.label} — ${arch.label}` : platform.label;
-    content.innerHTML = `
-      <h3 class="dl-modal-title" id="dl-modal-title">${title}</h3>
-      <p class="dl-modal-sub">${t('dlChooseFormat', 'Quel format ?')}</p>
-      <div class="dl-options" id="dl-format-list"></div>
-      <button type="button" class="dl-back">${t('dlBack', '← Retour')}</button>`;
+    content.innerHTML = hero(platform.icon, arch ? `${platform.label} <span class="dl-tag">${arch.label}</span>` : platform.label, t('dlChooseFormat', 'Quel format ?'))
+      + '<div class="dl-options" id="dl-format-list"></div>';
     const list = content.querySelector('#dl-format-list');
     files.forEach((file) => {
       const fmt = FORMATS[file.fmt];
       const sub = fmt.subKey ? t(fmt.subKey, '') : '';
-      list.appendChild(optionButton(labelWithSub(fmt.label, sub),
-        () => withTransition(() => resolveDownload(platform, file))));
+      list.appendChild(optionButton(ms(fmt.icon), fmt.label, sub, () => go(() => resolveDownload(platform, arch, file), 1)));
     });
-    content.querySelector('.dl-back').addEventListener('click', () =>
-      withTransition(() => (arch ? renderArchStep(platform) : renderPlatformStep())));
+    setBack(() => go(() => (arch ? renderArchStep(platform) : renderPlatformStep()), -1));
   }
 
-  function renderStatus(message, isError) {
+  // Last step: looking for the file, then its name and version, or what went wrong
+  function renderStatus(state, title, lines, back) {
     const content = modal.querySelector('#dl-modal-content');
-    content.innerHTML = `
-      <h3 class="dl-modal-title" id="dl-modal-title">${t('dlDownloadTitle', 'Téléchargement')}</h3>
-      <p class="dl-status${isError ? ' is-error' : ''}">${message}</p>
-      <button type="button" class="dl-back">${t('dlBackRetry', '← Retour')}</button>`;
-    content.querySelector('.dl-back').addEventListener('click', () => withTransition(renderPlatformStep));
+    const icon = state === 'busy' ? '<span class="dl-spinner" aria-hidden="true"></span>' : ms(state === 'error' ? 'error' : 'download_done');
+    content.innerHTML = `<div class="dl-hero${state === 'error' ? ' is-error' : ''}">${icon}</div>
+      <h3 class="dl-modal-title" id="dl-modal-title">${title}</h3>
+      <div class="dl-status${state === 'error' ? ' is-error' : ''}" role="status">${lines}</div>`;
+    setBack(back, t('dlBackRetry', 'Retour'));
   }
 
-  function resolveDownload(platform, file) {
-    renderStatus(t('dlSearching', 'Recherche de la dernière version…'), false);
+  function resolveDownload(platform, arch, file) {
+    // Back goes to the step just before: the format list, the processor list or the systems
+    const files = arch ? arch.files : platform.files;
+    const back = () => go(() => (files.length > 1 ? renderFormatStep(platform, arch, files) : arch ? renderArchStep(platform) : renderPlatformStep()), -1);
+    renderStatus('busy', t('dlDownloadTitle', 'Téléchargement'), `<p>${t('dlSearching', 'Recherche de la dernière version…')}</p>`, back);
     fetchLatestRelease()
       .then((release) => {
         const asset = findAsset(release.assets || [], file);
-
         if (!asset) {
-          renderStatus(t('dlNoAsset', 'Aucun fichier correspondant trouvé pour cette plateforme. Ouverture de la page des releases…'), true);
+          renderStatus('error', t('dlDownloadTitle', 'Téléchargement'), `<p>${t('dlNoAsset', 'Aucun fichier correspondant trouvé pour cette plateforme. Ouverture de la page des releases…')}</p>`, back);
           setTimeout(() => window.open(releasesUrl, '_blank', 'noopener'), 1200);
           return;
         }
-
-        const summary = `${release.tag_name || ''} — ${asset.name}`.trim();
         const note = platform.noteKey ? t(platform.noteKey, '') : '';
-        renderStatus(note ? `${summary}<br><small>${note}</small>` : summary);
+        renderStatus('done', t('dlDownloadTitle', 'Téléchargement'),
+          `<p class="dl-file">${asset.name}</p>${release.tag_name ? `<span class="dl-tag">${release.tag_name}</span>` : ''}${note ? `<p class="dl-note">${note}</p>` : ''}`, back);
         window.location.href = asset.browser_download_url;
-        // keep the modal open when there is an instruction to read (iOS)
-        if (!note) setTimeout(closeModal, 600);
+        // keep the dialog open when there is an instruction to read (iOS)
+        if (!note) setTimeout(closeModal, 1400);
       })
       .catch(() => {
-        renderStatus(t('dlFetchError', "Impossible de récupérer la dernière version. Ouverture de la page des releases…"), true);
+        renderStatus('error', t('dlDownloadTitle', 'Téléchargement'), `<p>${t('dlFetchError', 'Impossible de récupérer la dernière version. Ouverture de la page des releases…')}</p>`, back);
         setTimeout(() => window.open(releasesUrl, '_blank', 'noopener'), 1200);
       });
   }
