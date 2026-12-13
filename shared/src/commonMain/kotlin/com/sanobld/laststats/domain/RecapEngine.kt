@@ -271,6 +271,11 @@ object RecapEngine {
         val hourly = IntArray(24)
         val weekday = IntArray(7)
         val artistCount = LinkedHashMap<String, Int>()
+        // plays per artist key and the spellings met for it (see displayOfKey below)
+        val artistByKey = LinkedHashMap<String, Int>()
+        val artistSpell = HashMap<String, LinkedHashMap<String, Int>>()
+        val keyMemo = HashMap<String, String>()
+        val artistKeyOf: (String) -> String = { a -> if (LibraryMerge.mergeOn) keyMemo.getOrPut(a) { LibraryMerge.artistKey(a) } else a }
         val trackCount = LinkedHashMap<String, Int>()
         val trackRep = HashMap<String, Scrobble>()
         val albumCount = LinkedHashMap<String, Int>()
@@ -311,7 +316,13 @@ object RecapEngine {
             } else {
                 listOf(r.artist)
             }
-            for (a in parts) artistCount[a] = (artistCount[a] ?: 0) + 1
+            for (a in parts) {
+                if (a.isEmpty()) continue
+                val k = artistKeyOf(a)
+                artistByKey[k] = (artistByKey[k] ?: 0) + 1
+                val sp = artistSpell.getOrPut(k) { LinkedHashMap() }
+                sp[a] = (sp[a] ?: 0) + 1
+            }
             val tKey = if (LibraryMerge.mergeOn) {
                 tKeyMemo.getOrPut(r.artist + "\u0001" + r.track) { LibraryMerge.trackKey(r.track, r.artist, known) }
             } else {
@@ -325,6 +336,16 @@ object RecapEngine {
                 if (!albumRep.containsKey(aKey)) albumRep[aKey] = r
             }
         }
+        // One artist, one line: "GIMS", "Gims" and "Maître Gims" are counted together, under the spelling
+        // used most, as on the rankings page (LocalTally). Without it the plays of an artist written
+        // several ways were split, and they could fall out of the top of the year.
+        val displayOfKey = HashMap<String, String>()
+        for ((k, sp) in artistSpell) {
+            val name = sp.entries.maxByOrNull { it.value }!!.key
+            displayOfKey[k] = name
+            artistCount[name] = (artistCount[name] ?: 0) + (artistByKey[k] ?: 0)
+        }
+        val canonName: (String) -> String = { a -> displayOfKey[artistKeyOf(a)] ?: a }
         val calendar = LinkedHashMap<String, Int>()
         for (k in dayStrs.indices) calendar[dayStrs[k]] = dayCounts[k]
 
@@ -358,7 +379,9 @@ object RecapEngine {
                 if (r.artist.isEmpty()) continue
                 val day = dayStrs[dayIdOf[i]]
                 val parts = partsMemo[r.artist] ?: listOf(r.artist)
-                for (a in parts) if (a in topA) {
+                for (a0 in parts) {
+                    val a = canonName(a0)
+                    if (a !in topA) continue
                     firstA.getOrPut(a) { day }
                     if (r.track.isNotEmpty()) favA.getOrPut(a) { HashMap() }.let { it[r.track] = (it[r.track] ?: 0) + 1 }
                 }
@@ -499,9 +522,10 @@ object RecapEngine {
         var discTrack: RankedEntry? = null
         if (prior != null && year > registrationYear) {
             val before = HashSet<String>()
-            for (rs in prior) for (r in rs) before.add(r.artist)
-            newArtists = artistCount.keys.count { !before.contains(it) }
-            discTrack = topOf { !before.contains(records[it].artist) }
+            // compared by artist key, so a new spelling of a known artist is not a discovery
+            for (rs in prior) for (r in rs) if (r.artist.isNotEmpty()) before.add(artistKeyOf(r.artist))
+            newArtists = artistCount.keys.count { !before.contains(artistKeyOf(it)) }
+            discTrack = topOf { !before.contains(artistKeyOf(records[it].artist)) }
         }
 
         val firstRec = records.firstOrNull { it.track.isNotEmpty() && it.artist.isNotEmpty() }

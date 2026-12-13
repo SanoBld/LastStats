@@ -284,7 +284,9 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
     var twinTrack by remember { mutableStateOf<RankedEntry?>(null) }
     var reload by remember { mutableStateOf(0) }
     // Years fully prepared during this visit: going back to one of them is instant
-    val loadedYears = remember(service) { HashMap<Int, Pair<YearRecapData, YearFriends?>>() }
+    // Turning the "merge spellings" setting on or off rebuilds the recap with the new grouping
+    val mergeRev by LibraryMerge.changes.collectFlowAsState()
+    val loadedYears = remember(service, mergeRev) { HashMap<Int, Pair<YearRecapData, YearFriends?>>() }
     var yearsOpen by remember { mutableStateOf(false) }
     var styleOpen by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<ShareJob?>(null) }
@@ -321,7 +323,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
     }
 
     // Load the year, then the friends part
-    LaunchedEffect(year, service, reload, chosen) {
+    LaunchedEffect(year, service, reload, chosen, mergeRev) {
         if (!chosen) return@LaunchedEffect
         stage = 0
         skipFriends = false
@@ -368,7 +370,13 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 }
                 prior?.add(rs)
             }
-            val known = LibraryMerge.knownSync(me)
+            // The same artist list as the rankings page (it splits "A & B" credits the same way),
+            // so both show the same top. Already remembered after the first time; nothing on failure.
+            val known = if (LibraryMerge.active) {
+                com.sanobld.laststats.data.repository.LibraryRepository.ensureKnown(service, me)
+            } else {
+                LibraryMerge.knownSync(me)
+            }
             val nowMs = Clock.System.now().toEpochMilliseconds()
             val result = withContext(Dispatchers.Default) {
                 RecapEngine.computeYear(records, year, reg, known, prior, nowMs, tz)

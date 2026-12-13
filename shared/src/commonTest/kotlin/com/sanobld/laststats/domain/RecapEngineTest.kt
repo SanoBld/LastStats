@@ -197,6 +197,42 @@ class RecapEngineTest {
     }
 
     @Test
+    fun yearGroupsSpellingsOfOneArtistLikeTheRankings() {
+        // "GIMS" and "Gims" are one artist on the rankings page: the year recap counts them together too,
+        // under the spelling used most, and a new spelling is not a discovery.
+        LibraryMerge.configure(true, false)
+        val recs = listOf(
+            rec("2024-01-01T10:00:00Z", "T1", "Gims"),
+            rec("2024-01-02T10:00:00Z", "T2", "GIMS"),
+            rec("2024-01-03T10:00:00Z", "T3", "Gims"),
+            rec("2024-01-04T10:00:00Z", "U1", "Other"),
+            rec("2024-01-05T10:00:00Z", "U2", "Other"),
+        )
+        val prior = listOf(listOf(rec("2023-05-01T10:00:00Z", "T0", "gims")))
+        val y = RecapEngine.computeYear(recs, 2024, 2023, emptySet(), prior, laterNow, utc)
+        assertEquals("Gims", y.artists[0].name)
+        assertEquals(3, y.artists[0].count)
+        assertEquals(2, y.uniqueArtists)
+        assertEquals(1, y.newArtists)
+    }
+
+    @Test
+    fun yearKeepsSpellingsApartWhenMergeIsOff() {
+        // With the "merge spellings" setting off, each spelling is its own artist, even with collabs split.
+        LibraryMerge.configure(false, true)
+        val recs = listOf(
+            rec("2024-01-01T10:00:00Z", "T1", "Gims"),
+            rec("2024-01-02T10:00:00Z", "T2", "GIMS"),
+            rec("2024-01-03T10:00:00Z", "T3", "Gims"),
+        )
+        val y = RecapEngine.computeYear(recs, 2024, 2023, emptySet(), null, laterNow, utc)
+        LibraryMerge.configure(false, false)
+        assertEquals("Gims", y.artists[0].name)
+        assertEquals(2, y.artists[0].count)
+        assertEquals(2, y.uniqueArtists)
+    }
+
+    @Test
     fun yearCumulativeEndsAtTotal() {
         val y = RecapEngine.computeYear(yearA, 2024, 2023, emptySet(), null, laterNow, utc)
         assertEquals(4, y.cumulative["2024-01"])
