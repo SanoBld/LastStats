@@ -129,8 +129,21 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
     }
     val noAnims = animLevel >= 2
     val materialTarget = resolveColorScheme(dark)
-    // Nothing style: its own monochrome scheme with the red accent, whatever the accent settings
-    val target = if (nothing) remember(dark) { NothingUi.scheme(dark) } else materialTarget
+    // Nothing style: its own monochrome scheme; the accent follows the Nothing colour choice
+    // (Classic = red, Dynamic = system colours, Adaptive = colour of the cover playing)
+    val nothingColor by settings.collectAsState(Prefs.nothingColor)
+    val coverColor by state.accentOverride.collectFlowAsState()
+    val systemScheme = if (nothing && nothingColor == NothingUi.COLOR_DYNAMIC) systemColorScheme(dark) else null
+    val nothingSeed = when (nothingColor) {
+        NothingUi.COLOR_DYNAMIC -> (systemScheme ?: materialTarget).primary
+        NothingUi.COLOR_ADAPTIVE -> coverColor ?: materialTarget.primary
+        else -> null
+    }
+    val target = if (nothing) {
+        remember(dark, nothingSeed) { if (nothingSeed == null) NothingUi.scheme(dark) else NothingUi.tinted(dark, nothingSeed) }
+    } else {
+        materialTarget
+    }
     // No animations: the colours change at once (no tween of the whole scheme on every change)
     val animated = animatedScheme(target, motionScheme.defaultEffectsSpec())
     val scheme = if (noAnims) target else animated

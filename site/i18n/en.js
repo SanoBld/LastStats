@@ -20,6 +20,9 @@ window.I18N.en = {
   "color.style_expressive": "Expressive",
   "color.style": "Style",
   "color.ui": "Interface",
+  "color.nothing": "Colours",
+  "color.nothing_classic": "Classic",
+  "color.nothing_tint": "Colour",
   "commits.translate": "Translate",
   "commits.show_original": "Show original",
 

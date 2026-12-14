@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +64,7 @@ object NothingUi {
             surface = Color.Black,
             onSurface = Color.White,
             surfaceVariant = Color(0xFF1B1B1B),
-            onSurfaceVariant = Grey,
+            onSurfaceVariant = Color(0xFF999999), // white at 60 % (Nothing OS 5.0 secondary content)
             surfaceTint = Color.Transparent,
             inverseSurface = Color.White,
             inverseOnSurface = Color.Black,
@@ -102,7 +103,7 @@ object NothingUi {
             surface = LightGrey,
             onSurface = Color.Black,
             surfaceVariant = Color(0xFFE0E0E0),
-            onSurfaceVariant = Color(0xFF595A5A),
+            onSurfaceVariant = Color(0xFF626262), // black at 60 % (Nothing OS 5.0 secondary content)
             surfaceTint = Color.Transparent,
             inverseSurface = Color.Black,
             inverseOnSurface = Color.White,
@@ -156,6 +157,38 @@ object NothingUi {
             // Small technical labels in monospace, spaced, as the "STREAK" or "TOTAL TIME" captions
             labelMedium = d.labelMedium.f(mono, spacing = 0.03f),
             labelSmall = d.labelSmall.f(mono, spacing = 0.04f),
+        )
+    }
+
+    /** Colour sources of the Nothing style, as Nothing OS 5.0 (Classic theme, Dynamic Colours, wallpaper colours). */
+    const val COLOR_CLASSIC = "classic"
+    const val COLOR_DYNAMIC = "dynamic"
+    const val COLOR_ADAPTIVE = "adaptive"
+
+    /**
+     * Nothing OS 5.0 colour engine: the monochrome base stays, the [seed] colour goes to the
+     * accent ("on" states, icons, widgets) and very lightly tints the cards.
+     */
+    fun tinted(dark: Boolean, seed: Color): ColorScheme {
+        val base = scheme(dark)
+        val h = com.materialkolor.hct.Hct.fromInt(seed.toArgb())
+        val chroma = maxOf(h.chroma, 40.0)
+        fun tone(c: Double, t: Double) = Color(com.materialkolor.hct.Hct.from(h.hue, c, t).toInt())
+        val accent = tone(chroma, if (dark) 72.0 else 45.0)
+        val box = tone(chroma, if (dark) 40.0 else 55.0)
+        fun tint(c: Color) = androidx.compose.ui.graphics.lerp(c, accent, if (dark) 0.07f else 0.05f)
+        return base.copy(
+            primaryContainer = box,
+            onPrimaryContainer = tone(chroma * 0.4, if (dark) 96.0 else 99.0),
+            inversePrimary = accent,
+            tertiary = accent,
+            onTertiary = tone(chroma * 0.4, if (dark) 12.0 else 98.0),
+            tertiaryContainer = tint(base.tertiaryContainer),
+            surfaceContainerLow = tint(base.surfaceContainerLow),
+            surfaceContainer = tint(base.surfaceContainer),
+            surfaceContainerHigh = tint(base.surfaceContainerHigh),
+            surfaceContainerHighest = tint(base.surfaceContainerHighest),
+            surfaceVariant = tint(base.surfaceVariant),
         )
     }
 

@@ -211,6 +211,9 @@ window.I18N.ru = {
   "color.style_expressive": "Выразительный",
   "color.style": "Стиль",
   "color.ui": "Интерфейс",
+  "color.nothing": "Цвета",
+  "color.nothing_classic": "Классика",
+  "color.nothing_tint": "Цвет",
   "commits.translate": "Перевести",
   "commits.show_original": "Показать оригинал",
 

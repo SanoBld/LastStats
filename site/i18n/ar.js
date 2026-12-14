@@ -211,6 +211,9 @@ window.I18N.ar = {
   "color.style_expressive": "معبّر",
   "color.style": "النمط",
   "color.ui": "الواجهة",
+  "color.nothing": "الألوان",
+  "color.nothing_classic": "كلاسيكي",
+  "color.nothing_tint": "لون",
   "commits.translate": "ترجمة",
   "commits.show_original": "عرض الأصل",
 

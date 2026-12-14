@@ -211,6 +211,9 @@ window.I18N.it = {
   "color.style_expressive": "Espressivo",
   "color.style": "Stile",
   "color.ui": "Interfaccia",
+  "color.nothing": "Colori",
+  "color.nothing_classic": "Classico",
+  "color.nothing_tint": "Colore",
   "commits.translate": "Traduci",
   "commits.show_original": "Mostra originale",
 

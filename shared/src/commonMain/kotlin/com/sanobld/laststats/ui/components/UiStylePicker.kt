@@ -50,6 +50,47 @@ import com.sanobld.laststats.ui.theme.m3Clickable
 fun UiStylePicker(modifier: Modifier = Modifier) {
     val settings = AppContainer.instance.settings
     val style by settings.collectAsState(Prefs.uiStyle)
+    Column(modifier) {
+        UiStyleCards()
+        // Nothing style: the colour sources of Nothing OS 5.0
+        if (style == NothingUi.KEY) {
+            Spacer(Modifier.height(12.dp))
+            NothingColorPicker()
+        }
+    }
+}
+
+/** Classic (monochrome + red), Dynamic (system colours) or Adaptive (colour of the cover playing). */
+@Composable
+fun NothingColorPicker(modifier: Modifier = Modifier) {
+    val settings = AppContainer.instance.settings
+    val color by settings.collectAsState(Prefs.nothingColor)
+    val keys = listOf(NothingUi.COLOR_CLASSIC, NothingUi.COLOR_DYNAMIC, NothingUi.COLOR_ADAPTIVE)
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            tx("nothing_color_t").uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        SegmentedToggle(
+            selectedIndex = keys.indexOf(color).coerceAtLeast(0),
+            labels = listOf(tx("nothing_color_classic"), tx("nothing_color_dynamic"), tx("nothing_color_adaptive")),
+            onSelected = { settings.put(Prefs.nothingColor, keys[it]) },
+        )
+        Text(
+            tx("nothing_color_s"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun UiStyleCards(modifier: Modifier = Modifier) {
+    val settings = AppContainer.instance.settings
+    val style by settings.collectAsState(Prefs.uiStyle)
     val haptic = rememberHaptics()
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         for (key in listOf("material", NothingUi.KEY)) {
