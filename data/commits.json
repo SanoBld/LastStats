@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-14T21:24:44Z",
+  "updated": "2026-12-14T22:05:22Z",
   "commits": [
+    {
+      "sha": "c51ff1fbcbb9fe82c145fb4c7a6997125371ea4b",
+      "message": "Refactor UI components to remove Nothing OS 5.0 background handling and simplify color assignments",
+      "date": "2026-12-14T22:04:56Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/c51ff1fbcbb9fe82c145fb4c7a6997125371ea4b",
+      "tags": []
+    },
     {
       "sha": "72b1398bb8839a50078bf1c0ceed17f613235376",
       "message": "Add support for Nothing OS 5.0 color styles and update UI components\n\n- Introduced new color options: Classic, Dynamic, and Adaptive for Nothing OS 5.0.\n- Updated localization files for multiple languages to include new color options.\n- Enhanced UI components to allow users to select Nothing OS color styles.\n- Modified theme handling to support new color schemes based on user selection.\n- Updated CSS to reflect changes in Nothing OS styling and color handling.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/996a7d11a4308f7d2f68990a59932b76eb4899b4",
-      "tags": []
-    },
-    {
-      "sha": "4eed272acf939e3481d58885eb405cda46aa815e",
-      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
-      "date": "2026-10-08T21:10:24Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/4eed272acf939e3481d58885eb405cda46aa815e",
       "tags": []
     }
   ]
