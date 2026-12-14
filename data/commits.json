@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-14T19:33:05Z",
+  "updated": "2026-12-14T20:01:19Z",
   "commits": [
+    {
+      "sha": "0154fc9ddcc8f5f6a8a4ff8a553ad30bb98e8839",
+      "message": "Supprimer les fichiers de mise en page des widgets : widget_heatmap.xml, widget_recap_default.xml et widget_week_chart.xml",
+      "date": "2026-12-14T20:00:47Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/0154fc9ddcc8f5f6a8a4ff8a553ad30bb98e8839",
+      "tags": []
+    },
     {
       "sha": "8331cc03f2f19181f18ed3a1c2379de835a571ac",
       "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/23644b4c4d0b7976afffdfc6b85d3d6d81161864",
-      "tags": []
-    },
-    {
-      "sha": "acd66fa410c2eac628079d8769b1e89e4de1a2a9",
-      "message": "feat: mise à jour de la FAQ pour refléter l'absence de version iOS et réorganisation des questions par thème",
-      "date": "2026-10-08T18:57:44Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/acd66fa410c2eac628079d8769b1e89e4de1a2a9",
       "tags": []
     }
   ]
