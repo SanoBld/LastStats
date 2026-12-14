@@ -13,12 +13,15 @@
     o = o || {};
     els = gsap.utils.toArray(els);
     if (!els.length) return;
+    // Stop the CSS transition of .reveal BEFORE GSAP hides the element: otherwise the jump to
+    // opacity 0 is smoothed by CSS and an element already shown fades out, then in again
+    els.forEach(function (e) { e.style.transition = 'none'; });
     gsap.from(els, {
       y: o.y == null ? 16 : o.y, x: o.x || 0, scale: o.scale == null ? 1 : o.scale, opacity: 0,
       duration: o.duration || DUR, ease: o.ease || SOFT, stagger: o.stagger == null ? STAG : o.stagger,
       delay: o.delay || 0,
       onStart: function () {
-        els.forEach(function (e) { e.style.transition = 'none'; if (e.classList.contains('reveal')) e.classList.add('in-view'); });
+        els.forEach(function (e) { if (e.classList.contains('reveal')) e.classList.add('in-view'); });
       },
       onComplete: function () {
         els.forEach(function (e) { gsap.set(e, { clearProps: 'transform,opacity,transition' }); });

@@ -60,19 +60,21 @@ struct Palette {
             self.accent = red
             if dark {
                 surface = .black
-                container = Color(hex: 0x1B1B1B)
+                // Nothing OS widgets: dark grey tiles, one red tile for the main value
+                container = Color(hex: 0x1C1C1C)
                 onContainer = .white
-                accentCard = .black
-                tertiaryCard = Color(hex: 0x242424)
-                secondaryCard = Color(hex: 0x141414)
+                accentCard = red
+                tertiaryCard = Color(hex: 0x2A2A2A)
+                secondaryCard = Color(hex: 0x1C1C1C)
                 muted = Color(hex: 0xB1B3B3)
             } else {
                 surface = .white
-                container = Color(hex: 0xF4F4F4)
+                // Light: white and black tiles, the red one for the main value
+                container = Color(hex: 0xF2F2F2)
                 onContainer = .black
-                accentCard = .white
-                tertiaryCard = Color(hex: 0xE8E8E8)
-                secondaryCard = Color(hex: 0xF4F4F4)
+                accentCard = red
+                tertiaryCard = .black
+                secondaryCard = .white
                 muted = Color(hex: 0x5E5E5E)
             }
             return

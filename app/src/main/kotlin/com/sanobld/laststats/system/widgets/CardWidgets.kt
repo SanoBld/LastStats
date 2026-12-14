@@ -100,7 +100,7 @@ internal object CardKit {
 
     /** The four card tones of the overview: main colour, tertiary, secondary and container. */
     // Nothing: no coloured cards, only black, white and greys (the red stays for small details)
-    fun accentBg(p: WidgetPalette) = WidgetLook.bg(p, if (WidgetLook.nothing) p.surface else p.accent)
+    fun accentBg(p: WidgetPalette) = WidgetLook.bg(p, p.accent)
     fun tertiaryBg(p: WidgetPalette) = WidgetLook.bg(p, if (WidgetLook.nothing) p.tertiary else blend(p.surface, p.tertiary, if (p.dark) 0.38f else 0.28f))
     fun secondaryBg(p: WidgetPalette) = WidgetLook.bg(p, if (WidgetLook.nothing) p.secondary else blend(p.surface, p.secondary, if (p.dark) 0.30f else 0.22f))
     fun containerBg(p: WidgetPalette) = WidgetLook.bg(p, p.chip)

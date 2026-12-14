@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * The Nothing look (as on Nothing phones): monochrome black, white and greys, one red accent,
- * the dot-matrix Ndot font for big numbers and titles, NType 82 for text and Space Mono for labels.
+ * the dot-matrix Ndot font for big numbers, NType 82 for headings, a grotesk sans for text and Space Mono for labels.
  * Chosen in Settings > Appearance > Interface style, in place of Material You.
  */
 object NothingUi {
@@ -33,26 +33,29 @@ object NothingUi {
     // Brand palette (community brand references: nothing.wiki, Rainbrand): black, white, greys, one red
     /** The red of the Nothing brand: the red dot, the recording light, Nothing OS widgets. */
     val Red = Color(0xFFD71921)
-    private val RedDark = Red
     /** "Window grey": secondary text and dividers. */
     val Grey = Color(0xFFB1B3B3)
     /** Light grey of the section backgrounds. */
     val LightGrey = Color(0xFFF4F4F4)
 
+    /**
+     * As in Nothing OS: ink (white on black, black on light grey) for buttons, switches and selections,
+     * flat grey tiles on the background, the red only for what is "on" (containers of active states).
+     */
     fun scheme(dark: Boolean): ColorScheme = if (dark) {
         darkColorScheme(
-            primary = RedDark,
-            onPrimary = Color.White,
-            primaryContainer = Color(0xFF242424),
+            primary = Color.White,
+            onPrimary = Color.Black,
+            primaryContainer = Red,
             onPrimaryContainer = Color.White,
             inversePrimary = Red,
-            secondary = Color(0xFFE6E6E6),
+            secondary = Grey,
             onSecondary = Color.Black,
-            secondaryContainer = Color(0xFF1E1E1E),
+            secondaryContainer = Color(0xFF2A2A2A),
             onSecondaryContainer = Color.White,
-            tertiary = Color(0xFFBDBDBD),
-            onTertiary = Color.Black,
-            tertiaryContainer = Color(0xFF2C2C2C),
+            tertiary = Red,
+            onTertiary = Color.White,
+            tertiaryContainer = Color(0xFF242424),
             onTertiaryContainer = Color.White,
             background = Color.Black,
             onBackground = Color.White,
@@ -63,7 +66,7 @@ object NothingUi {
             surfaceTint = Color.Transparent,
             inverseSurface = Color.White,
             inverseOnSurface = Color.Black,
-            error = RedDark,
+            error = Red,
             onError = Color.White,
             errorContainer = Color(0xFF3A1214),
             onErrorContainer = Color(0xFFFFDAD8),
@@ -73,31 +76,31 @@ object NothingUi {
             surfaceBright = Color(0xFF2A2A2A),
             surfaceDim = Color.Black,
             surfaceContainerLowest = Color.Black,
-            surfaceContainerLow = Color(0xFF0D0D0D),
-            surfaceContainer = Color(0xFF141414),
-            surfaceContainerHigh = Color(0xFF1B1B1B),
-            surfaceContainerHighest = Color(0xFF242424),
+            surfaceContainerLow = Color(0xFF111111),
+            surfaceContainer = Color(0xFF161616),
+            surfaceContainerHigh = Color(0xFF1C1C1C),
+            surfaceContainerHighest = Color(0xFF262626),
         )
     } else {
         lightColorScheme(
-            primary = Red,
+            primary = Color.Black,
             onPrimary = Color.White,
-            primaryContainer = Color(0xFFE4E4E4),
-            onPrimaryContainer = Color.Black,
-            inversePrimary = RedDark,
-            secondary = Color(0xFF1A1A1A),
+            primaryContainer = Red,
+            onPrimaryContainer = Color.White,
+            inversePrimary = Red,
+            secondary = Color(0xFF5E5E5E),
             onSecondary = Color.White,
-            secondaryContainer = Color(0xFFEAEAEA),
-            onSecondaryContainer = Color.Black,
-            tertiary = Color(0xFF4D4D4D),
+            secondaryContainer = Color(0xFF1B1B1B),
+            onSecondaryContainer = Color.White,
+            tertiary = Red,
             onTertiary = Color.White,
-            tertiaryContainer = Color(0xFFDCDCDC),
+            tertiaryContainer = Color.White,
             onTertiaryContainer = Color.Black,
-            background = LightGrey,
+            background = Color(0xFFEBEBEB),
             onBackground = Color.Black,
-            surface = LightGrey,
+            surface = Color(0xFFEBEBEB),
             onSurface = Color.Black,
-            surfaceVariant = Color(0xFFE6E6E6),
+            surfaceVariant = Color(0xFFE0E0E0),
             onSurfaceVariant = Color(0xFF5E5E5E),
             surfaceTint = Color.Transparent,
             inverseSurface = Color.Black,
@@ -107,27 +110,28 @@ object NothingUi {
             errorContainer = Color(0xFFFFDAD8),
             onErrorContainer = Color(0xFF410004),
             outline = Grey,
-            outlineVariant = Color(0xFFDCDCDC),
+            outlineVariant = Color(0xFFD6D6D6),
             scrim = Color.Black,
             surfaceBright = Color.White,
-            surfaceDim = Color(0xFFE0E0E0),
+            surfaceDim = Color(0xFFDDDDDD),
             surfaceContainerLowest = Color.White,
-            surfaceContainerLow = Color(0xFFFAFAFA),
+            surfaceContainerLow = Color(0xFFF6F6F6),
             surfaceContainer = Color.White,
-            surfaceContainerHigh = Color(0xFFEBEBEB),
-            surfaceContainerHighest = Color(0xFFE2E2E2),
+            surfaceContainerHigh = Color.White,
+            surfaceContainerHighest = Color(0xFFF2F2F2),
         )
     }
 
     /**
      * Ndot 55 (dot matrix; Ndot 57 is deprecated by Nothing) for big numbers and display titles, NType 82 Headline
-     * for headings, NType 82 Regular for text, a monospace for labels (Nothing uses Lettera Mono, a paid font:
+     * for headings, Space Grotesk for text, a monospace for labels (Nothing uses Lettera Mono, a paid font:
      * Space Mono, free, stands in).
      */
     fun typography(): Typography {
         val d = Typography()
         val dot = FontCatalog.familyFor("Ndot55", null) ?: FontFamily.Default
         val type = FontCatalog.familyFor("NType82", null) ?: FontFamily.Default
+        val sans = FontCatalog.familyFor("SpaceGrotesk", null) ?: FontFamily.SansSerif
         val mono = FontCatalog.familyFor("SpaceMono", null) ?: FontFamily.Monospace
         fun TextStyle.f(family: FontFamily, weight: FontWeight = FontWeight.Normal, spacing: Float? = null) =
             copy(fontFamily = family, fontWeight = weight, letterSpacing = spacing?.em ?: letterSpacing)
@@ -136,20 +140,21 @@ object NothingUi {
             displayLarge = d.displayLarge.f(dot, spacing = 0.02f),
             displayMedium = d.displayMedium.f(dot, spacing = 0.02f),
             displaySmall = d.displaySmall.f(dot, spacing = 0.02f),
-            // Headings in NType 82 Headline (the dot font stays for display sizes, as Nothing does)
+            // Page and section headings in NType 82, as the Nothing OS settings titles
             headlineLarge = d.headlineLarge.f(type, FontWeight.Bold),
             headlineMedium = d.headlineMedium.f(type, FontWeight.Bold),
             headlineSmall = d.headlineSmall.f(type, FontWeight.Bold),
             titleLarge = d.titleLarge.f(type, FontWeight.Bold),
-            titleMedium = d.titleMedium.f(type, FontWeight.Bold),
-            titleSmall = d.titleSmall.f(type, FontWeight.Bold),
-            bodyLarge = d.bodyLarge.f(type),
-            bodyMedium = d.bodyMedium.f(type),
-            bodySmall = d.bodySmall.f(type),
-            // Small technical labels in monospace, slightly spaced, as in the Nothing settings
-            labelLarge = d.labelLarge.f(mono, spacing = 0.04f).copy(fontSize = 13.sp),
-            labelMedium = d.labelMedium.f(mono, spacing = 0.05f),
-            labelSmall = d.labelSmall.f(mono, spacing = 0.06f),
+            // Rows, text and buttons in a plain grotesk sans, as in Nothing OS lists
+            titleMedium = d.titleMedium.f(sans),
+            titleSmall = d.titleSmall.f(sans),
+            bodyLarge = d.bodyLarge.f(sans),
+            bodyMedium = d.bodyMedium.f(sans),
+            bodySmall = d.bodySmall.f(sans),
+            labelLarge = d.labelLarge.f(sans, spacing = 0.01f),
+            // Small technical labels in monospace, spaced, as the "STREAK" or "TOTAL TIME" captions
+            labelMedium = d.labelMedium.f(mono, spacing = 0.06f),
+            labelSmall = d.labelSmall.f(mono, spacing = 0.08f),
         )
     }
 

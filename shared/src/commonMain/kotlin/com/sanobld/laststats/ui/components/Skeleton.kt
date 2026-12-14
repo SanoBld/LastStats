@@ -443,11 +443,19 @@ fun M3Loader(
 fun AppWavyProgress(progress: (() -> Float)?, modifier: Modifier = Modifier, trackColor: Color? = null) {
     val scheme = MaterialTheme.colorScheme
     if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
+        // A thick bar with square ends, as the Nothing OS battery gauge
         val track = trackColor ?: scheme.onSurface.copy(alpha = 0.15f)
+        val bar = modifier.height(10.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
         if (progress == null) {
-            androidx.compose.material3.LinearProgressIndicator(modifier.height(3.dp), color = scheme.onSurface, trackColor = track)
+            androidx.compose.material3.LinearProgressIndicator(
+                modifier = bar, color = scheme.onSurface, trackColor = track,
+                strokeCap = androidx.compose.ui.graphics.StrokeCap.Butt, gapSize = 3.dp,
+            )
         } else {
-            androidx.compose.material3.LinearProgressIndicator(progress, modifier.height(3.dp), color = scheme.onSurface, trackColor = track)
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = progress, modifier = bar, color = scheme.onSurface, trackColor = track,
+                strokeCap = androidx.compose.ui.graphics.StrokeCap.Butt, gapSize = 3.dp, drawStopIndicator = {},
+            )
         }
         return
     }

@@ -72,6 +72,15 @@ fun segmentedGroupShape(
     outer: Dp = 20.dp,
     inner: Dp = 5.dp,
 ): Shape {
+    // Nothing OS: grouped rows with fixed corners (no press morph)
+    if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
+        val o = 18.dp
+        val i = 4.dp
+        return RoundedCornerShape(
+            topStart = if (isFirst) o else i, topEnd = if (isFirst) o else i,
+            bottomStart = if (isLast) o else i, bottomEnd = if (isLast) o else i,
+        )
+    }
     val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
     val top by animateDpAsState(if (isFirst || pressed) outer else inner, spec, label = "segmentTop")
     val bottom by animateDpAsState(if (isLast || pressed) outer else inner, spec, label = "segmentBottom")
@@ -215,12 +224,15 @@ fun ExpressiveSwitch(
             },
         modifier = modifier,
         enabled = enabled,
-        thumbContent = {
-            Icon(
-                imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
-                contentDescription = null,
-                modifier = Modifier.size(SwitchDefaults.IconSize),
-            )
+        // Nothing OS switches: a plain thumb, no icon
+        thumbContent = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) null else {
+            {
+                Icon(
+                    imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                )
+            }
         },
     )
 }

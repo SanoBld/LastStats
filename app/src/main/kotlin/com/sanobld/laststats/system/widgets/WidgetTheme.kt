@@ -122,15 +122,17 @@ object WidgetTheme {
 
     private fun nothing(dark: Boolean): WidgetPalette = if (dark) {
         WidgetPalette(
-            surface = Color.BLACK, chip = Color.rgb(27, 27, 27), text = Color.WHITE, muted = Color.rgb(177, 179, 179),
+            // Nothing OS widgets: black card, dark grey tiles, one red tile for the main value
+            surface = Color.BLACK, chip = Color.rgb(28, 28, 28), text = Color.WHITE, muted = Color.rgb(177, 179, 179),
             accent = Color.rgb(215, 25, 33), onChip = Color.WHITE,
-            tertiary = Color.rgb(36, 36, 36), secondary = Color.rgb(20, 20, 20), dark = true,
+            tertiary = Color.rgb(42, 42, 42), secondary = Color.rgb(28, 28, 28), dark = true,
         )
     } else {
         WidgetPalette(
-            surface = Color.WHITE, chip = Color.rgb(244, 244, 244), text = Color.BLACK, muted = Color.rgb(94, 94, 94),
+            // Light: white and black tiles, the red one for the main value
+            surface = Color.WHITE, chip = Color.rgb(242, 242, 242), text = Color.BLACK, muted = Color.rgb(94, 94, 94),
             accent = Color.rgb(215, 25, 33), onChip = Color.BLACK,
-            tertiary = Color.rgb(232, 232, 232), secondary = Color.rgb(244, 244, 244), dark = false,
+            tertiary = Color.BLACK, secondary = Color.WHITE, dark = false,
         )
     }
 
