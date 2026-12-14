@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-14T20:48:50Z",
+  "updated": "2026-12-14T20:52:43Z",
   "commits": [
+    {
+      "sha": "9d5623474d0318810f96d6474c12b4d682c5aca0",
+      "message": "Ajout d'un fond \"Nothing OS 5.0\" avec un dégradé et motifs pour améliorer l'esthétique de l'interface",
+      "date": "2026-12-14T20:52:16Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/9d5623474d0318810f96d6474c12b4d682c5aca0",
+      "tags": []
+    },
     {
       "sha": "80462a2541ec949d6a19fbfb93b9d22a0c8dd9a9",
       "message": "Refactor code structure for improved readability and maintainability",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/d509f19b8f8bef1ceab7648bc6517220222a31d5",
-      "tags": []
-    },
-    {
-      "sha": "83195a1bdd0f3c17d461485addd3121e358b075d",
-      "message": "chore: bump version to 4.0.0 [skip ci]",
-      "date": "2026-10-08T21:04:36Z",
-      "author": "github-actions[bot]",
-      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/83195a1bdd0f3c17d461485addd3121e358b075d",
       "tags": []
     }
   ]
