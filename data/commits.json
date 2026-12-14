@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-14T20:22:18Z",
+  "updated": "2026-12-14T20:39:38Z",
   "commits": [
+    {
+      "sha": "80462a2541ec949d6a19fbfb93b9d22a0c8dd9a9",
+      "message": "Refactor code structure for improved readability and maintainability",
+      "date": "2026-12-14T20:39:14Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/80462a2541ec949d6a19fbfb93b9d22a0c8dd9a9",
+      "tags": []
+    },
     {
       "sha": "de6d56c5b5c40a812c200f6380bff9198e49541f",
       "message": "Refactor code structure for improved readability and maintainability",
@@ -2711,17 +2720,6 @@
       "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/83195a1bdd0f3c17d461485addd3121e358b075d",
       "tags": []
-    },
-    {
-      "sha": "67b0b84961763ae2b0de9227510c3af411268ddd",
-      "message": "feat: ajout de nouveaux éléments multimédias et amélioration de la galerie avec des vidéos animées et des GIFs",
-      "date": "2026-10-08T21:03:52Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/67b0b84961763ae2b0de9227510c3af411268ddd",
-      "tags": [
-        "v4.0.0"
-      ]
     }
   ]
 }

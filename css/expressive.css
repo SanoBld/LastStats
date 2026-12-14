@@ -1398,3 +1398,175 @@ html[data-ui="nothing"] .gh-stats .gh-stat:nth-child(1) { background: var(--md-s
 html[data-ui="nothing"] .gh-stats .gh-stat:nth-child(2) { background: #000; color: #fff; }
 html[data-ui="nothing"][data-theme="dark"] .gh-stats .gh-stat:nth-child(2) { background: #2A2A2A; }
 html[data-ui="nothing"] .gh-stats .gh-stat:nth-child(3) { background: var(--md-red, #D71921); color: #fff; }
+
+/* ==========================================================
+   NOTHING, closer to nothing.tech and playground.nothing.tech (measured Dec 2026)
+   - NType 82 at weight 400 for titles AND text (as nothing.tech), never bold
+   - monospace capitals for small labels, Ndot for the name and big numbers
+   - buttons: 4px corners, text in capitals; chips: 6px; icon buttons: circles
+   - cards: flat, 16px, no border, no shadow; hover = a small dim (no colour layer, no lift)
+   - motion: 150-300ms standard curve (.4,0,.2,1), never a bounce
+   ========================================================== */
+/* Geist + Geist Mono (SIL OFL 1.1, see assets/fonts/nothing/GEIST-OFL.txt): the system typeface of
+   Nothing OS 5.0, also used by nothing.tech/nothing-os and playground.nothing.tech */
+@font-face { font-family: 'Geist'; font-weight: 400; font-display: swap; src: url(../assets/fonts/nothing/geist_regular.woff2) format('woff2'); }
+@font-face { font-family: 'Geist'; font-weight: 500 700; font-display: swap; src: url(../assets/fonts/nothing/geist_medium.woff2) format('woff2'); }
+@font-face { font-family: 'Geist Mono'; font-display: swap; src: url(../assets/fonts/nothing/geist_mono_regular.woff2) format('woff2'); }
+html[data-ui="nothing"] {
+  /* Nothing OS 5.0: Geist for text, Geist Mono for labels, NType 82 for headings, Ndot as an accent only */
+  --font-body: 'Geist', var(--font-intl), system-ui, sans-serif;
+  --font-mono: 'Geist Mono', 'Space Mono', ui-monospace, monospace;
+  --n-yellow: #FFC700;
+  --n-ease: cubic-bezier(.4, 0, .2, 1);
+  --spring-fast: var(--n-ease); --spring-default: var(--n-ease); --spring-slow: var(--n-ease); --effects: var(--n-ease);
+  --m3-standard: var(--n-ease);
+  --r-pill: 4px; --r-chip: 6px; --r-hover: 4px; --r-press: 4px;
+  --r-card: 8px; --r-tile: 16px; --r-outer: 16px; --r-inner: 4px;
+}
+html[data-ui="nothing"] .home { --block-r: 16px; }
+html[data-ui="nothing"] body { line-height: 1.5; }
+
+/* Titles: one weight, tight lines, as the nothing.tech headings */
+html[data-ui="nothing"] h1, html[data-ui="nothing"] h2, html[data-ui="nothing"] h3, html[data-ui="nothing"] h4,
+html[data-ui="nothing"] .section-title, html[data-ui="nothing"] .gallery-section-title,
+html[data-ui="nothing"] .home .showcase-text h3, html[data-ui="nothing"] .project-info h3 {
+  font-family: var(--font-display); font-weight: 400 !important; letter-spacing: -.005em; line-height: 1.05;
+}
+/* Big numbers of the stat tiles in the dot-matrix font */
+html[data-ui="nothing"] .gh-stats .gh-stat strong,
+html[data-ui="nothing"] .gh-stats .gh-stat .gh-stat-value { font-family: var(--font-dot); font-weight: 400; letter-spacing: .02em; }
+
+/* Small labels: monospace capitals, 11-12px, no extra spacing (as Lettera Mono on nothing.tech) */
+html[data-ui="nothing"] .section-tag, html[data-ui="nothing"] .hero-tag,
+html[data-ui="nothing"] .feature-chips span, html[data-ui="nothing"] .project-tags span,
+html[data-ui="nothing"] .gh-stats .gh-stat-label,
+html[data-ui="nothing"] .footer, html[data-ui="nothing"] .footer a,
+html[data-ui="nothing"] .color-modes-title, html[data-ui="nothing"] .lang-toggle,
+html[data-ui="nothing"] .marquee-track {
+  font-family: var(--font-mono) !important; text-transform: uppercase; letter-spacing: .02em; font-weight: 400 !important;
+}
+html[data-ui="nothing"] .feature-chips span, html[data-ui="nothing"] .project-tags span { font-size: .72rem; }
+/* Section tags: no red, a neutral outlined label */
+html[data-ui="nothing"] .section-tag, html[data-ui="nothing"] .hero-tag {
+  background: transparent !important; color: var(--md-on-surface-variant) !important;
+  border: 1px solid var(--md-outline-variant); border-radius: 6px;
+}
+
+/* Buttons with text: 4px corners, capitals (as "DÉCOUVRIR" on nothing.tech) */
+html[data-ui="nothing"] .about-cta, html[data-ui="nothing"] .about-cta:hover, html[data-ui="nothing"] .about-cta:active,
+html[data-ui="nothing"] .back-link, html[data-ui="nothing"] .back-link:hover, html[data-ui="nothing"] .back-link:active,
+html[data-ui="nothing"] .cm-btn, html[data-ui="nothing"] .cm-btn:hover, html[data-ui="nothing"] .cm-btn:active,
+html[data-ui="nothing"] .cm-sha, html[data-ui="nothing"] .cm-sha:hover, html[data-ui="nothing"] .cm-sha:active,
+html[data-ui="nothing"] .color-modes button, html[data-ui="nothing"] .color-modes button:hover, html[data-ui="nothing"] .color-modes button:active,
+html[data-ui="nothing"] .contact-links a, html[data-ui="nothing"] .contact-links a:hover, html[data-ui="nothing"] .contact-links a:active,
+html[data-ui="nothing"] .dl-option, html[data-ui="nothing"] .dl-option:hover, html[data-ui="nothing"] .dl-option:active,
+html[data-ui="nothing"] .footer .footer-links.footer-buttons a, html[data-ui="nothing"] .footer .footer-links.footer-buttons a:hover,
+html[data-ui="nothing"] .help-external-link, html[data-ui="nothing"] .help-external-link:hover, html[data-ui="nothing"] .help-external-link:active,
+html[data-ui="nothing"] .lang-toggle, html[data-ui="nothing"] .lang-toggle:hover, html[data-ui="nothing"] .lang-toggle:active,
+html[data-ui="nothing"] .project-actions a, html[data-ui="nothing"] .project-actions a:hover, html[data-ui="nothing"] .project-actions a:active,
+html[data-ui="nothing"] .project-actions button, html[data-ui="nothing"] .project-actions button:hover, html[data-ui="nothing"] .project-actions button:active,
+html[data-ui="nothing"] .project-actions #download-trigger, html[data-ui="nothing"] .project-actions #download-trigger:hover, html[data-ui="nothing"] .project-actions #download-trigger:active,
+html[data-ui="nothing"] .rel-asset, html[data-ui="nothing"] .rel-asset:hover, html[data-ui="nothing"] .rel-asset:active,
+html[data-ui="nothing"] .rel-filter-btn:not(.cm-tr-btn), html[data-ui="nothing"] .rel-filter-btn:not(.cm-tr-btn):hover, html[data-ui="nothing"] .rel-filter-btn:not(.cm-tr-btn):active,
+html[data-ui="nothing"] .rel-gh, html[data-ui="nothing"] .rel-gh:hover, html[data-ui="nothing"] .rel-gh:active,
+html[data-ui="nothing"] .rel-more, html[data-ui="nothing"] .rel-more:hover, html[data-ui="nothing"] .rel-more:active,
+html[data-ui="nothing"] .rel-plat-sum, html[data-ui="nothing"] .rel-plat-sum:hover, html[data-ui="nothing"] .rel-plat-sum:active,
+html[data-ui="nothing"] .rel-toggle, html[data-ui="nothing"] .rel-toggle:hover, html[data-ui="nothing"] .rel-toggle:active,
+html[data-ui="nothing"] .color-random, html[data-ui="nothing"] .color-random:hover, html[data-ui="nothing"] .color-random:active {
+  border-radius: 4px !important; transform: none !important;
+}
+html[data-ui="nothing"] .project-actions a, html[data-ui="nothing"] .project-actions button,
+html[data-ui="nothing"] .contact-links a, html[data-ui="nothing"] .about-cta, html[data-ui="nothing"] .back-link,
+html[data-ui="nothing"] .help-external-link, html[data-ui="nothing"] .rel-gh, html[data-ui="nothing"] .rel-more {
+  text-transform: uppercase; font-weight: 400 !important; letter-spacing: .01em; font-family: var(--font-display);
+}
+/* Chips and filter pills: 6px, as the nothing.tech footer chips */
+html[data-ui="nothing"] .feature-chips span, html[data-ui="nothing"] .project-tags span,
+html[data-ui="nothing"] .feature-chips span:hover, html[data-ui="nothing"] .project-tags span:hover,
+html[data-ui="nothing"] .feature-chips span:active, html[data-ui="nothing"] .project-tags span:active { border-radius: 6px !important; }
+/* Connected groups lose their joined corners: separate 4px buttons */
+html[data-ui="nothing"] .project-actions { gap: 8px; }
+/* Icon-only buttons: plain circles (as the playground header) */
+html[data-ui="nothing"] .theme-toggle, html[data-ui="nothing"] .theme-toggle:hover, html[data-ui="nothing"] .theme-toggle:active,
+html[data-ui="nothing"] .nav-logo, html[data-ui="nothing"] .nav-logo:hover, html[data-ui="nothing"] .nav-logo:active,
+html[data-ui="nothing"] .cm-tr-btn, html[data-ui="nothing"] .cm-tr-btn:hover, html[data-ui="nothing"] .cm-tr-btn:active,
+html[data-ui="nothing"] .m3-carousel-btn, html[data-ui="nothing"] .m3-carousel-btn:hover, html[data-ui="nothing"] .m3-carousel-btn:active,
+html[data-ui="nothing"] .lightbox-close, html[data-ui="nothing"] .lightbox-close:hover,
+html[data-ui="nothing"] .dl-modal-close, html[data-ui="nothing"] .dl-modal-close:hover,
+html[data-ui="nothing"] .dl-back, html[data-ui="nothing"] .dl-back:hover { border-radius: 50% !important; transform: none !important; }
+
+/* Tiles and cards: flat, fixed corners, no lift */
+html[data-ui="nothing"] .gh-stats .gh-stat, html[data-ui="nothing"] .gh-stats .gh-stat:hover,
+html[data-ui="nothing"] .gh-stats .gh-stat:active,
+html[data-ui="nothing"] .gh-stats .gh-stat:first-child, html[data-ui="nothing"] .gh-stats .gh-stat:last-child { border-radius: 16px !important; }
+html[data-ui="nothing"] .home .showcase-media { box-shadow: none; border-radius: 12px 12px 0 0 !important; }
+html[data-ui="nothing"] .home .showcase-row:first-child .showcase-media { border-radius: 12px !important; }
+
+/* Hover: a small dim, no colour layer, no lift, no shape change (nothing.tech: opacity, .2s) */
+@media (hover: hover) and (pointer: fine) {
+  html[data-ui="nothing"] .project-actions a:hover, html[data-ui="nothing"] .project-actions button:hover,
+  html[data-ui="nothing"] .contact-links a:hover, html[data-ui="nothing"] .footer .footer-links.footer-buttons a:hover,
+  html[data-ui="nothing"] .back-link:hover, html[data-ui="nothing"] .about-cta:hover, html[data-ui="nothing"] .help-external-link:hover,
+  html[data-ui="nothing"] .lang-toggle:hover, html[data-ui="nothing"] .theme-toggle:hover, html[data-ui="nothing"] .nav-logo:hover,
+  html[data-ui="nothing"] .cm-tr-btn:hover, html[data-ui="nothing"] .rel-filter-btn:hover, html[data-ui="nothing"] .rel-gh:hover,
+  html[data-ui="nothing"] .rel-more:hover, html[data-ui="nothing"] .rel-asset:hover, html[data-ui="nothing"] .rel-plat-sum:hover,
+  html[data-ui="nothing"] .cm-btn:hover, html[data-ui="nothing"] .m3-carousel-btn:hover:not(:disabled),
+  html[data-ui="nothing"] .color-random:hover, html[data-ui="nothing"] .color-modes button:hover, html[data-ui="nothing"] .rel-toggle:hover {
+    opacity: .8;
+  }
+  /* keep the resting colours (the Material state layer is replaced by the dim) */
+  html[data-ui="nothing"] .project-actions a.tonal:hover, html[data-ui="nothing"] .project-actions button.tonal:hover,
+  html[data-ui="nothing"] .contact-links a:nth-child(n+2):hover, html[data-ui="nothing"] .footer .footer-links.footer-buttons a:hover,
+  html[data-ui="nothing"] .back-link:hover, html[data-ui="nothing"] .about-cta:hover, html[data-ui="nothing"] .help-external-link:hover,
+  html[data-ui="nothing"] .lang-toggle:hover, html[data-ui="nothing"] .theme-toggle:hover, html[data-ui="nothing"] .nav-logo:hover,
+  html[data-ui="nothing"] .cm-tr-btn:not(.is-active):hover, html[data-ui="nothing"] .rel-filter-btn:not(.is-active):not(.cm-tr-btn):hover,
+  html[data-ui="nothing"] .rel-gh:hover, html[data-ui="nothing"] .rel-more:hover, html[data-ui="nothing"] .rel-asset:hover,
+  html[data-ui="nothing"] .rel-plat-sum:hover, html[data-ui="nothing"] .cm-btn:not(.is-zip):hover,
+  html[data-ui="nothing"] .m3-carousel-btn:hover:not(:disabled), html[data-ui="nothing"] .color-random:not(.is-active):hover {
+    background-color: var(--md-secondary-container); color: var(--md-on-secondary-container);
+  }
+  html[data-ui="nothing"] .project-actions a:not(.tonal):hover, html[data-ui="nothing"] .project-actions button:not(.tonal):hover,
+  html[data-ui="nothing"] .contact-links a:first-child:hover, html[data-ui="nothing"] .rel-filter-btn.is-active:hover,
+  html[data-ui="nothing"] .cm-tr-btn.is-active:hover, html[data-ui="nothing"] .cm-btn.is-zip:hover,
+  html[data-ui="nothing"] .color-modes button.is-active:hover, html[data-ui="nothing"] .color-random.is-active:hover {
+    background-color: var(--md-primary); color: var(--md-on-primary);
+  }
+  html[data-ui="nothing"] .rel-card.is-latest .rel-asset:hover, html[data-ui="nothing"] .rel-card.is-latest .rel-plat-sum:hover {
+    background-color: var(--md-primary); color: var(--md-on-primary);
+  }
+  html[data-ui="nothing"] .project-card:hover, html[data-ui="nothing"] .showcase-media:hover,
+  html[data-ui="nothing"] .help-tile:hover, html[data-ui="nothing"] .gh-stats .gh-stat:hover { transform: none !important; opacity: .9; }
+}
+html[data-ui="nothing"] .md-ripple:active, html[data-ui="nothing"] a:active, html[data-ui="nothing"] button:active { opacity: .64; }
+html[data-ui="nothing"] a, html[data-ui="nothing"] button, html[data-ui="nothing"] .md-ripple,
+html[data-ui="nothing"] .project-card, html[data-ui="nothing"] .showcase-media, html[data-ui="nothing"] .gh-stat {
+  transition: opacity .2s var(--n-ease), background-color .2s var(--n-ease), color .2s var(--n-ease) !important;
+}
+/* The scrolling chip row stops moving: Nothing pages stay still */
+html[data-ui="nothing"] .marquee-track { animation-duration: 60s; }
+/* Sparser dot field, as the playground background (one fine dot every 20px) */
+html[data-ui="nothing"] .project-page-header, html[data-ui="nothing"] .hero-grid {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--md-on-background) 18%, transparent) 1px, transparent 1.4px);
+  background-size: 20px 20px;
+}
+/* the language button sits in the row of round icon buttons: a pill, as the playground header */
+html[data-ui="nothing"] .lang-toggle, html[data-ui="nothing"] .lang-toggle:hover, html[data-ui="nothing"] .lang-toggle:active { border-radius: 999px !important; }
+
+/* ---------- Nothing OS 5.0 (nothing.tech/nothing-os) ----------
+   - one yellow call to action (as "Create your app" / "S'inscrire"), black text on it
+   - Lucent: the round header buttons are frosted glass over the page, borderless
+   - dark mode: a #181818 page with near-black cards, grey body text */
+html[data-ui="nothing"] .project-actions #download-trigger,
+html[data-ui="nothing"] .project-actions #download-trigger:hover {
+  background: var(--n-yellow) !important; color: #000 !important;
+}
+html[data-ui="nothing"] .theme-toggle, html[data-ui="nothing"] .nav-logo, html[data-ui="nothing"] .lang-toggle,
+html[data-ui="nothing"] .nav .cm-tr-btn, html[data-ui="nothing"] .nav a, html[data-ui="nothing"] .nav button {
+  background-color: color-mix(in srgb, var(--md-surface-container-high) 62%, transparent) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+}
+html[data-ui="nothing"][data-theme="dark"] .theme-toggle, html[data-ui="nothing"][data-theme="dark"] .nav-logo,
+html[data-ui="nothing"][data-theme="dark"] .lang-toggle, html[data-ui="nothing"][data-theme="dark"] .nav a,
+html[data-ui="nothing"][data-theme="dark"] .nav button { background-color: rgb(244 244 244 / .1) !important; }
+html[data-ui="nothing"] p { text-wrap: pretty; }
+html[data-ui="nothing"] h1, html[data-ui="nothing"] h2 { text-wrap: balance; }
