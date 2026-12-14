@@ -73,6 +73,13 @@ targets:
         buildPhase: resources
       - path: ../shared/src/commonMain/composeResources/font/space_mono_regular.otf
         buildPhase: resources
+      # Geist and Geist Mono: the Nothing OS 5.0 system typeface (SIL OFL 1.1)
+      - path: ../shared/src/commonMain/composeResources/font/geist_regular.ttf
+        buildPhase: resources
+      - path: ../shared/src/commonMain/composeResources/font/geist_medium.ttf
+        buildPhase: resources
+      - path: ../shared/src/commonMain/composeResources/font/geist_mono_regular.ttf
+        buildPhase: resources
     info:
       path: Widgets/Info.plist
       properties:
@@ -85,6 +92,9 @@ targets:
           - ntype82_regular.otf
           - ntype82_headline.otf
           - space_mono_regular.otf
+          - geist_regular.ttf
+          - geist_medium.ttf
+          - geist_mono_regular.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

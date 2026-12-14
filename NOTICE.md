@@ -40,7 +40,7 @@ in site/assets/fonts/noto) for the alphabets Google Sans Flex lacks.
 
 ### Fonts
 
-Google Sans Flex, Inter, Roboto, Roboto Slab, Open Sans, Space Grotesk, Space Mono, Dancing Script, Mynerve,
+Google Sans Flex, Geist, Geist Mono (Vercel), Inter, Roboto, Roboto Slab, Open Sans, Space Grotesk, Space Mono, Dancing Script, Mynerve,
 Single Day, Spirax and Betania Patmos GDL are under the SIL Open Font License 1.1 (Roboto also under Apache-2.0).
 The Nothing fonts (Ndot 55, Ndot 57, NType 82) and the Nothing launcher icons are © Nothing Technology Ltd.;
 they come from the original LastStats app as they were shipped there.

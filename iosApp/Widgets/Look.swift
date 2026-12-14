@@ -152,8 +152,8 @@ struct Waves: Shape {
     }
 }
 
-/// Fonts: the rounded system font for Material You; the Nothing fonts (dot matrix numbers, NType 82 text,
-/// Space Mono labels) for Nothing. The font files come with the widget.
+/// Fonts: the rounded system font for Material You; for Nothing, as Nothing OS 5.0: dot matrix numbers,
+/// NType 82 titles, Geist text and Geist Mono labels. The font files come with the widget.
 struct Fonts {
     let nothing: Bool
 
@@ -162,15 +162,15 @@ struct Fonts {
     }
 
     func title(_ size: CGFloat) -> Font {
-        nothing ? .custom("NType82HeadlineRegular", size: size) : .system(size: size, weight: .bold, design: .rounded)
+        nothing ? .custom("NType82Regular", size: size) : .system(size: size, weight: .bold, design: .rounded)
     }
 
     func body(_ size: CGFloat) -> Font {
-        nothing ? .custom("NType82Regular", size: size) : .system(size: size, weight: .medium, design: .rounded)
+        nothing ? .custom("Geist-Regular", size: size) : .system(size: size, weight: .medium, design: .rounded)
     }
 
     func label(_ size: CGFloat) -> Font {
-        nothing ? .custom("SpaceMonoRegular", size: size - 1) : .system(size: size, weight: .medium, design: .rounded)
+        nothing ? .custom("GeistMono-Regular", size: size - 1) : .system(size: size, weight: .medium, design: .rounded)
     }
 }
 

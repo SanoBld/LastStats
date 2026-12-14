@@ -102,22 +102,22 @@
     return o;
   }
 
-  // Nothing: black, white, greys and the red of the brand, used sparingly (community brand references)
+  // Nothing: black, white, greys and the red of the brand, used sparingly (values measured on nothing.tech)
   const RED = '#D71921';
   // As Nothing OS: ink for buttons and selections, flat grey or white tiles on the page, red for what is "on"
   function nothingScheme(dark) {
-    const ink = dark ? '#FFFFFF' : '#000000', paper = dark ? '#000000' : '#EBEBEB';
+    const ink = dark ? '#FFFFFF' : '#000000', paper = dark ? '#181818' : '#F4F4F4'; // #181818: nothing.tech/nothing-os
     return {
       primary: ink, 'on-primary': dark ? '#000000' : '#FFFFFF',
       'primary-container': dark ? '#262626' : '#FFFFFF', 'on-primary-container': ink,
-      secondary: dark ? '#B1B3B3' : '#5E5E5E', 'on-secondary': dark ? '#000000' : '#FFFFFF',
+      secondary: dark ? '#B1B3B3' : '#595A5A', 'on-secondary': dark ? '#000000' : '#FFFFFF',
       'secondary-container': dark ? '#262626' : '#FFFFFF', 'on-secondary-container': ink,
       tertiary: RED, 'on-tertiary': '#FFFFFF', 'tertiary-container': RED, 'on-tertiary-container': '#FFFFFF',
       background: paper, 'on-background': ink, surface: paper, 'on-surface': ink,
-      'on-surface-variant': dark ? '#B1B3B3' : '#5E5E5E', outline: dark ? '#4A4A4A' : '#B1B3B3', 'outline-variant': dark ? '#2A2A2A' : '#D6D6D6',
-      'surface-container-lowest': dark ? '#000000' : '#FFFFFF', 'surface-container-low': dark ? '#111111' : '#F6F6F6',
-      'surface-container': dark ? '#161616' : '#FFFFFF', 'surface-container-high': dark ? '#1C1C1C' : '#FFFFFF',
-      'surface-container-highest': dark ? '#262626' : '#F2F2F2',
+      'on-surface-variant': dark ? '#9B9D9D' : '#595A5A', outline: dark ? '#4A4A4A' : '#B1B3B3', 'outline-variant': dark ? '#2A2A2A' : '#D8D9D9',
+      'surface-container-lowest': dark ? '#040404' : '#FFFFFF', 'surface-container-low': dark ? '#0E0E0E' : '#F6F6F6',
+      'surface-container': dark ? '#040404' : '#FFFFFF', 'surface-container-high': dark ? '#040404' : '#FFFFFF',
+      'surface-container-highest': dark ? '#242424' : '#E8E8E8',
       error: RED, 'on-error': '#FFFFFF', 'error-container': dark ? '#3A1214' : '#FFDAD8', 'on-error-container': dark ? '#FFDAD8' : '#410004',
       'inverse-primary': RED, shadow: '#000000', red: RED,
     };

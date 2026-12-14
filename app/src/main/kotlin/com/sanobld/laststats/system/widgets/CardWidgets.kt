@@ -129,8 +129,12 @@ internal object CardKit {
     fun sunny(cx: Float, cy: Float, s: Float) = waves(cx, cy, s, 8, 0.10f)
 
     fun font(context: Context, bold: Boolean): Typeface {
-        // Nothing style: NType 82 (headline for bold), loaded from the app's shared resources
-        if (WidgetLook.nothing) NothingFonts.get(context, if (bold) "ntype82_headline.otf" else "ntype82_regular.otf")?.let { return it }
+        // Nothing style (Nothing OS 5.0): NType 82 headline for bold (big numbers then use the dot font),
+        // Geist for plain text; loaded from the app's shared resources
+        if (WidgetLook.nothing) {
+            val f = if (bold) "ntype82_headline.otf" else "geist_regular.ttf"
+            (NothingFonts.get(context, f) ?: NothingFonts.get(context, "ntype82_regular.otf"))?.let { return it }
+        }
         return materialFont(context, bold)
     }
 

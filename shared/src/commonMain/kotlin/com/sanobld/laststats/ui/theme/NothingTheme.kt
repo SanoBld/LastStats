@@ -16,8 +16,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /**
- * The Nothing look (as on Nothing phones): monochrome black, white and greys, one red accent,
- * the dot-matrix Ndot font for big numbers, NType 82 for headings, a grotesk sans for text and Space Mono for labels.
+ * The Nothing look, as Nothing OS 5.0: monochrome black, white and greys, one red accent,
+ * Geist (the Nothing OS 5.0 system typeface) for text, Geist Mono for labels, NType 82 for headings,
+ * and the dot-matrix Ndot kept for accents only (big numbers).
  * Chosen in Settings > Appearance > Interface style, in place of Material You.
  */
 object NothingUi {
@@ -88,7 +89,7 @@ object NothingUi {
             primaryContainer = Red,
             onPrimaryContainer = Color.White,
             inversePrimary = Red,
-            secondary = Color(0xFF5E5E5E),
+            secondary = Color(0xFF595A5A),
             onSecondary = Color.White,
             secondaryContainer = Color(0xFF1B1B1B),
             onSecondaryContainer = Color.White,
@@ -96,12 +97,12 @@ object NothingUi {
             onTertiary = Color.White,
             tertiaryContainer = Color.White,
             onTertiaryContainer = Color.Black,
-            background = Color(0xFFEBEBEB),
+            background = LightGrey,
             onBackground = Color.Black,
-            surface = Color(0xFFEBEBEB),
+            surface = LightGrey,
             onSurface = Color.Black,
             surfaceVariant = Color(0xFFE0E0E0),
-            onSurfaceVariant = Color(0xFF5E5E5E),
+            onSurfaceVariant = Color(0xFF595A5A),
             surfaceTint = Color.Transparent,
             inverseSurface = Color.Black,
             inverseOnSurface = Color.White,
@@ -110,29 +111,28 @@ object NothingUi {
             errorContainer = Color(0xFFFFDAD8),
             onErrorContainer = Color(0xFF410004),
             outline = Grey,
-            outlineVariant = Color(0xFFD6D6D6),
+            outlineVariant = Color(0xFFD8D9D9),
             scrim = Color.Black,
             surfaceBright = Color.White,
-            surfaceDim = Color(0xFFDDDDDD),
+            surfaceDim = Color(0xFFE4E4E4),
             surfaceContainerLowest = Color.White,
             surfaceContainerLow = Color(0xFFF6F6F6),
             surfaceContainer = Color.White,
             surfaceContainerHigh = Color.White,
-            surfaceContainerHighest = Color(0xFFF2F2F2),
+            surfaceContainerHighest = Color(0xFFE8E8E8),
         )
     }
 
     /**
-     * Ndot 55 (dot matrix; Ndot 57 is deprecated by Nothing) for big numbers and display titles, NType 82 Headline
-     * for headings, Space Grotesk for text, a monospace for labels (Nothing uses Lettera Mono, a paid font:
-     * Space Mono, free, stands in).
+     * As Nothing OS 5.0 and nothing.tech/nothing-os: Geist for every text, Geist Mono for small labels,
+     * NType 82 Regular for headings, Ndot 55 only for big numbers (the dot matrix is now an accent).
      */
     fun typography(): Typography {
         val d = Typography()
         val dot = FontCatalog.familyFor("Ndot55", null) ?: FontFamily.Default
         val type = FontCatalog.familyFor("NType82", null) ?: FontFamily.Default
-        val sans = FontCatalog.familyFor("SpaceGrotesk", null) ?: FontFamily.SansSerif
-        val mono = FontCatalog.familyFor("SpaceMono", null) ?: FontFamily.Monospace
+        val sans = FontCatalog.familyFor("Geist", null) ?: FontCatalog.familyFor("SpaceGrotesk", null) ?: FontFamily.SansSerif
+        val mono = FontCatalog.familyFor("GeistMono", null) ?: FontCatalog.familyFor("SpaceMono", null) ?: FontFamily.Monospace
         fun TextStyle.f(family: FontFamily, weight: FontWeight = FontWeight.Normal, spacing: Float? = null) =
             copy(fontFamily = family, fontWeight = weight, letterSpacing = spacing?.em ?: letterSpacing)
         return d.copy(
@@ -140,23 +140,30 @@ object NothingUi {
             displayLarge = d.displayLarge.f(dot, spacing = 0.02f),
             displayMedium = d.displayMedium.f(dot, spacing = 0.02f),
             displaySmall = d.displaySmall.f(dot, spacing = 0.02f),
-            // Page and section headings in NType 82, as the Nothing OS settings titles
-            headlineLarge = d.headlineLarge.f(type, FontWeight.Bold),
-            headlineMedium = d.headlineMedium.f(type, FontWeight.Bold),
-            headlineSmall = d.headlineSmall.f(type, FontWeight.Bold),
-            titleLarge = d.titleLarge.f(type, FontWeight.Bold),
-            // Rows, text and buttons in a plain grotesk sans, as in Nothing OS lists
+            // Page and section headings in NType 82 Regular (weight 400), as nothing.tech and the
+            // Nothing OS settings titles: Nothing never sets its headings in bold
+            headlineLarge = d.headlineLarge.f(type),
+            headlineMedium = d.headlineMedium.f(type),
+            headlineSmall = d.headlineSmall.f(type),
+            titleLarge = d.titleLarge.f(type),
+            // Rows, text and buttons in Geist, the Nothing OS 5.0 system typeface
             titleMedium = d.titleMedium.f(sans),
             titleSmall = d.titleSmall.f(sans),
             bodyLarge = d.bodyLarge.f(sans),
             bodyMedium = d.bodyMedium.f(sans),
             bodySmall = d.bodySmall.f(sans),
-            labelLarge = d.labelLarge.f(sans, spacing = 0.01f),
+            labelLarge = d.labelLarge.f(sans, FontWeight.Medium, spacing = 0.01f),
             // Small technical labels in monospace, spaced, as the "STREAK" or "TOTAL TIME" captions
-            labelMedium = d.labelMedium.f(mono, spacing = 0.06f),
-            labelSmall = d.labelSmall.f(mono, spacing = 0.08f),
+            labelMedium = d.labelMedium.f(mono, spacing = 0.03f),
+            labelSmall = d.labelSmall.f(mono, spacing = 0.04f),
         )
     }
+
+    /** Nothing motion: the standard curve (as nothing.tech), short, never a bounce. */
+    val Ease = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+    const val FastMs = 150
+    const val MediumMs = 250
+    const val PageMs = 300
 
     /** Rounded cards and pill buttons, softer than Material You's big shapes. */
     val shapes = Shapes(

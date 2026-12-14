@@ -159,7 +159,20 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
         motionScheme = motionScheme,
     ) {
         val indication = androidx.compose.material3.ripple()
+        // Nothing: a press is a light dim, not a visible Material ripple wave
+        @OptIn(ExperimentalMaterial3Api::class)
+        val rippleConfig = remember(nothing) {
+            if (nothing) {
+                androidx.compose.material3.RippleConfiguration(
+                    rippleAlpha = androidx.compose.material.ripple.RippleAlpha(0.06f, 0.08f, 0.04f, 0.08f),
+                )
+            } else {
+                androidx.compose.material3.RippleConfiguration()
+            }
+        }
+        @OptIn(ExperimentalMaterial3Api::class)
         CompositionLocalProvider(
+            androidx.compose.material3.LocalRippleConfiguration provides rippleConfig,
             LocalIsDarkTheme provides dark,
             LocalReducedMotion provides reduced,
             com.sanobld.laststats.ui.theme.LocalNoAnimations provides noAnims,
