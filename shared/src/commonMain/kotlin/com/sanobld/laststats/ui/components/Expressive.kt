@@ -42,6 +42,13 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import com.sanobld.laststats.ui.theme.m3Clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -149,6 +156,11 @@ fun SegmentedToggle(
     onSelected: (Int) -> Unit,
 ) {
     val haptic = rememberHaptics()
+    // Nothing OS 5.0: one pill track, the picked segment is a lighter pill that slides
+    if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
+        NothingSegmented(selectedIndex, labels, modifier, icons, enabled) { haptic(M3Haptic.Selection); onSelected(it) }
+        return
+    }
     Row(
         modifier = modifier.fillMaxWidth().height(48.dp),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -204,6 +216,65 @@ fun SegmentedToggle(
     }
 }
 
+/** Tabs of Nothing OS 5.0 ("Seconds / Minutes", "Featured / Your creations"): a grey pill track, a light pill on the picked one. */
+@Composable
+private fun NothingSegmented(
+    selectedIndex: Int,
+    labels: List<String?>,
+    modifier: Modifier,
+    icons: List<ImageVector?>?,
+    enabled: Boolean,
+    onSelected: (Int) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = com.sanobld.laststats.ui.theme.LocalIsDarkTheme.current
+    val track = if (dark) Color(0xFF1C1C1C) else Color(0xFFE6E6E6)
+    val pill = if (dark) Color(0xFF3A3A3A) else Color.White
+    val n = labels.size.coerceAtLeast(1)
+    val pos by androidx.compose.animation.core.animateFloatAsState(
+        selectedIndex.coerceAtLeast(0).toFloat(),
+        androidx.compose.animation.core.tween(250, easing = com.sanobld.laststats.ui.theme.NothingUi.Ease),
+        label = "nothingTab",
+    )
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier.fillMaxWidth().height(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(track).padding(4.dp),
+    ) {
+        val w = maxWidth / n
+        // the sliding pill
+        if (selectedIndex >= 0) {
+            Box(
+                Modifier.offset(x = w * pos).width(w).fillMaxHeight()
+                    .clip(androidx.compose.foundation.shape.CircleShape).background(pill),
+            )
+        }
+        Row(Modifier.fillMaxSize()) {
+            labels.forEachIndexed { index, label ->
+                val on = index == selectedIndex
+                val ink by androidx.compose.animation.animateColorAsState(
+                    if (on) scheme.onSurface else scheme.onSurfaceVariant, label = "tabInk",
+                )
+                Row(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .semantics { this.selected = on }
+                        .then(if (enabled) Modifier.m3Clickable(onClick = { if (!on) onSelected(index) }) else Modifier),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val icon = icons?.getOrNull(index)
+                    if (icon != null) {
+                        Icon(icon, contentDescription = label, tint = ink, modifier = Modifier.size(18.dp))
+                        if (label != null) Spacer(Modifier.width(6.dp))
+                    }
+                    if (label != null) {
+                        Text(label, style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun ExpressiveSwitch(
     checked: Boolean,
@@ -224,6 +295,16 @@ fun ExpressiveSwitch(
             },
         modifier = modifier,
         enabled = enabled,
+        colors = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
+            val dark = com.sanobld.laststats.ui.theme.LocalIsDarkTheme.current
+            SwitchDefaults.colors(
+                uncheckedTrackColor = if (dark) Color(0xFF3A3A3A) else Color(0xFFD8D9D9),
+                uncheckedThumbColor = if (dark) Color(0xFF9B9D9D) else Color.White,
+                uncheckedBorderColor = Color.Transparent,
+            )
+        } else {
+            SwitchDefaults.colors()
+        },
         // Nothing OS switches: a plain thumb, no icon
         thumbContent = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) null else {
             {

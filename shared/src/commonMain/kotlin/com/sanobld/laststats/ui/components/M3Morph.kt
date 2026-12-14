@@ -283,7 +283,7 @@ fun M3SegmentTile(
     val shape = segmentedGroupShape(index == 0, index == count - 1, pressed)
     Box(
         modifier
-            .padding(bottom = 4.dp)
+            .padding(bottom = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) 2.dp else 4.dp)
             .clip(shape)
             .background(color)
             .observePress { pressed = it },

@@ -216,9 +216,11 @@ val LocalBottomBarSpace = androidx.compose.runtime.compositionLocalOf { 0.dp }
 @Composable
 private fun ClassicTabBar(selectedIndex: Int, showLabels: Boolean, onSelect: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val nothingBar = com.sanobld.laststats.ui.theme.LocalNothingUi.current
     Column {
         androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant.copy(alpha = 0.35f))
-        ShortNavigationBar(containerColor = scheme.surfaceContainer) {
+        // Nothing: the bar has the colour of the page, only a hairline above it
+        ShortNavigationBar(containerColor = if (nothingBar) scheme.surface else scheme.surfaceContainer) {
             for (i in 0 until AppTab.NARROW_COUNT) {
                 val tab = AppTab.entries[i]
                 val selected = i == selectedIndex
@@ -252,10 +254,11 @@ private fun ClassicTabBar(selectedIndex: Int, showLabels: Boolean, onSelect: (In
                         null
                     },
                     colors = ShortNavigationBarItemDefaults.colors(
-                        selectedIconColor = scheme.onSecondaryContainer,
+                        // Nothing OS 5.0: the active item is an ink pill (black on light, white on dark)
+                        selectedIconColor = if (nothingBar) scheme.onPrimary else scheme.onSecondaryContainer,
                         selectedTextColorTopIconPosition = scheme.onSurface,
                         selectedTextColorStartIconPosition = scheme.onSurface,
-                        selectedIndicatorColor = scheme.secondaryContainer,
+                        selectedIndicatorColor = if (nothingBar) scheme.primary else scheme.secondaryContainer,
                         unselectedIconColor = scheme.onSurfaceVariant,
                         unselectedTextColor = scheme.onSurfaceVariant,
                     ),

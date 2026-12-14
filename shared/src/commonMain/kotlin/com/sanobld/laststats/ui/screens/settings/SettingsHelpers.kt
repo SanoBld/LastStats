@@ -261,8 +261,9 @@ fun SettingsSection(
         Text(
             label,
             style = MaterialTheme.typography.titleSmall,
-            color = scheme.primary,
-            fontWeight = FontWeight.Medium,
+            // Nothing OS 5.0: section names in plain grey text
+            color = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) scheme.onSurfaceVariant else scheme.primary,
+            fontWeight = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) FontWeight.Normal else FontWeight.Medium,
             modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 32.dp, bottom = 12.dp),
         )
         scope.rows.forEachIndexed { i, r ->

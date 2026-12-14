@@ -92,8 +92,9 @@ object NothingUi {
             inversePrimary = Red,
             secondary = Color(0xFF595A5A),
             onSecondary = Color.White,
-            secondaryContainer = Color(0xFF1B1B1B),
-            onSecondaryContainer = Color.White,
+            // Nothing OS 5.0 secondary buttons ("Cancel", "Done"): a light grey pill with black text
+            secondaryContainer = Color(0xFFE6E6E6),
+            onSecondaryContainer = Color.Black,
             tertiary = Red,
             onTertiary = Color.White,
             tertiaryContainer = Color.White,
@@ -155,7 +156,7 @@ object NothingUi {
             bodySmall = d.bodySmall.f(sans),
             labelLarge = d.labelLarge.f(sans, FontWeight.Medium, spacing = 0.01f),
             // Small technical labels in monospace, spaced, as the "STREAK" or "TOTAL TIME" captions
-            labelMedium = d.labelMedium.f(mono, spacing = 0.03f),
+            labelMedium = d.labelMedium.f(sans, spacing = 0.01f),
             labelSmall = d.labelSmall.f(mono, spacing = 0.04f),
         )
     }
