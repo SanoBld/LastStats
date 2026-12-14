@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-14T07:25:56Z",
+  "updated": "2026-12-14T19:33:05Z",
   "commits": [
+    {
+      "sha": "8331cc03f2f19181f18ed3a1c2379de835a571ac",
+      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
+      "date": "2026-12-14T19:32:38Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/8331cc03f2f19181f18ed3a1c2379de835a571ac",
+      "tags": []
+    },
+    {
+      "sha": "42d4e474686ff2aec731cb322cd1124a61ada19a",
+      "message": "feat: introduce Nothing interface style and related settings\n\n- Added a new interface style \"Nothing\" alongside \"Material You\" with a black and white theme and red accents.\n- Updated the first setup to use consistent selectors across the app.\n- Introduced a new `UiStylePicker` component for selecting interface styles.\n- Enhanced the `AppearancePage` to include the new style setting.\n- Updated localization files for multiple languages to include new strings related to the Nothing style.\n- Modified theme handling to support the new Nothing style, including color schemes and typography.\n- Adjusted image shape handling to accommodate the Nothing style's requirements.",
+      "date": "2026-12-14T19:32:31Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/42d4e474686ff2aec731cb322cd1124a61ada19a",
+      "tags": []
+    },
     {
       "sha": "ae67e47853c7b543dccc9e835c85ec5bcf4919a9",
       "message": "chore: bump version to 5.0.1 [skip ci]",
@@ -2703,24 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/acd66fa410c2eac628079d8769b1e89e4de1a2a9",
-      "tags": []
-    },
-    {
-      "sha": "59e0d5c1859f033106cc3213b7aa2384f3a15982",
-      "message": "feat: ajouter des textes et des messages pour le style Nothing OS en cours d'amélioration, et mise à jour des traductions pour le changement de clé API",
-      "date": "2026-10-08T18:49:15Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/59e0d5c1859f033106cc3213b7aa2384f3a15982",
-      "tags": []
-    },
-    {
-      "sha": "8f3229af4759557a6aecc3f1d951200b4763ea21",
-      "message": "feat: add functionality to change API key in account settings\n\n- Implemented a dialog for users to change their API key or switch to the app's internal key.\n- Updated FAQ section to include information about changing the API key.\n- Enhanced localization strings for Portuguese, Russian, and Chinese to reflect new features and instructions.\n- Added logic to validate the new API key and check its validity with Last.fm before saving.\n- Updated account manager to handle API key updates and synchronize preferences accordingly.",
-      "date": "2026-10-08T18:38:05Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/8f3229af4759557a6aecc3f1d951200b4763ea21",
       "tags": []
     }
   ]
