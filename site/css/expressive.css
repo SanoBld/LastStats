@@ -1062,8 +1062,10 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 .home .showcase-text p { color: color-mix(in srgb, var(--on) 84%, transparent); font-size: 1rem; line-height: 1.6; }
 /* the screen peeks up from the bottom of the block */
 .home .showcase-media {
-  flex: 0 0 auto; width: min(64%, 270px); height: 330px; margin: auto auto 0;
-  border-radius: var(--r-tile) var(--r-tile) 0 0;
+  /* 16px more than seen, hidden under the bottom edge of the block: lifting it on hover
+     or shrinking it on press never opens a gap at the bottom */
+  flex: 0 0 auto; width: min(64%, 270px); height: calc(330px + 16px); margin: auto auto -16px;
+  border-radius: var(--r-tile) var(--r-tile) 0 0; transform-origin: 50% 100%;
   box-shadow: 0 -6px 30px -14px rgb(0 0 0 / .45);
 }
 .home .showcase-media img, .home .showcase-media video { height: auto; object-position: top; }
@@ -1086,9 +1088,9 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   .home .showcase-row:first-child { flex-direction: column; align-items: stretch; padding-bottom: 0; }
   .home .showcase-row:first-child .showcase-text { order: -1; }
   .home .showcase-row:first-child .showcase-media {
-    width: min(64%, 260px); height: 300px; margin: auto auto 0; border-radius: var(--r-tile) var(--r-tile) 0 0;
+    width: min(64%, 260px); height: calc(300px + 16px); margin: auto auto -16px; border-radius: var(--r-tile) var(--r-tile) 0 0;
   }
-  .home .showcase-media { height: 300px; }
+  .home .showcase-media { height: calc(300px + 16px); }
 }
 
 /* Gallery: the carousel in its own block */

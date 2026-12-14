@@ -109,6 +109,8 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
     val state = container.state
 
     val mode by settings.collectAsState(Prefs.theme)
+    val uiStyle by settings.collectAsState(Prefs.uiStyle)
+    val nothing = uiStyle == NothingUi.KEY
     val fontKey by settings.collectAsState(Prefs.appFont)
     val textScale by settings.collectAsState(Prefs.textScale)
     val blurSetting by settings.collectAsState(Prefs.motionBlur)
@@ -121,16 +123,22 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
     val dark = isDarkFor(mode, isSystemInDarkTheme())
     val motionScheme = remember { androidx.compose.material3.MotionScheme.expressive() }
     val noAnims = animLevel >= 2
-    val target = resolveColorScheme(dark)
+    val materialTarget = resolveColorScheme(dark)
+    // Nothing style: its own monochrome scheme with the red accent, whatever the accent settings
+    val target = if (nothing) remember(dark) { NothingUi.scheme(dark) } else materialTarget
     // No animations: the colours change at once (no tween of the whole scheme on every change)
     val animated = animatedScheme(target, motionScheme.defaultEffectsSpec())
     val scheme = if (noAnims) target else animated
     val expressiveFonts = rememberExpressiveFonts()
-    val typography = remember(fontKey, customFamily, expressiveFonts) {
-        appTypography(
-            FontCatalog.familyFor(fontKey, customFamily),
-            if (fontKey == FontCatalog.DEFAULT_KEY) expressiveFonts else null,
-        )
+    val typography = remember(fontKey, customFamily, expressiveFonts, nothing) {
+        if (nothing) {
+            NothingUi.typography()
+        } else {
+            appTypography(
+                FontCatalog.familyFor(fontKey, customFamily),
+                if (fontKey == FontCatalog.DEFAULT_KEY) expressiveFonts else null,
+            )
+        }
     }
     // Text drawn on canvases (charts, rings) is measured outside the theme: it reads the app font here
     androidx.compose.runtime.SideEffect { CanvasFont.family = typography.labelMedium.fontFamily }
@@ -141,7 +149,7 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
     androidx.compose.material3.MaterialExpressiveTheme(
         colorScheme = scheme,
         typography = typography,
-        shapes = AppShapes,
+        shapes = if (nothing) NothingUi.shapes else AppShapes,
         motionScheme = motionScheme,
     ) {
         val indication = androidx.compose.material3.ripple()
@@ -150,6 +158,7 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
             LocalReducedMotion provides reduced,
             com.sanobld.laststats.ui.theme.LocalNoAnimations provides noAnims,
             LocalBlurEnabled provides blurOn,
+            LocalNothingUi provides nothing,
             LocalIndication provides indication,
         ) {
             AppTextScale(

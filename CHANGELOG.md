@@ -40,6 +40,8 @@
 - New option to show or hide the photos in the widgets
 
 ### App
+- New Nothing interface style, next to Material You: black and white with a red accent, the Nothing dot font and round covers, in Appearance and in the first setup
+- The first setup uses the same selectors as the rest of the app (connected buttons, search field, buttons)
 - A Settings button on every error screen (Dashboard, Rankings, Charts, History, Search), so a service or API key problem can always be fixed from the app
 - Settings: the big groups open on their own pages, no more long scrolling (Appearance: covers and shapes, interface, widgets; Dashboard: header and animations, Discover; Sync: friends; Backup: crash log; Account: API keys)
 - The notification for regular syncs is off by default (the full history download still shows its progress)

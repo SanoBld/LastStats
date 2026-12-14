@@ -138,6 +138,13 @@ fun AppearancePage(nav: NavController) {
     val isDarkNow = scheme.surface.luminance() < 0.5f
 
     SettingsPageFrame(nav, L.settingsAppearance) {
+        // Material You or Nothing: the look of the whole interface
+        SettingsSection(tx("ui_style_t"), footer = tx("ui_style_s")) {
+            row {
+                com.sanobld.laststats.ui.components.UiStylePicker(Modifier.padding(12.dp))
+            }
+        }
+
         // Covers, interface and widgets each open their own page
         AppearanceSubPageLinks(nav)
 
