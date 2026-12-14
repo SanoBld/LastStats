@@ -15,6 +15,11 @@
     } catch (e) { return null; }
   };
   let mode = rdMode(localStorage) || rdMode(sessionStorage) || 'mono';
+  // Look of the whole site, as in the app (Appearance > Interface style): material | nothing
+  const UKEY = 'ui-style';
+  const rdUi = (st) => { try { const v = st.getItem(UKEY); return v === 'material' || v === 'nothing' ? v : null; } catch (e) { return null; } };
+  let ui = rdUi(localStorage) || rdUi(sessionStorage) || 'material';
+  document.documentElement.setAttribute('data-ui', ui);
   const rnd = () => Math.floor(Math.random() * 360);
   const read = (st, k) => { try { const v = parseInt(st.getItem(k), 10); return v >= 0 && v <= 360 ? v : null; } catch (e) { return null; } };
   const savedHue = read(localStorage, KEY);
@@ -97,10 +102,32 @@
     return o;
   }
 
+  // Nothing: black, white, greys and the red of the brand, used sparingly (community brand references)
+  const RED = '#D71921';
+  function nothingScheme(dark) {
+    const ink = dark ? '#FFFFFF' : '#000000', paper = dark ? '#000000' : '#F4F4F4';
+    return {
+      primary: ink, 'on-primary': dark ? '#000000' : '#FFFFFF',
+      'primary-container': dark ? '#242424' : '#E4E4E4', 'on-primary-container': ink,
+      secondary: ink, 'on-secondary': dark ? '#000000' : '#FFFFFF',
+      'secondary-container': dark ? '#1E1E1E' : '#EAEAEA', 'on-secondary-container': ink,
+      tertiary: RED, 'on-tertiary': '#FFFFFF', 'tertiary-container': dark ? '#2C2C2C' : '#DCDCDC', 'on-tertiary-container': ink,
+      background: paper, 'on-background': ink, surface: paper, 'on-surface': ink,
+      'on-surface-variant': dark ? '#B1B3B3' : '#5E5E5E', outline: dark ? '#4A4A4A' : '#B1B3B3', 'outline-variant': dark ? '#2A2A2A' : '#DCDCDC',
+      'surface-container-lowest': dark ? '#000000' : '#FFFFFF', 'surface-container-low': dark ? '#0D0D0D' : '#FAFAFA',
+      'surface-container': dark ? '#141414' : '#FFFFFF', 'surface-container-high': dark ? '#1B1B1B' : '#EBEBEB',
+      'surface-container-highest': dark ? '#242424' : '#E2E2E2',
+      error: RED, 'on-error': '#FFFFFF', 'error-container': dark ? '#3A1214' : '#FFDAD8', 'on-error-container': dark ? '#FFDAD8' : '#410004',
+      'inverse-primary': RED, shadow: '#000000', red: RED,
+    };
+  }
+
   function apply(hue) {
   setLogo(hue);
-  const light = tune(scheme(hue, mode, false), mode, false);
-  const dark = tune(scheme(hue, mode, true), mode, true);
+  document.documentElement.setAttribute('data-ui', ui);
+  const nothing = ui === 'nothing';
+  const light = nothing ? nothingScheme(false) : tune(scheme(hue, mode, false), mode, false);
+  const dark = nothing ? nothingScheme(true) : tune(scheme(hue, mode, true), mode, true);
   document.documentElement.setAttribute('data-style', mode);
   const block = (o) => Object.keys(o).map((k) => `--md-${k}:${o[k]}`).join(';');
 
@@ -136,6 +163,8 @@
         '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-3.9-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/></svg>' +
       '</button>' +
       '<div class="color-menu" role="dialog">' +
+        '<div class="color-modes-title color-ui-title"></div>' +
+        '<div class="color-modes color-ui" role="radiogroup"><button type="button" role="radio" data-u="material" class="md-ripple">Material You</button><button type="button" role="radio" data-u="nothing" class="md-ripple">Nothing</button></div>' +
         '<input class="color-range" type="range" min="0" max="360" step="1">' +
         '<div class="color-swatches"></div>' +
         '<div class="color-modes-title"></div>' +
@@ -152,7 +181,7 @@
     const rand = wrap.querySelector('.color-random');
     range.value = hue;
     chk.checked = read(localStorage, KEY) !== null;
-    chk.checked = chk.checked || rdMode(localStorage) !== null || rdFlag(localStorage) !== null;
+    chk.checked = chk.checked || rdMode(localStorage) !== null || rdFlag(localStorage) !== null || rdUi(localStorage) !== null;
 
     [0, 28, 52, 140, 175, 197, 230, 265, 320].forEach((h) => {
       const b = document.createElement('button');
@@ -166,17 +195,18 @@
       sw.querySelectorAll('.color-sw').forEach((b) => b.classList.toggle('is-active', !randomOn && +b.dataset.h === hue));
       rand.classList.toggle('is-active', randomOn); rand.setAttribute('aria-pressed', randomOn);
       range.style.setProperty('--thumb', swatch(hue));
-      wrap.querySelectorAll('.color-modes button').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
+      wrap.querySelectorAll('.color-modes button[data-m]').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
+      wrap.querySelectorAll('.color-ui button').forEach((b) => { const on = b.dataset.u === ui; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
     }
     function persist() {
       try {
         if (chk.checked) {
           if (randomOn) localStorage.removeItem(KEY); else localStorage.setItem(KEY, hue);
-          localStorage.setItem(RKEY, randomOn ? '1' : '0'); localStorage.setItem(MKEY, mode);
+          localStorage.setItem(RKEY, randomOn ? '1' : '0'); localStorage.setItem(MKEY, mode); localStorage.setItem(UKEY, ui);
         } else {
-          localStorage.removeItem(KEY); localStorage.removeItem(RKEY); localStorage.removeItem(MKEY);
+          localStorage.removeItem(KEY); localStorage.removeItem(RKEY); localStorage.removeItem(MKEY); localStorage.removeItem(UKEY);
         }
-        sessionStorage.setItem(SKEY, hue); sessionStorage.setItem(RKEY, randomOn ? '1' : '0'); sessionStorage.setItem(MKEY, mode);
+        sessionStorage.setItem(SKEY, hue); sessionStorage.setItem(RKEY, randomOn ? '1' : '0'); sessionStorage.setItem(MKEY, mode); sessionStorage.setItem(UKEY, ui);
       } catch (e) {}
     }
     function set(h, keepRandom) { hue = +h; if (!keepRandom) randomOn = false; range.value = hue; apply(hue); persist(); marks(); }
@@ -185,11 +215,13 @@
       wrap.querySelector('.color-save-label').textContent = t('color.save', 'Remember on this browser');
       rand.textContent = t('color.random', 'Random');
       const names = { mono: 'Tone on tone', tinted: 'Immersive', vivid: 'Vivid', classic: 'Classic', expressive: 'Expressive' };
-      wrap.querySelector('.color-modes-title').textContent = t('color.style', 'Style');
+      wrap.querySelector('.color-modes-title:not(.color-ui-title)').textContent = t('color.style', 'Style');
+      wrap.querySelector('.color-ui-title').textContent = t('color.ui', 'Interface');
       STYLES.forEach((m) => { wrap.querySelector('[data-m=' + m + ']').textContent = t('color.style_' + m, names[m]); });
     }
 
-    wrap.querySelectorAll('.color-modes button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m; apply(hue); persist(); marks(); }));
+    wrap.querySelectorAll('.color-modes button[data-m]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m; apply(hue); persist(); marks(); }));
+    wrap.querySelectorAll('.color-ui button').forEach((b) => b.addEventListener('click', () => { ui = b.dataset.u; apply(hue); persist(); marks(); }));
     range.addEventListener('input', () => set(range.value));
     chk.addEventListener('change', persist);
     rand.addEventListener('click', () => {

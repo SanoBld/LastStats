@@ -1171,3 +1171,219 @@ html[data-style="expressive"] .help-card:nth-child(even), html[data-style="expre
   background: var(--md-primary); color: var(--md-on-primary);
 }
 @media (prefers-reduced-motion: reduce) { .dl-rec { animation: none; } }
+
+/* ==========================================================
+   NOTHING INTERFACE STYLE (colour menu > Interface), as in the app
+   Black, white and greys, one red used sparingly, Ndot 55 for the
+   name and big numbers, NType 82 for text, a monospace for labels.
+   No gradients and no shadows (Nothing brand rules).
+   ========================================================== */
+@font-face { font-family: 'Ndot 55'; font-display: swap; src: url(../assets/fonts/nothing/ndot55_regular.otf) format('opentype'); }
+@font-face { font-family: 'NType 82'; font-weight: 400; font-display: swap; src: url(../assets/fonts/nothing/ntype82_regular.otf) format('opentype'); }
+@font-face { font-family: 'NType 82'; font-weight: 500 900; font-display: swap; src: url(../assets/fonts/nothing/ntype82_headline.otf) format('opentype'); }
+@font-face { font-family: 'Space Mono'; font-display: swap; src: url(../assets/fonts/nothing/space_mono_regular.otf) format('opentype'); }
+
+html[data-ui="nothing"] {
+  --font-display: 'NType 82', var(--font-intl), system-ui, sans-serif;
+  --font-body: 'NType 82', var(--font-intl), system-ui, sans-serif;
+  --font-dot: 'Ndot 55', 'NType 82', monospace;
+  --font-mono: 'Space Mono', ui-monospace, monospace;
+}
+html[data-ui="nothing"] body { font-family: var(--font-body); }
+/* The name in the dot-matrix font, plain colour (no gradient) */
+html[data-ui="nothing"] .project-page-title.brand-title,
+html[data-ui="nothing"] .hero-title {
+  font-family: var(--font-dot); font-weight: 400; letter-spacing: .02em; font-variation-settings: normal;
+  background: none !important; -webkit-text-fill-color: currentColor; color: var(--md-on-background);
+}
+html[data-ui="nothing"] .section-title,
+html[data-ui="nothing"] h1, html[data-ui="nothing"] h2, html[data-ui="nothing"] h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: 0; }
+/* Small labels in monospace capitals, as in Nothing OS */
+html[data-ui="nothing"] .color-modes-title,
+html[data-ui="nothing"] .marquee-track,
+html[data-ui="nothing"] .lang-toggle { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+/* No shadows, no glows, no gradient decorations */
+html[data-ui="nothing"] *, html[data-ui="nothing"] *::before, html[data-ui="nothing"] *::after { box-shadow: none !important; text-shadow: none !important; }
+html[data-ui="nothing"] .cursor-glow,
+html[data-ui="nothing"] .project-hero-bg,
+html[data-ui="nothing"] .app-logo-sheen { display: none !important; }
+/* The logo in black and white */
+html[data-ui="nothing"] img.app-logo, html[data-ui="nothing"] .project-logo .app-logo-wrap img { animation: none !important; filter: grayscale(1) contrast(1.15); }
+/* The theme button keeps its dot: the red dot of Nothing */
+html[data-ui="nothing"] .theme-toggle .dot { background: var(--md-red, #D71921); }
+/* A dot grid behind the hero, the Nothing signature */
+html[data-ui="nothing"] .project-page-header {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--md-on-background) 22%, transparent) 1.2px, transparent 1.6px);
+  background-size: 16px 16px;
+}
+/* The hue controls do nothing in this style */
+html[data-ui="nothing"] .color-range,
+html[data-ui="nothing"] .color-swatches,
+html[data-ui="nothing"] .color-modes:not(.color-ui),
+html[data-ui="nothing"] .color-modes-title:not(.color-ui-title),
+html[data-ui="nothing"] .color-random { display: none; }
+
+/* ---------- Nothing: none of the Material Expressive effects ----------
+   No shape morph, squeeze or lift on hover and press, no springs that bounce, no ripple,
+   no moving grid or drifting colour blobs, no morphing loader. Buttons and chips are plain
+   pills, cards keep their shape. */
+html[data-ui="nothing"] {
+  --spring-fast: cubic-bezier(.2, 0, 0, 1);
+  --spring-default: cubic-bezier(.2, 0, 0, 1);
+  --spring-slow: cubic-bezier(.2, 0, 0, 1);
+  --effects: cubic-bezier(.2, 0, 0, 1);
+}
+html[data-ui="nothing"] .about-cta,
+html[data-ui="nothing"] .about-cta:hover,
+html[data-ui="nothing"] .about-cta:active,
+html[data-ui="nothing"] .about-cta.is-pressed,
+html[data-ui="nothing"] .back-link,
+html[data-ui="nothing"] .back-link:hover,
+html[data-ui="nothing"] .back-link:active,
+html[data-ui="nothing"] .back-link.is-pressed,
+html[data-ui="nothing"] .cm-btn,
+html[data-ui="nothing"] .cm-btn:hover,
+html[data-ui="nothing"] .cm-btn:active,
+html[data-ui="nothing"] .cm-btn.is-pressed,
+html[data-ui="nothing"] .cm-sha,
+html[data-ui="nothing"] .cm-sha:hover,
+html[data-ui="nothing"] .cm-sha:active,
+html[data-ui="nothing"] .cm-sha.is-pressed,
+html[data-ui="nothing"] .cm-tr-btn,
+html[data-ui="nothing"] .cm-tr-btn:hover,
+html[data-ui="nothing"] .cm-tr-btn:active,
+html[data-ui="nothing"] .cm-tr-btn.is-pressed,
+html[data-ui="nothing"] .color-modes button,
+html[data-ui="nothing"] .color-modes button:hover,
+html[data-ui="nothing"] .color-modes button:active,
+html[data-ui="nothing"] .color-modes button.is-pressed,
+html[data-ui="nothing"] .color-random,
+html[data-ui="nothing"] .color-random:hover,
+html[data-ui="nothing"] .color-random:active,
+html[data-ui="nothing"] .color-random.is-pressed,
+html[data-ui="nothing"] .contact-links a,
+html[data-ui="nothing"] .contact-links a:hover,
+html[data-ui="nothing"] .contact-links a:active,
+html[data-ui="nothing"] .contact-links a.is-pressed,
+html[data-ui="nothing"] .dl-back,
+html[data-ui="nothing"] .dl-back:hover,
+html[data-ui="nothing"] .dl-back:active,
+html[data-ui="nothing"] .dl-back.is-pressed,
+html[data-ui="nothing"] .dl-modal-close,
+html[data-ui="nothing"] .dl-modal-close:hover,
+html[data-ui="nothing"] .dl-modal-close:active,
+html[data-ui="nothing"] .dl-modal-close.is-pressed,
+html[data-ui="nothing"] .dl-option,
+html[data-ui="nothing"] .dl-option:hover,
+html[data-ui="nothing"] .dl-option:active,
+html[data-ui="nothing"] .dl-option.is-pressed,
+html[data-ui="nothing"] .footer .footer-links.footer-buttons a,
+html[data-ui="nothing"] .footer .footer-links.footer-buttons a:hover,
+html[data-ui="nothing"] .footer .footer-links.footer-buttons a:active,
+html[data-ui="nothing"] .footer .footer-links.footer-buttons a.is-pressed,
+html[data-ui="nothing"] .help-external-link,
+html[data-ui="nothing"] .help-external-link:hover,
+html[data-ui="nothing"] .help-external-link:active,
+html[data-ui="nothing"] .help-external-link.is-pressed,
+html[data-ui="nothing"] .lang-toggle,
+html[data-ui="nothing"] .lang-toggle:hover,
+html[data-ui="nothing"] .lang-toggle:active,
+html[data-ui="nothing"] .lang-toggle.is-pressed,
+html[data-ui="nothing"] .lightbox-close,
+html[data-ui="nothing"] .lightbox-close:hover,
+html[data-ui="nothing"] .lightbox-close:active,
+html[data-ui="nothing"] .lightbox-close.is-pressed,
+html[data-ui="nothing"] .m3-carousel-btn,
+html[data-ui="nothing"] .m3-carousel-btn:hover,
+html[data-ui="nothing"] .m3-carousel-btn:active,
+html[data-ui="nothing"] .m3-carousel-btn.is-pressed,
+html[data-ui="nothing"] .nav-logo,
+html[data-ui="nothing"] .nav-logo:hover,
+html[data-ui="nothing"] .nav-logo:active,
+html[data-ui="nothing"] .nav-logo.is-pressed,
+html[data-ui="nothing"] .project-actions #download-trigger,
+html[data-ui="nothing"] .project-actions #download-trigger:hover,
+html[data-ui="nothing"] .project-actions #download-trigger:active,
+html[data-ui="nothing"] .project-actions #download-trigger.is-pressed,
+html[data-ui="nothing"] .project-actions a,
+html[data-ui="nothing"] .project-actions a:hover,
+html[data-ui="nothing"] .project-actions a:active,
+html[data-ui="nothing"] .project-actions a.is-pressed,
+html[data-ui="nothing"] .project-actions button,
+html[data-ui="nothing"] .project-actions button:hover,
+html[data-ui="nothing"] .project-actions button:active,
+html[data-ui="nothing"] .project-actions button.is-pressed,
+html[data-ui="nothing"] .rel-asset,
+html[data-ui="nothing"] .rel-asset:hover,
+html[data-ui="nothing"] .rel-asset:active,
+html[data-ui="nothing"] .rel-asset.is-pressed,
+html[data-ui="nothing"] .rel-filter-btn,
+html[data-ui="nothing"] .rel-filter-btn:hover,
+html[data-ui="nothing"] .rel-filter-btn:active,
+html[data-ui="nothing"] .rel-filter-btn.is-pressed,
+html[data-ui="nothing"] .rel-filter-btn:not(.cm-tr-btn),
+html[data-ui="nothing"] .rel-filter-btn:not(.cm-tr-btn):hover,
+html[data-ui="nothing"] .rel-filter-btn:not(.cm-tr-btn):active,
+html[data-ui="nothing"] .rel-filter-btn:not(.cm-tr-btn).is-pressed,
+html[data-ui="nothing"] .rel-gh,
+html[data-ui="nothing"] .rel-gh:hover,
+html[data-ui="nothing"] .rel-gh:active,
+html[data-ui="nothing"] .rel-gh.is-pressed,
+html[data-ui="nothing"] .rel-more,
+html[data-ui="nothing"] .rel-more:hover,
+html[data-ui="nothing"] .rel-more:active,
+html[data-ui="nothing"] .rel-more.is-pressed,
+html[data-ui="nothing"] .rel-plat-sum,
+html[data-ui="nothing"] .rel-plat-sum:hover,
+html[data-ui="nothing"] .rel-plat-sum:active,
+html[data-ui="nothing"] .rel-plat-sum.is-pressed,
+html[data-ui="nothing"] .rel-toggle,
+html[data-ui="nothing"] .rel-toggle:hover,
+html[data-ui="nothing"] .rel-toggle:active,
+html[data-ui="nothing"] .rel-toggle.is-pressed,
+html[data-ui="nothing"] .theme-toggle,
+html[data-ui="nothing"] .theme-toggle:hover,
+html[data-ui="nothing"] .theme-toggle:active,
+html[data-ui="nothing"] .theme-toggle.is-pressed {
+  border-radius: 999px !important; transform: none !important;
+}
+html[data-ui="nothing"] .feature-chips span, html[data-ui="nothing"] .project-tags span,
+html[data-ui="nothing"] .feature-chips span:hover, html[data-ui="nothing"] .project-tags span:hover,
+html[data-ui="nothing"] .feature-chips span:active, html[data-ui="nothing"] .project-tags span:active,
+html[data-ui="nothing"] .feature-chips span.is-pressed, html[data-ui="nothing"] .project-tags span.is-pressed {
+  border-radius: 999px !important; transform: none !important;
+}
+html[data-ui="nothing"] .gh-stats .gh-stat, html[data-ui="nothing"] .gh-stats .gh-stat:hover,
+html[data-ui="nothing"] .gh-stats .gh-stat:active { border-radius: 20px !important; transform: none !important; }
+html[data-ui="nothing"] .project-card:hover, html[data-ui="nothing"] .project-card:active,
+html[data-ui="nothing"] .help-tile:hover, html[data-ui="nothing"] .help-tile:active,
+html[data-ui="nothing"] .project-card:hover .project-img img,
+html[data-ui="nothing"] .dl-rec:active { transform: none !important; }
+html[data-ui="nothing"] .dl-rec:active { border-radius: var(--r-tile) !important; }
+html[data-ui="nothing"] .showcase-media:hover, html[data-ui="nothing"] .showcase-media:active {
+  transform: none !important; border-radius: var(--r-tile) !important;
+}
+html[data-ui="nothing"] .home .showcase-media:hover, html[data-ui="nothing"] .home .showcase-media:active {
+  border-radius: var(--r-tile) var(--r-tile) 0 0 !important;
+}
+/* Press: a plain dim instead of the Material ripple */
+html[data-ui="nothing"] .ripple-ink { display: none !important; }
+html[data-ui="nothing"] .md-ripple:active { opacity: .72; }
+/* No moving or glowing backgrounds (the dot grid of the header replaces them) */
+html[data-ui="nothing"] .hero-bg, html[data-ui="nothing"] .hero-noise,
+html[data-ui="nothing"] .project-hero-grid { display: none !important; }
+html[data-ui="nothing"] .hero-grid {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--md-on-background) 22%, transparent) 1.2px, transparent 1.6px);
+  background-size: 16px 16px; mask-image: none; opacity: 1;
+}
+html[data-ui="nothing"] .hero-title .outline { background: none; -webkit-text-fill-color: currentColor; color: var(--md-on-background); }
+html[data-ui="nothing"] .project-img { background: var(--md-surface-container-high); }
+/* Entrances without spring, spin or zoom */
+html[data-ui="nothing"] .dl-hero, html[data-ui="nothing"] .gh-stats .gh-stat { animation: none !important; }
+html[data-ui="nothing"] .hero-phone { animation-timing-function: cubic-bezier(.2, 0, 0, 1) !important; }
+/* First-visit loader: the red dot of Nothing, blinking like a recording light (no morphing shape) */
+html[data-ui="nothing"].show-loader::after {
+  width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: #D71921; animation: ls-blink 1s steps(2, jump-none) infinite;
+}
+@keyframes ls-blink { 0% { opacity: 1; } 100% { opacity: .15; } }

@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-14T20:01:19Z",
+  "updated": "2026-12-14T20:01:52Z",
   "commits": [
+    {
+      "sha": "3890a82cf2888245a29b84865e400e88c40fad75",
+      "message": "chore: sync app version with changelog [skip ci]",
+      "date": "2026-12-14T20:01:35Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/3890a82cf2888245a29b84865e400e88c40fad75",
+      "tags": []
+    },
+    {
+      "sha": "10f6671fb68f3fb73293dc541e4d3b9b6c262b6c",
+      "message": "Refactor code structure for improved readability and maintainability",
+      "date": "2026-12-14T20:01:23Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/10f6671fb68f3fb73293dc541e4d3b9b6c262b6c",
+      "tags": []
+    },
     {
       "sha": "0154fc9ddcc8f5f6a8a4ff8a553ad30bb98e8839",
       "message": "Supprimer les fichiers de mise en page des widgets : widget_heatmap.xml, widget_recap_default.xml et widget_week_chart.xml",
@@ -2703,24 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/61da058ca3d7c29941339b14a8da91e167dfebc2",
-      "tags": []
-    },
-    {
-      "sha": "cb07c966e1e9d7d3a790ca7b7fcb897b8c82f6cc",
-      "message": "Add new images for LastStats project gallery\n\n- Added friend_profile.png to the gallery\n- Added weekly_recap.png to the gallery\n- Updated weekly_recap.png in the main LastStats directory",
-      "date": "2026-10-08T20:47:19Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/cb07c966e1e9d7d3a790ca7b7fcb897b8c82f6cc",
-      "tags": []
-    },
-    {
-      "sha": "23644b4c4d0b7976afffdfc6b85d3d6d81161864",
-      "message": "Add translations for Portuguese, Russian, and Chinese languages in i18n files",
-      "date": "2026-10-08T20:18:34Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/23644b4c4d0b7976afffdfc6b85d3d6d81161864",
       "tags": []
     }
   ]
