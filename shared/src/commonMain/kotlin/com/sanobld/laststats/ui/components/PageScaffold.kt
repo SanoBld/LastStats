@@ -40,10 +40,13 @@ fun PageScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // Nothing: no plain fill, the Nothing OS 5.0 background of the page shows through
+    val nothing = com.sanobld.laststats.ui.theme.LocalNothingUi.current
+    val fill = if (nothing) androidx.compose.ui.graphics.Color.Transparent else scheme.surface
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = if (compact) modifier else modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = scheme.surface,
+        containerColor = fill,
         topBar = {
             if (compact) {
                 TopAppBar(
@@ -60,7 +63,7 @@ fun PageScaffold(
                     },
                     actions = actions,
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = scheme.surface,
+                        containerColor = fill,
                         scrolledContainerColor = scheme.surfaceContainer,
                         titleContentColor = scheme.onSurface,
                     ),
@@ -85,7 +88,7 @@ fun PageScaffold(
                     },
                     actions = actions,
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = scheme.surface,
+                        containerColor = fill,
                         scrolledContainerColor = scheme.surfaceContainer,
                         titleContentColor = scheme.onSurface,
                     ),

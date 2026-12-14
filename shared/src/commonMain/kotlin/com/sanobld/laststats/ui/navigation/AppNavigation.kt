@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.navigation
 
+import com.sanobld.laststats.ui.theme.nothingBackdrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,7 +96,13 @@ private fun MainHost() {
         Box(Modifier.fillMaxSize()) {
             // Under an opaque page the tabs are neither drawn nor animated (saves GPU and battery).
             val covered = nav.coverIndex >= 0
-            Box(Modifier.fillMaxSize().tabsMotion(nav, LocalReducedMotion.current).drawWithContent { if (!covered) drawContent() }) {
+            val nothingTabs = com.sanobld.laststats.ui.theme.LocalNothingUi.current
+            val darkTabs = com.sanobld.laststats.ui.theme.LocalIsDarkTheme.current
+            Box(
+                Modifier.fillMaxSize().tabsMotion(nav, LocalReducedMotion.current)
+                    .then(if (nothingTabs) Modifier.nothingBackdrop(darkTabs) else Modifier)
+                    .drawWithContent { if (!covered) drawContent() },
+            ) {
                 CompositionLocalProvider(LocalPageActive provides !covered) {
                     AdaptiveScaffold(
                         selectedIndex = nav.selectedTab,
@@ -155,7 +162,13 @@ private fun PageStack(nav: NavController) {
                     .pageMotion(entry, above, reduced, blurOn, origin, startScale, density.density)
                     .drawWithContent { if (!hidden) drawContent() },
             ) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                // Nothing: the page sits on the Nothing OS 5.0 background (opaque, like the plain surface)
+                val nothingUi = com.sanobld.laststats.ui.theme.LocalNothingUi.current
+                val darkUi = com.sanobld.laststats.ui.theme.LocalIsDarkTheme.current
+                Surface(
+                    if (nothingUi) Modifier.fillMaxSize().then(Modifier.nothingBackdrop(darkUi)) else Modifier.fillMaxSize(),
+                    color = if (nothingUi) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface,
+                ) {
                     CompositionLocalProvider(LocalPageActive provides (!hidden && !entry.closing)) {
                         entry.route.content(nav)
                     }
