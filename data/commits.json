@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-14T22:15:43Z",
+  "updated": "2026-12-14T22:20:06Z",
   "commits": [
+    {
+      "sha": "69a9b6f2f40a7a97b48d68979265978fb1b01bca",
+      "message": "Ajout de la prise en charge des styles de Nothing OS 5.0 dans les composants UI et ajustement des couleurs pour améliorer l'esthétique.",
+      "date": "2026-12-14T22:19:40Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/69a9b6f2f40a7a97b48d68979265978fb1b01bca",
+      "tags": []
+    },
     {
       "sha": "c51ff1fbcbb9fe82c145fb4c7a6997125371ea4b",
       "message": "Refactor UI components to remove Nothing OS 5.0 background handling and simplify color assignments",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/3d2160c6563e319088dd28eb76e881caad7cba03",
-      "tags": []
-    },
-    {
-      "sha": "996a7d11a4308f7d2f68990a59932b76eb4899b4",
-      "message": "feat: ajout de la prise en charge de Spotify Canvas avec connexion intégrée et gestion des vidéos",
-      "date": "2026-10-10T07:45:47Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/996a7d11a4308f7d2f68990a59932b76eb4899b4",
       "tags": []
     }
   ]

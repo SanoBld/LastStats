@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14T22:15:41Z",
+  "updated": "2026-12-14T22:20:04Z",
   "stars": 7,
   "releases": [
     {
@@ -25,7 +25,7 @@
         {
           "name": "app-universal-release.apk",
           "size": 65146559,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/app-universal-release.apk"
         },
         {
@@ -161,7 +161,7 @@
         {
           "name": "app-universal-release.apk",
           "size": 65124463,
-          "download_count": 2,
+          "download_count": 3,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/app-universal-release.apk"
         },
         {
@@ -297,7 +297,7 @@
         {
           "name": "app-universal-release.apk",
           "size": 108665531,
-          "download_count": 8,
+          "download_count": 9,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/app-universal-release.apk"
         },
         {
