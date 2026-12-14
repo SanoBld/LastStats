@@ -173,8 +173,7 @@ private fun NarrowLayout(
     pageContent: @Composable (Int) -> Unit,
 ) {
     Scaffold(
-        // Nothing: transparent, the Nothing OS 5.0 background is drawn under the tabs
-        containerColor = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             // Style chosen in the Appearance settings (NavStyle)
@@ -434,7 +433,7 @@ private fun WideLayout(
                     .fillMaxHeight()
                     .padding(start = 0.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
                     .clip(RoundedCornerShape(28.dp))
-                    .background(if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) scheme.surface.copy(alpha = 0.55f) else scheme.surface),
+                    .background(scheme.surface),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Box(Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxSize()) {
