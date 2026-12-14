@@ -19,6 +19,10 @@
   const UKEY = 'ui-style';
   const rdUi = (st) => { try { const v = st.getItem(UKEY); return v === 'material' || v === 'nothing' ? v : null; } catch (e) { return null; } };
   let ui = rdUi(localStorage) || rdUi(sessionStorage) || 'material';
+  // Nothing colours, as Nothing OS 5.0: 'classic' (black, white, red) or 'tint' (the picked hue tints accent and background)
+  const NKEY = 'nothing-color';
+  const rdNc = (st) => { try { const v = st.getItem(NKEY); return v === 'classic' || v === 'tint' ? v : null; } catch (e) { return null; } };
+  let ncol = rdNc(localStorage) || rdNc(sessionStorage) || 'classic';
   document.documentElement.setAttribute('data-ui', ui);
   const rnd = () => Math.floor(Math.random() * 360);
   const read = (st, k) => { try { const v = parseInt(st.getItem(k), 10); return v >= 0 && v <= 360 ? v : null; } catch (e) { return null; } };
@@ -105,8 +109,17 @@
   // Nothing: black, white, greys and the red of the brand, used sparingly (values measured on nothing.tech)
   const RED = '#D71921';
   // As Nothing OS: ink for buttons and selections, flat grey or white tiles on the page, red for what is "on"
-  function nothingScheme(dark) {
+  function nothingScheme(dark, h) {
     const ink = dark ? '#FFFFFF' : '#000000', paper = dark ? '#181818' : '#F4F4F4'; // #181818: nothing.tech/nothing-os
+    const o = nothingBase(dark, ink, paper);
+    if (h == null) return o;
+    // Nothing OS 5.0 colour engine: the monochrome base stays, the colour goes to the accent
+    const acc = 'hsl(' + h + ' 72% ' + (dark ? '64%' : '44%') + ')';
+    Object.assign(o, { tertiary: acc, 'tertiary-container': acc, 'on-tertiary': dark ? '#000000' : '#FFFFFF', 'on-tertiary-container': dark ? '#000000' : '#FFFFFF',
+      red: acc, 'inverse-primary': acc });
+    return o;
+  }
+  function nothingBase(dark, ink, paper) {
     return {
       primary: ink, 'on-primary': dark ? '#000000' : '#FFFFFF',
       'primary-container': dark ? '#262626' : '#FFFFFF', 'on-primary-container': ink,
@@ -127,8 +140,11 @@
   setLogo(hue);
   document.documentElement.setAttribute('data-ui', ui);
   const nothing = ui === 'nothing';
-  const light = nothing ? nothingScheme(false) : tune(scheme(hue, mode, false), mode, false);
-  const dark = nothing ? nothingScheme(true) : tune(scheme(hue, mode, true), mode, true);
+  const nh = nothing && ncol === 'tint' ? hue : null;
+  document.documentElement.setAttribute('data-ncolor', ncol);
+  document.documentElement.style.setProperty('--n-h', String(hue));
+  const light = nothing ? nothingScheme(false, nh) : tune(scheme(hue, mode, false), mode, false);
+  const dark = nothing ? nothingScheme(true, nh) : tune(scheme(hue, mode, true), mode, true);
   document.documentElement.setAttribute('data-style', mode);
   const block = (o) => Object.keys(o).map((k) => `--md-${k}:${o[k]}`).join(';');
 
@@ -166,6 +182,8 @@
       '<div class="color-menu" role="dialog">' +
         '<div class="color-modes-title color-ui-title"></div>' +
         '<div class="color-modes color-ui" role="radiogroup"><button type="button" role="radio" data-u="material" class="md-ripple">Material You</button><button type="button" role="radio" data-u="nothing" class="md-ripple">Nothing</button></div>' +
+        '<div class="color-modes-title color-ncol-title"></div>' +
+        '<div class="color-modes color-ncol" role="radiogroup"><button type="button" role="radio" data-nc="classic" class="md-ripple"></button><button type="button" role="radio" data-nc="tint" class="md-ripple"></button></div>' +
         '<input class="color-range" type="range" min="0" max="360" step="1">' +
         '<div class="color-swatches"></div>' +
         '<div class="color-modes-title"></div>' +
@@ -182,7 +200,7 @@
     const rand = wrap.querySelector('.color-random');
     range.value = hue;
     chk.checked = read(localStorage, KEY) !== null;
-    chk.checked = chk.checked || rdMode(localStorage) !== null || rdFlag(localStorage) !== null || rdUi(localStorage) !== null;
+    chk.checked = chk.checked || rdMode(localStorage) !== null || rdFlag(localStorage) !== null || rdUi(localStorage) !== null || rdNc(localStorage) !== null;
 
     [0, 28, 52, 140, 175, 197, 230, 265, 320].forEach((h) => {
       const b = document.createElement('button');
@@ -198,16 +216,17 @@
       range.style.setProperty('--thumb', swatch(hue));
       wrap.querySelectorAll('.color-modes button[data-m]').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
       wrap.querySelectorAll('.color-ui button').forEach((b) => { const on = b.dataset.u === ui; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
+      wrap.querySelectorAll('.color-ncol button').forEach((b) => { const on = b.dataset.nc === ncol; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
     }
     function persist() {
       try {
         if (chk.checked) {
           if (randomOn) localStorage.removeItem(KEY); else localStorage.setItem(KEY, hue);
-          localStorage.setItem(RKEY, randomOn ? '1' : '0'); localStorage.setItem(MKEY, mode); localStorage.setItem(UKEY, ui);
+          localStorage.setItem(RKEY, randomOn ? '1' : '0'); localStorage.setItem(MKEY, mode); localStorage.setItem(UKEY, ui); localStorage.setItem(NKEY, ncol);
         } else {
-          localStorage.removeItem(KEY); localStorage.removeItem(RKEY); localStorage.removeItem(MKEY); localStorage.removeItem(UKEY);
+          localStorage.removeItem(KEY); localStorage.removeItem(RKEY); localStorage.removeItem(MKEY); localStorage.removeItem(UKEY); localStorage.removeItem(NKEY);
         }
-        sessionStorage.setItem(SKEY, hue); sessionStorage.setItem(RKEY, randomOn ? '1' : '0'); sessionStorage.setItem(MKEY, mode); sessionStorage.setItem(UKEY, ui);
+        sessionStorage.setItem(SKEY, hue); sessionStorage.setItem(RKEY, randomOn ? '1' : '0'); sessionStorage.setItem(MKEY, mode); sessionStorage.setItem(UKEY, ui); sessionStorage.setItem(NKEY, ncol);
       } catch (e) {}
     }
     function set(h, keepRandom) { hue = +h; if (!keepRandom) randomOn = false; range.value = hue; apply(hue); persist(); marks(); }
@@ -218,11 +237,15 @@
       const names = { mono: 'Tone on tone', tinted: 'Immersive', vivid: 'Vivid', classic: 'Classic', expressive: 'Expressive' };
       wrap.querySelector('.color-modes-title:not(.color-ui-title)').textContent = t('color.style', 'Style');
       wrap.querySelector('.color-ui-title').textContent = t('color.ui', 'Interface');
+      wrap.querySelector('.color-ncol-title').textContent = t('color.nothing', 'Colours');
+      wrap.querySelector('[data-nc=classic]').textContent = t('color.nothing_classic', 'Classic');
+      wrap.querySelector('[data-nc=tint]').textContent = t('color.nothing_tint', 'Colour');
       STYLES.forEach((m) => { wrap.querySelector('[data-m=' + m + ']').textContent = t('color.style_' + m, names[m]); });
     }
 
     wrap.querySelectorAll('.color-modes button[data-m]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m; apply(hue); persist(); marks(); }));
     wrap.querySelectorAll('.color-ui button').forEach((b) => b.addEventListener('click', () => { ui = b.dataset.u; apply(hue); persist(); marks(); }));
+    wrap.querySelectorAll('.color-ncol button').forEach((b) => b.addEventListener('click', () => { ncol = b.dataset.nc; apply(hue); persist(); marks(); }));
     range.addEventListener('input', () => set(range.value));
     chk.addEventListener('change', persist);
     rand.addEventListener('click', () => {

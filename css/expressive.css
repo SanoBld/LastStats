@@ -1219,11 +1219,13 @@ html[data-ui="nothing"] .project-page-header {
   background-size: 16px 16px;
 }
 /* The hue controls do nothing in this style */
-html[data-ui="nothing"] .color-range,
-html[data-ui="nothing"] .color-swatches,
-html[data-ui="nothing"] .color-modes:not(.color-ui),
-html[data-ui="nothing"] .color-modes-title:not(.color-ui-title),
-html[data-ui="nothing"] .color-random { display: none; }
+html[data-ui="nothing"] .color-modes:not(.color-ui):not(.color-ncol),
+html[data-ui="nothing"] .color-modes-title:not(.color-ui-title):not(.color-ncol-title),
+html[data-ui="nothing"][data-ncolor="classic"] .color-range,
+html[data-ui="nothing"][data-ncolor="classic"] .color-swatches,
+html[data-ui="nothing"][data-ncolor="classic"] .color-random { display: none; }
+/* the Nothing colour choice only exists in the Nothing style */
+html:not([data-ui="nothing"]) .color-ncol, html:not([data-ui="nothing"]) .color-ncol-title { display: none; }
 
 /* ---------- Nothing: none of the Material Expressive effects ----------
    No shape morph, squeeze or lift on hover and press, no springs that bounce, no ripple,
@@ -1626,12 +1628,12 @@ html[data-ui="nothing"][data-theme="dark"] .project-page-desc { color: #D8D9D9; 
    Cards and menus let the background through, frosted. The ink tiles (black on light, white on
    dark) stay solid: they are the strong points of the page. */
 html[data-ui="nothing"] {
-  --lucent: color-mix(in srgb, var(--md-surface-container-high) 58%, transparent);
+  --lucent: color-mix(in srgb, var(--md-surface-container-high) 60%, transparent);
   --lucent-strong: color-mix(in srgb, var(--md-surface-container-high) 82%, transparent);
   --lucent-line: rgb(255 255 255 / .55);
 }
 html[data-ui="nothing"][data-theme="dark"] {
-  --lucent: rgb(12 14 20 / .5);
+  --lucent: rgb(12 14 20 / .6);
   --lucent-strong: rgb(16 18 24 / .82);
   --lucent-line: rgb(255 255 255 / .08);
 }
@@ -1680,3 +1682,51 @@ html[data-ui="nothing"] .footer .footer-links.footer-buttons a {
   background: rgb(255 255 255 / .05) !important; color: #fff !important; border-radius: 6px !important;
   -webkit-backdrop-filter: blur(45px); backdrop-filter: blur(45px); text-decoration: none;
 }
+
+/* ---------- Nothing OS 5.0 colour engine: with "Colour", the picked hue tints the background ----------
+   (the monochrome character stays: only the gradient, the accent and the tiles take the colour) */
+html[data-ui="nothing"][data-ncolor="tint"] body::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .14 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(70% 60% at 100% 0%, hsl(calc(var(--n-h) + 40) 60% 86% / .9) 0%, transparent 70%),
+    radial-gradient(70% 70% at 85% 70%, hsl(var(--n-h) 55% 78% / .9) 0%, transparent 70%),
+    radial-gradient(80% 70% at 0% 100%, hsl(calc(var(--n-h) - 40) 55% 88% / .85) 0%, transparent 70%),
+    radial-gradient(60% 50% at 10% 10%, #FFFFFF 0%, transparent 70%),
+    hsl(var(--n-h) 12% 92%);
+}
+html[data-ui="nothing"][data-ncolor="tint"][data-theme="dark"] body::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .12 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(110% 80% at 100% 100%, hsl(calc(var(--n-h) + 30) 12% 52% / .6) 0%, transparent 55%),
+    radial-gradient(90% 80% at 72% 60%, hsl(var(--n-h) 55% 36% / .9) 0%, transparent 72%),
+    radial-gradient(70% 60% at 0% 0%, hsl(var(--n-h) 60% 3%) 0%, transparent 70%),
+    hsl(var(--n-h) 55% 6%);
+}
+
+/* ---------- Buttons as nothing.tech ("DÉCOUVRIR >", "LIRE L'INTERVIEW >") ----------
+   capitals in NType 82, no leading icon, a dot-matrix chevron at the end; the download gets a dot arrow */
+html[data-ui="nothing"] :is(.project-actions, .contact-links) :is(a, button) > :is(.ms, svg),
+html[data-ui="nothing"] :is(.about-cta, .help-external-link, .rel-gh, .rel-more) > :is(.ms, svg) { display: none; }
+html[data-ui="nothing"] :is(.project-actions, .contact-links) :is(a, button)::after,
+html[data-ui="nothing"] :is(.about-cta, .help-external-link, .rel-gh, .rel-more)::after {
+  content: ""; width: 7px; height: 11px; margin-inline-start: 10px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 11'%3E%3Cg fill='%23000'%3E%3Ccircle cx='1' cy='1' r='1'/%3E%3Ccircle cx='3.5' cy='3.25' r='1'/%3E%3Ccircle cx='6' cy='5.5' r='1'/%3E%3Ccircle cx='3.5' cy='7.75' r='1'/%3E%3Ccircle cx='1' cy='10' r='1'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 11'%3E%3Cg fill='%23000'%3E%3Ccircle cx='1' cy='1' r='1'/%3E%3Ccircle cx='3.5' cy='3.25' r='1'/%3E%3Ccircle cx='6' cy='5.5' r='1'/%3E%3Ccircle cx='3.5' cy='7.75' r='1'/%3E%3Ccircle cx='1' cy='10' r='1'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+html[data-ui="nothing"] .project-actions #download-trigger::after {
+  width: 9px; height: 11px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11'%3E%3Cg fill='%23000'%3E%3Ccircle cx='4.5' cy='1' r='1'/%3E%3Ccircle cx='4.5' cy='3.5' r='1'/%3E%3Ccircle cx='4.5' cy='6' r='1'/%3E%3Ccircle cx='1' cy='6' r='1'/%3E%3Ccircle cx='8' cy='6' r='1'/%3E%3Ccircle cx='2.75' cy='8' r='1'/%3E%3Ccircle cx='6.25' cy='8' r='1'/%3E%3Ccircle cx='4.5' cy='10' r='1'/%3E%3C/g%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11'%3E%3Cg fill='%23000'%3E%3Ccircle cx='4.5' cy='1' r='1'/%3E%3Ccircle cx='4.5' cy='3.5' r='1'/%3E%3Ccircle cx='4.5' cy='6' r='1'/%3E%3Ccircle cx='1' cy='6' r='1'/%3E%3Ccircle cx='8' cy='6' r='1'/%3E%3Ccircle cx='2.75' cy='8' r='1'/%3E%3Ccircle cx='6.25' cy='8' r='1'/%3E%3Ccircle cx='4.5' cy='10' r='1'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* the GitHub button: white in light mode, black in dark mode, as the two nothing.tech buttons */
+html[data-ui="nothing"] .project-actions a.tonal, html[data-ui="nothing"] .project-actions a.tonal:hover {
+  background: #FFFFFF !important; color: #040404 !important;
+}
+html[data-ui="nothing"][data-theme="dark"] .project-actions a.tonal, html[data-ui="nothing"][data-theme="dark"] .project-actions a.tonal:hover {
+  background: #040404 !important; color: #FFFFFF !important;
+}
+html[data-ui="nothing"] :is(.project-actions, .contact-links) :is(a, button) { padding: 12px 16px; min-height: 0; gap: 0; }
+/* secondary text at 60 % of the ink, as the Nothing OS 5.0 content roles (100 / 60 / 30) */
+html[data-ui="nothing"] { --md-on-surface-variant: color-mix(in srgb, var(--md-on-surface) 60%, transparent); }
+/* the accent tile keeps a readable text on any picked colour */
+html[data-ui="nothing"][data-ncolor="tint"] .gh-stats .gh-stat:nth-child(3) { background: var(--md-tertiary) !important; color: var(--md-on-tertiary) !important; }
