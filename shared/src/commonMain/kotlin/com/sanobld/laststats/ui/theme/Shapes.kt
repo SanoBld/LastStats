@@ -52,6 +52,7 @@ val DialogShape = RoundedCornerShape(28.dp)
  */
 data class CookieShape(val lobes: Int = 8, val amplitude: Float = 0.07f) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        if (NothingUi.active) return nothingOutline(size, layoutDirection, density)
         // An official Material 3 cookie. The amplitude (animated by the press effect) morphs
         // smoothly from the circle (0) to the full cookie (0.07 and more).
         if (amplitude < 0.004f) return Outline.Generic(cookiePath(size, lobes, 0f))
@@ -97,7 +98,8 @@ data class PillMorphShape(val fraction: Float, val pressedRadius: Dp = 14.dp) : 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val pill = min(size.width, size.height) / 2f
         val pressed = with(density) { pressedRadius.toPx() }.coerceAtMost(pill)
-        val r = pill + (pressed - pill) * fraction.coerceIn(0f, 1f)
+        // Nothing: buttons stay pills when pressed
+        val r = if (NothingUi.active) pill else pill + (pressed - pill) * fraction.coerceIn(0f, 1f)
         return Outline.Rounded(RoundRect(Rect(Offset.Zero, size), CornerRadius(r, r)))
     }
 }
@@ -151,6 +153,7 @@ private val imagePolygons: List<androidx.graphics.shapes.RoundedPolygon> by lazy
 /** Material You shapes whose curves follow the size of the box. */
 data class ImageShape(val index: Int) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        if (NothingUi.active) return nothingOutline(size, layoutDirection, density)
         val i = ((index % ImageShapeCount) + ImageShapeCount) % ImageShapeCount
         val path = Path()
         appendCubics(path, imagePolygons[i].cubics, size)

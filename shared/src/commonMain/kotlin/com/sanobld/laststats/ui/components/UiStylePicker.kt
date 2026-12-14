@@ -136,7 +136,7 @@ private fun MaterialPreview() {
 /** Black, white, one red dot and the dot-matrix font. */
 @Composable
 private fun NothingPreview() {
-    val dot = FontCatalog.familyFor("Ndot57", null)
+    val dot = FontCatalog.familyFor("Ndot55", null)
     val mono = FontCatalog.familyFor("SpaceMono", null)
     Box(Modifier.fillMaxWidth().height(96.dp).background(Color.Black)) {
         Text(

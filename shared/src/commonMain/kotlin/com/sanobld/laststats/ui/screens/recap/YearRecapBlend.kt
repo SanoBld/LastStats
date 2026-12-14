@@ -37,7 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -491,9 +490,9 @@ private fun ColumnScope.BlendLoading(s: ColorScheme, friend: String, progress: F
     Spacer(Modifier.height(20.dp))
     val p = progress
     if (p == null || p <= 0f) {
-        LinearWavyProgressIndicator(Modifier.width(200.dp))
+        com.sanobld.laststats.ui.components.AppWavyProgress(null, Modifier.width(200.dp))
     } else {
-        LinearWavyProgressIndicator(progress = { p }, modifier = Modifier.width(200.dp))
+        com.sanobld.laststats.ui.components.AppWavyProgress({ p }, Modifier.width(200.dp))
         Spacer(Modifier.height(6.dp))
         Text("${(p * 100).toInt()} %", color = yrSoft(s), fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }

@@ -1,112 +1,75 @@
 package com.sanobld.laststats.system.widgets
 
-import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.graphics.Bitmap
+import android.content.SharedPreferences
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.os.Bundle
-import android.widget.RemoteViews
 import com.sanobld.laststats.R
-import org.json.JSONObject
 import java.util.Calendar
-import java.util.Locale
 
-/** Listening calendar: one small square per day, like the GitHub contribution graph. */
-class HeatmapWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        draw(context, manager, ids)
-        // Only today's number is fetched here (cheap). Older days come from the app.
-        val pending = try { goAsync() } catch (_: Throwable) { null }
-        WidgetRefresher.refresh(context, HeatmapWidgetProvider::class.java, today = true) { changed ->
-            try {
-                if (changed) draw(context, manager, ids)
-            } finally {
-                pending?.finish()
-            }
+/**
+ * Listening calendar: one small square per day (newest on the right), on a Material card in the app
+ * colours. Same class as before, so widgets already placed keep working.
+ */
+class HeatmapWidgetProvider : CardWidgetProvider() {
+    override val previewDp = 250 to 130
+
+    // Only today's number is fetched here (cheap). Older days come from the app.
+    override fun refresh(context: Context, done: (Boolean) -> Unit) =
+        WidgetRefresher.refresh(context, this::class.java, today = true, done = done)
+
+    override fun paint(context: Context, c: Canvas, w: Float, h: Float, f: Float, data: SharedPreferences, p: WidgetPalette) {
+        val bg = CardKit.containerBg(p)
+        val fg = p.onChip
+        CardKit.card(c, RectF(0f, 0f, w, h), bg, 28 * f)
+        val bold = CardKit.font(context, true)
+        val medium = CardKit.font(context, false)
+        val pad = 14 * f
+        val counts = CardKit.heatmap(data)
+
+        // Title and today's plays on top when there is room
+        var top = pad
+        if (h >= 110 * f) {
+            CardKit.text(c, context.getString(R.string.widget_card_calendar), pad, pad + 12 * f, 12 * f, CardKit.alpha(fg, 0.8f), medium, w * 0.6f)
+            CardKit.number(
+                c, CardKit.fmt(CardKit.today(data).toLong()), w - pad, pad + 13 * f, 15 * f, 9 * f, fg, bold, w * 0.3f,
+                Paint.Align.RIGHT,
+            )
+            top += 24 * f
         }
-    }
-
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
-        draw(context, manager, intArrayOf(id))
-    }
-
-    private fun mix(base: Int, over: Int, r: Float) = Color.rgb(
-        (Color.red(base) * (1 - r) + Color.red(over) * r).toInt(),
-        (Color.green(base) * (1 - r) + Color.green(over) * r).toInt(),
-        (Color.blue(base) * (1 - r) + Color.blue(over) * r).toInt(),
-    )
-
-    private fun key(c: Calendar) = String.format(
-        Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH),
-    )
-
-    private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val data = WidgetStore.data(context)
-        val palette = WidgetTheme.resolve(context, data)
-        val counts = HashMap<String, Int>()
-        try {
-            val j = JSONObject(data.getString("heatmap_days", "{}") ?: "{}")
-            for (k in j.keys()) counts[k] = j.optInt(k)
-        } catch (_: Throwable) {
-        }
-        val d = context.resources.displayMetrics.density
-
-        for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_heatmap)
-            WidgetBackground.apply(context, manager, id, views, palette)
-            val o = manager.getAppWidgetOptions(id)
-            val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 160).coerceAtLeast(60)
-            val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110).coerceAtLeast(40)
-            views.setImageViewBitmap(R.id.heat_img, render(counts, palette, (wDp * d).toInt(), (hDp * d).toInt(), d))
-            WidgetUtils.setOpenAppIntent(context, views, R.id.widget_root)
-            manager.updateAppWidget(id, views)
-        }
-    }
-
-    private fun render(counts: Map<String, Int>, p: WidgetPalette, w: Int, h: Int, d: Float): Bitmap {
-        val bmp = Bitmap.createBitmap(w.coerceAtMost(900), h.coerceAtMost(900), Bitmap.Config.ARGB_8888)
-        val bw = bmp.width.toFloat()
-        val bh = bmp.height.toFloat()
-        val c = Canvas(bmp)
-        val pad = 14 * d
-        val gap = 3 * d
-        // Seven rows fill the height. Columns fill the width, newest on the right.
-        val cell = ((bh - 2 * pad - 6 * gap) / 7f).coerceIn(4 * d, 22 * d)
-        val cols = (((bw - 2 * pad + gap) / (cell + gap)).toInt()).coerceIn(2, 30)
+        val gap = 3 * f
+        val areaH = h - top - pad
+        // Seven rows fill the height, columns fill the width
+        val cell = ((areaH - 6 * gap) / 7f).coerceIn(4 * f, 22 * f)
+        val cols = (((w - 2 * pad + gap) / (cell + gap)).toInt()).coerceIn(2, 53)
         val gridW = cols * cell + (cols - 1) * gap
         val gridH = 7 * cell + 6 * gap
-        val left = (bw - gridW) / 2f
-        val top = (bh - gridH) / 2f
+        val left = (w - gridW) / 2f
+        val y0 = top + (areaH - gridH) / 2f
 
         val today = Calendar.getInstance()
         val startOffset = (today.get(Calendar.DAY_OF_WEEK) + 5) % 7 // Monday = 0
         val max = counts.values.maxOrNull()?.coerceAtLeast(1) ?: 1
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val empty = mix(p.surface, p.text, 0.10f)
         val rect = RectF()
         val day = Calendar.getInstance()
         for (col in 0 until cols) for (row in 0 until 7) {
-            // Days back from today. The last column ends on today's weekday.
             val back = (cols - 1 - col) * 7 + (startOffset - row)
             if (back < 0) continue
             day.timeInMillis = today.timeInMillis
             day.add(Calendar.DAY_OF_YEAR, -back)
-            val n = counts[key(day)] ?: 0
+            val n = counts[CardKit.dayKey(day)] ?: 0
             paint.color = if (n == 0) {
-                empty
+                CardKit.alpha(fg, 0.10f)
             } else {
                 val r = n.toFloat() / max
-                mix(p.surface, p.accent, when { r > 0.75f -> 1f; r > 0.5f -> 0.75f; r > 0.25f -> 0.5f; else -> 0.3f })
+                CardKit.blend(bg, p.accent, when { r > 0.75f -> 1f; r > 0.5f -> 0.75f; r > 0.25f -> 0.5f; else -> 0.3f })
             }
             val x = left + col * (cell + gap)
-            val y = top + row * (cell + gap)
+            val y = y0 + row * (cell + gap)
             rect.set(x, y, x + cell, y + cell)
-            c.drawRoundRect(rect, cell * 0.28f, cell * 0.28f, paint)
+            c.drawRoundRect(rect, cell * 0.3f, cell * 0.3f, paint)
         }
-        return bmp
     }
 }

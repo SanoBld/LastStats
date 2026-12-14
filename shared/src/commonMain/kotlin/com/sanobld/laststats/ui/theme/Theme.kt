@@ -111,6 +111,8 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
     val mode by settings.collectAsState(Prefs.theme)
     val uiStyle by settings.collectAsState(Prefs.uiStyle)
     val nothing = uiStyle == NothingUi.KEY
+    // Read by shapes and brushes, which have no composition: set before the content is composed
+    NothingUi.active = nothing
     val fontKey by settings.collectAsState(Prefs.appFont)
     val textScale by settings.collectAsState(Prefs.textScale)
     val blurSetting by settings.collectAsState(Prefs.motionBlur)
@@ -121,7 +123,10 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
     val lite = com.sanobld.laststats.core.rememberLiteMode()
 
     val dark = isDarkFor(mode, isSystemInDarkTheme())
-    val motionScheme = remember { androidx.compose.material3.MotionScheme.expressive() }
+    // Nothing: calm standard motion, no Material Expressive springs that bounce
+    val motionScheme = remember(nothing) {
+        if (nothing) androidx.compose.material3.MotionScheme.standard() else androidx.compose.material3.MotionScheme.expressive()
+    }
     val noAnims = animLevel >= 2
     val materialTarget = resolveColorScheme(dark)
     // Nothing style: its own monochrome scheme with the red accent, whatever the accent settings
@@ -143,7 +148,8 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
     // Text drawn on canvases (charts, rings) is measured outside the theme: it reads the app font here
     androidx.compose.runtime.SideEffect { CanvasFont.family = typography.labelMedium.fontFamily }
     val reduced = systemAnimsOff || eco || lite || animLevel >= 1
-    val blurOn = blurSetting && !eco && !lite && animLevel == 0
+    // Nothing: no blur (flat, sharp surfaces)
+    val blurOn = blurSetting && !eco && !lite && animLevel == 0 && !nothing
 
     // Material 3 Expressive, as Metrolist: expressive motion scheme (springs) for every component.
     androidx.compose.material3.MaterialExpressiveTheme(

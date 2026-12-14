@@ -6,7 +6,6 @@ import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Check
@@ -580,9 +579,9 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         // Background: soft tonal gradient + Material shapes floating along the edges (as in the original app)
         Box(
             Modifier.fillMaxSize().background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
+                com.sanobld.laststats.ui.theme.decoBrush(base.surface) { androidx.compose.ui.graphics.Brush.verticalGradient(
                     0f to base.primaryContainer.copy(alpha = 0.75f), 0.55f to base.surface, 1f to base.surface,
-                ),
+                ) },
             ),
         )
 
@@ -1156,10 +1155,10 @@ private fun YrLoading(s: ColorScheme, progress: Float?, label: String = tx("yr_p
         )
         Spacer(Modifier.height(24.dp))
         if (progress == null) {
-            LinearWavyProgressIndicator(Modifier.width(200.dp))
+            com.sanobld.laststats.ui.components.AppWavyProgress(null, Modifier.width(200.dp))
         } else {
             val v by animateFloatAsState(progress, tween(400), label = "yrLoad")
-            LinearWavyProgressIndicator(progress = { v }, modifier = Modifier.width(200.dp))
+            com.sanobld.laststats.ui.components.AppWavyProgress({ v }, Modifier.width(200.dp))
             Spacer(Modifier.height(8.dp))
             Text("${(v * 100).toInt()} %", color = yrSoft(s), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }

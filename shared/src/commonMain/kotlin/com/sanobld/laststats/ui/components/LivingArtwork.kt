@@ -132,7 +132,8 @@ fun Tilt3DCard(
 ) {
     val container = AppContainer.instance
     val livingPref by container.settings.collectAsState(Prefs.livingArtwork)
-    val enabled = livingPref && !com.sanobld.laststats.core.rememberLiteMode()
+    // Nothing: flat cards, no 3D tilt and shine
+    val enabled = livingPref && !com.sanobld.laststats.core.rememberLiteMode() && !com.sanobld.laststats.ui.theme.LocalNothingUi.current
     val achievementsOn by container.settings.collectAsState(Prefs.achievementsEnabled)
     val eco by container.state.ecoModeActive.collectFlowAsState()
     val reduced = LocalReducedMotion.current

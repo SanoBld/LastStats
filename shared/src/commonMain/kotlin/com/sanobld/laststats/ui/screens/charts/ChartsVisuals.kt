@@ -223,7 +223,7 @@ fun WeekChart(data: Map<Int, Int>) {
                     Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp)).background(s.surfaceContainerHighest.copy(alpha = 0.6f)))
                     Box(
                         Modifier.width(maxOf(14.dp, maxWidth * ratio * p)).height(14.dp).clip(RoundedCornerShape(7.dp))
-                            .background(Brush.horizontalGradient(listOf(fg.copy(alpha = 0.45f), fg))),
+                            .background(com.sanobld.laststats.ui.theme.decoBrush(fg) { Brush.horizontalGradient(listOf(fg.copy(alpha = 0.45f), fg)) }),
                     )
                 }
                 Spacer(Modifier.width(10.dp))
@@ -498,7 +498,7 @@ fun IntensityChart(data: Map<String, Int>) {
                     else listOf(s.primary.copy(alpha = 0.4f + 0.6f * ratio), s.primaryContainer)
                     Box(
                         Modifier.padding(horizontal = 5.dp).fillMaxWidth().height((10f + 100f * ratio * p).dp)
-                            .clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(colors)),
+                            .clip(RoundedCornerShape(20.dp)).background(com.sanobld.laststats.ui.theme.decoBrush(colors.first()) { Brush.verticalGradient(colors) }),
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(INTENSITY_LABELS[i], fontSize = 10.sp, color = if (isCur) tint else s.onSurfaceVariant, fontWeight = if (isCur) FontWeight.ExtraBold else FontWeight.SemiBold)
@@ -542,7 +542,7 @@ fun BusiestDays(data: Map<String, Int>) {
                         val fg = if (i == 0) s.tertiary else s.primary
                         Box(
                             Modifier.fillMaxWidth((e.value.toFloat() / maxV * p).coerceIn(0.02f, 1f)).height(10.dp)
-                                .background(Brush.horizontalGradient(listOf(fg.copy(alpha = if (i == 0) 0.7f else 0.55f), fg))),
+                                .background(com.sanobld.laststats.ui.theme.decoBrush(fg) { Brush.horizontalGradient(listOf(fg.copy(alpha = if (i == 0) 0.7f else 0.55f), fg)) }),
                         )
                     }
                 }

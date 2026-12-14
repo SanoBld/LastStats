@@ -217,10 +217,10 @@ fun UpdateInstallSheet(request: UpdateRequest, onDismiss: () -> Unit) {
                 val value = if (phase == UpdatePhase.Launching) 1f else (progress ?: 0.0).toFloat().coerceIn(0f, 1f)
                 // Material 3 Expressive wavy line, as in the rest of the app: it ripples while the package comes in
                 if (phase == UpdatePhase.Downloading && progress == null) {
-                    androidx.compose.material3.LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+                    AppWavyProgress(null, Modifier.fillMaxWidth())
                 } else {
                     val v by androidx.compose.animation.core.animateFloatAsState(value, label = "updateProgress")
-                    androidx.compose.material3.LinearWavyProgressIndicator(progress = { v }, modifier = Modifier.fillMaxWidth())
+                    AppWavyProgress({ v }, Modifier.fillMaxWidth())
                 }
                 val p = progress
                 if (phase == UpdatePhase.Downloading && p != null) {

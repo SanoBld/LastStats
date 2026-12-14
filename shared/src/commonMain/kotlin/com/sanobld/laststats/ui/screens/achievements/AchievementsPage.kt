@@ -356,11 +356,7 @@ private fun AchvWavy(ratio: Float, track: androidx.compose.ui.graphics.Color) {
         if (shown) ratio else 0f,
         androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 120f), label = "achv",
     )
-    androidx.compose.material3.LinearWavyProgressIndicator(
-        progress = { v },
-        modifier = Modifier.fillMaxWidth(),
-        trackColor = track,
-    )
+    com.sanobld.laststats.ui.components.AppWavyProgress({ v }, Modifier.fillMaxWidth(), track)
 }
 
 /** Every milestone of one category. A tap opens the badge viewer. */

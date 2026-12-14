@@ -1170,10 +1170,7 @@ private fun ReadyStep(syncDone: Boolean, progress: Float) {
                     Spacer(Modifier.height(12.dp))
                     // Material 3 Expressive wavy line: it ripples while the history comes in
                     val p by androidx.compose.animation.core.animateFloatAsState(progress, label = "readyProgress")
-                    androidx.compose.material3.LinearWavyProgressIndicator(
-                        progress = { p },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    com.sanobld.laststats.ui.components.AppWavyProgress({ p }, Modifier.fillMaxWidth())
                 }
             }
         }

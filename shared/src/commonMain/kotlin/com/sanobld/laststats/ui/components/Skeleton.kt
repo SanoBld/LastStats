@@ -327,6 +327,18 @@ fun M3LoadingIndicator(
     val scheme = MaterialTheme.colorScheme
     val description = tx("a11y_loading")
     val m = modifier.size(size).semantics { contentDescription = description }
+    // Nothing: three dots lighting up in turn (dot-matrix), or a thin ring for a known progress
+    if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
+        if (progress == null) {
+            NothingDots(m, color ?: scheme.onSurface)
+        } else {
+            androidx.compose.material3.CircularProgressIndicator(
+                progress = progress, modifier = m.padding(size / 6), color = color ?: scheme.onSurface,
+                strokeWidth = 2.dp, trackColor = (color ?: scheme.onSurface).copy(alpha = 0.15f),
+            )
+        }
+        return
+    }
     when {
         color == null && progress == null -> androidx.compose.material3.ContainedLoadingIndicator(
             modifier = m, containerColor = scheme.primaryContainer, indicatorColor = scheme.onPrimaryContainer,
@@ -337,6 +349,26 @@ fun M3LoadingIndicator(
         )
         progress == null -> androidx.compose.material3.LoadingIndicator(modifier = m, color = color)
         else -> androidx.compose.material3.LoadingIndicator(progress = progress, modifier = m, color = color)
+    }
+}
+
+/** The loader of the Nothing style: three dots lighting up one after the other, like a dot-matrix display. */
+@Composable
+fun NothingDots(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
+    val still = LocalReducedMotion.current
+    val t = rememberInfiniteTransition(label = "dots")
+    val phase by t.animateFloat(
+        0f, 3f, infiniteRepeatable(tween(1050, easing = LinearEasing)), label = "dotsPhase",
+    )
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val w = if (maxWidth.value.isFinite()) maxWidth else 32.dp
+        val dot = (w / 5).coerceIn(3.dp, 10.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(dot * 0.7f), verticalAlignment = Alignment.CenterVertically) {
+            for (i in 0 until 3) {
+                val on = still || phase.toInt() == i
+                Box(Modifier.size(dot).background(if (on) color else color.copy(alpha = 0.25f), CircleShape))
+            }
+        }
     }
 }
 
@@ -399,6 +431,30 @@ fun M3Loader(
         Box(modifier) { inner() }
     } else {
         Box(modifier, contentAlignment = Alignment.Center) { inner() }
+    }
+}
+
+/**
+ * The Material 3 Expressive wavy line, or a plain thin line in the Nothing style (no waves there).
+ * [progress] null: indeterminate.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AppWavyProgress(progress: (() -> Float)?, modifier: Modifier = Modifier, trackColor: Color? = null) {
+    val scheme = MaterialTheme.colorScheme
+    if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
+        val track = trackColor ?: scheme.onSurface.copy(alpha = 0.15f)
+        if (progress == null) {
+            androidx.compose.material3.LinearProgressIndicator(modifier.height(3.dp), color = scheme.onSurface, trackColor = track)
+        } else {
+            androidx.compose.material3.LinearProgressIndicator(progress, modifier.height(3.dp), color = scheme.onSurface, trackColor = track)
+        }
+        return
+    }
+    when {
+        progress == null -> androidx.compose.material3.LinearWavyProgressIndicator(modifier)
+        trackColor != null -> androidx.compose.material3.LinearWavyProgressIndicator(progress = progress, modifier = modifier, trackColor = trackColor)
+        else -> androidx.compose.material3.LinearWavyProgressIndicator(progress = progress, modifier = modifier)
     }
 }
 

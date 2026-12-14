@@ -19,7 +19,6 @@ import android.os.Bundle
 import android.text.TextPaint
 import android.text.TextUtils
 import android.widget.RemoteViews
-import androidx.core.content.res.ResourcesCompat
 import com.sanobld.laststats.R
 import org.json.JSONObject
 import java.text.NumberFormat
@@ -110,12 +109,8 @@ open class OverviewWidgetProvider : AppWidgetProvider() {
         return p
     }
 
-    private fun font(context: Context, bold: Boolean): Typeface = try {
-        ResourcesCompat.getFont(context, if (bold) R.font.gsf_bold else R.font.gsf_medium)
-            ?: if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-    } catch (_: Throwable) {
-        if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-    }
+    // Same fonts as the card widgets (the Nothing ones in the Nothing style)
+    private fun font(context: Context, bold: Boolean): Typeface = CardKit.font(context, bold)
 
     private fun render(
         context: Context,

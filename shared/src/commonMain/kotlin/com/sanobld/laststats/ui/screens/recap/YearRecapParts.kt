@@ -744,10 +744,10 @@ private fun YrShareCardBody(
         if (gradient) {
             Box(
                 Modifier.fillMaxSize().background(
-                    Brush.linearGradient(
+                    com.sanobld.laststats.ui.theme.decoBrush(scheme.surfaceContainerHigh) { Brush.linearGradient(
                         0f to scheme.primaryContainer, 0.55f to scheme.tertiaryContainer, 1f to scheme.secondaryContainer,
                         start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset.Infinite,
-                    ),
+                    ) },
                 ),
             )
         }

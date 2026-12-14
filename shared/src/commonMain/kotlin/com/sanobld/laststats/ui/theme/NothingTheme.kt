@@ -23,9 +23,21 @@ import androidx.compose.ui.unit.sp
 object NothingUi {
     const val KEY = "nothing"
 
-    /** The red of the Nothing brand (the red dot, the recording light). */
+    /**
+     * True while the Nothing style is on. Read where no composition is at hand (shape outlines,
+     * brushes): set by the theme before the app content is composed.
+     */
+    @Volatile
+    var active: Boolean = false
+
+    // Brand palette (community brand references: nothing.wiki, Rainbrand): black, white, greys, one red
+    /** The red of the Nothing brand: the red dot, the recording light, Nothing OS widgets. */
     val Red = Color(0xFFD71921)
-    private val RedDark = Color(0xFFFF3B3B)
+    private val RedDark = Red
+    /** "Window grey": secondary text and dividers. */
+    val Grey = Color(0xFFB1B3B3)
+    /** Light grey of the section backgrounds. */
+    val LightGrey = Color(0xFFF4F4F4)
 
     fun scheme(dark: Boolean): ColorScheme = if (dark) {
         darkColorScheme(
@@ -47,7 +59,7 @@ object NothingUi {
             surface = Color.Black,
             onSurface = Color.White,
             surfaceVariant = Color(0xFF1B1B1B),
-            onSurfaceVariant = Color(0xFFA6A6A6),
+            onSurfaceVariant = Grey,
             surfaceTint = Color.Transparent,
             inverseSurface = Color.White,
             inverseOnSurface = Color.Black,
@@ -81,9 +93,9 @@ object NothingUi {
             onTertiary = Color.White,
             tertiaryContainer = Color(0xFFDCDCDC),
             onTertiaryContainer = Color.Black,
-            background = Color(0xFFF2F2F2),
+            background = LightGrey,
             onBackground = Color.Black,
-            surface = Color(0xFFF2F2F2),
+            surface = LightGrey,
             onSurface = Color.Black,
             surfaceVariant = Color(0xFFE6E6E6),
             onSurfaceVariant = Color(0xFF5E5E5E),
@@ -94,8 +106,8 @@ object NothingUi {
             onError = Color.White,
             errorContainer = Color(0xFFFFDAD8),
             onErrorContainer = Color(0xFF410004),
-            outline = Color(0xFFBDBDBD),
-            outlineVariant = Color(0xFFD9D9D9),
+            outline = Grey,
+            outlineVariant = Color(0xFFDCDCDC),
             scrim = Color.Black,
             surfaceBright = Color.White,
             surfaceDim = Color(0xFFE0E0E0),
@@ -107,21 +119,26 @@ object NothingUi {
         )
     }
 
-    /** Ndot 57 (dot matrix) for display and headlines, NType 82 for titles and text, Space Mono for labels. */
+    /**
+     * Ndot 55 (dot matrix; Ndot 57 is deprecated by Nothing) for big numbers and display titles, NType 82 Headline
+     * for headings, NType 82 Regular for text, a monospace for labels (Nothing uses Lettera Mono, a paid font:
+     * Space Mono, free, stands in).
+     */
     fun typography(): Typography {
         val d = Typography()
-        val dot = FontCatalog.familyFor("Ndot57", null) ?: FontFamily.Default
+        val dot = FontCatalog.familyFor("Ndot55", null) ?: FontFamily.Default
         val type = FontCatalog.familyFor("NType82", null) ?: FontFamily.Default
         val mono = FontCatalog.familyFor("SpaceMono", null) ?: FontFamily.Monospace
         fun TextStyle.f(family: FontFamily, weight: FontWeight = FontWeight.Normal, spacing: Float? = null) =
             copy(fontFamily = family, fontWeight = weight, letterSpacing = spacing?.em ?: letterSpacing)
         return d.copy(
-            // The dot-matrix font has one weight: big numbers and titles look like the Nothing clock
+            // The dot-matrix font has one weight: big numbers look like the Nothing clock
             displayLarge = d.displayLarge.f(dot, spacing = 0.02f),
             displayMedium = d.displayMedium.f(dot, spacing = 0.02f),
             displaySmall = d.displaySmall.f(dot, spacing = 0.02f),
-            headlineLarge = d.headlineLarge.f(dot, spacing = 0.02f),
-            headlineMedium = d.headlineMedium.f(dot, spacing = 0.02f),
+            // Headings in NType 82 Headline (the dot font stays for display sizes, as Nothing does)
+            headlineLarge = d.headlineLarge.f(type, FontWeight.Bold),
+            headlineMedium = d.headlineMedium.f(type, FontWeight.Bold),
             headlineSmall = d.headlineSmall.f(type, FontWeight.Bold),
             titleLarge = d.titleLarge.f(type, FontWeight.Bold),
             titleMedium = d.titleMedium.f(type, FontWeight.Bold),
@@ -145,6 +162,17 @@ object NothingUi {
         extraLarge = RoundedCornerShape(28.dp),
     )
 }
+
+/**
+ * A decorative gradient, or one flat colour in the Nothing style: Nothing uses no gradients.
+ * Pass Color.Transparent as [flat] for glows and shines, which then simply go away.
+ */
+inline fun decoBrush(flat: Color, gradient: () -> androidx.compose.ui.graphics.Brush): androidx.compose.ui.graphics.Brush =
+    if (NothingUi.active) androidx.compose.ui.graphics.SolidColor(flat) else gradient()
+
+/** The outline of a circle (or a pill on a long box): every Material shape becomes one in the Nothing style. */
+fun nothingOutline(size: androidx.compose.ui.geometry.Size, ld: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline =
+    androidx.compose.foundation.shape.CircleShape.createOutline(size, ld, density)
 
 /** True while the Nothing interface style is on: components can drop Material You only touches (cookie shapes...). */
 val LocalNothingUi = staticCompositionLocalOf { false }

@@ -212,7 +212,7 @@ private fun HeaderPicture(url: String, modifier: Modifier) {
 }
 
 private fun gradientOf(s: androidx.compose.material3.ColorScheme) =
-    Brush.linearGradient(listOf(s.primary, s.secondary, s.tertiary))
+    com.sanobld.laststats.ui.theme.decoBrush(s.surfaceContainerHigh) { Brush.linearGradient(listOf(s.primary, s.secondary, s.tertiary)) }
 
 /** Slowly moving blurred copies of the cover, for the "music animation" setting. */
 @Composable
@@ -253,14 +253,14 @@ private fun AmbientHeader(url: String) {
             Modifier.fillMaxSize().drawBehind {
                 val time = loop.value
                 drawRect(
-                    Brush.radialGradient(
+                    com.sanobld.laststats.ui.theme.decoBrush(Color.Transparent) { Brush.radialGradient(
                         listOf(wash, Color.Transparent),
                         center = androidx.compose.ui.geometry.Offset(
                             400f + kotlin.math.cos(time * 4f * kotlin.math.PI.toFloat()) * 300f,
                             200f + kotlin.math.sin(time * 4f * kotlin.math.PI.toFloat()) * 120f,
                         ),
                         radius = 700f,
-                    ),
+                    ) },
                 )
             },
         )
@@ -283,7 +283,9 @@ internal fun HeaderBackground(url: String, nowPlaying: Track?) {
     val eco by AppContainer.instance.state.ecoModeActive.collectFlowAsState()
     val scheme = MaterialTheme.colorScheme
 
-    val key = (if (musicAnim && nowPlaying != null) "ambient:" else "still:") + url
+    // Nothing: a still, sharp picture (no moving blurred layers, no blur)
+    val nothing = com.sanobld.laststats.ui.theme.LocalNothingUi.current
+    val key = (if (musicAnim && nowPlaying != null && !nothing) "ambient:" else "still:") + url
     AnimatedContent(
         targetState = key,
         transitionSpec = {
@@ -302,7 +304,7 @@ internal fun HeaderBackground(url: String, nowPlaying: Track?) {
             url.isEmpty() -> Box(Modifier.fillMaxSize().background(gradientOf(scheme)))
             k.startsWith("ambient:") -> AmbientHeader(url)
             else -> Box(Modifier.fillMaxSize().clipToBounds()) {
-                HeaderPicture(url, Modifier.fillMaxSize().then(if (blur > 0.5) Modifier.blur(blur.toFloat().dp) else Modifier))
+                HeaderPicture(url, Modifier.fillMaxSize().then(if (blur > 0.5 && !nothing) Modifier.blur(blur.toFloat().dp) else Modifier))
             }
         }
     }

@@ -85,6 +85,10 @@ private fun <T> motionEffects(ms: Int? = null) = when {
 /** The animated rounded shape for [corners]. The spring may overshoot, so sizes never go below zero. */
 @Composable
 fun animateM3Shape(corners: M3Corners): Shape {
+    // Nothing: fixed corners (no Material Expressive shape morph)
+    if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
+        return RoundedCornerShape(corners.topStart, corners.topEnd, corners.bottomEnd, corners.bottomStart)
+    }
     val spec = motionSpatial<Dp>()
     val a by animateDpAsState(corners.topStart, spec, label = "c1")
     val b by animateDpAsState(corners.topEnd, spec, label = "c2")
@@ -167,7 +171,8 @@ fun M3MorphSurface(
     val source = remember { MutableInteractionSource() }
     val down by source.collectIsPressedAsState()
     val buzz = rememberHaptics()
-    val isDown = down && !reduced && enabled && onClick != null
+    // Nothing: the block keeps its shape and size when pressed (only the ripple answers)
+    val isDown = down && !reduced && enabled && onClick != null && !com.sanobld.laststats.ui.theme.LocalNothingUi.current
     val shape = animateM3Shape(if (isDown) pressed else rest)
     val scale by animateFloatAsState(if (isDown) pressedScale else restScale, motionSpatial(), label = "scale")
     val bg by animateColorAsState(color, motionEffects<Color>(colorMs), label = "bg")

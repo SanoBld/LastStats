@@ -364,7 +364,7 @@ private fun BestCard(state: SearchState, topCat: Int, vm: SearchViewModel, onOpe
         SectionTitle(tx("sr_best"))
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp))
-                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(s.primaryContainer, lerp(s.tertiaryContainer, s.surface, 0.3f))))
+                .background(com.sanobld.laststats.ui.theme.decoBrush(s.surfaceContainerHigh) { androidx.compose.ui.graphics.Brush.linearGradient(listOf(s.primaryContainer, lerp(s.tertiaryContainer, s.surface, 0.3f))) })
                 .padding(12.dp),
         ) {
             // The best answer big: picture in a Material shape, name, kind and the user's plays

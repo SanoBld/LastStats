@@ -110,12 +110,28 @@ object WidgetTheme {
         }
         val dynamic = data.getBoolean("use_dynamic_color", false)
         val tint = data.getBoolean("widget_tint", false)
+        // Nothing style: black, white and greys, the red only for small details
+        if (WidgetLook.nothing) return nothing(isDark)
         val base = if (dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             materialYou(context, isDark)
         } else {
             schemePalette(data, isDark) ?: accentPalette(data, isDark)
         }
         return base.copy(posterMix = if (tint) 0.45f else 0.18f, dark = isDark)
+    }
+
+    private fun nothing(dark: Boolean): WidgetPalette = if (dark) {
+        WidgetPalette(
+            surface = Color.BLACK, chip = Color.rgb(27, 27, 27), text = Color.WHITE, muted = Color.rgb(177, 179, 179),
+            accent = Color.rgb(215, 25, 33), onChip = Color.WHITE,
+            tertiary = Color.rgb(36, 36, 36), secondary = Color.rgb(20, 20, 20), dark = true,
+        )
+    } else {
+        WidgetPalette(
+            surface = Color.WHITE, chip = Color.rgb(244, 244, 244), text = Color.BLACK, muted = Color.rgb(94, 94, 94),
+            accent = Color.rgb(215, 25, 33), onChip = Color.BLACK,
+            tertiary = Color.rgb(232, 232, 232), secondary = Color.rgb(244, 244, 244), dark = false,
+        )
     }
 
     /** Mixes [overlay] into [base] by [ratio] (0 = only base, 1 = only overlay). */

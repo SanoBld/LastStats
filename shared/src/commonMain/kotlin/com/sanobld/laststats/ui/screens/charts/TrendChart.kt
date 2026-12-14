@@ -241,9 +241,9 @@ fun DrawScope.drawTrend(
             lineTo(pts.first().x, PAD_T + h)
             close()
         }
-        drawPath(fill, Brush.verticalGradient(listOf(line.copy(alpha = 0.38f), accent.copy(alpha = 0.02f)), startY = PAD_T, endY = PAD_T + h))
+        drawPath(fill, com.sanobld.laststats.ui.theme.decoBrush(line.copy(alpha = 0.12f)) { Brush.verticalGradient(listOf(line.copy(alpha = 0.38f), accent.copy(alpha = 0.02f)), startY = PAD_T, endY = PAD_T + h) })
         drawPath(
-            path, Brush.horizontalGradient(listOf(line, accent), startX = PAD_L, endX = PAD_L + w),
+            path, com.sanobld.laststats.ui.theme.decoBrush(line) { Brush.horizontalGradient(listOf(line, accent), startX = PAD_L, endX = PAD_L + w) },
             style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
         if (span <= 24f) {

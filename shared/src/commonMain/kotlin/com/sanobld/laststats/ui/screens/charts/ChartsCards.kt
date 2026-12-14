@@ -90,7 +90,7 @@ fun StreakCard(data: Map<String, Int>) {
             Box(Modifier.weight(1f).padding(horizontal = 10.dp).height(7.dp).clip(RoundedCornerShape(4.dp)).background(s.surfaceContainerHigh)) {
                 Box(
                     Modifier.fillMaxWidth(ratio).height(7.dp).clip(RoundedCornerShape(4.dp))
-                        .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(s.primary.copy(alpha = 0.55f), s.primary))),
+                        .background(com.sanobld.laststats.ui.theme.decoBrush(s.primary) { androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(s.primary.copy(alpha = 0.55f), s.primary)) }),
                 )
             }
             Text("${str.best}${tx("ui_d")}", fontSize = 9.sp, color = dim)

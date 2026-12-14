@@ -66,13 +66,23 @@ fun M3LabelButton(
     val m = modifier
         .then(if (expand) Modifier.fillMaxWidth() else Modifier)
         .heightIn(min = height)
-    val shapes = ButtonDefaults.shapesFor(height)
+    val nothing = com.sanobld.laststats.ui.theme.LocalNothingUi.current
+    // Nothing: pill buttons that do not morph when pressed
+    val shapes = if (nothing) {
+        androidx.compose.material3.ButtonShapes(androidx.compose.foundation.shape.CircleShape, androidx.compose.foundation.shape.CircleShape)
+    } else {
+        ButtonDefaults.shapesFor(height)
+    }
     val padding = ButtonDefaults.contentPaddingFor(height)
     val click = { buzz(M3Haptic.Light); onClick() }
     val inner: @Composable RowScope.() -> Unit = {
         val iconSize = ButtonDefaults.iconSizeFor(height)
         if (loading) {
-            androidx.compose.material3.LoadingIndicator(Modifier.size(iconSize + 4.dp), color = LocalContentColor.current)
+            if (nothing) {
+                NothingDots(Modifier.size(iconSize + 4.dp), LocalContentColor.current)
+            } else {
+                androidx.compose.material3.LoadingIndicator(Modifier.size(iconSize + 4.dp), color = LocalContentColor.current)
+            }
             Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
         } else if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize))
@@ -132,7 +142,7 @@ fun M3CookieBadge(
     Box(
         modifier
             .size(size)
-            .background(color, CookieShape(lobes = lobes, amplitude = 0.07f)),
+            .background(color, CookieShape(lobes = lobes, amplitude = 0.07f)), // a circle in the Nothing style
         contentAlignment = Alignment.Center,
     ) {
         content()

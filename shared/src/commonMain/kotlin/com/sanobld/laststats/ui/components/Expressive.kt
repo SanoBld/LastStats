@@ -146,13 +146,19 @@ fun SegmentedToggle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         labels.forEachIndexed { index, label ->
-            val shapes =
+            val base =
                 when {
                     labels.size == 1 -> ToggleButtonDefaults.shapesFor(48.dp)
                     index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     index == labels.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 }
+            // Nothing: the segments keep their shape when pressed or picked
+            val shapes = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
+                androidx.compose.material3.ToggleButtonShapes(base.shape, base.shape, base.shape)
+            } else {
+                base
+            }
             val checked = selectedIndex == index
             // Icon-only segments stay small, the one with its label grows (animated)
             val mixed = labels.any { it == null } && labels.any { it != null }
@@ -226,12 +232,13 @@ fun RefreshIndicator(
     isRefreshing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    PullToRefreshDefaults.LoadingIndicator(
-        state = state,
-        isRefreshing = isRefreshing,
-        modifier =
-            modifier.then(
-                if (!isRefreshing && state.distanceFraction == 0f) Modifier.clearAndSetSemantics {} else Modifier,
-            ),
+    val m = modifier.then(
+        if (!isRefreshing && state.distanceFraction == 0f) Modifier.clearAndSetSemantics {} else Modifier,
     )
+    // Nothing: the plain ring, not the morphing Material shape
+    if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
+        PullToRefreshDefaults.Indicator(state = state, isRefreshing = isRefreshing, modifier = m)
+    } else {
+        PullToRefreshDefaults.LoadingIndicator(state = state, isRefreshing = isRefreshing, modifier = m)
+    }
 }

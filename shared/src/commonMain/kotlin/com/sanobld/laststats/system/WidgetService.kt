@@ -63,6 +63,7 @@ object WidgetService {
             values["use_dynamic_color"] = settings.get(Prefs.useDynamicColor)
             values["widget_bg"] = settings.get(Prefs.widgetBg)
             values["widget_images"] = settings.get(Prefs.widgetImages)
+            values["ui_style"] = settings.get(Prefs.uiStyle)
             values["username"] = username
             values.putAll(schemeValues())
             host.save(values)

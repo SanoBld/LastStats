@@ -515,7 +515,7 @@ private fun AchievementsPreview(info: UserProfile, username: String) {
                     val colors = tierGradient(a.def.tier)
                     Row(
                         Modifier.clip(RoundedCornerShape(20.dp))
-                            .background(if (colors != null) Brush.linearGradient(colors) else Brush.linearGradient(listOf(s.primary, s.primary)))
+                            .background(if (colors != null) com.sanobld.laststats.ui.theme.decoBrush(s.surfaceContainerHigh) { Brush.linearGradient(colors) } else Brush.linearGradient(listOf(s.primary, s.primary)))
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

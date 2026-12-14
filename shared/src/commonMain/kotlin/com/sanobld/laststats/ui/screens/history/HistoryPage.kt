@@ -364,7 +364,7 @@ private fun StatSection(title: String, icon: androidx.compose.ui.graphics.vector
                         Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(s.surfaceContainerHighest.copy(alpha = 0.6f))) {
                             Box(
                                 Modifier.fillMaxWidth(frac.value.coerceIn(0.03f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp))
-                                    .background(Brush.horizontalGradient(listOf(s.primary.copy(alpha = 0.45f), s.primary))),
+                                    .background(com.sanobld.laststats.ui.theme.decoBrush(s.primary) { Brush.horizontalGradient(listOf(s.primary.copy(alpha = 0.45f), s.primary)) }),
                             )
                         }
                     }

@@ -162,7 +162,7 @@ private fun WidgetCard(w: WidgetInfo, round: Int, canPin: Boolean, onAdd: () -> 
         // The widget on a little "home screen" backdrop
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(s.surfaceContainerHighest, s.secondaryContainer.copy(alpha = 0.6f))))
+                .background(com.sanobld.laststats.ui.theme.decoBrush(s.surfaceContainerHighest) { androidx.compose.ui.graphics.Brush.linearGradient(listOf(s.surfaceContainerHighest, s.secondaryContainer.copy(alpha = 0.6f))) })
                 .padding(20.dp),
             contentAlignment = Alignment.Center,
         ) {

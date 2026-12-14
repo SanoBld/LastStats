@@ -111,11 +111,11 @@ private fun rememberShimmer(active: Boolean): Float {
 private fun Modifier.tierSheen(grad: List<Color>, phase: Float): Modifier = drawBehind {
     val s = kotlin.math.sin(phase * 2f * kotlin.math.PI.toFloat()) * 0.5f
     drawRect(
-        Brush.linearGradient(
+        com.sanobld.laststats.ui.theme.decoBrush(grad[2]) { Brush.linearGradient(
             colorStops = arrayOf(0f to grad[0], 0.3f to grad[1], 0.5f to grad[2], 0.7f to grad[3], 1f to grad[4]),
             start = Offset(size.width * (-0.5f + s), 0f),
             end = Offset(size.width * (0.5f + s + 0.5f), size.height),
-        ),
+        ) },
     )
 }
 

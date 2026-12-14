@@ -76,7 +76,7 @@ private fun Modifier.chartCardPlain(s: ColorScheme, tint: Color?): Modifier {
     val shape = RoundedCornerShape(32.dp)
     return this
         .clip(shape)
-        .background(Brush.linearGradient(listOf(top, base)))
+        .background(com.sanobld.laststats.ui.theme.decoBrush(base) { Brush.linearGradient(listOf(top, base)) })
         .border(1.dp, s.outlineVariant.copy(alpha = 0.35f), shape)
 }
 
