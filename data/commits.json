@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-14T20:02:31Z",
+  "updated": "2026-12-14T20:12:19Z",
   "commits": [
+    {
+      "sha": "de6d56c5b5c40a812c200f6380bff9198e49541f",
+      "message": "Refactor code structure for improved readability and maintainability",
+      "date": "2026-12-14T20:11:50Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/de6d56c5b5c40a812c200f6380bff9198e49541f",
+      "tags": []
+    },
     {
       "sha": "3890a82cf2888245a29b84865e400e88c40fad75",
       "message": "chore: sync app version with changelog [skip ci]",
@@ -2713,15 +2722,6 @@
       "tags": [
         "v4.0.0"
       ]
-    },
-    {
-      "sha": "61da058ca3d7c29941339b14a8da91e167dfebc2",
-      "message": "Add showcase video playback control based on visibility and user preferences\n\n- Implemented Intersection Observer to play videos only when they are visible in the viewport.\n- Added support for reduced motion preferences, disabling autoplay and enabling controls for users who prefer reduced motion.\n- Ensured videos pause when not in view to improve performance and user experience.",
-      "date": "2026-10-08T20:55:29Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/61da058ca3d7c29941339b14a8da91e167dfebc2",
-      "tags": []
     }
   ]
 }

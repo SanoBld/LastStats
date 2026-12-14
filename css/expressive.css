@@ -1182,10 +1182,12 @@ html[data-style="expressive"] .help-card:nth-child(even), html[data-style="expre
 @font-face { font-family: 'NType 82'; font-weight: 400; font-display: swap; src: url(../assets/fonts/nothing/ntype82_regular.otf) format('opentype'); }
 @font-face { font-family: 'NType 82'; font-weight: 500 900; font-display: swap; src: url(../assets/fonts/nothing/ntype82_headline.otf) format('opentype'); }
 @font-face { font-family: 'Space Mono'; font-display: swap; src: url(../assets/fonts/nothing/space_mono_regular.otf) format('opentype'); }
+@font-face { font-family: 'Space Grotesk'; font-display: swap; src: url(../assets/fonts/nothing/space_grotesk_regular.otf) format('opentype'); }
 
 html[data-ui="nothing"] {
   --font-display: 'NType 82', var(--font-intl), system-ui, sans-serif;
-  --font-body: 'NType 82', var(--font-intl), system-ui, sans-serif;
+  /* Text in a plain grotesk sans, as Nothing OS lists; NType 82 stays for headings */
+  --font-body: 'Space Grotesk', var(--font-intl), system-ui, sans-serif;
   --font-dot: 'Ndot 55', 'NType 82', monospace;
   --font-mono: 'Space Mono', ui-monospace, monospace;
 }
@@ -1387,3 +1389,12 @@ html[data-ui="nothing"].show-loader::after {
   background: #D71921; animation: ls-blink 1s steps(2, jump-none) infinite;
 }
 @keyframes ls-blink { 0% { opacity: 1; } 100% { opacity: .15; } }
+
+/* ---------- Nothing OS colours: neutral chips, white / black / red tiles ---------- */
+html[data-ui="nothing"] .feature-chips span, html[data-ui="nothing"] .project-tags span {
+  background: var(--md-surface-container-high) !important; color: var(--md-on-surface) !important;
+}
+html[data-ui="nothing"] .gh-stats .gh-stat:nth-child(1) { background: var(--md-surface-container-high); color: var(--md-on-surface); }
+html[data-ui="nothing"] .gh-stats .gh-stat:nth-child(2) { background: #000; color: #fff; }
+html[data-ui="nothing"][data-theme="dark"] .gh-stats .gh-stat:nth-child(2) { background: #2A2A2A; }
+html[data-ui="nothing"] .gh-stats .gh-stat:nth-child(3) { background: var(--md-red, #D71921); color: #fff; }
