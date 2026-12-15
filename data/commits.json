@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-15T16:47:38Z",
+  "updated": "2026-12-15T16:48:31Z",
   "commits": [
+    {
+      "sha": "206517c0c915d32ff117e14de11386e46f8e1bf0",
+      "message": "chore: sync app version with changelog [skip ci]",
+      "date": "2026-12-15T16:48:17Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/206517c0c915d32ff117e14de11386e46f8e1bf0",
+      "tags": []
+    },
+    {
+      "sha": "dde85052fb6c30ecd70566cb6e972d12a88145c3",
+      "message": "Mise à jour du changelog pour passer à la version 5.1.0 et suppression des notes de version de 5.0.1",
+      "date": "2026-12-15T16:48:06Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/dde85052fb6c30ecd70566cb6e972d12a88145c3",
+      "tags": []
+    },
     {
       "sha": "7c58b6056f328d355bc37772e44e52bd64dbdcf9",
       "message": "Return",
@@ -2701,24 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/dda82e85736996ef876dd43607d024ed80b22a9f",
-      "tags": []
-    },
-    {
-      "sha": "5e1fbb30cdb16c960fdaa82fcd90c717c1c137df",
-      "message": "feat: ajout de la prise en charge de la connexion Last.fm avec interface utilisateur pour la saisie manuelle du nom d'utilisateur et mise à jour des chaînes de localisation",
-      "date": "2026-10-10T18:55:56Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/5e1fbb30cdb16c960fdaa82fcd90c717c1c137df",
-      "tags": []
-    },
-    {
-      "sha": "a6409e4de61c2e459c592f2c5d3b90c14bf8ddb5",
-      "message": "Add Last.fm login functionality and improve localization strings\n\n- Implemented Last.fm login page using InAppWebView to allow users to log in directly within the app.\n- Enhanced localization strings for English, Spanish, French, Italian, Japanese, Portuguese, Russian, and Chinese to improve clarity and consistency.\n- Updated SpotifyCanvasService to utilize a search template for better track searching without hitting API rate limits.\n- Added new keys for diagnostic messages related to login cookies, web tokens, and search results.\n- Improved user feedback in the connections page with snack bars for successful account additions.",
-      "date": "2026-10-10T18:34:42Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/a6409e4de61c2e459c592f2c5d3b90c14bf8ddb5",
       "tags": []
     }
   ]
