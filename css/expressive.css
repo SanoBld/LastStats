@@ -37,7 +37,7 @@ a, button { touch-action: manipulation; }
 /* shared motion: shape and position use springs, colors use the effects curve */
 .project-actions a, .project-actions button, .contact-links a, .about-cta,
 .lang-toggle, .theme-toggle, .nav-logo, .back-link, .help-external-link,
-.feature-chips span, .project-tags span, .dl-option, .dl-back, .lightbox-close, .dl-modal-close {
+.feature-chips span, .project-tags span, .dl-option, .dl-back, .lightbox-btn, .dl-modal-close {
   transition: border-radius .5s var(--spring-default), transform .35s var(--spring-fast),
               box-shadow .2s var(--effects), background-color .2s var(--effects);
 }
@@ -66,7 +66,7 @@ a, button { touch-action: manipulation; }
 .lang-toggle { border-radius: 22px; }
 
 /* ---------- Icon buttons: circle ---------- */
-.theme-toggle, .nav-logo, .lightbox-close, .dl-modal-close { border-radius: 50%; }
+.theme-toggle, .nav-logo, .lightbox-btn, .dl-modal-close { border-radius: 50%; }
 .nav-logo {
   display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; background: var(--md-secondary-container); color: var(--md-on-secondary-container);
@@ -299,7 +299,7 @@ html.dl-lock, html.dl-lock body { overflow: hidden; }
 @media (hover: hover) and (pointer: fine) {
   .project-actions > :hover, .contact-links > :hover { border-radius: var(--r-hover); transform: translateY(-2px); }
   .about-cta:hover, .back-link:hover, .help-external-link:hover, .lang-toggle:hover { border-radius: var(--r-hover); transform: translateY(-2px); }
-  .theme-toggle:hover, .nav-logo:hover, .lightbox-close:hover, .dl-modal-close:hover { border-radius: var(--r-hover); transform: none; }
+  .theme-toggle:hover, .nav-logo:hover, .lightbox-btn:hover, .dl-modal-close:hover { border-radius: var(--r-hover); transform: none; }
   .feature-chips span:hover, .project-tags span:hover { border-radius: var(--r-chip); transform: translateY(-2px); }
   .dl-option:hover { border-radius: var(--r-hover); }
   .dl-back:hover { background: var(--md-primary-container); border-radius: var(--r-hover); }
@@ -315,7 +315,7 @@ html.dl-lock, html.dl-lock body { overflow: hidden; }
 .dl-option:active, .dl-option.is-pressed,
 .about-cta:active, .back-link:active, .help-external-link:active, .lang-toggle:active,
 .about-cta.is-pressed, .back-link.is-pressed, .help-external-link.is-pressed, .lang-toggle.is-pressed,
-.theme-toggle:active, .nav-logo:active, .lightbox-close:active, .dl-modal-close:active,
+.theme-toggle:active, .nav-logo:active, .lightbox-btn:active, .dl-modal-close:active,
 .theme-toggle.is-pressed, .nav-logo.is-pressed,
 .dl-back:active, .dl-back.is-pressed {
   border-radius: var(--r-press); transform: scale(.95);
@@ -651,7 +651,7 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 .footer .footer-links.footer-buttons a, .back-link, .about-cta, .help-external-link,
 .lang-toggle, .theme-toggle, .nav-logo, .cm-tr-btn, .rel-filter-btn, .rel-gh, .rel-more,
 .rel-toggle, .rel-asset, .rel-plat-sum, .cm-btn, .cm-sha, .color-random, .color-modes button,
-.m3-carousel-btn, .lightbox-close, .dl-modal-close, .dl-option, .dl-back,
+.m3-carousel-btn, .lightbox-btn, .dl-modal-close, .dl-option, .dl-back,
 .feature-chips span, .project-tags span,
 .project-actions a:hover, .project-actions button:hover, .contact-links a:hover,
 .theme-toggle:hover, .lang-toggle:hover, .nav-logo:hover, .m3-carousel-btn:hover {
@@ -694,7 +694,7 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 .footer .footer-links.footer-buttons a, .about-cta, .help-external-link, .lang-toggle,
 .theme-toggle, .nav-logo, .cm-tr-btn, .rel-filter-btn, .rel-gh, .rel-more, .rel-toggle,
 .rel-asset, .rel-plat-sum, .cm-btn, .cm-sha, .color-random, .color-modes button,
-.m3-carousel-btn, .lightbox-close, .dl-modal-close, .dl-option, .dl-back,
+.m3-carousel-btn, .lightbox-btn, .dl-modal-close, .dl-option, .dl-back,
 .feature-chips span, .project-tags span {
   transition: border-radius .5s var(--spring-default), transform .35s var(--spring-fast),
               background-color .2s var(--effects), color .2s var(--effects), opacity .2s var(--effects);
@@ -712,7 +712,7 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   .back-link.reveal.in-view:hover, .back-link:hover { border-radius: var(--r-hover); transform: translateY(-2px); }
   /* icon buttons: shape only */
   .theme-toggle:hover, .nav-logo:hover, .cm-tr-btn:hover, .m3-carousel-btn:hover:not(:disabled),
-  .lightbox-close:hover, .dl-modal-close:hover { border-radius: var(--r-hover) !important; transform: none; }
+  .lightbox-btn:hover, .dl-modal-close:hover { border-radius: var(--r-hover) !important; transform: none; }
   /* chips */
   .feature-chips span:hover, .project-tags span:hover { border-radius: var(--r-chip); transform: translateY(-2px); }
 
@@ -749,7 +749,7 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 .theme-toggle:active, .nav-logo:active, .cm-tr-btn:active, .m3-carousel-btn:active:not(:disabled),
 .rel-filter-btn:not(.cm-tr-btn):active, .rel-gh:active, .rel-more:active, .rel-toggle:active,
 .rel-asset:active, .rel-plat-sum:active, .cm-btn:active, .cm-sha:active, .color-random:active, .color-modes button:active,
-.lightbox-close:active, .dl-modal-close:active, .dl-option:active, .dl-back:active,
+.lightbox-btn:active, .dl-modal-close:active, .dl-option:active, .dl-back:active,
 .project-actions a.is-pressed, .project-actions button.is-pressed, .contact-links a.is-pressed,
 .footer .footer-links.footer-buttons a.is-pressed, .back-link.is-pressed, .about-cta.is-pressed,
 .help-external-link.is-pressed, .lang-toggle.is-pressed, .theme-toggle.is-pressed, .nav-logo.is-pressed,
@@ -802,7 +802,7 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 .theme-toggle:active, .nav-logo:active, .cm-tr-btn:active, .m3-carousel-btn:active:not(:disabled),
 .rel-filter-btn:not(.cm-tr-btn):active, .rel-gh:active, .rel-more:active, .rel-toggle:active,
 .rel-asset:active, .rel-plat-sum:active, .cm-btn:active, .cm-sha:active, .color-random:active, .color-modes button:active,
-.lightbox-close:active, .dl-modal-close:active, .dl-option:active, .dl-back:active,
+.lightbox-btn:active, .dl-modal-close:active, .dl-option:active, .dl-back:active,
 .project-actions a.is-pressed, .project-actions button.is-pressed, .contact-links a.is-pressed,
 .footer .footer-links.footer-buttons a.is-pressed, .back-link.is-pressed, .about-cta.is-pressed,
 .help-external-link.is-pressed, .lang-toggle.is-pressed, .theme-toggle.is-pressed, .nav-logo.is-pressed,
@@ -1060,9 +1060,13 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   font-size: clamp(1.35rem, 2.4vw, 1.85rem); line-height: 1.2; margin-bottom: .6rem;
 }
 .home .showcase-text p { color: color-mix(in srgb, var(--on) 84%, transparent); font-size: 1rem; line-height: 1.6; }
-/* the screen peeks up from the bottom of the block */
+/* the screen peeks up from the bottom of the block. It runs a bit past the bottom
+   edge (clipped by the block), so lifting it on hover / scaling it on press shows
+   more of the screenshot instead of an empty band under it. */
 .home .showcase-media {
-  flex: 0 0 auto; width: min(64%, 270px); height: 330px; margin: auto auto 0;
+  --overhang: 28px;
+  flex: 0 0 auto; width: min(64%, 270px); height: calc(330px + var(--overhang));
+  margin: auto auto calc(-1 * var(--overhang));
   border-radius: var(--r-tile) var(--r-tile) 0 0;
   box-shadow: 0 -6px 30px -14px rgb(0 0 0 / .45);
 }
@@ -1086,9 +1090,10 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   .home .showcase-row:first-child { flex-direction: column; align-items: stretch; padding-bottom: 0; }
   .home .showcase-row:first-child .showcase-text { order: -1; }
   .home .showcase-row:first-child .showcase-media {
-    width: min(64%, 260px); height: 300px; margin: auto auto 0; border-radius: var(--r-tile) var(--r-tile) 0 0;
+    width: min(64%, 260px); height: calc(300px + var(--overhang)); margin: auto auto calc(-1 * var(--overhang));
+    border-radius: var(--r-tile) var(--r-tile) 0 0;
   }
-  .home .showcase-media { height: 300px; }
+  .home .showcase-media { height: calc(300px + var(--overhang)); }
 }
 
 /* Gallery: the carousel in its own block */

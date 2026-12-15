@@ -281,14 +281,22 @@
   </section>
 
   <!-- lightbox overlay for the showcase screenshots, filled in by js -->
-  <div class="lightbox" id="lightbox" aria-hidden="true">
-    <button class="lightbox-close md-ripple" id="lightbox-close" aria-label="Fermer">
-      <span class="ms" style="font-size:22px" aria-hidden="true">close</span>
-    </button>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lightbox-bar" id="lightbox-bar">
+      <button type="button" class="lightbox-btn md-ripple" id="lightbox-zoom" aria-label="Zoomer" data-i18n-aria="lightboxZoomInLabel" aria-pressed="false">
+        <span class="ms" aria-hidden="true">add</span>
+      </button>
+      <a class="lightbox-btn md-ripple" id="lightbox-open" href="#" target="_blank" rel="noopener" aria-label="Ouvrir l'original" data-i18n-aria="lightboxOpen">
+        <span class="ms" aria-hidden="true">open_in_new</span>
+      </a>
+      <button type="button" class="lightbox-btn is-close md-ripple" id="lightbox-close" aria-label="Fermer" data-i18n-aria="lightboxClose">
+        <span class="ms" aria-hidden="true">close</span>
+      </button>
+    </div>
     <div class="lightbox-stage" id="lightbox-stage">
       <img decoding="async" id="lightbox-img" src="" alt="">
     </div>
-    <span class="lightbox-hint" id="lightbox-hint">Clique pour zoomer</span>
+    <span class="lightbox-hint" id="lightbox-hint" data-i18n="lightboxZoomIn">Cliquez pour zoomer</span>
   </div>
 
   <footer class="footer">

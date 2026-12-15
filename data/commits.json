@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-15T16:48:31Z",
+  "updated": "2026-12-15T16:54:47Z",
   "commits": [
+    {
+      "sha": "8d86930c122f3412f4d39a8114846c2e670697de",
+      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
+      "date": "2026-12-15T16:54:25Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/8d86930c122f3412f4d39a8114846c2e670697de",
+      "tags": []
+    },
+    {
+      "sha": "9da3babd43fd3911da03367668ef1f63738830e1",
+      "message": "Mise à jour de la lightbox avec un nouveau style Material You : ajout d'une barre d'outils flottante pour le zoom et l'ouverture de l'image originale, amélioration de l'accessibilité et des traductions. Ajout de la prise en charge du zoom avec des boutons dédiés et ajustement des styles CSS pour une meilleure cohérence visuelle.",
+      "date": "2026-12-15T16:54:16Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/9da3babd43fd3911da03367668ef1f63738830e1",
+      "tags": []
+    },
     {
       "sha": "206517c0c915d32ff117e14de11386e46f8e1bf0",
       "message": "chore: sync app version with changelog [skip ci]",
@@ -2701,24 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/00c5329fb168e72baa474b136e80cc3766de1e0e",
-      "tags": []
-    },
-    {
-      "sha": "6d5990a575e0a62b3d6992a72131826c0785c760",
-      "message": "feat: ajout de chaînes de bienvenue pour l'interface de connexion dans plusieurs langues",
-      "date": "2026-10-10T19:32:03Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/6d5990a575e0a62b3d6992a72131826c0785c760",
-      "tags": []
-    },
-    {
-      "sha": "dda82e85736996ef876dd43607d024ed80b22a9f",
-      "message": "feat: ajout de nouvelles chaînes de localisation et amélioration de l'interface de connexion",
-      "date": "2026-10-10T19:18:07Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/dda82e85736996ef876dd43607d024ed80b22a9f",
       "tags": []
     }
   ]
