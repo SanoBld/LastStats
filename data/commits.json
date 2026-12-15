@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-15T09:38:23Z",
+  "updated": "2026-12-15T13:45:48Z",
   "commits": [
+    {
+      "sha": "90da3be6e6339bca41a5d8b3fe885ba6199c32ab",
+      "message": "Mise à jour des styles de Nothing X dans les composants UI : ajustement des couleurs et des formes pour une meilleure cohérence visuelle.",
+      "date": "2026-12-15T13:45:23Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/90da3be6e6339bca41a5d8b3fe885ba6199c32ab",
+      "tags": []
+    },
     {
       "sha": "69a9b6f2f40a7a97b48d68979265978fb1b01bca",
       "message": "Ajout de la prise en charge des styles de Nothing OS 5.0 dans les composants UI et ajustement des couleurs pour améliorer l'esthétique.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/1610130e3b3e9ba289e5a04d481e5f94863bf7b0",
-      "tags": []
-    },
-    {
-      "sha": "3d2160c6563e319088dd28eb76e881caad7cba03",
-      "message": "feat: Add Spotify connection and management features\n\n- Implemented a new Connections page to manage Last.fm and Spotify accounts.\n- Added localization strings for Spotify login and connection status in multiple languages (DE, EN, ES, FR, IT, JA, PT, RU, ZH).\n- Created a BrandIcon widget to display brand logos with fallback support.\n- Enhanced account management with API key handling and connection testing for Spotify.\n- Updated settings UI to include connection options and improved user experience for managing Spotify connections.",
-      "date": "2026-10-10T08:13:50Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/3d2160c6563e319088dd28eb76e881caad7cba03",
       "tags": []
     }
   ]
