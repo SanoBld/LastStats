@@ -31,3 +31,12 @@
 
 
 ## v5.1.0
+
+### Website
+- New screenshot and video viewer in the Material You style: a blurred backdrop tinted with the site colours, the picture in a rounded card that springs in, a floating toolbar (zoom in / out, open the original, close) and the hint shown as a chip
+- Zoom follows the mouse: click to zoom where you clicked, then move to look around the screenshot (`+` / `-` on the keyboard work too)
+- The viewer is easier to use with the keyboard: focus goes to the close button, Tab stays inside the viewer, and focus comes back where it was when it closes
+- The viewer buttons and hint are translated in every language of the site
+
+### Fixes
+- Website: hovering a screenshot in "The app in detail" no longer leaves an empty band under it — the rest of the screenshot shows instead
