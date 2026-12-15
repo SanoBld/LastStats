@@ -174,7 +174,7 @@ fun RecapStoryPage(initialPeriod: Int, nav: NavController) {
     Box(Modifier.fillMaxSize().background(scheme.surface)) {
         Box(
             Modifier.fillMaxSize().background(
-                com.sanobld.laststats.ui.theme.decoBrush(scheme.surface) { Brush.verticalGradient(0f to scheme.primaryContainer.copy(alpha = 0.55f), 0.32f to scheme.surface, 1f to scheme.surface) },
+                Brush.verticalGradient(0f to scheme.primaryContainer.copy(alpha = 0.55f), 0.32f to scheme.surface, 1f to scheme.surface),
             ),
         )
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {

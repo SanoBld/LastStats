@@ -562,7 +562,7 @@ private fun BigFace(s: ColorScheme, type: String, r: RankedEntry, idx: Int, w: F
         Modifier.size(w.dp, h.dp)
             .shadow(16.dp, shape, ambientColor = s.primary, spotColor = Color.Black)
             .clip(shape)
-            .background(com.sanobld.laststats.ui.theme.decoBrush(s.primaryContainer) { Brush.verticalGradient(listOf(s.primaryContainer, lerp(s.primaryContainer, s.surfaceContainerHigh, 0.7f))) })
+            .background(Brush.verticalGradient(listOf(s.primaryContainer, lerp(s.primaryContainer, s.surfaceContainerHigh, 0.7f))))
             .border(1.5.dp, s.primary.copy(alpha = if (rank == 1) 0.7f else 0.35f), shape)
             // Foil catching the light, leaning with the card
             .drawWithContent {
@@ -570,11 +570,11 @@ private fun BigFace(s: ColorScheme, type: String, r: RankedEntry, idx: Int, w: F
                 val cx = size.width * (0.5f + tiltX * 0.6f)
                 val cy = size.height * (0.5f + tiltY * 0.6f)
                 drawRect(
-                    com.sanobld.laststats.ui.theme.decoBrush(Color.Transparent) { Brush.linearGradient(
+                    Brush.linearGradient(
                         listOf(Color.Transparent, Color.White.copy(alpha = if (rank == 1) 0.22f else 0.14f), Color.Transparent),
                         start = Offset(cx - size.width * 0.5f, cy - size.height * 0.5f),
                         end = Offset(cx + size.width * 0.5f, cy + size.height * 0.5f),
-                    ) },
+                    ),
                 )
             },
     ) {
@@ -657,7 +657,7 @@ private fun CardBack(s: ColorScheme, w: Float, h: Float) {
         Modifier.size(w.dp, h.dp)
             .shadow(8.dp, shape)
             .clip(shape)
-            .background(com.sanobld.laststats.ui.theme.decoBrush(s.primary) { Brush.linearGradient(listOf(s.primary, s.tertiary)) })
+            .background(Brush.linearGradient(listOf(s.primary, s.tertiary)))
             .border(max(1.5f, w * 0.02f).dp, s.onPrimary.copy(alpha = 0.5f), shape),
         contentAlignment = Alignment.Center,
     ) {
@@ -688,21 +688,21 @@ private fun PackFace(s: ColorScheme, year: Int, title: String, n: Int, w: Float,
                 // The colours swing back and forth (smooth, no jump when the loop starts again)
                 val sw = if (still) 0.3f else 0.5f - 0.5f * kotlin.math.cos(pulse.time * 2f * PI.toFloat() / 9f)
                 drawRect(
-                    com.sanobld.laststats.ui.theme.decoBrush(s.primaryContainer) { Brush.linearGradient(
+                    Brush.linearGradient(
                         listOf(s.primaryContainer, s.tertiaryContainer, s.secondaryContainer, s.primaryContainer),
                         start = Offset(size.width * (-0.5f + sw), 0f),
                         end = Offset(size.width * (0.5f + sw), size.height),
                         tileMode = TileMode.Mirror,
-                    ) },
+                    ),
                 )
                 // Glint sweeping across
                 val gx = size.width * (-0.6f + 2.2f * t)
                 drawRect(
-                    com.sanobld.laststats.ui.theme.decoBrush(Color.Transparent) { Brush.linearGradient(
+                    Brush.linearGradient(
                         listOf(Color.Transparent, Color.White.copy(alpha = 0.28f + 0.12f * pulse.beat), Color.Transparent),
                         start = Offset(gx - size.width * 0.25f, 0f),
                         end = Offset(gx + size.width * 0.25f, size.height * 0.5f),
-                    ) },
+                    ),
                 )
                 drawContent()
             },

@@ -44,10 +44,6 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.sanobld.laststats
             CFBundleURLSchemes: [laststats]
-    dependencies:
-      # Home screen widgets (iOS 17 and later; older systems simply do not show them)
-      - target: LastStatsWidgets
-        embed: true
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -57,52 +53,3 @@ targets:
           cd "$SRCROOT/.."
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
         basedOnDependencyAnalysis: false
-
-  LastStatsWidgets:
-    type: app-extension
-    platform: iOS
-    deploymentTarget: "17.0"
-    sources:
-      - path: Widgets
-      # The Nothing fonts of the app, for the widgets in the Nothing style
-      - path: ../shared/src/commonMain/composeResources/font/ndot55_regular.otf
-        buildPhase: resources
-      - path: ../shared/src/commonMain/composeResources/font/ntype82_regular.otf
-        buildPhase: resources
-      - path: ../shared/src/commonMain/composeResources/font/ntype82_headline.otf
-        buildPhase: resources
-      - path: ../shared/src/commonMain/composeResources/font/space_mono_regular.otf
-        buildPhase: resources
-      # Geist and Geist Mono: the Nothing OS 5.0 system typeface (SIL OFL 1.1)
-      - path: ../shared/src/commonMain/composeResources/font/geist_regular.ttf
-        buildPhase: resources
-      - path: ../shared/src/commonMain/composeResources/font/geist_medium.ttf
-        buildPhase: resources
-      - path: ../shared/src/commonMain/composeResources/font/geist_mono_regular.ttf
-        buildPhase: resources
-    info:
-      path: Widgets/Info.plist
-      properties:
-        CFBundleDisplayName: LastStats
-        CFBundleDevelopmentRegion: en
-        CFBundleShortVersionString: "$(MARKETING_VERSION)"
-        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        UIAppFonts:
-          - ndot55_regular.otf
-          - ntype82_regular.otf
-          - ntype82_headline.otf
-          - space_mono_regular.otf
-          - geist_regular.ttf
-          - geist_medium.ttf
-          - geist_mono_regular.ttf
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.widgetkit-extension
-    settings:
-      base:
-        PRODUCT_NAME: LastStatsWidgets
-        PRODUCT_BUNDLE_IDENTIFIER: com.sanobld.laststats.widgets
-        # Plain Swift: the widgets do not use the shared Kotlin framework
-        OTHER_LDFLAGS: "$(inherited)"
-        FRAMEWORK_SEARCH_PATHS: ""
-        SKIP_INSTALL: YES
-        SWIFT_EMIT_LOC_STRINGS: YES

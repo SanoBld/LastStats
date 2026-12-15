@@ -535,13 +535,43 @@ private fun OnbChoice(
 /** Equal-width segmented control. */
 @Composable
 private fun Segmented(options: List<Triple<String, ImageVector, String>>, selected: String, onSelect: (String) -> Unit) {
-    // The app's own control: Material 3 Expressive connected toggle buttons, as in Settings
-    com.sanobld.laststats.ui.components.SegmentedToggle(
-        selectedIndex = options.indexOfFirst { it.first == selected },
-        labels = options.map { it.third },
-        icons = options.map { if (it.first == selected) Icons.Rounded.Check else it.second },
-        onSelected = { i -> onSelect(options[i].first) },
-    )
+    val scheme = MaterialTheme.colorScheme
+    val haptic = rememberHaptics()
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).border(1.dp, scheme.outline, RoundedCornerShape(50)),
+    ) {
+        for ((value, icon, label) in options) {
+            val on = value == selected
+            Row(
+                Modifier
+                    .weight(1f)
+                    .background(if (on) scheme.secondaryContainer else Color.Transparent)
+                    .m3Clickable(onClick = {
+                        haptic(M3Haptic.Selection)
+                        onSelect(value)
+                    })
+                    .padding(vertical = 12.dp, horizontal = 6.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (on) Icons.Rounded.Check else icon,
+                    contentDescription = null,
+                    tint = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.size(6.dp))
+                Text(
+                    label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (on) scheme.onSecondaryContainer else scheme.onSurface,
+                )
+            }
+        }
+    }
 }
 
 // ── Step 1: both services and the merge ─────────────────────────────────────
@@ -737,19 +767,8 @@ private fun StyleStep() {
     val motion by settings.collectAsState(Prefs.motionArtwork)
     val dynamicOn = PlatformCaps.dynamicColor && dynamic
     val isMix = shape == "mix"
-    // Nothing brings its own colours and round covers: the accent and shape choices would do nothing
-    val nothing = com.sanobld.laststats.ui.theme.LocalNothingUi.current
 
     Step(Icons.Rounded.Palette, tx("onb_style_t"), tx("onb_style_s")) {
-        Label(tx("ui_style_t"))
-        com.sanobld.laststats.ui.components.UiStylePicker()
-        Text(
-            tx("ui_style_s"),
-            fontSize = 12.sp, color = scheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 6.dp, top = 8.dp),
-        )
-
-        Spacer(Modifier.height(20.dp))
         Label(L.settingsTheme)
         Segmented(
             listOf(
@@ -764,7 +783,6 @@ private fun StyleStep() {
             OnbSwitch(L.onboardOledTitle, oled, { settings.put(Prefs.oledMode, it) }, icon = Icons.Rounded.Contrast, sub = L.onboardOledSub)
         }
 
-        if (!nothing) {
         Spacer(Modifier.height(20.dp))
         Label(L.settingsAccentColor)
         if (PlatformCaps.dynamicColor) {
@@ -861,7 +879,6 @@ private fun StyleStep() {
                 fontSize = 12.sp, color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 6.dp, top = 8.dp),
             )
-        }
         }
 
         Spacer(Modifier.height(20.dp))
@@ -1102,17 +1119,13 @@ private fun NotificationsStep() {
             title = { Text(tx("onb_notif_ask_t")) },
             text = { Text(tx("onb_notif_ask_s")) },
             confirmButton = {
-                M3LabelButton(
-                    label = tx("onb_notif_allow"),
-                    onClick = {
-                        askPermission = false
-                        allow()
-                    },
-                    height = 40.dp,
-                )
+                androidx.compose.material3.TextButton({
+                    askPermission = false
+                    allow()
+                }) { Text(tx("onb_notif_allow")) }
             },
             dismissButton = {
-                M3LabelButton(label = tx("merge_later"), onClick = { askPermission = false }, kind = M3ButtonKind.Text, height = 40.dp)
+                androidx.compose.material3.TextButton({ askPermission = false }) { Text(tx("merge_later")) }
             },
         )
     }
@@ -1170,7 +1183,10 @@ private fun ReadyStep(syncDone: Boolean, progress: Float) {
                     Spacer(Modifier.height(12.dp))
                     // Material 3 Expressive wavy line: it ripples while the history comes in
                     val p by androidx.compose.animation.core.animateFloatAsState(progress, label = "readyProgress")
-                    com.sanobld.laststats.ui.components.AppWavyProgress({ p }, Modifier.fillMaxWidth())
+                    androidx.compose.material3.LinearWavyProgressIndicator(
+                        progress = { p },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
@@ -1301,16 +1317,20 @@ private fun FavoritesStep() {
     }
 
     Step(Icons.Rounded.Favorite, L.onboardFavTitle, L.onboardFavSub) {
-        // The app's pill search field, as on the search page
-        Box(contentAlignment = Alignment.CenterEnd) {
-            com.sanobld.laststats.ui.components.M3SearchField(
-                hint = L.onboardFavSearchHint,
-                onChanged = { query = it },
-                initial = query,
-                padding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-            )
-            if (searching) M3Spinner(Modifier.padding(end = 48.dp).size(18.dp))
-        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(20.dp),
+            placeholder = { Text(L.onboardFavSearchHint) },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            trailingIcon = if (searching) {
+                { M3Spinner(Modifier.size(18.dp)) }
+            } else {
+                null
+            },
+        )
         if (query.trim().isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             if (!searching && results.isEmpty()) {

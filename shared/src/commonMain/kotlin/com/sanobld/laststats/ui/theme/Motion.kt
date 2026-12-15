@@ -204,20 +204,6 @@ object M3Origin {
 
 // ── Page transitions for Navigation Compose ──────────────────────────────────
 
-// Nothing style: pages come in with a short fade and a tiny shift, the standard curve, no scale,
-// no spring (nothing.tech and Nothing OS stay calm)
-private object NothingPages {
-    private fun <T> t(ms: Int = NothingUi.PageMs, delay: Int = 0) = tween<T>(ms, delayMillis = delay, easing = NothingUi.Ease)
-    fun enter(): EnterTransition = slideInHorizontally(t()) { (it * 0.06f).toInt() } + fadeIn(t(NothingUi.MediumMs))
-    fun exit(): ExitTransition = fadeOut(t(NothingUi.FastMs))
-    fun popEnter(): EnterTransition = fadeIn(t(NothingUi.MediumMs, NothingUi.FastMs / 2))
-    fun popExit(): ExitTransition = slideOutHorizontally(t()) { (it * 0.06f).toInt() } + fadeOut(t(NothingUi.FastMs))
-    fun riseEnter(): EnterTransition = slideInVertically(t()) { (it * 0.03f).toInt() } + fadeIn(t(NothingUi.MediumMs))
-    fun riseExit(): ExitTransition = fadeOut(t(NothingUi.FastMs))
-    fun risePopEnter(): EnterTransition = fadeIn(t(NothingUi.MediumMs))
-    fun risePopExit(): ExitTransition = slideOutVertically(t()) { (it * 0.03f).toInt() } + fadeOut(t(NothingUi.FastMs))
-}
-
 object M3Transitions {
     private const val SLIDE_IN_MS = 450
     private const val SLIDE_OUT_MS = 350
@@ -227,31 +213,31 @@ object M3Transitions {
     // Pages pushed above the tabs (Metrolist / Material 3 Expressive pattern): the page grows out of
     // the point that was tapped with a spatial spring and fades in with an effects spring.
     // [origin] is taken once when the page opens, so a later tap (the back button) does not move it.
-    fun pageEnter(origin: TransformOrigin, fromItem: Boolean): EnterTransition = if (NothingUi.active) NothingPages.riseEnter() else
+    fun pageEnter(origin: TransformOrigin, fromItem: Boolean): EnterTransition =
         scaleIn(spring(dampingRatio = 0.8f, stiffness = 380f), initialScale = if (fromItem) 0.82f else 0.94f, transformOrigin = origin) +
             fadeIn(spring(dampingRatio = 1f, stiffness = 1600f))
 
-    fun pageExit(origin: TransformOrigin, fromItem: Boolean): ExitTransition = if (NothingUi.active) NothingPages.risePopExit() else
+    fun pageExit(origin: TransformOrigin, fromItem: Boolean): ExitTransition =
         scaleOut(spring(dampingRatio = 1f, stiffness = 800f), targetScale = if (fromItem) 0.86f else 0.94f, transformOrigin = origin) +
             fadeOut(spring(dampingRatio = 1f, stiffness = 3800f))
 
     // Page to page: the new page slides in a little and fades, the old one drifts and stays solid.
-    fun slideEnter(): EnterTransition = if (NothingUi.active) NothingPages.enter() else
+    fun slideEnter(): EnterTransition =
         slideInHorizontally(tween(SLIDE_IN_MS, easing = M3Motion.Emphasized)) { (it * 0.28f).toInt() } +
             fadeIn(tween((SLIDE_IN_MS * 0.4f).toInt(), easing = M3Motion.EaseOut))
 
-    fun slideExit(): ExitTransition = if (NothingUi.active) NothingPages.exit() else
+    fun slideExit(): ExitTransition =
         slideOutHorizontally(tween(SLIDE_IN_MS, easing = M3Motion.Emphasized)) { -(it * 0.12f).toInt() }
 
-    fun slidePopEnter(): EnterTransition = if (NothingUi.active) NothingPages.popEnter() else
+    fun slidePopEnter(): EnterTransition =
         slideInHorizontally(tween(SLIDE_OUT_MS, easing = M3Motion.EaseInOutCubic)) { -(it * 0.12f).toInt() }
 
-    fun slidePopExit(): ExitTransition = if (NothingUi.active) NothingPages.popExit() else
+    fun slidePopExit(): ExitTransition =
         slideOutHorizontally(tween(SLIDE_OUT_MS, easing = M3Motion.EaseInOutCubic)) { (it * 0.28f).toInt() } +
             fadeOut(tween(SLIDE_OUT_MS, easing = M3Motion.EaseIn))
 
     // Detail pages: the page rises, growing from the tapped item when it is known.
-    fun riseEnter(): EnterTransition = if (NothingUi.active) NothingPages.riseEnter() else
+    fun riseEnter(): EnterTransition =
         scaleIn(
             animationSpec = tween(RISE_IN_MS, easing = M3Motion.Emphasized),
             initialScale = M3Origin.startScale(),
@@ -259,13 +245,13 @@ object M3Transitions {
         ) + slideInVertically(tween(RISE_IN_MS, easing = M3Motion.Emphasized)) { (it * 0.08f).toInt() } +
             fadeIn(tween((RISE_IN_MS * 0.4f).toInt(), easing = M3Motion.EaseOut))
 
-    fun riseExit(): ExitTransition = if (NothingUi.active) NothingPages.riseExit() else
+    fun riseExit(): ExitTransition =
         scaleOut(tween(RISE_IN_MS, easing = M3Motion.Emphasized), targetScale = 0.94f)
 
-    fun risePopEnter(): EnterTransition = if (NothingUi.active) NothingPages.risePopEnter() else
+    fun risePopEnter(): EnterTransition =
         scaleIn(tween(RISE_OUT_MS, easing = M3Motion.EaseInOutCubic), initialScale = 0.94f)
 
-    fun risePopExit(): ExitTransition = if (NothingUi.active) NothingPages.risePopExit() else
+    fun risePopExit(): ExitTransition =
         scaleOut(
             animationSpec = tween(RISE_OUT_MS, easing = M3Motion.EaseInOutCubic),
             targetScale = M3Origin.startScale(),
@@ -287,19 +273,19 @@ object M3Transitions {
         fadeOut(tween(70, easing = M3Motion.EaseIn))
 
     // Child pages of the same flow: rises and fades in, the old one fades and shrinks a little.
-    fun sharedAxisEnter(): EnterTransition = if (NothingUi.active) NothingPages.riseEnter() else
+    fun sharedAxisEnter(): EnterTransition =
         slideInVertically(tween(SLIDE_IN_MS, easing = M3Motion.SpatialDefault)) { (it * 0.08f).toInt() } +
             fadeIn(tween(220, easing = M3Motion.EaseOut))
 
-    fun sharedAxisExit(): ExitTransition = if (NothingUi.active) NothingPages.riseExit() else
+    fun sharedAxisExit(): ExitTransition =
         scaleOut(tween(SLIDE_IN_MS, easing = M3Motion.Emphasized), targetScale = 0.96f) +
             fadeOut(tween(160, easing = M3Motion.EaseIn))
 
-    fun sharedAxisPopEnter(): EnterTransition = if (NothingUi.active) NothingPages.risePopEnter() else
+    fun sharedAxisPopEnter(): EnterTransition =
         scaleIn(tween(SLIDE_OUT_MS, easing = M3Motion.EaseInOutCubic), initialScale = 0.96f) +
             fadeIn(tween(200, easing = M3Motion.EaseOut))
 
-    fun sharedAxisPopExit(): ExitTransition = if (NothingUi.active) NothingPages.risePopExit() else
+    fun sharedAxisPopExit(): ExitTransition =
         slideOutVertically(tween(SLIDE_OUT_MS, easing = M3Motion.EaseInOutCubic)) { (it * 0.08f).toInt() } +
             fadeOut(tween(160, easing = M3Motion.EaseIn))
 }
@@ -315,14 +301,6 @@ fun Modifier.m3Reveal(progress: () -> Float): Modifier {
     val density = LocalDensity.current
     val offsetPx = with(density) { 36.dp.toPx() }
     val blurPx = with(density) { 8.dp.toPx() }
-    if (LocalNothingUi.current) {
-        val shift = with(density) { 8.dp.toPx() }
-        return graphicsLayer {
-            val v = progress().coerceIn(0f, 1f)
-            alpha = NothingUi.Ease.transform((v * 1.6f).coerceIn(0f, 1f))
-            translationY = shift * (1f - NothingUi.Ease.transform(v))
-        }
-    }
     return graphicsLayer {
         val v = progress().coerceIn(0f, 1f)
         val k = M3Motion.SpatialDefault.transform(v)
@@ -353,14 +331,12 @@ fun M3Reveal(
 ) {
     val reduced = LocalReducedMotion.current
     val skip = reduced || (once != null && once in playedReveals)
-    val nothing = LocalNothingUi.current
     val progress = remember { Animatable(if (skip) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (!skip) {
             if (once != null) playedReveals.add(once)
             if (delayMs > 0) kotlinx.coroutines.delay(delayMs.toLong())
-            val ms = if (nothing) minOf(durationMs, 400) else durationMs
-            progress.animateTo(1f, tween(ms, easing = androidx.compose.animation.core.LinearEasing))
+            progress.animateTo(1f, tween(durationMs, easing = androidx.compose.animation.core.LinearEasing))
         }
     }
     Box(modifier.m3Reveal { progress.value }) { content() }
@@ -644,20 +620,17 @@ fun M3BlurText(
 @Composable
 fun M3PopIn(modifier: Modifier = Modifier, key: Any? = Unit, delayMs: Int = 0, content: @Composable () -> Unit) {
     val reduced = LocalReducedMotion.current
-    val nothing = LocalNothingUi.current
     val k = remember(key) { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(key) {
         if (reduced) return@LaunchedEffect
         if (delayMs > 0) kotlinx.coroutines.delay(delayMs.toLong())
-        if (nothing) k.animateTo(1f, tween(NothingUi.MediumMs, easing = NothingUi.Ease))
-        else k.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 420f))
+        k.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 420f))
     }
     Box(
         modifier.graphicsLayer {
             val v = k.value
             alpha = v.coerceIn(0f, 1f)
-            // Nothing: no zoom, the bubble only fades in
-            val sc = if (nothing) 1f else 0.85f + 0.15f * v
+            val sc = 0.85f + 0.15f * v
             scaleX = sc
             scaleY = sc
         },

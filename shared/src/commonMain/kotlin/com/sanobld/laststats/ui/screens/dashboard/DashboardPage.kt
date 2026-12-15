@@ -594,7 +594,7 @@ private fun NowPlayingCard(t: com.sanobld.laststats.data.model.Track) {
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         )
                     } else {
-                        Box(Modifier.fillMaxSize().background(com.sanobld.laststats.ui.theme.decoBrush(bg) { Brush.linearGradient(listOf(scheme.primary.copy(alpha = 0.5f), bg)) }))
+                        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(scheme.primary.copy(alpha = 0.5f), bg))))
                     }
                 }
                 // The cover melts into the card colour towards the right

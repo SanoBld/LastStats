@@ -146,9 +146,6 @@ class AndroidWidgets(private val context: Context) : WidgetHost {
             WidgetInfo(WidgetNames.LOVED, s(R.string.widget_label_loved), s(R.string.widget_desc_loved), 140, 140, count(WidgetNames.LOVED)),
             WidgetInfo(WidgetNames.OV_PLAYS, s(R.string.widget_label_overview_plays), s(R.string.widget_desc_overview_plays), 160, 160, count(WidgetNames.OV_PLAYS)),
             WidgetInfo(WidgetNames.OV_TOP, s(R.string.widget_label_overview_top), s(R.string.widget_desc_overview_top), 180, 110, count(WidgetNames.OV_TOP)),
-            WidgetInfo(WidgetNames.RECAP, s(R.string.widget_label_recap), s(R.string.widget_desc_recap), 250, 140, count(WidgetNames.RECAP)),
-            WidgetInfo(WidgetNames.HEATMAP, s(R.string.widget_label_heatmap), s(R.string.widget_desc_heatmap), 250, 130, count(WidgetNames.HEATMAP)),
-            WidgetInfo(WidgetNames.WEEK_CHART, s(R.string.widget_label_week_chart), s(R.string.widget_desc_week_chart), 220, 130, count(WidgetNames.WEEK_CHART)),
         )
     }
 

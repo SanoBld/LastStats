@@ -8,7 +8,7 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/widget_overview"
-    android:previewImage="@drawable/widget_pv_recap"
+    android:initialLayout="@layout/widget_recap_default"
+    android:previewLayout="@layout/widget_recap_default"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen" />

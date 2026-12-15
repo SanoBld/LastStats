@@ -197,7 +197,7 @@ internal fun HeroPicture(url: String, resolved: Boolean, type: String, modifier:
 @Composable
 internal fun GradientFallback(modifier: Modifier = Modifier) {
     val s = MaterialTheme.colorScheme
-    Box(modifier.background(com.sanobld.laststats.ui.theme.decoBrush(s.surfaceContainerHigh) { Brush.verticalGradient(listOf(s.primaryContainer, s.tertiaryContainer.copy(alpha = 0.6f))) }))
+    Box(modifier.background(Brush.verticalGradient(listOf(s.primaryContainer, s.tertiaryContainer.copy(alpha = 0.6f)))))
 }
 
 /** Full page for an artist, an album or a track. [type] is "artists", "albums" or "tracks". */
@@ -437,7 +437,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                         scaleX = sc
                         scaleY = sc
                         alpha = glow
-                    }.background(com.sanobld.laststats.ui.theme.decoBrush(Color.Transparent) { Brush.radialGradient(listOf(s.primary.copy(alpha = 0.45f), Color.Transparent)) }),
+                    }.background(Brush.radialGradient(listOf(s.primary.copy(alpha = 0.45f), Color.Transparent))),
                 )
             }
             // Taps on the card do not reach the background (which closes the page).

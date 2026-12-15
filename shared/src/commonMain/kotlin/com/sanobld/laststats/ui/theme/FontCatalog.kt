@@ -25,7 +25,6 @@ object FontCatalog {
         FontOption("", "", FontGroup.System),
         FontOption("Inter", "Inter", FontGroup.Sans),
         FontOption("SpaceGrotesk", "Space Grotesk", FontGroup.Sans),
-        FontOption("Geist", "Geist", FontGroup.Sans),
         FontOption("GoogleSansFlex", "Google Sans Flex", FontGroup.Sans),
         FontOption("OpenSans", "Open Sans", FontGroup.Sans),
         FontOption("Roboto", "Roboto", FontGroup.Sans),
@@ -75,9 +74,6 @@ object FontCatalog {
         "BetaniaPatmosGDL" to listOf(FontFile("betania_patmos_gdl_regular.ttf", 400)),
         "SpaceGrotesk" to listOf(FontFile("space_grotesk_regular.otf", 400)),
         "SpaceMono" to listOf(FontFile("space_mono_regular.otf", 400)),
-        // Geist and Geist Mono (SIL OFL 1.1): the system typeface of Nothing OS 5.0
-        "Geist" to listOf(FontFile("geist_regular.ttf", 400), FontFile("geist_medium.ttf", 500)),
-        "GeistMono" to listOf(FontFile("geist_mono_regular.ttf", 400)),
         "Ndot57" to listOf(FontFile("ndot57_regular.otf", 400)),
         "Ndot55" to listOf(FontFile("ndot55_regular.otf", 400)),
         "NType82" to listOf(FontFile("ntype82_regular.otf", 400), FontFile("ntype82_headline.otf", 700)),

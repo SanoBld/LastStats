@@ -42,13 +42,6 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.background
-import androidx.compose.ui.draw.clip
-import com.sanobld.laststats.ui.theme.m3Clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -79,15 +72,6 @@ fun segmentedGroupShape(
     outer: Dp = 20.dp,
     inner: Dp = 5.dp,
 ): Shape {
-    // Nothing OS: grouped rows with fixed corners (no press morph)
-    if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
-        val o = 16.dp
-        val i = 4.dp
-        return RoundedCornerShape(
-            topStart = if (isFirst) o else i, topEnd = if (isFirst) o else i,
-            bottomStart = if (isLast) o else i, bottomEnd = if (isLast) o else i,
-        )
-    }
     val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
     val top by animateDpAsState(if (isFirst || pressed) outer else inner, spec, label = "segmentTop")
     val bottom by animateDpAsState(if (isLast || pressed) outer else inner, spec, label = "segmentBottom")
@@ -156,30 +140,19 @@ fun SegmentedToggle(
     onSelected: (Int) -> Unit,
 ) {
     val haptic = rememberHaptics()
-    // Nothing OS 5.0: one pill track, the picked segment is a lighter pill that slides
-    if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
-        NothingSegmented(selectedIndex, labels, modifier, icons, enabled) { haptic(M3Haptic.Selection); onSelected(it) }
-        return
-    }
     Row(
         modifier = modifier.fillMaxWidth().height(48.dp),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         labels.forEachIndexed { index, label ->
-            val base =
+            val shapes =
                 when {
                     labels.size == 1 -> ToggleButtonDefaults.shapesFor(48.dp)
                     index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     index == labels.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 }
-            // Nothing: the segments keep their shape when pressed or picked
-            val shapes = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
-                androidx.compose.material3.ToggleButtonShapes(base.shape, base.shape, base.shape)
-            } else {
-                base
-            }
             val checked = selectedIndex == index
             // Icon-only segments stay small, the one with its label grows (animated)
             val mixed = labels.any { it == null } && labels.any { it != null }
@@ -216,66 +189,6 @@ fun SegmentedToggle(
     }
 }
 
-/** Tabs as in Nothing X ("SEM. / L / A"): a pill track, the picked option an ink pill that slides. */
-@Composable
-private fun NothingSegmented(
-    selectedIndex: Int,
-    labels: List<String?>,
-    modifier: Modifier,
-    icons: List<ImageVector?>?,
-    enabled: Boolean,
-    onSelected: (Int) -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val dark = com.sanobld.laststats.ui.theme.LocalIsDarkTheme.current
-    // As Nothing X: a #1C1C1C (dark) or white (light) track, the picked option an ink pill
-    val track = if (dark) Color(0xFF1C1C1C) else Color.White
-    val pill = scheme.primary
-    val n = labels.size.coerceAtLeast(1)
-    val pos by androidx.compose.animation.core.animateFloatAsState(
-        selectedIndex.coerceAtLeast(0).toFloat(),
-        androidx.compose.animation.core.tween(250, easing = com.sanobld.laststats.ui.theme.NothingUi.Ease),
-        label = "nothingTab",
-    )
-    androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier.fillMaxWidth().height(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(track).padding(4.dp),
-    ) {
-        val w = maxWidth / n
-        // the sliding pill
-        if (selectedIndex >= 0) {
-            Box(
-                Modifier.offset(x = w * pos).width(w).fillMaxHeight()
-                    .clip(androidx.compose.foundation.shape.CircleShape).background(pill),
-            )
-        }
-        Row(Modifier.fillMaxSize()) {
-            labels.forEachIndexed { index, label ->
-                val on = index == selectedIndex
-                val ink by androidx.compose.animation.animateColorAsState(
-                    if (on) scheme.onPrimary else scheme.onSurfaceVariant, label = "tabInk",
-                )
-                Row(
-                    Modifier.weight(1f).fillMaxHeight()
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .semantics { this.selected = on }
-                        .then(if (enabled) Modifier.m3Clickable(onClick = { if (!on) onSelected(index) }) else Modifier),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val icon = icons?.getOrNull(index)
-                    if (icon != null) {
-                        Icon(icon, contentDescription = label, tint = ink, modifier = Modifier.size(18.dp))
-                        if (label != null) Spacer(Modifier.width(6.dp))
-                    }
-                    if (label != null) {
-                        Text(label, style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 fun ExpressiveSwitch(
     checked: Boolean,
@@ -296,25 +209,12 @@ fun ExpressiveSwitch(
             },
         modifier = modifier,
         enabled = enabled,
-        colors = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
-            val dark = com.sanobld.laststats.ui.theme.LocalIsDarkTheme.current
-            SwitchDefaults.colors(
-                uncheckedTrackColor = if (dark) Color(0xFF3A3A3A) else Color(0xFFD8D9D9),
-                uncheckedThumbColor = if (dark) Color(0xFF9B9D9D) else Color.White,
-                uncheckedBorderColor = Color.Transparent,
+        thumbContent = {
+            Icon(
+                imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
             )
-        } else {
-            SwitchDefaults.colors()
-        },
-        // Nothing OS switches: a plain thumb, no icon
-        thumbContent = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) null else {
-            {
-                Icon(
-                    imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                )
-            }
         },
     )
 }
@@ -326,13 +226,12 @@ fun RefreshIndicator(
     isRefreshing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val m = modifier.then(
-        if (!isRefreshing && state.distanceFraction == 0f) Modifier.clearAndSetSemantics {} else Modifier,
+    PullToRefreshDefaults.LoadingIndicator(
+        state = state,
+        isRefreshing = isRefreshing,
+        modifier =
+            modifier.then(
+                if (!isRefreshing && state.distanceFraction == 0f) Modifier.clearAndSetSemantics {} else Modifier,
+            ),
     )
-    // Nothing: the plain ring, not the morphing Material shape
-    if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
-        PullToRefreshDefaults.Indicator(state = state, isRefreshing = isRefreshing, modifier = m)
-    } else {
-        PullToRefreshDefaults.LoadingIndicator(state = state, isRefreshing = isRefreshing, modifier = m)
-    }
 }

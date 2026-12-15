@@ -171,8 +171,6 @@ fun rememberNetImage(url: String, maxPx: Int = 0): NetImageState {
 private fun rememberImageShapeMode(): String {
     val container = AppContainer.instanceOrNull ?: return "mix"
     val mode by container.settings.collectAsState(Prefs.imageShape)
-    // Nothing style: plain circles, as the Nothing launcher and widgets
-    if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) return "circle"
     return mode
 }
 

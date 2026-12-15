@@ -35,20 +35,6 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      # The widgets read Last.fm themselves: they get the public API keys (LS_KEYS) only, never LS_SECRETS
-      - name: Widget API keys
-        env:
-          LS_KEYS: ${{ secrets.LS_KEYS }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          keys = ",".join(k.strip() for k in os.environ.get("LS_KEYS", "").replace("\n", "").split(",") if k.strip())
-          open("iosApp/Widgets/WidgetKeys.swift", "w").write(
-              "// Written by the iOS build from LS_KEYS (public API keys only).\n"
-              "enum WidgetKeys {\n    static let pool = " + json.dumps(keys) + "\n}\n"
-          )
-          PY
-
       - name: Generate Xcode project
         env:
           IN_VERSION: ${{ inputs.version }}

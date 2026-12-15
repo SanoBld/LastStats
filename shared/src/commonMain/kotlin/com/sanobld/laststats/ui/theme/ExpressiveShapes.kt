@@ -107,7 +107,6 @@ fun appendCubics(path: Path, cubics: List<Cubic>, size: Size, rotation: Float = 
 /** A polygon of [MaterialShapes] as a Compose shape, stretched to the box. */
 class PolygonShape(private val polygon: RoundedPolygon, private val rotation: Float = 0f) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        if (NothingUi.active) return nothingOutline(size, layoutDirection, density)
         val path = Path()
         appendCubics(path, polygon.cubics, size, rotation)
         return Outline.Generic(path)
@@ -122,7 +121,6 @@ class PolygonShape(private val polygon: RoundedPolygon, private val rotation: Fl
 /** The in-between shape of [morph] at [progress] (0 = start polygon, 1 = end polygon). */
 class MorphShape(private val morph: Morph, private val progress: Float, private val rotation: Float = 0f) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        if (NothingUi.active) return nothingOutline(size, layoutDirection, density)
         val path = Path()
         appendCubics(path, morph.asCubics(progress), size, rotation)
         return Outline.Generic(path)

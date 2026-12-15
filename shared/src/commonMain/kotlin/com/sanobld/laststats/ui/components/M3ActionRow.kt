@@ -192,10 +192,10 @@ fun M3PillButton(
                 val c = size.width * x
                 val half = size.width * 0.35f
                 drawRect(
-                    com.sanobld.laststats.ui.theme.decoBrush(Color.Transparent) { androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
                         0f to Color.Transparent, 0.5f to fg.copy(alpha = 0.22f), 1f to Color.Transparent,
                         startX = c - half, endX = c + half,
-                    ) },
+                    ),
                 )
             }
         }

@@ -1,88 +1,76 @@
 package com.sanobld.laststats.system.widgets
 
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.content.SharedPreferences
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
+import android.graphics.Bitmap
+import android.os.Bundle
+import android.widget.RemoteViews
 import com.sanobld.laststats.R
-import kotlin.math.min
+import kotlin.concurrent.thread
 
-/**
- * Small recap card: the last song (its cover in a Material cookie) and three counters in Material tiles
- * (total, this week, loved). Same class as before, so widgets already placed keep working; now drawn as a
- * card in the app colours like every other widget.
- */
-class RecapWidgetProvider : CardWidgetProvider() {
-    override val previewDp = 250 to 140
-
-    override fun images(data: SharedPreferences): List<String> = CardKit.photos(data, "track_art")
-
-    override fun refresh(context: Context, done: (Boolean) -> Unit) =
-        WidgetRefresher.refresh(context, this::class.java, track = true, total = true, loved = true, weekly = true, done = done)
-
-    override fun paint(context: Context, c: Canvas, w: Float, h: Float, f: Float, data: SharedPreferences, p: WidgetPalette) {
-        val bg = CardKit.secondaryBg(p)
-        val fg = CardKit.onColor(bg)
-        CardKit.card(c, RectF(0f, 0f, w, h), bg, 28 * f)
-        val bold = CardKit.font(context, true)
-        val medium = CardKit.font(context, false)
-        val pad = 14 * f
-        val gap = 6 * f
-        val track = data.getString("track_name", "") ?: ""
-        val artist = data.getString("artist_name", "") ?: ""
-
-        // Last song: the cover in a cookie (or the logo), title and artist
-        val tall = h >= 96 * f
-        val head = if (tall) min(40 * f, h * 0.3f) else 0f
-        if (tall) {
-            val url = images(data).firstOrNull()
-            val bmp = url?.let { WidgetArt.cached(context, it) }
-            val box = RectF(pad, pad, pad + head, pad + head)
-            val shape = CardKit.cookie9(box.centerX(), box.centerY(), head)
-            if (bmp != null) {
-                WidgetArt.drawIn(c, shape, box, bmp)
-            } else {
-                val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-                paint.color = p.accent
-                c.drawPath(shape, paint)
-                CardKit.logo(context, c, box.left + head * 0.18f, box.top + head * 0.18f, head * 0.64f, CardKit.onColor(p.accent))
-            }
-            val x = pad + head + 10 * f
-            val room = w - pad - x
-            if (track.isEmpty()) {
-                CardKit.text(c, context.getString(R.string.widget_no_scrobble), x, pad + head / 2f + 5 * f, 14 * f, fg, bold, room)
-            } else {
-                CardKit.text(c, track, x, pad + head / 2f - 1 * f, 14 * f, fg, bold, room)
-                CardKit.text(c, artist, x, pad + head / 2f + 14 * f, 12 * f, CardKit.alpha(fg, 0.75f), medium, room)
+/** Small recap card: total, weekly and loved counters plus the current track. */
+class RecapWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        draw(context, manager, ids)
+        val pending = try { goAsync() } catch (_: Throwable) { null }
+        WidgetRefresher.refresh(
+            context, RecapWidgetProvider::class.java, track = true, total = true, loved = true, weekly = true,
+        ) { changed ->
+            try {
+                if (changed) draw(context, manager, ids)
+            } finally {
+                pending?.finish()
             }
         }
+    }
 
-        // Three counters, one Material tile each
-        class Tile(val label: Int, val key: String, val bg: Int)
-        val tiles = listOf(
-            Tile(R.string.widget_recap_total, "total_scrobbles", CardKit.accentBg(p)),
-            Tile(R.string.widget_recap_week, "weekly_scrobbles", CardKit.tertiaryBg(p)),
-            Tile(R.string.widget_recap_loved, "loved_count", CardKit.containerBg(p)),
-        )
-        val top = if (tall) pad + head + 10 * f else pad
-        val bottom = h - pad
-        if (bottom - top < 28 * f) return
-        val tw = (w - 2 * pad - gap * 2) / 3f
-        tiles.forEachIndexed { i, t ->
-            val x = pad + i * (tw + gap)
-            val r = RectF(x, top, x + tw, bottom)
-            CardKit.card(c, r, t.bg, 18 * f)
-            val on = if (i == 2) p.onChip else CardKit.onColor(t.bg)
-            val ip = 9 * f
-            val value = data.getString(t.key, "0")?.toLongOrNull() ?: 0L
-            val labelRoom = r.height() >= 46 * f
-            val numSize = min(22 * f, r.height() * 0.42f)
-            val base = if (labelRoom) r.bottom - ip - 14 * f else r.centerY() + numSize * 0.36f
-            CardKit.number(c, CardKit.fmt(value), r.left + ip, base, numSize, 9 * f, on, bold, tw - 2 * ip)
-            if (labelRoom) {
-                CardKit.text(c, context.getString(t.label), r.left + ip, r.bottom - ip, 10 * f, CardKit.alpha(on, 0.8f), medium, tw - 2 * ip)
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+        draw(context, manager, intArrayOf(id))
+    }
+
+    private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val data = WidgetStore.data(context)
+        val total = data.getString("total_scrobbles", "0") ?: "0"
+        val weekly = data.getString("weekly_scrobbles", "0") ?: "0"
+        val loved = data.getString("loved_count", "0") ?: "0"
+        val track = data.getString("track_name", "") ?: ""
+        val artist = data.getString("artist_name", "") ?: ""
+        val artUrl = data.getString("track_art", "") ?: ""
+        val palette = WidgetTheme.resolve(context, data)
+
+        fun build(id: Int, art: Bitmap?): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_recap_default)
+            WidgetBackground.apply(context, manager, id, views, palette)
+            // The three stat tiles, like the share image tiles in the app.
+            for (t in intArrayOf(R.id.recap_tile_total, R.id.recap_tile_week, R.id.recap_tile_loved)) {
+                views.setInt(t, "setColorFilter", palette.chip)
+                views.setInt(t, "setImageAlpha", 180)
             }
+            views.setTextViewText(R.id.recap_total, total)
+            views.setTextViewText(R.id.recap_weekly, weekly)
+            views.setTextViewText(R.id.recap_loved, loved)
+            for (i in intArrayOf(R.id.recap_total, R.id.recap_weekly, R.id.recap_loved)) {
+                views.setTextColor(i, palette.onChip)
+            }
+            for (i in intArrayOf(R.id.recap_lbl_total, R.id.recap_lbl_week, R.id.recap_lbl_loved)) {
+                views.setTextColor(i, palette.onChip)
+            }
+            views.setTextViewText(
+                R.id.recap_now,
+                if (track.isEmpty()) context.getString(R.string.widget_no_scrobble) else "$track — $artist",
+            )
+            views.setTextColor(R.id.recap_now, palette.text)
+            if (art != null) views.setImageViewBitmap(R.id.recap_art, art)
+            WidgetUtils.setOpenAppIntent(context, views, R.id.widget_root)
+            return views
+        }
+        for (id in ids) manager.updateAppWidget(id, build(id, null))
+
+        thread {
+            val bitmap = WidgetImageLoader.fetch(artUrl)?.let { WidgetImageLoader.roundCorners(it, 14f) }
+                ?: return@thread
+            for (id in ids) manager.updateAppWidget(id, build(id, bitmap))
         }
     }
 }

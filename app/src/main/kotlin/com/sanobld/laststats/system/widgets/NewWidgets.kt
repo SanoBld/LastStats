@@ -1,11 +1,18 @@
 package com.sanobld.laststats.system.widgets
 
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.content.SharedPreferences
+import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Bundle
+import android.widget.RemoteViews
 import com.sanobld.laststats.R
+import java.util.Calendar
+import java.util.Locale
 
 /** Only the plays card of the overview (plays of the year, one bar per month). */
 class OverviewPlaysWidgetProvider : OverviewWidgetProvider() {
@@ -26,41 +33,72 @@ class StreakWidgetProvider : CardStreakWidgetProvider()
 /** Same class as before (widgets already placed keep working), drawn as a Material card. */
 class TopArtistWidgetProvider : CardTopArtistWidgetProvider()
 
-/** Bar chart of the scrobbles of the last seven days, as a Material card in the app colours (same class as before). */
-class WeekChartWidgetProvider : CardWidgetProvider() {
-    override val previewDp = 220 to 130
+/** Bar chart of the scrobbles of the last seven days, in the same colours as the other widgets. */
+class WeekChartWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = draw(context, manager, ids)
 
-    override fun refresh(context: Context, done: (Boolean) -> Unit) =
-        WidgetRefresher.refresh(context, this::class.java, today = true, done = done)
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) =
+        draw(context, manager, intArrayOf(id))
 
-    override fun paint(context: Context, c: Canvas, w: Float, h: Float, f: Float, data: SharedPreferences, p: WidgetPalette) {
-        val bg = CardKit.tertiaryBg(p)
-        val fg = CardKit.onColor(bg)
-        CardKit.card(c, RectF(0f, 0f, w, h), bg, 28 * f)
-        val bold = CardKit.font(context, true)
-        val medium = CardKit.font(context, false)
-        val pad = 14 * f
-        val values = CardKit.week(data)
-        var top = pad
-        if (h >= 110 * f) {
-            CardKit.text(c, context.getString(R.string.widget_card_week), pad, pad + 12 * f, 12 * f, CardKit.alpha(fg, 0.8f), medium, w * 0.6f)
-            CardKit.number(c, CardKit.fmt(values.sum().toLong()), w - pad, pad + 13 * f, 15 * f, 9 * f, fg, bold, w * 0.35f, Paint.Align.RIGHT)
-            top += 26 * f
-        }
-        val letters = h >= 80 * f
-        val bottom = h - pad - if (letters) 14 * f else 0f
-        if (bottom - top < 8 * f) return
-        val gap = 6 * f
-        CardKit.bars(c, RectF(pad, top, w - pad, bottom), values, 6, fg, gap)
-        if (letters) {
-            val ls = CardKit.dayLetters()
-            val bw = (w - 2 * pad - gap * 6) / 7f
-            for (i in 0 until 7) {
-                CardKit.text(
-                    c, ls[i], pad + i * (bw + gap) + bw / 2f, h - pad, 10 * f,
-                    CardKit.alpha(fg, if (i == 6) 1f else 0.7f), if (i == 6) bold else medium, bw + gap, Paint.Align.CENTER,
-                )
+    private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val data = WidgetStore.data(context)
+        val palette = WidgetTheme.resolve(context, data)
+        val days = CardKit.week(data)
+        val d = context.resources.displayMetrics.density
+        for (id in ids) {
+            try {
+                val views = RemoteViews(context.packageName, R.layout.widget_week_chart)
+                WidgetBackground.apply(context, manager, id, views, palette)
+                val o = manager.getAppWidgetOptions(id)
+                val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 160).coerceAtLeast(60)
+                val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110).coerceAtLeast(40)
+                views.setImageViewBitmap(R.id.week_img, render(days, palette, (wDp * d).toInt(), (hDp * d).toInt(), d))
+                WidgetUtils.setOpenAppIntent(context, views, R.id.widget_root)
+                manager.updateAppWidget(id, views)
+            } catch (_: Throwable) {
             }
         }
+    }
+
+    private fun mix(base: Int, over: Int, r: Float) = Color.rgb(
+        (Color.red(base) * (1 - r) + Color.red(over) * r).toInt(),
+        (Color.green(base) * (1 - r) + Color.green(over) * r).toInt(),
+        (Color.blue(base) * (1 - r) + Color.blue(over) * r).toInt(),
+    )
+
+    private fun render(days: List<Int>, p: WidgetPalette, w: Int, h: Int, d: Float): Bitmap {
+        val bmp = Bitmap.createBitmap(w.coerceIn(10, 900), h.coerceIn(10, 900), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val bw = bmp.width.toFloat()
+        val bh = bmp.height.toFloat()
+        val pad = 14 * d
+        val gap = 6 * d
+        val labelH = 14 * d
+        val values = if (days.size == 7) days else List(7 - days.size) { 0 } + days
+        val max = values.maxOrNull()?.coerceAtLeast(1) ?: 1
+        val barW = ((bw - 2 * pad - 6 * gap) / 7f).coerceAtLeast(2f)
+        val chartH = (bh - 2 * pad - labelH).coerceAtLeast(8f)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = mix(p.surface, p.text, 0.6f)
+            textSize = (10 * d).coerceAtMost(barW)
+            textAlign = Paint.Align.CENTER
+        }
+        val fmt = java.text.SimpleDateFormat("EEEEE", Locale.getDefault())
+        val cal = Calendar.getInstance()
+        val rect = RectF()
+        for (i in 0 until 7) {
+            cal.timeInMillis = System.currentTimeMillis()
+            cal.add(Calendar.DAY_OF_YEAR, i - 6)
+            val v = values[i]
+            val hh = if (v == 0) 4 * d else (chartH * v / max).coerceAtLeast(6 * d)
+            val x = pad + i * (barW + gap)
+            val bottom = pad + chartH
+            rect.set(x, bottom - hh, x + barW, bottom)
+            paint.color = if (i == 6) p.accent else mix(p.surface, p.accent, if (v == 0) 0.18f else 0.55f)
+            c.drawRoundRect(rect, barW / 2f, barW / 2f, paint)
+            c.drawText(fmt.format(cal.time).uppercase(Locale.getDefault()), x + barW / 2f, bh - pad * 0.55f, text)
+        }
+        return bmp
     }
 }

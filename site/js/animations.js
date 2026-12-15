@@ -8,32 +8,17 @@
 
   // ---- motion tokens: subtle by default, direction depends on the element's role ----
   var SPRING = 'back.out(1.2)', SOFT = 'power3.out', DECEL = 'expo.out', DUR = .6, STAG = .045;
-  // Nothing style: calm and short, the standard curve, no bounce, no zoom, small moves
-  var NOTHING = R.getAttribute('data-ui') === 'nothing';
-  if (NOTHING) { SPRING = SOFT = DECEL = 'power2.out'; DUR = .4; STAG = .03; }
-  function calm(o) {
-    if (!NOTHING) return o;
-    o = Object.assign({}, o);
-    if (o.scale != null) o.scale = 1;
-    if (o.y) o.y = Math.min(o.y, 8);
-    if (o.x) o.x = o.x > 0 ? Math.min(o.x, 8) : Math.max(o.x, -8);
-    if (o.duration) o.duration = Math.min(o.duration, .45);
-    return o;
-  }
 
   function rise(els, o) {
-    o = calm(o || {});
+    o = o || {};
     els = gsap.utils.toArray(els);
     if (!els.length) return;
-    // Stop the CSS transition of .reveal BEFORE GSAP hides the element: otherwise the jump to
-    // opacity 0 is smoothed by CSS and an element already shown fades out, then in again
-    els.forEach(function (e) { e.style.transition = 'none'; });
     gsap.from(els, {
       y: o.y == null ? 16 : o.y, x: o.x || 0, scale: o.scale == null ? 1 : o.scale, opacity: 0,
       duration: o.duration || DUR, ease: o.ease || SOFT, stagger: o.stagger == null ? STAG : o.stagger,
       delay: o.delay || 0,
       onStart: function () {
-        els.forEach(function (e) { if (e.classList.contains('reveal')) e.classList.add('in-view'); });
+        els.forEach(function (e) { e.style.transition = 'none'; if (e.classList.contains('reveal')) e.classList.add('in-view'); });
       },
       onComplete: function () {
         els.forEach(function (e) { gsap.set(e, { clearProps: 'transform,opacity,transition' }); });
@@ -70,13 +55,6 @@
       rise([h], { y: 14, duration: .6, delay: Math.max(0, delay - .08) });
       return;
     }
-    if (NOTHING) {
-      // Nothing: the letters switch on one by one, like a dot-matrix display (no slide)
-      var n = new SplitText(h, { type: 'chars,words' });
-      gsap.set(h, { visibility: 'visible' });
-      gsap.from(n.chars, { opacity: 0, duration: .01, ease: 'none', stagger: .035, delay: delay, onComplete: function () { n.revert(); } });
-      return;
-    }
     var s = new SplitText(h, { type: 'chars,words', mask: 'words' });
     gsap.set(h, { visibility: 'visible' });
     gsap.from(s.chars, {
@@ -93,7 +71,7 @@
     };
 
     // Nav: slides down gently
-    gsap.from('.nav', { yPercent: NOTHING ? 0 : -60, opacity: 0, duration: .7, ease: SOFT, clearProps: 'transform,opacity' });
+    gsap.from('.nav', { yPercent: -60, opacity: 0, duration: .7, ease: SOFT, clearProps: 'transform,opacity' });
 
     // Hero: logo > title > text > chips > buttons (each role has its own direction)
     var t = .1;
@@ -117,7 +95,7 @@
     q('.gallery-section-title, .rel-rail-title, .help-hub-title, .cm-day-title').forEach(function (h) {
       var s = new SplitText(h, { type: 'words', mask: 'words' });
       gsap.from(s.words, {
-        yPercent: NOTHING ? 10 : 60, opacity: 0, duration: NOTHING ? .4 : .7, ease: DECEL, stagger: .05,
+        yPercent: 60, opacity: 0, duration: .7, ease: DECEL, stagger: .05,
         scrollTrigger: { trigger: h, start: 'top 90%', once: true },
         onComplete: function () { s.revert(); }
       });
@@ -140,8 +118,8 @@
       var track = car.querySelector('.m3-carousel-track');
       var imgs = Array.prototype.slice.call(car.querySelectorAll('.m3-carousel-item img, .m3-carousel-item video')).slice(0, 6);
       ScrollTrigger.create({ trigger: car, start: 'top 85%', once: true, onEnter: function () {
-        gsap.from(track, { x: NOTHING ? 8 : 56, opacity: 0, duration: NOTHING ? .4 : .9, ease: DECEL, clearProps: 'transform,opacity' });
-        gsap.from(imgs, { scale: NOTHING ? 1 : 1.14, opacity: 0, duration: NOTHING ? .4 : .9, ease: DECEL, stagger: .08, clearProps: 'transform,opacity' });
+        gsap.from(track, { x: 56, opacity: 0, duration: .9, ease: DECEL, clearProps: 'transform,opacity' });
+        gsap.from(imgs, { scale: 1.14, opacity: 0, duration: .9, ease: DECEL, stagger: .08, clearProps: 'transform,opacity' });
       } });
     }
 

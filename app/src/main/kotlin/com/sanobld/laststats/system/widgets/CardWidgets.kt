@@ -55,13 +55,7 @@ internal object WidgetLook {
     @Volatile
     private var tint = false
 
-    /** Nothing interface style chosen in the app: monochrome cards and the Nothing fonts. */
-    @Volatile
-    var nothing = false
-        private set
-
     fun load(data: SharedPreferences) {
-        nothing = data.getString("ui_style", "material") == "nothing"
         mode = when (data.getString("widget_bg", "poster")) {
             "plain" -> Mode.Plain
             "none" -> Mode.None
@@ -99,10 +93,9 @@ internal object CardKit {
     fun onColor(bg: Int) = if (luminance(bg) > 0.55) blend(Color.BLACK, bg, 0.25f) else blend(Color.WHITE, bg, 0.08f)
 
     /** The four card tones of the overview: main colour, tertiary, secondary and container. */
-    // Nothing: no coloured cards, only black, white and greys (the red stays for small details)
     fun accentBg(p: WidgetPalette) = WidgetLook.bg(p, p.accent)
-    fun tertiaryBg(p: WidgetPalette) = WidgetLook.bg(p, if (WidgetLook.nothing) p.tertiary else blend(p.surface, p.tertiary, if (p.dark) 0.38f else 0.28f))
-    fun secondaryBg(p: WidgetPalette) = WidgetLook.bg(p, if (WidgetLook.nothing) p.secondary else blend(p.surface, p.secondary, if (p.dark) 0.30f else 0.22f))
+    fun tertiaryBg(p: WidgetPalette) = WidgetLook.bg(p, blend(p.surface, p.tertiary, if (p.dark) 0.38f else 0.28f))
+    fun secondaryBg(p: WidgetPalette) = WidgetLook.bg(p, blend(p.surface, p.secondary, if (p.dark) 0.30f else 0.22f))
     fun containerBg(p: WidgetPalette) = WidgetLook.bg(p, p.chip)
 
     /** Material cookie and clover outlines: a circle with [lobes] soft waves. */
@@ -112,8 +105,7 @@ internal object CardKit {
         val steps = 160
         for (i in 0..steps) {
             val a = i.toFloat() / steps * (2f * PI.toFloat())
-            // Nothing style: plain circles, no Material waves
-            val k = if (WidgetLook.nothing) 1f else 1f - depth * (1f - cos(lobes * a)) / 2f
+            val k = 1f - depth * (1f - cos(lobes * a)) / 2f
             val x = cx + r * k * cos(a - PI.toFloat() / 2f + turn)
             val y = cy + r * k * sin(a - PI.toFloat() / 2f + turn)
             if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
@@ -128,17 +120,7 @@ internal object CardKit {
     fun cookie12(cx: Float, cy: Float, s: Float) = waves(cx, cy, s, 12, 0.12f)
     fun sunny(cx: Float, cy: Float, s: Float) = waves(cx, cy, s, 8, 0.10f)
 
-    fun font(context: Context, bold: Boolean): Typeface {
-        // Nothing style (Nothing OS 5.0): NType 82 headline for bold (big numbers then use the dot font),
-        // Geist for plain text; loaded from the app's shared resources
-        if (WidgetLook.nothing) {
-            val f = if (bold) "ntype82_headline.otf" else "geist_regular.ttf"
-            (NothingFonts.get(context, f) ?: NothingFonts.get(context, "ntype82_regular.otf"))?.let { return it }
-        }
-        return materialFont(context, bold)
-    }
-
-    private fun materialFont(context: Context, bold: Boolean): Typeface = try {
+    fun font(context: Context, bold: Boolean): Typeface = try {
         ResourcesCompat.getFont(context, if (bold) R.font.gsf_bold else R.font.gsf_medium)
             ?: if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     } catch (_: Throwable) {
@@ -177,9 +159,7 @@ internal object CardKit {
     /** A big number that shrinks until it fits [maxW]. Returns the text size used. */
     fun number(c: Canvas, s: String, x: Float, y: Float, size: Float, min: Float, color: Int, face: Typeface, maxW: Float, align: Paint.Align = Paint.Align.LEFT): Float {
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
-        // Nothing: big numbers in the dot-matrix font, as the Nothing clock and widgets
-        val dot = if (WidgetLook.nothing && NothingFonts.isHeadline(face)) NothingFonts.get(null, "ndot55_regular.otf") else null
-        tp.typeface = dot ?: face
+        tp.typeface = face
         tp.textSize = size
         tp.color = color
         tp.textAlign = align
@@ -764,9 +744,6 @@ internal object CardWidgets {
         TopArtistWidgetProvider::class.java,
         CardNowPlayingWidgetProvider::class.java,
         CardCountersWidgetProvider::class.java,
-        RecapWidgetProvider::class.java,
-        HeatmapWidgetProvider::class.java,
-        WeekChartWidgetProvider::class.java,
     )
 
     fun instance(cls: Class<*>): CardWidgetProvider? = try {

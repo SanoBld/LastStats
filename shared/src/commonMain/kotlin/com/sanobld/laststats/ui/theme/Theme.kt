@@ -109,10 +109,6 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
     val state = container.state
 
     val mode by settings.collectAsState(Prefs.theme)
-    val uiStyle by settings.collectAsState(Prefs.uiStyle)
-    val nothing = uiStyle == NothingUi.KEY
-    // Read by shapes and brushes, which have no composition: set before the content is composed
-    NothingUi.active = nothing
     val fontKey by settings.collectAsState(Prefs.appFont)
     val textScale by settings.collectAsState(Prefs.textScale)
     val blurSetting by settings.collectAsState(Prefs.motionBlur)
@@ -123,74 +119,37 @@ fun LastStatsTheme(content: @Composable () -> Unit) {
     val lite = com.sanobld.laststats.core.rememberLiteMode()
 
     val dark = isDarkFor(mode, isSystemInDarkTheme())
-    // Nothing: calm standard motion, no Material Expressive springs that bounce
-    val motionScheme = remember(nothing) {
-        if (nothing) androidx.compose.material3.MotionScheme.standard() else androidx.compose.material3.MotionScheme.expressive()
-    }
+    val motionScheme = remember { androidx.compose.material3.MotionScheme.expressive() }
     val noAnims = animLevel >= 2
-    val materialTarget = resolveColorScheme(dark)
-    // Nothing style: its own monochrome scheme; the accent follows the Nothing colour choice
-    // (Classic = red, Dynamic = system colours, Adaptive = colour of the cover playing)
-    val nothingColor by settings.collectAsState(Prefs.nothingColor)
-    val coverColor by state.accentOverride.collectFlowAsState()
-    val systemScheme = if (nothing && nothingColor == NothingUi.COLOR_DYNAMIC) systemColorScheme(dark) else null
-    val nothingSeed = when (nothingColor) {
-        NothingUi.COLOR_DYNAMIC -> (systemScheme ?: materialTarget).primary
-        NothingUi.COLOR_ADAPTIVE -> coverColor ?: materialTarget.primary
-        else -> null
-    }
-    val target = if (nothing) {
-        remember(dark, nothingSeed) { if (nothingSeed == null) NothingUi.scheme(dark) else NothingUi.tinted(dark, nothingSeed) }
-    } else {
-        materialTarget
-    }
+    val target = resolveColorScheme(dark)
     // No animations: the colours change at once (no tween of the whole scheme on every change)
     val animated = animatedScheme(target, motionScheme.defaultEffectsSpec())
     val scheme = if (noAnims) target else animated
     val expressiveFonts = rememberExpressiveFonts()
-    val typography = remember(fontKey, customFamily, expressiveFonts, nothing) {
-        if (nothing) {
-            NothingUi.typography()
-        } else {
-            appTypography(
-                FontCatalog.familyFor(fontKey, customFamily),
-                if (fontKey == FontCatalog.DEFAULT_KEY) expressiveFonts else null,
-            )
-        }
+    val typography = remember(fontKey, customFamily, expressiveFonts) {
+        appTypography(
+            FontCatalog.familyFor(fontKey, customFamily),
+            if (fontKey == FontCatalog.DEFAULT_KEY) expressiveFonts else null,
+        )
     }
     // Text drawn on canvases (charts, rings) is measured outside the theme: it reads the app font here
     androidx.compose.runtime.SideEffect { CanvasFont.family = typography.labelMedium.fontFamily }
     val reduced = systemAnimsOff || eco || lite || animLevel >= 1
-    // Nothing: no blur (flat, sharp surfaces)
-    val blurOn = blurSetting && !eco && !lite && animLevel == 0 && !nothing
+    val blurOn = blurSetting && !eco && !lite && animLevel == 0
 
     // Material 3 Expressive, as Metrolist: expressive motion scheme (springs) for every component.
     androidx.compose.material3.MaterialExpressiveTheme(
         colorScheme = scheme,
         typography = typography,
-        shapes = if (nothing) NothingUi.shapes else AppShapes,
+        shapes = AppShapes,
         motionScheme = motionScheme,
     ) {
         val indication = androidx.compose.material3.ripple()
-        // Nothing: a press is a light dim, not a visible Material ripple wave
-        @OptIn(ExperimentalMaterial3Api::class)
-        val rippleConfig = remember(nothing) {
-            if (nothing) {
-                androidx.compose.material3.RippleConfiguration(
-                    rippleAlpha = androidx.compose.material.ripple.RippleAlpha(0.06f, 0.08f, 0.04f, 0.08f),
-                )
-            } else {
-                androidx.compose.material3.RippleConfiguration()
-            }
-        }
-        @OptIn(ExperimentalMaterial3Api::class)
         CompositionLocalProvider(
-            androidx.compose.material3.LocalRippleConfiguration provides rippleConfig,
             LocalIsDarkTheme provides dark,
             LocalReducedMotion provides reduced,
             com.sanobld.laststats.ui.theme.LocalNoAnimations provides noAnims,
             LocalBlurEnabled provides blurOn,
-            LocalNothingUi provides nothing,
             LocalIndication provides indication,
         ) {
             AppTextScale(

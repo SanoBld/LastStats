@@ -22,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -162,7 +163,7 @@ fun MergePage(nav: NavController) {
             if (loading) {
                 // Loads every year of both services before proposing anything
                 Text(tx("merge_loading", mapOf("n" to "${years.size}", "t" to "$total")), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                com.sanobld.laststats.ui.components.AppWavyProgress({ step }, Modifier.fillMaxWidth())
+                LinearWavyProgressIndicator(progress = { step }, modifier = Modifier.fillMaxWidth())
                 // The analysis goes on without the page; a notification says when it is done
                 androidx.compose.material3.OutlinedButton(onClick = { nav.pop() }, modifier = Modifier.fillMaxWidth()) {
                     Text(tx("merge_background"))

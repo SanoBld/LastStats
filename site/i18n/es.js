@@ -210,10 +210,6 @@ window.I18N.es = {
   "color.style_classic": "Clásico",
   "color.style_expressive": "Expresivo",
   "color.style": "Estilo",
-  "color.ui": "Interfaz",
-  "color.nothing": "Colores",
-  "color.nothing_classic": "Clásico",
-  "color.nothing_tint": "Color",
   "commits.translate": "Traducir",
   "commits.show_original": "Ver original",
 

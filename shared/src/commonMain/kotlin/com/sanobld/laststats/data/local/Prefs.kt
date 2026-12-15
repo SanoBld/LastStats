@@ -47,10 +47,6 @@ object Prefs {
     val customFontB64 = StringPref("ls_custom_font_b64")
     val customFontName = StringPref("ls_custom_font_name")
     val imageShape = StringPref("ls_image_shape", "mix") // mix | square | circle | shape:N
-    /** Look of the whole interface: "material" (Material You) or "nothing" (as on Nothing phones). */
-    val uiStyle = StringPref("ls_ui_style", "material")
-    /** Nothing style colours, as Nothing OS 5.0: "classic" (monochrome + red), "dynamic" (system colours), "adaptive" (from the cover playing). */
-    val nothingColor = StringPref("ls_nothing_color", "classic")
     val navLabels = BoolPref("ls_nav_labels", true)
     /** Floating tab bar (Material 3 Expressive toolbar) instead of the classic navigation bar. */
     val navFloating = BoolPref("ls_nav_floating", false)

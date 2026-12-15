@@ -261,8 +261,7 @@ fun SettingsSection(
         Text(
             label,
             style = MaterialTheme.typography.titleSmall,
-            // Nothing X: section names in the text colour ("Assistance", "Informations sur l'appareil")
-            color = if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) scheme.onSurface else scheme.primary,
+            color = scheme.primary,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 32.dp, bottom = 12.dp),
         )
