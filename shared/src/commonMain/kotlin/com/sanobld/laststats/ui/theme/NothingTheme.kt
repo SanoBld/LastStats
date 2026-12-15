@@ -38,9 +38,11 @@ object NothingUi {
     /** "Window grey": secondary text and dividers. */
     val Grey = Color(0xFFB1B3B3)
     /** Light grey of the section backgrounds. */
-    val LightGrey = Color(0xFFF4F4F4)
+    val LightGrey = Color(0xFFF2F2F2) // page background of Nothing X
 
     /**
+     * Colours measured in the Nothing X app: black page with #1C1C1C cards and #323232 round buttons,
+     * or #F2F2F2 page with white cards; grey text #B7B7B7 / #585858.
      * As in Nothing OS: ink (white on black, black on light grey) for buttons, switches and selections,
      * flat grey tiles on the background, the red only for what is "on" (containers of active states).
      */
@@ -51,20 +53,20 @@ object NothingUi {
             primaryContainer = Red,
             onPrimaryContainer = Color.White,
             inversePrimary = Red,
-            secondary = Grey,
+            secondary = Color(0xFFB7B7B7),
             onSecondary = Color.Black,
-            secondaryContainer = Color(0xFF2A2A2A),
+            secondaryContainer = Color(0xFF323232),
             onSecondaryContainer = Color.White,
             tertiary = Red,
             onTertiary = Color.White,
-            tertiaryContainer = Color(0xFF242424),
+            tertiaryContainer = Color(0xFF1C1C1C),
             onTertiaryContainer = Color.White,
             background = Color.Black,
             onBackground = Color.White,
             surface = Color.Black,
             onSurface = Color.White,
-            surfaceVariant = Color(0xFF1B1B1B),
-            onSurfaceVariant = Color(0xFF999999), // white at 60 % (Nothing OS 5.0 secondary content)
+            surfaceVariant = Color(0xFF1C1C1C),
+            onSurfaceVariant = Color(0xFFB7B7B7), // white at 60 % (Nothing OS 5.0 secondary content)
             surfaceTint = Color.Transparent,
             inverseSurface = Color.White,
             inverseOnSurface = Color.Black,
@@ -72,16 +74,16 @@ object NothingUi {
             onError = Color.White,
             errorContainer = Color(0xFF3A1214),
             onErrorContainer = Color(0xFFFFDAD8),
-            outline = Color(0xFF4A4A4A),
-            outlineVariant = Color(0xFF2A2A2A),
+            outline = Color(0xFF555555),
+            outlineVariant = Color(0xFF323232),
             scrim = Color.Black,
-            surfaceBright = Color(0xFF2A2A2A),
+            surfaceBright = Color(0xFF323232),
             surfaceDim = Color.Black,
             surfaceContainerLowest = Color.Black,
-            surfaceContainerLow = Color(0xFF111111),
-            surfaceContainer = Color(0xFF161616),
+            surfaceContainerLow = Color(0xFF1C1C1C),
+            surfaceContainer = Color(0xFF1C1C1C),
             surfaceContainerHigh = Color(0xFF1C1C1C),
-            surfaceContainerHighest = Color(0xFF262626),
+            surfaceContainerHighest = Color(0xFF323232),
         )
     } else {
         lightColorScheme(
@@ -90,7 +92,7 @@ object NothingUi {
             primaryContainer = Red,
             onPrimaryContainer = Color.White,
             inversePrimary = Red,
-            secondary = Color(0xFF595A5A),
+            secondary = Color(0xFF585858),
             onSecondary = Color.White,
             // Nothing OS 5.0 secondary buttons ("Cancel", "Done"): a light grey pill with black text
             secondaryContainer = Color(0xFFE6E6E6),
@@ -104,7 +106,7 @@ object NothingUi {
             surface = LightGrey,
             onSurface = Color.Black,
             surfaceVariant = Color(0xFFE0E0E0),
-            onSurfaceVariant = Color(0xFF626262), // black at 60 % (Nothing OS 5.0 secondary content)
+            onSurfaceVariant = Color(0xFF585858), // black at 60 % (Nothing OS 5.0 secondary content)
             surfaceTint = Color.Transparent,
             inverseSurface = Color.Black,
             inverseOnSurface = Color.White,
@@ -118,23 +120,24 @@ object NothingUi {
             surfaceBright = Color.White,
             surfaceDim = Color(0xFFE4E4E4),
             surfaceContainerLowest = Color.White,
-            surfaceContainerLow = Color(0xFFF6F6F6),
+            surfaceContainerLow = Color.White,
             surfaceContainer = Color.White,
             surfaceContainerHigh = Color.White,
-            surfaceContainerHighest = Color(0xFFE8E8E8),
+            surfaceContainerHighest = Color(0xFFE6E6E6),
         )
     }
 
     /**
-     * As Nothing OS 5.0 and nothing.tech/nothing-os: Geist for every text, Geist Mono for small labels,
-     * NType 82 Regular for headings, Ndot 55 only for big numbers (the dot matrix is now an accent).
+     * As the Nothing X app: the phone's own font for every text, NType 82 Regular for headings,
+     * Ndot 55 only for big numbers (the dot matrix is an accent).
      */
     fun typography(): Typography {
         val d = Typography()
         val dot = FontCatalog.familyFor("Ndot55", null) ?: FontFamily.Default
         val type = FontCatalog.familyFor("NType82", null) ?: FontFamily.Default
-        val sans = FontCatalog.familyFor("Geist", null) ?: FontCatalog.familyFor("SpaceGrotesk", null) ?: FontFamily.SansSerif
-        val mono = FontCatalog.familyFor("GeistMono", null) ?: FontCatalog.familyFor("SpaceMono", null) ?: FontFamily.Monospace
+        // As the Nothing X app: text in the phone's own font, so it follows the system font (Roboto or Geist)
+        val sans = FontFamily.Default
+        val mono = FontFamily.Default
         fun TextStyle.f(family: FontFamily, weight: FontWeight = FontWeight.Normal, spacing: Float? = null) =
             copy(fontFamily = family, fontWeight = weight, letterSpacing = spacing?.em ?: letterSpacing)
         return d.copy(

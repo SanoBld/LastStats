@@ -81,7 +81,7 @@ fun segmentedGroupShape(
 ): Shape {
     // Nothing OS: grouped rows with fixed corners (no press morph)
     if (com.sanobld.laststats.ui.theme.LocalNothingUi.current) {
-        val o = 18.dp
+        val o = 16.dp
         val i = 4.dp
         return RoundedCornerShape(
             topStart = if (isFirst) o else i, topEnd = if (isFirst) o else i,
@@ -216,7 +216,7 @@ fun SegmentedToggle(
     }
 }
 
-/** Tabs of Nothing OS 5.0 ("Seconds / Minutes", "Featured / Your creations"): a grey pill track, a light pill on the picked one. */
+/** Tabs as in Nothing X ("SEM. / L / A"): a pill track, the picked option an ink pill that slides. */
 @Composable
 private fun NothingSegmented(
     selectedIndex: Int,
@@ -228,8 +228,9 @@ private fun NothingSegmented(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = com.sanobld.laststats.ui.theme.LocalIsDarkTheme.current
-    val track = if (dark) Color(0xFF1C1C1C) else Color(0xFFE6E6E6)
-    val pill = if (dark) Color(0xFF3A3A3A) else Color.White
+    // As Nothing X: a #1C1C1C (dark) or white (light) track, the picked option an ink pill
+    val track = if (dark) Color(0xFF1C1C1C) else Color.White
+    val pill = scheme.primary
     val n = labels.size.coerceAtLeast(1)
     val pos by androidx.compose.animation.core.animateFloatAsState(
         selectedIndex.coerceAtLeast(0).toFloat(),
@@ -251,7 +252,7 @@ private fun NothingSegmented(
             labels.forEachIndexed { index, label ->
                 val on = index == selectedIndex
                 val ink by androidx.compose.animation.animateColorAsState(
-                    if (on) scheme.onSurface else scheme.onSurfaceVariant, label = "tabInk",
+                    if (on) scheme.onPrimary else scheme.onSurfaceVariant, label = "tabInk",
                 )
                 Row(
                     Modifier.weight(1f).fillMaxHeight()
