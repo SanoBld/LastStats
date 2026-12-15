@@ -210,10 +210,6 @@ window.I18N.zh = {
   "color.style_classic": "经典",
   "color.style_expressive": "表现力",
   "color.style": "样式",
-  "color.ui": "界面",
-  "color.nothing": "颜色",
-  "color.nothing_classic": "经典",
-  "color.nothing_tint": "彩色",
   "commits.translate": "翻译",
   "commits.show_original": "显示原文",
 

@@ -210,10 +210,6 @@ window.I18N.ja = {
   "color.style_classic": "クラシック",
   "color.style_expressive": "エクスプレッシブ",
   "color.style": "スタイル",
-  "color.ui": "インターフェース",
-  "color.nothing": "カラー",
-  "color.nothing_classic": "クラシック",
-  "color.nothing_tint": "カラー",
   "commits.translate": "翻訳",
   "commits.show_original": "原文を表示",
 

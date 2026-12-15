@@ -210,10 +210,6 @@ window.I18N.de = {
   "color.style_classic": "Klassisch",
   "color.style_expressive": "Expressiv",
   "color.style": "Stil",
-  "color.ui": "Oberfläche",
-  "color.nothing": "Farben",
-  "color.nothing_classic": "Klassisch",
-  "color.nothing_tint": "Farbe",
   "commits.translate": "Übersetzen",
   "commits.show_original": "Original anzeigen",
 

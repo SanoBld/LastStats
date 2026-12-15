@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-15T13:54:53Z",
+  "updated": "2026-12-15T16:47:38Z",
   "commits": [
+    {
+      "sha": "7c58b6056f328d355bc37772e44e52bd64dbdcf9",
+      "message": "Return",
+      "date": "2026-12-15T16:47:10Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/7c58b6056f328d355bc37772e44e52bd64dbdcf9",
+      "tags": []
+    },
     {
       "sha": "90da3be6e6339bca41a5d8b3fe885ba6199c32ab",
       "message": "Mise à jour des styles de Nothing X dans les composants UI : ajustement des couleurs et des formes pour une meilleure cohérence visuelle.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/a6409e4de61c2e459c592f2c5d3b90c14bf8ddb5",
-      "tags": []
-    },
-    {
-      "sha": "1610130e3b3e9ba289e5a04d481e5f94863bf7b0",
-      "message": "feat: amélioration des appels API pour gérer les erreurs 429 et 401 dans SpotifyCanvasService",
-      "date": "2026-10-10T08:34:55Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/1610130e3b3e9ba289e5a04d481e5f94863bf7b0",
       "tags": []
     }
   ]
