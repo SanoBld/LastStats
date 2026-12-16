@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15T17:12:49Z",
+  "updated": "2026-12-16T05:39:22Z",
   "stars": 7,
   "releases": [
     {
@@ -25,7 +25,7 @@
         {
           "name": "app-universal-release.apk",
           "size": 65146559,
-          "download_count": 3,
+          "download_count": 4,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/app-universal-release.apk"
         },
         {
@@ -109,7 +109,7 @@
         {
           "name": "LastStats-Setup.exe",
           "size": 114401637,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats-Setup.exe"
         },
         {
@@ -133,7 +133,7 @@
         {
           "name": "LastStats.ipa",
           "size": 28762302,
-          "download_count": 17,
+          "download_count": 21,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.ipa"
         }
       ]
@@ -1085,7 +1085,7 @@
         {
           "name": "LastStats-ios.ipa",
           "size": 25473603,
-          "download_count": 146,
+          "download_count": 147,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.2.1/LastStats-ios.ipa"
         },
         {
