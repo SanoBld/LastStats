@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16T16:48:06Z",
+  "updated": "2026-12-16T23:49:39Z",
   "stars": 7,
   "releases": [
     {
@@ -79,7 +79,7 @@
         {
           "name": "LastStats-macos-arm64.dmg",
           "size": 129700359,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats-macos-arm64.dmg"
         },
         {
@@ -127,13 +127,13 @@
         {
           "name": "LastStats.AppImage",
           "size": 128715256,
-          "download_count": 4,
+          "download_count": 5,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.AppImage"
         },
         {
           "name": "LastStats.ipa",
           "size": 28762302,
-          "download_count": 29,
+          "download_count": 37,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.ipa"
         }
       ]
