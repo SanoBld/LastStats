@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar and notification icon: the current LastStats logo (three bars and a dot), white on transparent
+     as Android asks (only the alpha is used, the system tints it).
+     Same shapes as ic_fg_*.png (432 px): bars 38 wide every 50, 82 / 152 / 63 tall, a dot of 38, the whole
+     logo 138 x 202 centred on (215, 215). The viewport is 242 wide, so the logo is 20dp tall in the 24dp icon,
+     with the 2dp margin of the Android guidelines, and exactly centred. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="242" android:viewportHeight="242">
+    <group android:translateX="-94" android:translateY="-94">
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M146,169a19,19 0 0 1 38,0v44a19,19 0 0 1 -38,0z
+                M196,133a19,19 0 0 1 38,0v114a19,19 0 0 1 -38,0z
+                M246,178a19,19 0 0 1 38,0v25a19,19 0 0 1 -38,0z
+                M196,297a19,19 0 1 1 38,0a19,19 0 1 1 -38,0z" />
+    </group>
+</vector>

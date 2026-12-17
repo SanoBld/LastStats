@@ -61,13 +61,20 @@ object SpotifyCanvasService {
 
     fun isConnected(): Boolean = settings.get(spDcPref).isNotEmpty()
 
-    /** Saves a login made in the web view. */
+    /**
+     * Saves a login made in the web view. Empty tokens are fine: the first call then gets fresh ones
+     * from [spDc] (see [session]).
+     */
     fun saveLogin(spDc: String, bearer: String, clientToken: String) {
         val s = settings
         s.remove(tplPref); s.remove(hashPref); s.remove(hashAtPref)
         failedAt = 0; lastRefresh = 0; lastError = null
         s.put(spDcPref, spDc)
-        saveToken(bearer, clientToken)
+        if (bearer.isNotEmpty() && clientToken.isNotEmpty()) {
+            saveToken(bearer, clientToken)
+        } else {
+            s.remove(tokPref); s.remove(ctPref); s.remove(expPref)
+        }
     }
 
     private fun saveToken(bearer: String, ct: String) {

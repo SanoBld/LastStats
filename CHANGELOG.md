@@ -32,6 +32,11 @@
 
 ## v5.1.0
 
+### App
+- Faster start: the app no longer reads your whole scrobble history when it opens, only this year and the last one. Older years load the first time a screen needs them
+- Recaps, widgets, the dashboard and the item pages find the scrobbles of a period much faster
+- New notification icon with the current LastStats logo, centred and sharp in the status bar and in the notifications
+
 ### Website
 - New screenshot and video viewer in the Material You style: a blurred backdrop tinted with the site colours, the picture in a rounded card that springs in, a floating toolbar (zoom in / out, open the original, close) and the hint shown as a chip
 - Zoom follows the mouse: click to zoom where you clicked, then move to look around the screenshot (`+` / `-` on the keyboard work too)
@@ -39,4 +44,6 @@
 - The viewer buttons and hint are translated in every language of the site
 
 ### Fixes
+- Spotify login: signing in no longer fails with "Oops! Something went wrong". The login page now shows as your phone's browser, and the login finishes as soon as Spotify accepts it
+- Spotify login: "Continue with Google / Facebook / Apple" is refused by those services inside an app. LastStats now says so and brings you back to the Spotify form, where you can sign in with your email and a code
 - Website: hovering a screenshot in "The app in detail" no longer leaves an empty band under it — the rest of the screenshot shows instead

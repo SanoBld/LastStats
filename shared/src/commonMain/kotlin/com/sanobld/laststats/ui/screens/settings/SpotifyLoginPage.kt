@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,10 +39,21 @@ fun NavController.openSpotifyLogin(onDone: (Boolean) -> Unit) {
     push("spotify_login") { nav -> SpotifyLoginPage(nav, onDone) }
 }
 
+/** Hosts of the "Continue with Google / Facebook / Apple" pages. They refuse to sign in inside an app. */
+private val SOCIAL_HOSTS = listOf("accounts.google.com", "facebook.com", "appleid.apple.com")
+
+private fun isSocialLogin(url: String): Boolean {
+    val host = url.substringAfter("://", "").substringBefore('/').substringBefore('?').lowercase()
+    return SOCIAL_HOSTS.any { host == it || host.endsWith(".$it") }
+}
+
 /**
- * Sign in on Spotify inside the app. The page is watched: when it makes its first
- * authenticated call, the tokens are kept with the `sp_dc` cookie and the page closes by itself.
- * Spotify Canvas covers need this login.
+ * Sign in on Spotify inside the app. The login is done when Spotify sets its `sp_dc` cookie: the page then
+ * closes by itself. Tokens seen in the page are kept too; without them the first Canvas call gets fresh ones
+ * from the cookie (see SpotifyCanvasService.session). Spotify Canvas covers need this login.
+ *
+ * The page keeps the phone's own web view identity: a desktop browser identity on a phone web view made
+ * Spotify's login checks fail ("Oops! Something went wrong").
  */
 @Composable
 fun SpotifyLoginPage(nav: NavController, onDone: (Boolean) -> Unit) {
@@ -49,29 +61,38 @@ fun SpotifyLoginPage(nav: NavController, onDone: (Boolean) -> Unit) {
     var done by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0f) }
     var webError by remember { mutableStateOf<String?>(null) }
+    var socialBlocked by remember { mutableStateOf(false) }
+    var seenTokens by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     // A page closed with the back arrow reports a failed login.
     DisposableEffect(Unit) {
         onDispose { if (!done) onDone(false) }
     }
 
+    fun finish(spDc: String) {
+        if (done) return
+        done = true
+        val tokens = seenTokens
+        SpotifyCanvasService.saveLogin(spDc, tokens?.first.orEmpty(), tokens?.second.orEmpty())
+        nav.pop()
+        onDone(true)
+    }
+
+    // The login is over as soon as Spotify sets its session cookie, whatever page comes next
+    LaunchedEffect(Unit) {
+        while (!done) {
+            delay(1_000)
+            val spDc = SpotifyWebSession.readSpDc() ?: continue
+            // Gives the next page a moment to show its tokens, so the first Canvas call is faster
+            if (seenTokens == null) delay(1_500)
+            finish(spDc)
+        }
+    }
+
     fun onTokens(bearer: String, clientToken: String) {
         if (done) return
-        scope.launch {
-            // The cookie can arrive a moment after the first call, so it is awaited up to 5 s.
-            var spDc: String? = null
-            var tries = 0
-            while (spDc == null && tries < 10) {
-                spDc = SpotifyWebSession.readSpDc()
-                if (spDc == null) delay(500)
-                tries++
-            }
-            if (spDc == null || done) return@launch
-            done = true
-            SpotifyCanvasService.saveLogin(spDc, bearer, clientToken)
-            nav.pop()
-            onDone(true)
-        }
+        seenTokens = bearer to clientToken
+        scope.launch { SpotifyWebSession.readSpDc()?.let { finish(it) } }
     }
 
     // The web page lives in its own window (a full screen dialog): inside the page, the
@@ -103,14 +124,29 @@ fun SpotifyLoginPage(nav: NavController, onDone: (Boolean) -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 10.dp),
                 )
+                if (socialBlocked) {
+                    Text(
+                        tx("sp_social_blocked"),
+                        color = scheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                    )
+                }
                 PlatformWebView(
                     url = SPOTIFY_LOGIN_URL,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    userAgent = SpotifyWebConst.UA,
                     startScript = SpotifyWebConst.HOOK,
                     httpOnly = true,
                     onBridgeTokens = { bearer, clientToken -> onTokens(bearer, clientToken) },
                     onProgress = { progress = it },
+                    onPageFinished = { url, page ->
+                        // Google, Facebook and Apple refuse logins made inside an app (their own rule).
+                        // Instead of their error page, go back to the Spotify form and say why.
+                        if (isSocialLogin(url)) {
+                            socialBlocked = true
+                            page.evaluate("history.back()") {}
+                        }
+                    },
                     onError = { webError = it },
                 )
                 // Shows why the page stays empty, so the problem can be reported
