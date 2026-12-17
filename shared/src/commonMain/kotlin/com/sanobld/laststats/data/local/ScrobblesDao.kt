@@ -29,6 +29,14 @@ abstract class ScrobblesDao {
     )
     abstract suspend fun search(q: String, limit: Int): List<ScrobbleEntity>
 
+    /** One row per year: size, newest time and plays missing names, without reading the rows themselves. */
+    @Query(
+        "SELECT year, COUNT(*) AS plays, MAX(ts) AS lastTs, " +
+            "SUM(CASE WHEN track = '' OR artist = '' OR artist LIKE '{%' THEN 1 ELSE 0 END) AS missing " +
+            "FROM scrobbles GROUP BY year ORDER BY year ASC",
+    )
+    abstract suspend fun yearSummaries(): List<YearSummary>
+
     @Query("SELECT DISTINCT year FROM scrobbles ORDER BY year ASC")
     abstract suspend fun yearsWithData(): List<Int>
 

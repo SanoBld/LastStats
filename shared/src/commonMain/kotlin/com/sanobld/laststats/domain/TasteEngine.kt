@@ -345,7 +345,7 @@ private class TasteTtlCache<V : Any>(private val max: Int, private val ttlMs: Lo
  */
 class TasteEngine(
     private val s: LastFmService,
-    private val history: () -> Map<Int, List<Scrobble>> = {
+    private val history: suspend () -> Map<Int, List<Scrobble>> = {
         ScrobblesStore.getCachedYears().associateWith { ScrobblesStore.getRecords(it).orEmpty() }
     },
 ) {

@@ -52,6 +52,16 @@ data class ItemCount(
     val plays: Long,
 )
 
+/** Result row of the per-year summary. */
+data class YearSummary(
+    val year: Int,
+    val plays: Int,
+    /** Unix seconds of the newest scrobble of the year. */
+    val lastTs: Long,
+    /** Scrobbles without a track or an artist (see hasMetadata). */
+    val missing: Int,
+)
+
 /** Result row of the per-day count. [day] is the number of whole days since 1970 in UTC. */
 data class DayCount(
     val day: Long,

@@ -44,14 +44,19 @@ val Scrobble.hasMetadata: Boolean
     get() = track.isNotEmpty() && artist.isNotEmpty() && !artist.startsWith("{")
 
 /**
- * The full scrobble history, saved in a Room database and kept in memory, one list per year.
+ * The full scrobble history, saved in a Room database, one list per year.
  *
- * Data is never removed by a timer. Only [clear] (logout) empties it.
- * Reads are instant and come from memory. Writes update memory first, then the database.
+ * At start only a summary of each year is read (size, newest time, names missing), plus the scrobbles of
+ * this year and the last one. Older years are read from the database the first time a screen asks for them,
+ * then stay in memory. Data is never removed by a timer. Only [clear] (logout) empties it.
+ * Writes update memory first, then the database.
  */
 object ScrobblesStore {
     private const val FILE_VERSION = 2
     private const val META_LAST_SYNC = "last_sync_ts"
+
+    /** Summary of one known year, kept without its scrobbles. */
+    private class YearInfo(val size: Int, val lastTs: Long, val full: Boolean)
 
     private var db: ScrobblesDatabase? = null
     private var loaded = false
@@ -60,7 +65,12 @@ object ScrobblesStore {
     private val dirtyYears = HashSet<Int>()
     private val initLock = Mutex()
     private val writeLock = Mutex()
+    private val loadLock = Mutex()
 
+    /** Every year that has data on this device, loaded in memory or not. */
+    private val _info = MutableStateFlow<Map<Int, YearInfo>>(emptyMap())
+
+    /** The years read in memory so far, each sorted by time. */
     private val _years = MutableStateFlow<Map<Int, List<Scrobble>>>(emptyMap())
     private val _yearOk = MutableStateFlow<Map<Int, Boolean>>(emptyMap())
     private val _meta = MutableStateFlow<SyncMeta?>(null)
@@ -97,9 +107,21 @@ object ScrobblesStore {
         }
     }
 
+    private fun infoOf(records: List<Scrobble>): YearInfo =
+        YearInfo(records.size, records.lastOrNull()?.ts ?: 0L, records.all { it.hasMetadata })
+
+    /** Puts a whole year in memory and updates its summary. */
+    private fun putYear(year: Int, records: List<Scrobble>) {
+        _years.update { it + (year to records) }
+        _info.update { it + (year to infoOf(records)) }
+    }
+
     // ── Start ────────────────────────────────────────────────────────────────
 
-    /** Opens the database and loads everything in memory. Safe to call many times. */
+    /**
+     * Opens the database and reads the summary of every year, then this year and the last one
+     * (the dashboard, recaps and widgets show the last 12 months). Safe to call many times.
+     */
     suspend fun init() {
         if (loaded) return
         initLock.withLock {
@@ -108,17 +130,18 @@ object ScrobblesStore {
                 val database = openScrobblesDatabase()
                 db = database
                 val dao = database.dao()
-                val rows = dao.all()
+                val summaries = dao.yearSummaries()
                 val statuses = dao.statuses()
                 val lastSync = dao.meta(META_LAST_SYNC) ?: 0L
-                val grouped = withContext(Dispatchers.Default) {
-                    rows.groupBy { it.year }.mapValues { (_, list) -> list.map { it.toScrobble() } }
-                }
-                val years = HashMap<Int, List<Scrobble>>(grouped)
-                for (s in statuses) if (!years.containsKey(s.year)) years[s.year] = emptyList()
-                _years.value = years
+                val info = HashMap<Int, YearInfo>()
+                for (s in summaries) info[s.year] = YearInfo(s.plays, s.lastTs, s.missing == 0)
+                // A year that finished loading with no scrobble is known too
+                for (s in statuses) if (!info.containsKey(s.year)) info[s.year] = YearInfo(0, 0L, true)
+                _info.value = info
                 _yearOk.value = statuses.associate { it.year to it.complete }
                 _meta.value = buildMeta(lastSync)
+                val thisYear = yearOf(nowMs() / 1000)
+                for (y in listOf(thisYear, thisYear - 1)) loadYear(y)
             } catch (_: Exception) {
                 // The history stays empty in memory. The app keeps working and loads it again from the network.
                 // The database is opened again by the next write (see [ensureDb]).
@@ -129,66 +152,128 @@ object ScrobblesStore {
         }
     }
 
+    /**
+     * The scrobbles of a known year, read from the database the first time. Null when the year is unknown.
+     * A failed read gives an empty list that is not kept, so the next call tries again.
+     */
+    private suspend fun loadYear(year: Int): List<Scrobble>? {
+        _years.value[year]?.let { return it }
+        val known = _info.value[year] ?: return null
+        if (known.size == 0) return emptyList()
+        return loadLock.withLock {
+            _years.value[year]?.let { return@withLock it }
+            val rows = try {
+                dao()?.forYear(year)
+            } catch (_: Exception) {
+                null
+            } ?: return@withLock emptyList()
+            val list = withContext(Dispatchers.Default) {
+                val out = ArrayList<Scrobble>(rows.size)
+                for (r in rows) out.add(r.toScrobble())
+                out
+            }
+            // A write made while reading wins: it is newer than the database.
+            // A year emptied while reading (logout) is not put back.
+            var kept: List<Scrobble> = list
+            _years.update { cur ->
+                val now = cur[year]
+                when {
+                    now != null -> cur.also { kept = now }
+                    !_info.value.containsKey(year) -> cur.also { kept = emptyList() }
+                    else -> cur + (year to list)
+                }
+            }
+            kept
+        }
+    }
+
     private fun buildMeta(lastSync: Long): SyncMeta? {
-        val keys = _years.value.keys.sorted()
+        val keys = _info.value.keys.sorted()
         if (keys.isEmpty() && lastSync == 0L) return null
         return SyncMeta(loadedYears = keys, lastSyncTs = lastSync)
     }
 
-    // ── Reads (from memory) ──────────────────────────────────────────────────
+    // ── Reads ────────────────────────────────────────────────────────────────
 
-    fun getRecords(year: Int): List<Scrobble>? = _years.value[year]
+    /** The scrobbles of one year, oldest first. Null when the year is not on this device. */
+    suspend fun getRecords(year: Int): List<Scrobble>? {
+        init()
+        return loadYear(year)
+    }
 
-    fun getTimestamps(year: Int): List<Long>? = _years.value[year]?.map { it.ts }
+    suspend fun getTimestamps(year: Int): List<Long>? = getRecords(year)?.map { it.ts }
 
-    fun isYearCached(year: Int): Boolean = _years.value.containsKey(year)
+    /** True when the year is on this device (in memory or still only in the database). */
+    fun isYearCached(year: Int): Boolean = _info.value.containsKey(year)
+
+    /** Number of scrobbles of a year on this device, without reading them. Null when the year is not there. */
+    fun yearSize(year: Int): Int? = _info.value[year]?.size
 
     /**
      * True when the year was loaded without error and every scrobble has its track and artist.
      * A year with no scrobble that finished loading counts as complete.
      */
     fun isYearComplete(year: Int): Boolean {
-        val records = _years.value[year] ?: return false
+        val info = _info.value[year] ?: return false
         if (_yearOk.value[year] == false) return false
-        if (records.isEmpty()) return true
-        return records.all { it.hasMetadata }
+        return info.size == 0 || info.full
     }
 
     fun getMeta(): SyncMeta? = _meta.value
 
-    fun getTotalScrobbleCount(): Int = _years.value.values.sumOf { it.size }
+    fun getTotalScrobbleCount(): Int = _info.value.values.sumOf { it.size }
 
-    fun getCachedYears(): List<Int> = _years.value.keys.sorted()
+    fun getCachedYears(): List<Int> = _info.value.keys.sorted()
 
-    /** Every scrobble, oldest first. */
-    fun allRecords(): List<Scrobble> =
-        getCachedYears().flatMap { y -> _years.value[y].orEmpty() }
+    /** Every scrobble, oldest first. Reads the years not yet in memory. */
+    suspend fun allRecords(): List<Scrobble> {
+        init()
+        val years = getCachedYears()
+        val lists = years.map { loadYear(it).orEmpty() }
+        val out = ArrayList<Scrobble>(lists.sumOf { it.size })
+        for (l in lists) out.addAll(l)
+        return out
+    }
 
     /** Unix seconds of the newest cached scrobble, 0 when the history is empty. */
-    fun lastCachedTimestamp(): Long {
-        var latest = 0L
-        for (list in _years.value.values) {
-            val last = list.lastOrNull()?.ts ?: continue
-            if (last > latest) latest = last
-        }
-        return latest
-    }
+    fun lastCachedTimestamp(): Long = _info.value.values.maxOfOrNull { it.lastTs } ?: 0L
 
     /** Years that are cached but not complete. They must be downloaded again. */
     fun incompleteYears(): List<Int> = getCachedYears().filter { !isYearComplete(it) }
 
-    /** Scrobbles between two Unix times (end excluded), oldest first. */
-    fun recordsBetween(fromTs: Long, toTs: Long): List<Scrobble> {
+    /** Scrobbles between two Unix times (end excluded), oldest first. Reads only the years it needs. */
+    suspend fun recordsBetween(fromTs: Long, toTs: Long): List<Scrobble> {
         if (toTs <= fromTs) return emptyList()
+        init()
         val out = ArrayList<Scrobble>()
         val yFrom = yearOf(fromTs) - 1
         val yTo = yearOf(toTs - 1) + 1
         for (y in yFrom..yTo) {
-            val list = _years.value[y] ?: continue
-            for (s in list) if (s.ts >= fromTs && s.ts < toTs) out.add(s)
+            val list = loadYear(y) ?: continue
+            // Each year is sorted by time: jump straight to the range instead of reading the whole year
+            val start = lowerBound(list, fromTs)
+            val end = lowerBound(list, toTs)
+            if (start < end) out.addAll(list.subList(start, end))
         }
-        out.sortBy { it.ts }
+        // Years can overlap a little (a time zone change): sort only in that rare case
+        if (!isSortedByTs(out)) out.sortBy { it.ts }
         return out
+    }
+
+    /** First index whose time is at least [ts], in a list sorted by time. */
+    private fun lowerBound(list: List<Scrobble>, ts: Long): Int {
+        var lo = 0
+        var hi = list.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (list[mid].ts < ts) lo = mid + 1 else hi = mid
+        }
+        return lo
+    }
+
+    private fun isSortedByTs(list: List<Scrobble>): Boolean {
+        for (i in 1 until list.size) if (list[i - 1].ts > list[i].ts) return false
+        return true
     }
 
     // ── Reads (from the database) ────────────────────────────────────────────
@@ -231,7 +316,9 @@ object ScrobblesStore {
      */
     suspend fun setYear(year: Int, records: List<Scrobble>, complete: Boolean = true) {
         init()
-        _years.update { it + (year to records) }
+        // Reads rely on each year being sorted by time (binary search in [recordsBetween])
+        val sorted = if (isSortedByTs(records)) records else records.sortedBy { it.ts }
+        putYear(year, sorted)
         _yearOk.update { it + (year to complete) }
         bump()
         persistYear(year, records, complete)
@@ -333,8 +420,9 @@ object ScrobblesStore {
         val byYear = records.groupBy { yearOf(it.ts) }
         var added = 0
         for ((year, incoming) in byYear) {
-            val existing = _years.value[year].orEmpty()
-            val knownYear = _years.value.containsKey(year)
+            // A year still only in the database is read first, so a play already saved is not added twice
+            val existing = loadYear(year).orEmpty()
+            val knownYear = isYearCached(year)
             // A play is the same time, track and artist (the key of the database)
             val seen = HashSet<String>((existing.size + incoming.size) * 2)
             val noMeta = HashSet<Long>()
@@ -365,6 +453,10 @@ object ScrobblesStore {
             } else {
                 // Only the new rows are written: a sync does not rewrite a whole year of scrobbles
                 _years.update { it + (year to merged) }
+                // No upgrade here, so the year stays full only if it was and every new row is full
+                val wasFull = _info.value[year]?.full ?: existing.all { it.hasMetadata }
+                val full = wasFull && fresh.all { r -> r.hasMetadata }
+                _info.update { it + (year to YearInfo(merged.size, merged.last().ts, full)) }
                 bump()
                 persistAdded(year, fresh)
                 _meta.update { cur -> buildMeta(cur?.lastSyncTs ?: 0L) }
@@ -405,7 +497,7 @@ object ScrobblesStore {
         init()
         val out = LinkedHashMap<String, String>()
         for (year in getCachedYears()) {
-            out[yearKey(year)] = encodeYear(_years.value[year].orEmpty(), _yearOk.value[year] ?: true)
+            out[yearKey(year)] = encodeYear(loadYear(year).orEmpty(), _yearOk.value[year] ?: true)
         }
         _meta.value?.let { m ->
             out["meta"] = buildJsonObject {
@@ -478,7 +570,7 @@ object ScrobblesStore {
         }
 
         for ((year, records) in incoming) {
-            val merged = withContext(Dispatchers.Default) { mergeImported(_years.value[year].orEmpty(), records) }
+            val merged = withContext(Dispatchers.Default) { mergeImported(loadYear(year).orEmpty(), records) }
             // A year the file does not hold whole (only a few plays from the year next to it) is not complete
             // unless this device already had it whole: the next sync downloads it, so no hole is left.
             val had = if (isYearCached(year)) isYearComplete(year) else null
@@ -520,6 +612,7 @@ object ScrobblesStore {
     suspend fun clear() {
         init()
         _years.value = emptyMap()
+        _info.value = emptyMap()
         _yearOk.value = emptyMap()
         _meta.value = null
         writeLock.withLock {

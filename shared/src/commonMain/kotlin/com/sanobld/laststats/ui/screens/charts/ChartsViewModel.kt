@@ -138,7 +138,7 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
     }
 
     private fun refreshYears() {
-        val years = ScrobblesStore.getCachedYears().filter { !ScrobblesStore.getRecords(it).isNullOrEmpty() }.toMutableSet()
+        val years = ScrobblesStore.getCachedYears().filter { (ScrobblesStore.yearSize(it) ?: 0) > 0 }.toMutableSet()
         years.add(thisYear)
         _state.update { it.copy(availableYears = years.sorted()) }
     }
@@ -203,7 +203,7 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
     fun selectYear(year: Int) {
         if (year == _state.value.selectedYear) return
         // A year already on the device is drawn at once: no loading state, so no flash
-        val local = year == 0 || yearCache.containsKey(year) || ScrobblesStore.getRecords(year) != null
+        val local = year == 0 || yearCache.containsKey(year) || ScrobblesStore.isYearCached(year)
         _state.update {
             it.copy(
                 selectedYear = year, yearDataLoading = !local, hourlyLoading = !local, calendarLoading = !local && year != 0,

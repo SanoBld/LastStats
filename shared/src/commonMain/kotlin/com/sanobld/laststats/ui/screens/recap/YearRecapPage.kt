@@ -1185,7 +1185,7 @@ private fun YrLoading(s: ColorScheme, progress: Float?, label: String = tx("yr_p
 /** First screen of the recap: which year to relive. Nothing is downloaded before the choice. */
 @Composable
 private fun YrYearPicker(s: ColorScheme, years: List<Int>, onPick: (Int) -> Unit) {
-    val counts = remember(years) { years.associateWith { ScrobblesStore.getRecords(it)?.size } }
+    val counts = remember(years) { years.associateWith { ScrobblesStore.yearSize(it) } }
     val haptic = com.sanobld.laststats.core.rememberHaptics()
     val shapes = yrPulseShapes
     val bgs = listOf(s.primaryContainer, s.tertiaryContainer, s.secondaryContainer)

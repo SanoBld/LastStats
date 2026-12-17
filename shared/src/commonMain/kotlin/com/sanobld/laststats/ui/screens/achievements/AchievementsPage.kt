@@ -111,9 +111,8 @@ private suspend fun loadAchievements(service: LastFmService, username: String, m
         var day = 0
         if (isSelf) {
             val r = withContext(Dispatchers.Default) {
-                AchievementsEngine.computeStreakAndMarathon(
-                    ScrobblesStore.getCachedYears().asSequence().flatMap { y -> (ScrobblesStore.getTimestamps(y) ?: emptyList()).asSequence() },
-                )
+                val perYear = ScrobblesStore.getCachedYears().map { y -> ScrobblesStore.getTimestamps(y) ?: emptyList() }
+                AchievementsEngine.computeStreakAndMarathon(perYear.asSequence().flatMap { it.asSequence() })
             }
             streak = r.bestStreakDays
             day = r.bestDayScrobbles

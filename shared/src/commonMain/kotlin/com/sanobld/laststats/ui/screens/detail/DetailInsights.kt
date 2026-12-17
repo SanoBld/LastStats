@@ -98,7 +98,7 @@ data class ItemTrend(
          * For a fixed period the chart is still built with no plays, so it does not disappear while the
          * person switches between periods.
          */
-        fun of(type: String, name: String, artist: String, period: Period): ItemTrend? {
+        suspend fun of(type: String, name: String, artist: String, period: Period): ItemTrend? {
             val last = ScrobblesStore.lastCachedTimestamp()
             if (last <= 0L) return null
             val tz = TimeZone.currentSystemDefault()
