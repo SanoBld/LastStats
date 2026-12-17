@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-17T12:32:36Z",
+  "updated": "2026-12-17T19:20:32Z",
   "commits": [
+    {
+      "sha": "b98c073f551be3bd460a8dde9bb14c628cc91048",
+      "message": "Ajout de résumés annuels dans ScrobblesDao et ScrobblesStore, mise à jour des entités pour inclure YearSummary, et ajustements dans plusieurs composants pour utiliser les nouvelles méthodes de récupération des données.",
+      "date": "2026-12-17T19:19:41Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/b98c073f551be3bd460a8dde9bb14c628cc91048",
+      "tags": []
+    },
     {
       "sha": "8d86930c122f3412f4d39a8114846c2e670697de",
       "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/e997de2a5a1a48bc24e34e500944391cb0b57d9e",
-      "tags": []
-    },
-    {
-      "sha": "00c5329fb168e72baa474b136e80cc3766de1e0e",
-      "message": "feat: mise à jour de la version à 4.1.0 et ajout de la synchronisation en arrière-plan pour le flux d'intégration",
-      "date": "2026-10-10T19:53:00Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/00c5329fb168e72baa474b136e80cc3766de1e0e",
       "tags": []
     }
   ]
