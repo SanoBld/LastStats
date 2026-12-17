@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-17T19:51:22Z",
+  "updated": "2026-12-17T21:36:41Z",
   "commits": [
+    {
+      "sha": "e3af92e5a08689995a653db8c1e5d051add4ec2f",
+      "message": "Ajout de la prise en charge des connexions sociales dans la page de connexion Spotify, mise à jour des messages d'erreur pour les connexions échouées, et amélioration de la gestion des tokens. Mise à jour du changelog pour refléter les nouvelles fonctionnalités et corrections.",
+      "date": "2026-12-17T21:36:33Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/e3af92e5a08689995a653db8c1e5d051add4ec2f",
+      "tags": []
+    },
+    {
+      "sha": "3d36e1ce93bc0b8aa2c54eb36f7003b4f8e6854e",
+      "message": "Suppression des icônes de statut LastStats en plusieurs résolutions (mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi) et du fichier vectoriel associé.",
+      "date": "2026-12-17T21:36:17Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/3d36e1ce93bc0b8aa2c54eb36f7003b4f8e6854e",
+      "tags": []
+    },
     {
       "sha": "b98c073f551be3bd460a8dde9bb14c628cc91048",
       "message": "Ajout de résumés annuels dans ScrobblesDao et ScrobblesStore, mise à jour des entités pour inclure YearSummary, et ajustements dans plusieurs composants pour utiliser les nouvelles méthodes de récupération des données.",
@@ -2701,24 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/d6ca87fc272ba5703412e0d146955df9910cfac1",
-      "tags": []
-    },
-    {
-      "sha": "e846ce4cc217bf90e854e054000cc0d755d7b2c2",
-      "message": "feat: amélioration des indicateurs de chargement avec de nouvelles animations et styles pour les pages de connexion et de synchronisation",
-      "date": "2026-10-10T20:44:26Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/e846ce4cc217bf90e854e054000cc0d755d7b2c2",
-      "tags": []
-    },
-    {
-      "sha": "e997de2a5a1a48bc24e34e500944391cb0b57d9e",
-      "message": "feat: ajout de la synchronisation en arrière-plan et de nouvelles options de personnalisation pour l'onboarding",
-      "date": "2026-10-10T20:11:08Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/e997de2a5a1a48bc24e34e500944391cb0b57d9e",
       "tags": []
     }
   ]
