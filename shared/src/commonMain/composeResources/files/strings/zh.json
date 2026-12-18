@@ -2258,6 +2258,19 @@
     "tx_ins_top10_long": "的播放来自前 10 名",
     "tx_dt_facts": "概览",
     "tx_ins_disc_headline": "位新发现的艺人",
-    "tx_tag_menu_add_mine": "添加到我的标签"
+    "tx_tag_menu_add_mine": "添加到我的标签",
+    "tx_rc_tags": "你的标签",
+    "tx_rc_tags_sub": "这段时间里你所听艺人的流派变化",
+    "tx_rc_tag_main": "以 {t} 为主 · 占播放的 {p}%",
+    "tx_rc_tag_info": "{t} · {p}% · 最高：{d}",
+    "tx_rc_activity": "活跃度",
+    "tx_rc_peak_day": "最活跃的一天",
+    "tx_rc_peak_block": "最活跃的时段",
+    "tx_rc_peak_hour": "高峰时段",
+    "tx_rc_active_days": "听歌天数",
+    "tx_rc_vs_prev": "与上一时段相比（{n}）",
+    "tx_rc_ranking": "排行",
+    "tx_rc_rest": "紧随其后",
+    "tx_rc_top_share": "{a} 一位就占了你 {p}% 的播放"
   }
 }

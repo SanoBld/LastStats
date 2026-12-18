@@ -2271,6 +2271,19 @@
     "tx_ins_top10_long": "of plays go to the top 10",
     "tx_dt_facts": "At a glance",
     "tx_ins_disc_headline": "new artists discovered",
-    "tx_tag_menu_add_mine": "Add to my tags"
+    "tx_tag_menu_add_mine": "Add to my tags",
+    "tx_rc_tags": "Your tags",
+    "tx_rc_tags_sub": "The genres of your artists, across the period",
+    "tx_rc_tag_main": "Mostly {t} · {p}% of your plays",
+    "tx_rc_tag_info": "{t} · {p}% · highest: {d}",
+    "tx_rc_activity": "Activity",
+    "tx_rc_peak_day": "Busiest day",
+    "tx_rc_peak_block": "Busiest time",
+    "tx_rc_peak_hour": "Peak hour",
+    "tx_rc_active_days": "Listening days",
+    "tx_rc_vs_prev": "compared with the period before ({n})",
+    "tx_rc_ranking": "Ranking",
+    "tx_rc_rest": "Right behind",
+    "tx_rc_top_share": "{a} alone makes up {p}% of your plays"
   }
 }

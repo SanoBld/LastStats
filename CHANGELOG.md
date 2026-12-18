@@ -54,6 +54,9 @@
 - New notification icon with the current LastStats logo, centred and sharp in the status bar and in the notifications
 - Album, song and artist pages: the facts (artist, album, length, release, label, genre, origin…) are now an "At a glance" card of clear tiles with an icon each; tap a tile to open the artist or the album
 - "Your discoveries" redrawn: the total in big, the monthly average as a dashed line, the busiest month highlighted, and the artists and top 10 figures side by side
+- **Day, week and month recaps redone:** a clearer top card (the dates, the total and how it compares with the period before), four figures with icons (artists, songs, average per day, listening days or peak hour), an Activity card with the busiest day (or time) and the peak hour, a ranking card whose places 4 to 10 show a bar against the number one, and the share of your top artist
+- **Your tags** in the recaps: the genres of your artists across the period as a flowing stream graph in the app's colours (hours of the day, days of the week or blocks of the month). Tap a band or a genre to follow it and see when it was highest
+- Page titles use the width they have: a title that fits stays big instead of shrinking as soon as it is a bit long, and only very long titles take two lines
 - **Predictive back on Android:** while you swipe back from the edge, the page shrinks and drifts toward your finger and the page below shows through. Let go and it closes, change your mind and it springs back into place
 - Charts answer a tap with a small animation instead of a sudden change: the tapped bar, hour, cell or genre pops with a light bounce, the others fade smoothly, and the line under the chart slides to its new text
 - Charts and Rankings open on the latest year instead of all time ("All years" stays one tap away)

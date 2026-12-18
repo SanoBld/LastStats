@@ -2258,6 +2258,19 @@
     "tx_ins_top10_long": "の再生がトップ10",
     "tx_dt_facts": "概要",
     "tx_ins_disc_headline": "組の新しいアーティスト",
-    "tx_tag_menu_add_mine": "自分のタグに追加"
+    "tx_tag_menu_add_mine": "自分のタグに追加",
+    "tx_rc_tags": "あなたのタグ",
+    "tx_rc_tags_sub": "期間中のアーティストのジャンルの移り変わり",
+    "tx_rc_tag_main": "いちばん多いのは {t} · 再生の {p}%",
+    "tx_rc_tag_info": "{t} · {p}% · ピーク: {d}",
+    "tx_rc_activity": "アクティビティ",
+    "tx_rc_peak_day": "いちばん聴いた日",
+    "tx_rc_peak_block": "いちばん聴いた時間帯",
+    "tx_rc_peak_hour": "ピークの時間",
+    "tx_rc_active_days": "聴いた日数",
+    "tx_rc_vs_prev": "前の期間との比較（{n}）",
+    "tx_rc_ranking": "ランキング",
+    "tx_rc_rest": "続いて",
+    "tx_rc_top_share": "{a} だけで再生の {p}% を占めています"
   }
 }

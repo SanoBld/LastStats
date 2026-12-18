@@ -2271,6 +2271,19 @@
     "tx_ins_top10_long": "der Scrobbles gehen an die Top 10",
     "tx_dt_facts": "Auf einen Blick",
     "tx_ins_disc_headline": "neue Künstler entdeckt",
-    "tx_tag_menu_add_mine": "Zu meinen Tags hinzufügen"
+    "tx_tag_menu_add_mine": "Zu meinen Tags hinzufügen",
+    "tx_rc_tags": "Deine Tags",
+    "tx_rc_tags_sub": "Die Genres deiner Künstler im Lauf des Zeitraums",
+    "tx_rc_tag_main": "Vor allem {t} · {p} % deiner Scrobbles",
+    "tx_rc_tag_info": "{t} · {p} % · am stärksten: {d}",
+    "tx_rc_activity": "Aktivität",
+    "tx_rc_peak_day": "Aktivster Tag",
+    "tx_rc_peak_block": "Aktivste Zeit",
+    "tx_rc_peak_hour": "Spitzenstunde",
+    "tx_rc_active_days": "Hörtage",
+    "tx_rc_vs_prev": "verglichen mit dem Zeitraum davor ({n})",
+    "tx_rc_ranking": "Rangliste",
+    "tx_rc_rest": "Dicht dahinter",
+    "tx_rc_top_share": "{a} allein macht {p} % deiner Scrobbles aus"
   }
 }

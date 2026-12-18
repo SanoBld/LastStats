@@ -2271,6 +2271,19 @@
     "tx_ins_top10_long": "прослушиваний — топ-10",
     "tx_dt_facts": "Коротко",
     "tx_ins_disc_headline": "новых артистов открыто",
-    "tx_tag_menu_add_mine": "Добавить в мои теги"
+    "tx_tag_menu_add_mine": "Добавить в мои теги",
+    "tx_rc_tags": "Ваши теги",
+    "tx_rc_tags_sub": "Жанры ваших исполнителей за этот период",
+    "tx_rc_tag_main": "Чаще всего {t} · {p}% прослушиваний",
+    "tx_rc_tag_info": "{t} · {p}% · пик: {d}",
+    "tx_rc_activity": "Активность",
+    "tx_rc_peak_day": "Самый активный день",
+    "tx_rc_peak_block": "Самое активное время",
+    "tx_rc_peak_hour": "Пиковый час",
+    "tx_rc_active_days": "Дней с музыкой",
+    "tx_rc_vs_prev": "по сравнению с прошлым периодом ({n})",
+    "tx_rc_ranking": "Рейтинг",
+    "tx_rc_rest": "Следом идут",
+    "tx_rc_top_share": "На {a} приходится {p}% ваших прослушиваний"
   }
 }

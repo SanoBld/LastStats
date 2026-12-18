@@ -21,6 +21,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import com.sanobld.laststats.core.tx
 
 /**
@@ -67,19 +68,7 @@ fun PageScaffold(
                 )
             } else {
                 LargeFlexibleTopAppBar(
-                    title = {
-                        // Long titles ("Music compatibility", "Achievements" in some languages) were cut:
-                        // they take a smaller size and may use two lines
-                        val long = title.length > 14
-                        Text(
-                            title,
-                            maxLines = if (long) 2 else 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = if (long) MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                            else androidx.compose.material3.LocalTextStyle.current,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                    },
+                    title = { FitTitle(title) },
                     navigationIcon = {
                         M3BackButton(onBack)
                     },
@@ -95,4 +84,48 @@ fun PageScaffold(
         },
         content = content,
     )
+}
+
+/**
+ * A page title that uses the width it has: full size when it fits on one line, a little smaller when that is
+ * enough to keep one line, and only then two lines (never below a readable size). The old rule shrank every
+ * title over 14 letters, even when it fitted, which left big titles small with half the bar empty.
+ */
+@Composable
+private fun FitTitle(title: String) {
+    val base = androidx.compose.material3.LocalTextStyle.current
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        if (!constraints.hasBoundedWidth || base.fontSize == androidx.compose.ui.unit.TextUnit.Unspecified) {
+            Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+            return@BoxWithConstraints
+        }
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val width = constraints.maxWidth
+        val (style, lines) = androidx.compose.runtime.remember(title, width, base) {
+            val full = base.fontSize.value
+            val floor = minOf(full, 20f)
+            fun styleAt(sz: Float) = base.copy(fontSize = sz.sp, lineHeight = (sz * 1.18f).sp)
+            fun fits(sz: Float, lines: Int): Boolean {
+                val r = measurer.measure(
+                    title, styleAt(sz), maxLines = lines, softWrap = lines > 1,
+                    constraints = androidx.compose.ui.unit.Constraints(maxWidth = width),
+                )
+                return !r.hasVisualOverflow && r.lineCount <= lines
+            }
+            // One line, from the full size down to 80 % of it
+            var sz = full
+            while (sz >= full * 0.8f) {
+                if (fits(sz, 1)) return@remember styleAt(sz) to 1
+                sz -= 1f
+            }
+            // Two lines, from the full size down to a readable floor
+            sz = full
+            while (sz >= floor) {
+                if (fits(sz, 2)) return@remember styleAt(sz) to 2
+                sz -= 1f
+            }
+            styleAt(floor) to 2
+        }
+        Text(title, maxLines = lines, overflow = TextOverflow.Ellipsis, style = style, modifier = Modifier.semantics { heading() })
+    }
 }

@@ -2266,6 +2266,19 @@
     "tx_ins_top10_long": "من الاستماعات لأفضل 10",
     "tx_dt_facts": "لمحة سريعة",
     "tx_ins_disc_headline": "فنانًا جديدًا اكتشفته",
-    "tx_tag_menu_add_mine": "أضف إلى وسومي"
+    "tx_tag_menu_add_mine": "أضف إلى وسومي",
+    "tx_rc_tags": "وسومك",
+    "tx_rc_tags_sub": "أنواع فنانيك على امتداد الفترة",
+    "tx_rc_tag_main": "غالبًا {t} · ‏{p}٪ من استماعك",
+    "tx_rc_tag_info": "{t} · ‏{p}٪ · الذروة: {d}",
+    "tx_rc_activity": "النشاط",
+    "tx_rc_peak_day": "أنشط يوم",
+    "tx_rc_peak_block": "أنشط وقت",
+    "tx_rc_peak_hour": "ساعة الذروة",
+    "tx_rc_active_days": "أيام الاستماع",
+    "tx_rc_vs_prev": "مقارنةً بالفترة السابقة ({n})",
+    "tx_rc_ranking": "الترتيب",
+    "tx_rc_rest": "وفي الخلف مباشرة",
+    "tx_rc_top_share": "‏{a} وحده يمثّل {p}٪ من استماعك"
   }
 }

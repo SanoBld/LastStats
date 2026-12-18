@@ -2271,6 +2271,19 @@
     "tx_ins_top10_long": "degli ascolti va alla top 10",
     "tx_dt_facts": "In breve",
     "tx_ins_disc_headline": "nuovi artisti scoperti",
-    "tx_tag_menu_add_mine": "Aggiungi ai miei tag"
+    "tx_tag_menu_add_mine": "Aggiungi ai miei tag",
+    "tx_rc_tags": "I tuoi tag",
+    "tx_rc_tags_sub": "I generi dei tuoi artisti nel corso del periodo",
+    "tx_rc_tag_main": "Soprattutto {t} · {p}% dei tuoi ascolti",
+    "tx_rc_tag_info": "{t} · {p}% · al massimo: {d}",
+    "tx_rc_activity": "Attività",
+    "tx_rc_peak_day": "Giorno più attivo",
+    "tx_rc_peak_block": "Momento più attivo",
+    "tx_rc_peak_hour": "Ora di punta",
+    "tx_rc_active_days": "Giorni di ascolto",
+    "tx_rc_vs_prev": "rispetto al periodo precedente ({n})",
+    "tx_rc_ranking": "Classifica",
+    "tx_rc_rest": "Subito dietro",
+    "tx_rc_top_share": "{a} da solo vale il {p}% dei tuoi ascolti"
   }
 }

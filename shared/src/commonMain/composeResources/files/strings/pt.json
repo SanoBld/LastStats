@@ -2271,6 +2271,19 @@
     "tx_ins_top10_long": "das reproduções vão para o top 10",
     "tx_dt_facts": "Num relance",
     "tx_ins_disc_headline": "novos artistas descobertos",
-    "tx_tag_menu_add_mine": "Adicionar às minhas tags"
+    "tx_tag_menu_add_mine": "Adicionar às minhas tags",
+    "tx_rc_tags": "As suas tags",
+    "tx_rc_tags_sub": "Os géneros dos seus artistas ao longo do período",
+    "tx_rc_tag_main": "Sobretudo {t} · {p}% das suas audições",
+    "tx_rc_tag_info": "{t} · {p}% · no ponto mais alto: {d}",
+    "tx_rc_activity": "Atividade",
+    "tx_rc_peak_day": "Dia mais ativo",
+    "tx_rc_peak_block": "Momento mais ativo",
+    "tx_rc_peak_hour": "Hora de ponta",
+    "tx_rc_active_days": "Dias de audição",
+    "tx_rc_vs_prev": "em relação ao período anterior ({n})",
+    "tx_rc_ranking": "Classificação",
+    "tx_rc_rest": "Logo a seguir",
+    "tx_rc_top_share": "{a} sozinho representa {p}% das suas audições"
   }
 }

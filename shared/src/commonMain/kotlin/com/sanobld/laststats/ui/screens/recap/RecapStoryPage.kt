@@ -41,6 +41,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import com.sanobld.laststats.ui.screens.charts.chartCard
+import com.sanobld.laststats.core.tx
+import androidx.compose.material.icons.rounded.Sell
+import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.TrendingDown
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -210,7 +220,7 @@ fun RecapStoryPage(initialPeriod: Int, nav: NavController) {
                         label = "recapBody",
                     ) { (p, c) ->
                         val shown = states[p].data ?: d
-                        StoryBody(shown, p, c, { category = it })
+                        StoryBody(shown, p, c, { category = it }, service)
                     }
                 }
             }
@@ -246,7 +256,7 @@ private fun FadeInUp(delayMs: Int = 0, modifier: Modifier = Modifier, content: @
 }
 
 @Composable
-private fun StoryBody(d: RecapData, period: Int, category: Int, onCategory: (Int) -> Unit) {
+private fun StoryBody(d: RecapData, period: Int, category: Int, onCategory: (Int) -> Unit, service: LastFmService) {
     val scheme = MaterialTheme.colorScheme
     if (d.count == 0) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -254,7 +264,27 @@ private fun StoryBody(d: RecapData, period: Int, category: Int, onCategory: (Int
         }
         return
     }
-    val delta = deltaOf(d)
+    val kind = RecapKind.fromIndex(period)
+    // Details read from the history on the device (nothing when it is not there yet)
+    val moments by produceState<RecapMoments?>(null, period, d.count) {
+        value = try {
+            RecapDetails.moments(kind)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    // The genres need the artists' tags: loaded after the rest, the card waits with a placeholder
+    val stream by produceState<Pair<Boolean, RecapTagStream?>>(false to null, period, d.count, service) {
+        value = true to try {
+            RecapDetails.tags(kind, service)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
     val items = when (category) {
         0 -> d.topArtists
         1 -> d.topTracks
@@ -263,70 +293,87 @@ private fun StoryBody(d: RecapData, period: Int, category: Int, onCategory: (Int
     val type = typeOf(category)
     val podium = items.take(3)
     val rest = if (items.size > 3) items.drop(3) else emptyList()
+    val mo = moments
 
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp),
+            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        FadeInUp {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val cookie = remember { com.sanobld.laststats.ui.theme.MaterialShapes.Cookie9.toShape() }
-                val spin = com.sanobld.laststats.ui.theme.rememberLoop(24000)
-                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = spin.value * 360f }.clip(cookie).background(scheme.primaryContainer))
-                    Icon(Icons.Rounded.Headphones, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
-                }
-                Spacer(Modifier.width(14.dp))
-                val shown by androidx.compose.animation.core.animateIntAsState(d.count, tween(900, easing = com.sanobld.laststats.ui.theme.M3Motion.EmphasizedDecelerate), label = "count")
-                Text("$shown", color = scheme.onSurface, fontSize = 60.sp, fontWeight = FontWeight.Black, lineHeight = 60.sp)
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(L.recapScrobbles, color = scheme.onSurfaceVariant, fontSize = 14.sp)
-            if (delta != null) {
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    deltaText(delta),
-                    color = scheme.onPrimaryContainer,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(scheme.primaryContainer).padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(20.dp))
+        FadeInUp { HeroCard(d) }
         FadeInUp(60) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatChip(L.recapArtists, "${d.uniqueArtists}", Modifier.weight(1f))
-                StatChip(L.recapTracks, "${d.uniqueTracks}", Modifier.weight(1f))
-                StatChip(L.recapAvgDay, oneDecimal(d.count.toDouble() / daysOf(period)), Modifier.weight(1f))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RecapTile(Icons.Rounded.Mic, L.recapArtists, fmtCompact(d.uniqueArtists), Modifier.weight(1f))
+                    RecapTile(Icons.Rounded.MusicNote, L.recapTracks, fmtCompact(d.uniqueTracks), Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RecapTile(Icons.Rounded.Headphones, L.recapAvgDay, oneDecimal(d.count.toDouble() / daysOf(period)), Modifier.weight(1f))
+                    if (period == 0) {
+                        RecapTile(Icons.Rounded.Schedule, tx("rc_peak_hour"), mo?.let { "${it.peakHour}h" } ?: "–", Modifier.weight(1f))
+                    } else {
+                        RecapTile(Icons.Rounded.EventAvailable, tx("rc_active_days"), mo?.let { "${it.activeDays}/${it.spanDays}" } ?: "–", Modifier.weight(1f))
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(22.dp))
-        if (d.bars.isNotEmpty()) BarChart(d)
-        Spacer(Modifier.height(26.dp))
-        com.sanobld.laststats.ui.components.M3TabSwitch(
-            labels = if (period != 0) listOf(L.recapArtists, L.recapTracks, L.recapTopAlbum) else listOf(L.recapArtists, L.recapTracks),
-            selectedIndex = category,
-            onSelect = onCategory,
-            icons = listOf(Icons.Rounded.Mic, Icons.Rounded.MusicNote, Icons.Rounded.Album),
-            padding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-        )
-        Spacer(Modifier.height(18.dp))
-        if (podium.isEmpty()) {
-            Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                Text(L.recapNoData, color = scheme.onSurfaceVariant, fontSize = 13.sp)
-            }
-        } else {
-            Podium(podium, type)
+        if (d.bars.isNotEmpty()) FadeInUp(120) { ActivityCard(d, mo, period) }
+        val (tagsLoaded, tags) = stream
+        when {
+            !tagsLoaded -> FadeInUp(160) { TagsPlaceholder() }
+            tags != null -> FadeInUp { TagStreamCard(tags) }
         }
-        if (rest.isNotEmpty()) {
-            Spacer(Modifier.height(26.dp))
-            Text(L.recapTop10, color = scheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.height(12.dp))
-            TopList(rest, type)
+        FadeInUp(180) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(scheme.surfaceContainerLow)
+                    .then(com.sanobld.laststats.ui.components.oledEdge(scheme.surfaceContainerHigh, RoundedCornerShape(32.dp)))
+                    .padding(horizontal = 12.dp, vertical = 16.dp),
+            ) {
+                CardTitle(Icons.Rounded.EmojiEvents, tx("rc_ranking"), Modifier.padding(horizontal = 4.dp))
+                Spacer(Modifier.height(12.dp))
+                com.sanobld.laststats.ui.components.M3TabSwitch(
+                    labels = if (period != 0) listOf(L.recapArtists, L.recapTracks, L.recapTopAlbum) else listOf(L.recapArtists, L.recapTracks),
+                    selectedIndex = category,
+                    onSelect = onCategory,
+                    icons = listOf(Icons.Rounded.Mic, Icons.Rounded.MusicNote, Icons.Rounded.Album),
+                    padding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                )
+                Spacer(Modifier.height(18.dp))
+                if (podium.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                        Text(L.recapNoData, color = scheme.onSurfaceVariant, fontSize = 13.sp)
+                    }
+                } else {
+                    Podium(podium, type)
+                }
+                if (rest.isNotEmpty()) {
+                    Spacer(Modifier.height(18.dp))
+                    Text(tx("rc_rest"), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = scheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
+                    val max = items.first().count.coerceAtLeast(1)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        rest.forEachIndexed { i, e -> FadeInUp(i * 50) { TopRow(i + 4, e, type, max) } }
+                    }
+                }
+            }
+        }
+        val top = mo?.topArtist
+        if (mo != null && top != null && mo.topShare >= 0.05) {
+            FadeInUp(220) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(scheme.tertiaryContainer).padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Star, null, Modifier.size(20.dp), tint = scheme.onTertiaryContainer)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        tx("rc_top_share", mapOf("a" to top, "p" to "${(mo.topShare * 100).toInt()}")),
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = scheme.onTertiaryContainer,
+                    )
+                }
+            }
         }
     }
 }
@@ -336,42 +383,157 @@ private fun oneDecimal(v: Double): String {
     return "${r / 10}.${r % 10}"
 }
 
+/** The big number of the period, its dates and how it compares with the period before. */
 @Composable
-private fun StatChip(label: String, value: String, modifier: Modifier = Modifier) {
+private fun HeroCard(d: RecapData) {
     val scheme = MaterialTheme.colorScheme
+    val delta = deltaOf(d)
+    val range = dateRange(d)
     Column(
-        modifier.height(76.dp).clip(RoundedCornerShape(24.dp)).background(scheme.secondaryContainer.copy(alpha = 0.6f))
-            .then(com.sanobld.laststats.ui.components.oledEdge(scheme.surfaceContainerHigh, RoundedCornerShape(24.dp)))
-            .padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp))
+            .background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer)))
+            .padding(20.dp),
     ) {
-        Text(value, color = scheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.height(2.dp))
-        Text(label, color = scheme.onSurfaceVariant, fontSize = 11.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                if (range.isNotEmpty()) {
+                    Text(range, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = scheme.onPrimaryContainer.copy(alpha = 0.75f))
+                }
+                val shown by androidx.compose.animation.core.animateIntAsState(d.count, tween(900, easing = com.sanobld.laststats.ui.theme.M3Motion.EmphasizedDecelerate), label = "count")
+                Text(fmtCompact(shown), color = scheme.onPrimaryContainer, fontSize = 60.sp, fontWeight = FontWeight.Black, lineHeight = 62.sp, maxLines = 1)
+                Text(L.recapScrobbles, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onPrimaryContainer.copy(alpha = 0.8f))
+            }
+            val cookie = remember { com.sanobld.laststats.ui.theme.MaterialShapes.Cookie9.toShape() }
+            val spin = com.sanobld.laststats.ui.theme.rememberLoop(24000)
+            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = spin.value * 360f }.clip(cookie).background(scheme.primary))
+                Icon(Icons.Rounded.Headphones, null, tint = scheme.onPrimary, modifier = Modifier.size(30.dp))
+            }
+        }
+        if (delta != null) {
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(16.dp)).background(scheme.surface.copy(alpha = 0.6f)).padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        if (delta >= 0) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown, null, Modifier.size(16.dp),
+                        tint = if (delta >= 0) scheme.primary else scheme.error,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(deltaText(delta), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = scheme.onSurface)
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    tx("rc_vs_prev", mapOf("n" to fmtCompact(d.prevCount))),
+                    style = MaterialTheme.typography.bodySmall, color = scheme.onPrimaryContainer.copy(alpha = 0.8f), maxLines = 2,
+                )
+            }
+        }
+    }
+}
+
+/** One figure of the period: an icon in a circle, the value, and what it is. */
+@Composable
+private fun RecapTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier.clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainerHigh)
+            .then(com.sanobld.laststats.ui.components.oledEdge(scheme.surfaceContainerHighest, RoundedCornerShape(24.dp)))
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(19.dp), tint = scheme.onSecondaryContainer)
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun CardTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(20.dp), tint = scheme.onPrimaryContainer)
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = scheme.onSurface)
+    }
+}
+
+/** The bars of the period, then its busiest moment and its peak hour. */
+@Composable
+private fun ActivityCard(d: RecapData, moments: RecapMoments?, period: Int) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().chartCard(scheme, scheme.tertiaryContainer).padding(16.dp)) {
+        CardTitle(Icons.Rounded.BarChart, tx("rc_activity"))
+        Spacer(Modifier.height(16.dp))
+        BarChart(d)
+        if (moments != null) {
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiniStat(
+                    if (period == 0) tx("rc_peak_block") else tx("rc_peak_day"), moments.peakLabel,
+                    "${fmtCompact(moments.peakCount)} ${L.commonPlays}", Modifier.weight(1f),
+                )
+                MiniStat(tx("rc_peak_hour"), "${moments.peakHour}h – ${(moments.peakHour + 1) % 24}h", null, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniStat(label: String, value: String, sub: String?, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(scheme.surface.copy(alpha = 0.6f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = scheme.primary, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** Where the genres card will be, while the artists' tags arrive. */
+@Composable
+private fun TagsPlaceholder() {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().chartCard(scheme, scheme.secondaryContainer).padding(16.dp)) {
+        CardTitle(Icons.Rounded.Sell, tx("rc_tags"))
+        Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) { M3Spinner(Modifier.size(28.dp)) }
     }
 }
 
 @Composable
 private fun BarChart(d: RecapData) {
     val scheme = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().height(90.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().height(120.dp), verticalAlignment = Alignment.Bottom) {
         for (i in d.bars.indices) {
             val v = d.bars[i].toFloat()
             var grown by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { grown = true }
             val h by animateDpAsState(
-                if (grown) (8f + v * 58f).dp else 8.dp,
+                if (grown) (8f + v * 86f).dp else 8.dp,
                 androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 260f), label = "bar",
             )
             val best = v >= 0.999f
             Column(Modifier.weight(1f).padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                 Box(
                     Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(50))
-                        .background(if (best) scheme.tertiary else scheme.primary.copy(alpha = 0.35f + v * 0.55f)),
+                        .background(
+                            if (best) Brush.verticalGradient(listOf(scheme.tertiary, scheme.tertiary.copy(alpha = 0.7f)))
+                            else Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.4f + v * 0.6f), scheme.primary.copy(alpha = 0.2f + v * 0.3f))),
+                        ),
                 )
                 Spacer(Modifier.height(6.dp))
-                Text(d.barLabels.getOrElse(i) { "" }, color = scheme.onSurfaceVariant, fontSize = 10.sp, maxLines = 1)
+                Text(
+                    d.barLabels.getOrElse(i) { "" }, color = if (best) scheme.tertiary else scheme.onSurfaceVariant, fontSize = 10.sp,
+                    fontWeight = if (best) FontWeight.Black else FontWeight.Medium, maxLines = 1,
+                )
             }
         }
     }
@@ -481,30 +643,30 @@ private fun PodiumRow(e: RankedEntry, type: String) {
     }
 }
 
-/** Ranks 4 to 10: a row you swipe sideways, with cover, name and plays. */
+/** Ranks 4 to 10: rank, cover, name, a bar against the number one, and the plays. */
 @Composable
-private fun TopList(items: List<RankedEntry>, type: String) {
+private fun TopRow(rank: Int, e: RankedEntry, type: String, max: Int) {
     val scheme = MaterialTheme.colorScheme
-    LazyRow(Modifier.fillMaxWidth().height(158.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        itemsIndexed(items) { i, e ->
-            FadeInUp(i * 60) {
-                Column(Modifier.width(104.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { open(type, e) }) {
-                    Box {
-                        M3ShapedBox(seed = e.name, size = 104.dp) { ItemImg(e, type, 104.dp) }
-                        Text(
-                            "#${i + 4}",
-                            color = scheme.onSurface, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
-                                .clip(RoundedCornerShape(12.dp)).background(scheme.surface.copy(alpha = 0.85f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = scheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text("${fmtCompact(e.count)} ${L.commonPlays}", color = scheme.onSurfaceVariant, fontSize = 10.sp)
-                }
+    val sub = if (type == "artists") "" else e.artist
+    val frac = (e.count.toFloat() / max).coerceIn(0.04f, 1f)
+    val grow by androidx.compose.animation.core.animateFloatAsState(frac, tween(700), label = "rankBar")
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).m3Clickable(onClick = { open(type, e) }).padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("$rank", Modifier.width(28.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = scheme.onSurfaceVariant)
+        M3ShapedBox(seed = e.name, size = 46.dp) { ItemImg(e, type, 46.dp) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = scheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            if (sub.isNotEmpty()) Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(5.dp))
+            Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(scheme.surfaceContainerHighest)) {
+                Box(Modifier.fillMaxWidth(grow).height(5.dp).clip(RoundedCornerShape(3.dp)).background(scheme.primary))
             }
         }
+        Spacer(Modifier.width(12.dp))
+        Text(fmtCompact(e.count), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = scheme.primary)
     }
 }
 

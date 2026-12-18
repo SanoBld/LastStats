@@ -142,7 +142,7 @@ internal object InsightsLoader {
 }
 
 /** Top tags of artists, kept on the device in one cache entry (see the "genre_tags" lifetime in DataCache). */
-private object GenreTags {
+internal object GenreTags {
     private const val KEY = "genre_tags_v1"
     private val lock = Mutex()
 
