@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-18T20:40:06Z",
+  "updated": "2026-12-18T20:55:46Z",
   "commits": [
+    {
+      "sha": "039170bba66425b9577039532736a5e8befacad7",
+      "message": "feat: ajouter un mini-jeu caché sur les écrans d'erreur pour améliorer l'expérience utilisateur",
+      "date": "2026-12-18T20:54:55Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/039170bba66425b9577039532736a5e8befacad7",
+      "tags": []
+    },
     {
       "sha": "19ee087cb048d0e294d63dfa3919607e1b53ffa5",
       "message": "Refactor charts and dashboard components for improved insights and error handling\n\n- Updated `ChartsPage.kt` to ensure insights reflect the currently selected year and added placeholders for pending data.\n- Enhanced `InsightsCharts.kt` with better handling of selected cells and improved visual representation of data.\n- Modified `DashboardExtras.kt` to push additional heatmap data to the widget service.\n- Improved `DashboardPage.kt` and `NewsPage.kt` to include an error mini-game during network issues.\n- Introduced `FactsCard.kt` to display detailed information about tracks and albums in a structured format.\n- Removed deprecated `TrackExtra`, `AlbumRelease`, and `ArtistOriginCard` functions from `TrackDetail.kt` to streamline the codebase.\n- Updated `YearRecapPage.kt` to include error handling with a mini-game during data loading failures.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/a09cf85af72b3175380c4ddfd680f318e7c5877e",
-      "tags": []
-    },
-    {
-      "sha": "f0a461b7ec1a2237c60c16254be36dbfbcdce114",
-      "message": "feat: ajustement des couleurs des composants pour une meilleure intégration visuelle",
-      "date": "2026-10-11T10:43:14Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/f0a461b7ec1a2237c60c16254be36dbfbcdce114",
       "tags": []
     }
   ]
