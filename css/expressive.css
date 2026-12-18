@@ -825,7 +825,11 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   -webkit-mask-image: radial-gradient(ellipse 70% 80% at 50% 35%, #000 0%, transparent 100%);
   mask-image: radial-gradient(ellipse 70% 80% at 50% 35%, #000 0%, transparent 100%);
   animation: grid-breathe 4.5s ease-in-out infinite;
+  will-change: opacity;
 }
+/* header out of sight (expressive.js): its endless animations wait */
+.project-page-header.is-idle *, .project-page-header.is-idle *::before, .project-page-header.is-idle *::after,
+.project-page-header.is-idle { animation-play-state: paused !important; }
 @keyframes grid-breathe { 0%,100% { opacity: 0; } 50% { opacity: .75; } }
 /* pointer (hover) and press: theme-colored lines + lit cells, local to the pointer */
 .project-hero-grid::before {

@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-18T18:43:35Z",
+  "updated": "2026-12-18T19:12:54Z",
   "commits": [
+    {
+      "sha": "519b52e7d571acd61a6f59b0de9ceabf651bb065",
+      "message": "Add tests for ServiceOrder and improve site performance\n\n- Created ServiceOrderTest.kt to validate the functionality of ServiceOrder class.\n- Updated about.html, backup.html, commits.html, help.html, index.html, legal.html, news.html, and releases.html to load fonts without blocking rendering.\n- Consolidated language script loading into i18n-load.js for better performance.\n- Enhanced cursor.js and expressive.js for smoother animations and reduced resource usage.\n- Added update_icons.py script to rebuild the Material Symbols Rounded font with only the icons used on the site.\n- Updated CSS files to optimize styles and improve layout responsiveness.",
+      "date": "2026-12-18T19:12:22Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/519b52e7d571acd61a6f59b0de9ceabf651bb065",
+      "tags": []
+    },
     {
       "sha": "931e0ade2cf8533355bd516d5a68753e71b1d150",
       "message": "feat: Enhance Spotify integration for scrobble backup\n\n- Added support for importing Spotify listening history from user exports.\n- Updated UI to allow users to select and manage Spotify data files.\n- Improved merging logic to prioritize scrobbles from Last.fm, ListenBrainz, and Spotify based on user-defined order.\n- Enhanced localization for new features and improved existing translations.\n- Updated backup file generation to include Spotify data, ensuring compatibility with the app's backup format.\n- Refactored code for better maintainability and readability.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/fb9ddbd1f8357ba38aa18d686cf455f9e8f693a2",
-      "tags": []
-    },
-    {
-      "sha": "632b6ddae4b8a11ffcf152c5562d8411387f4d23",
-      "message": "feat: mise à jour des formes du loader pour inclure uniquement le squircle et l'oval",
-      "date": "2026-10-10T21:37:33Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/632b6ddae4b8a11ffcf152c5562d8411387f4d23",
       "tags": []
     }
   ]

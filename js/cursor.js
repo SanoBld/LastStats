@@ -3,7 +3,14 @@
   const glow = document.getElementById('cursor-glow');
   if (!glow) return;
 
+  // one update per frame at most, however fast the mouse sends events
+  let x = 0, y = 0, queued = false;
+  const paint = () => {
+    queued = false;
+    glow.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+  };
   window.addEventListener('mousemove', (e) => {
-    glow.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
-  });
+    x = e.clientX; y = e.clientY;
+    if (!queued) { queued = true; requestAnimationFrame(paint); }
+  }, { passive: true });
 })();

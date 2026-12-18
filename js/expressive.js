@@ -29,14 +29,26 @@
   var grid = document.querySelector('.project-hero-grid');
   var head = grid && grid.parentElement;
   if (!head || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var idle;
-  head.addEventListener('pointermove', function (e) {
+  var idle, px = 0, py = 0, queued = false;
+  // the lit zone follows the pointer once per frame (each move repaints the masked grid)
+  function paint() {
+    queued = false;
     var r = grid.getBoundingClientRect();
-    grid.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-    grid.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    if (grid.classList.contains('is-press')) return;
-    grid.classList.add('is-hover');
-  });
+    grid.style.setProperty('--mx', (px - r.left) + 'px');
+    grid.style.setProperty('--my', (py - r.top) + 'px');
+    if (!grid.classList.contains('is-press')) grid.classList.add('is-hover');
+  }
+  head.addEventListener('pointermove', function (e) {
+    px = e.clientX; py = e.clientY;
+    if (!queued) { queued = true; requestAnimationFrame(paint); }
+  }, { passive: true });
+  // the header's endless animations (background drift, grid glow, logo colours) stop while it is
+  // scrolled out of sight, so they cost nothing on the rest of the page
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) {
+      head.classList.toggle('is-idle', !es[0].isIntersecting);
+    }).observe(head);
+  }
   head.addEventListener('pointerleave', function () { clearTimeout(idle); grid.classList.remove('is-hover'); });
   head.addEventListener('pointerdown', function (e) {
     var r = grid.getBoundingClientRect();

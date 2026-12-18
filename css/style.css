@@ -164,7 +164,7 @@ a:hover .arrow-icon, .md-ripple:hover .arrow-icon { transform: translateX(3px); 
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   transition: transform .2s var(--m3-standard);
 }
-.nav-links { list-style: none; display: flex; align-items: center; height: 44px; box-sizing: border-box; gap: .3rem; background: var(--md-surface-container-high); backdrop-filter: blur(16px); padding: 0 .35rem; border-radius: var(--shape-full); }
+.nav-links { list-style: none; display: flex; align-items: center; height: 44px; box-sizing: border-box; gap: .3rem; background: var(--md-surface-container-high); padding: 0 .35rem; border-radius: var(--shape-full); }
 .nav-links a { color: var(--md-on-surface-variant); font-size: .88rem; font-weight: 500; padding: .55rem 1.1rem; border-radius: var(--shape-full); display: inline-flex; align-items: center; height: 100%; box-sizing: border-box; transition: background .25s var(--m3-standard), color .25s var(--m3-standard); }
 .nav-links a:hover { background: var(--md-primary-container); color: var(--md-on-primary-container); }
 @media (max-width: 640px) { .nav-links { gap: 0; } .nav-links li:nth-child(3) { display: none; } }
