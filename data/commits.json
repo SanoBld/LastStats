@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-18T15:45:26Z",
+  "updated": "2026-12-18T15:54:22Z",
   "commits": [
+    {
+      "sha": "fc7a71dfc289cf6e00639a843ff0a777aba616ba",
+      "message": "Refactor Spotify import functionality to handle waiting plays and improve user feedback\n\n- Removed the need for history readiness check before importing Spotify data.\n- Updated import logic to allow plays from years not yet downloaded to wait in ImportedPlaysStore.\n- Enhanced user notifications for added and waiting plays during import.\n- Adjusted UI to reflect changes in import status and provide clearer feedback on the import process.\n- Added new translations for waiting notes in multiple languages.\n- Improved handling of imported plays during history synchronization and merging.",
+      "date": "2026-12-18T15:53:52Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/fc7a71dfc289cf6e00639a843ff0a777aba616ba",
+      "tags": []
+    },
     {
       "sha": "2c67210f50600d1a2e1e3582287233fcee206ef2",
       "message": "feat: Add SelfComparePage for year-over-year listening comparison\n\n- Implemented SelfComparePage to display a user's listening statistics over two years.\n- Added components for year selection, similarity comparison, and statistics display.\n- Included visual elements for top artists and movements in listening habits.\n\nfeat: Enhance OnboardingFlow with Spotify data import functionality\n\n- Introduced Spotify import feature during onboarding, allowing users to add their Spotify listening history.\n- Added UI components for selecting and processing Spotify data exports.\n- Implemented state management for the import process, including error handling and progress indication.\n\nfeat: Add SpotifyImportPage for managing Spotify data imports\n\n- Created SpotifyImportPage to facilitate the import of Spotify listening history.\n- Implemented file selection and validation for Spotify data formats.\n- Added user feedback for the import process, including success and error messages.\n\nfeat: Introduce ConnectionsPage updates for Spotify integration\n\n- Updated ConnectionsPage to include an action button for accessing Spotify import functionality.\n- Ensured seamless navigation to the new SpotifyImportPage.\n\ntest: Add unit tests for InsightsEngine and SpotifyHistory\n\n- Implemented comprehensive tests for InsightsEngine to validate data processing and comparison logic.\n- Added tests for SpotifyHistory to ensure correct parsing and handling of Spotify data formats.\n\nfix: Implement zip file reading for desktop platforms\n\n- Implemented readZipTexts function for reading text files from zip archives on desktop.\n- Ensured compatibility with existing data import processes.\n\nfix: Disable zip file reading on iOS\n\n- Updated readZipTexts function to return null on iOS, as users will select JSON files directly.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/1a7ecd69d34b08a4b457695d050d88e91214567f",
-      "tags": []
-    },
-    {
-      "sha": "4d1bac288bf7c66a6ca24bf029c504bf67d1ed52",
-      "message": "feat: amélioration de la barre de progression avec affichage conditionnel pour les synchronisations importantes",
-      "date": "2026-10-10T21:19:09Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/4d1bac288bf7c66a6ca24bf029c504bf67d1ed52",
       "tags": []
     }
   ]
