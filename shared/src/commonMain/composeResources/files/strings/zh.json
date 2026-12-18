@@ -2257,10 +2257,7 @@
     "tx_ins_disc_avg_year": "每年约 {n} 位",
     "tx_ins_top10_long": "的播放来自前 10 名",
     "tx_dt_facts": "概览",
-    "tx_game_title": "等待的时候…跳一跳？",
-    "tx_game_start": "点按跳过音柱",
-    "tx_game_best": "新纪录：{n}！网络慢慢来吧",
-    "tx_game_over": "哎呀，{n} 分。点按再来一次",
-    "tx_ins_disc_headline": "位新发现的艺人"
+    "tx_ins_disc_headline": "位新发现的艺人",
+    "tx_tag_menu_add_mine": "添加到我的标签"
   }
 }

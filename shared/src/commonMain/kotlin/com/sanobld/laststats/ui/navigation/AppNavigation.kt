@@ -111,7 +111,12 @@ private fun MainHost() {
         }
     }
 
-    PlatformBackHandler(enabled = nav.canPop) { nav.pop() }
+    PlatformPredictiveBackHandler(
+        enabled = nav.canPop,
+        onProgress = { p, left -> nav.backProgress(p, left) },
+        onCancel = { nav.backCancelled() },
+        onBack = { nav.pop() },
+    )
 }
 
 /**
@@ -150,8 +155,16 @@ private fun PageStack(nav: NavController) {
                     nav.remove(entry.id)
                 }
             }
+            // An abandoned back gesture: the page springs back into place
+            LaunchedEffect(entry.backDragging) {
+                if (entry.backDragging || entry.closing || entry.back <= 0f) return@LaunchedEffect
+                androidx.compose.animation.core.animate(entry.back, 0f, animationSpec = androidx.compose.animation.core.spring(stiffness = 600f)) { v, _ ->
+                    if (!entry.closing) entry.back = v
+                }
+            }
             Box(
                 Modifier.fillMaxSize()
+                    .backPeek(entry, density.density)
                     .pageMotion(entry, above, reduced, blurOn, origin, startScale, density.density)
                     .drawWithContent { if (!hidden) drawContent() },
             ) {
@@ -187,7 +200,7 @@ private fun Modifier.pageMotion(
             return@graphicsLayer
         }
         val t = entry.eased()
-        val u = above?.eased() ?: 0f
+        val u = above?.coverOf() ?: 0f
         // Material shared axis: the page that leaves fades out first, the new one fades in after,
         // so the two pages never show on top of each other (the rise keeps its container transform).
         alpha = if (entry.rise) {
@@ -195,7 +208,7 @@ private fun Modifier.pageMotion(
         } else {
             com.sanobld.laststats.ui.theme.interval(raw, 0.12f, 0.55f)
         }
-        if (above != null && !above.rise) {
+        if (above != null && !above.rise && !above.peeking) {
             alpha *= 1f - com.sanobld.laststats.ui.theme.interval(above.raw.value.coerceIn(0f, 1f), 0f, 0.35f)
         }
         if (entry.rise) {
@@ -228,11 +241,30 @@ private fun Modifier.pageMotion(
     }
     .drawWithContent {
         drawContent()
-        val u = above?.eased() ?: 0f
+        val u = above?.coverOf() ?: 0f
         if (!reduced && u > 0.001f) {
             drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = (if (entry.rise) 0.26f else 0.16f) * u))
         }
     }
+
+/** How much [this] page pushes back and dims the one below: less and less as a back gesture pulls it. */
+private fun NavController.Entry.coverOf(): Float = eased() * (1f - back.coerceIn(0f, 1f))
+
+/**
+ * Android's predictive back, as Material 3 draws it: the page pulled by the gesture shrinks to 90 %, drifts
+ * toward the edge the swipe started from and rounds its corners, showing the page below. Read in the draw
+ * phase only, so following the finger never recomposes the page.
+ */
+private fun Modifier.backPeek(entry: NavController.Entry, density: Float): Modifier = this.graphicsLayer {
+    val b = entry.back.coerceIn(0f, 1f)
+    if (b <= 0f) return@graphicsLayer
+    val sc = 1f - 0.1f * b
+    scaleX = sc
+    scaleY = sc
+    translationX = (if (entry.backFromLeft) 1f else -1f) * b * (size.width / 20f - 8f * density).coerceAtLeast(0f)
+    shape = androidx.compose.foundation.shape.RoundedCornerShape(28f * density * (b * 4f).coerceAtMost(1f))
+    clip = true
+}
 
 /** Springy curve of Material 3 Expressive (a small overshoot, then it settles). */
 private val ExpressiveOvershoot = androidx.compose.animation.core.CubicBezierEasing(0.3f, 1.3f, 0.5f, 1f)
@@ -243,17 +275,17 @@ private fun Modifier.tabsMotion(nav: NavController, reduced: Boolean): Modifier 
         if (reduced) return@graphicsLayer
         val first = nav.stack.firstOrNull() ?: return@graphicsLayer
         // Metrolist style: the tabs shrink back a little instead of sliding away
-        val sc = 1f - 0.04f * first.eased()
+        val sc = 1f - 0.04f * first.coverOf()
         scaleX = sc
         scaleY = sc
         // Shared axis: the tabs fade out while a sliding page comes in (no overlap).
-        if (!first.rise) alpha = 1f - com.sanobld.laststats.ui.theme.interval(first.raw.value.coerceIn(0f, 1f), 0f, 0.35f)
+        if (!first.rise && !first.peeking) alpha = 1f - com.sanobld.laststats.ui.theme.interval(first.raw.value.coerceIn(0f, 1f), 0f, 0.35f)
     }
     .drawWithContent {
         drawContent()
         val first = nav.stack.firstOrNull()
         if (!reduced && first != null) {
-            val u = first.eased()
+            val u = first.coverOf()
             if (u > 0.001f) drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.16f * u))
         }
     }
@@ -349,7 +381,12 @@ private fun SignedOutHost() {
             PageStack(nav)
         }
     }
-    PlatformBackHandler(enabled = nav.canPop) { nav.pop() }
+    PlatformPredictiveBackHandler(
+        enabled = nav.canPop,
+        onProgress = { p, left -> nav.backProgress(p, left) },
+        onCancel = { nav.backCancelled() },
+        onBack = { nav.pop() },
+    )
 }
 
 /**

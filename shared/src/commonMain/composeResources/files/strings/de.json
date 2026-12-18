@@ -2270,10 +2270,7 @@
     "tx_ins_disc_avg_year": "≈ {n} pro Jahr",
     "tx_ins_top10_long": "der Scrobbles gehen an die Top 10",
     "tx_dt_facts": "Auf einen Blick",
-    "tx_game_title": "Während wir warten… ein kleiner Sprung?",
-    "tx_game_start": "Tippe, um über die Balken zu springen",
-    "tx_game_best": "Neuer Rekord: {n}! Das Netz darf sich Zeit lassen",
-    "tx_game_over": "Autsch, {n} Punkte. Tippe für einen neuen Versuch",
-    "tx_ins_disc_headline": "neue Künstler entdeckt"
+    "tx_ins_disc_headline": "neue Künstler entdeckt",
+    "tx_tag_menu_add_mine": "Zu meinen Tags hinzufügen"
   }
 }

@@ -25,8 +25,6 @@ object Prefs {
     val accounts = StringPref("ls_accounts")        // JSON
     val activeAccount = IntPref("ls_active_account", 0)
     val comparisonsCount = IntPref("ls_comparisons_count", 0)
-    /** Best score of the little game shown on the big error screens. */
-    val gameBest = IntPref("ls_game_best", 0)
 
     // ── Appearance ───────────────────────────────────────────────────────────
     val theme = StringPref("ls_theme", "system")    // system | light | dark

@@ -46,7 +46,6 @@
 - The new charts can be shared as a picture, like the others
 - The new charts follow the year you pick in Charts: your genres highlight that year, your discoveries and your week cover only that period, and a shared picture shows what is on screen
 - **Hour-by-hour widget:** your week as a day × hour map on the home screen, with your peak hour
-- **A hidden mini-game on the big error screens:** a small vinyl sits under the retry button; tap it and, while the network takes a nap, jump over the equalizer bars. Endless, it lasts as long as you do; your best score is kept
 - **Website:** the backup page can add your Spotify export to your Last.fm and ListenBrainz history, and you choose the order of priority of the services. The zip is opened in your browser, nothing is sent. The file for the app keeps the Spotify plays apart, as the app's own backups do
 
 ### App
@@ -55,6 +54,10 @@
 - New notification icon with the current LastStats logo, centred and sharp in the status bar and in the notifications
 - Album, song and artist pages: the facts (artist, album, length, release, label, genre, origin…) are now an "At a glance" card of clear tiles with an icon each; tap a tile to open the artist or the album
 - "Your discoveries" redrawn: the total in big, the monthly average as a dashed line, the busiest month highlighted, and the artists and top 10 figures side by side
+- **Predictive back on Android:** while you swipe back from the edge, the page shrinks and drifts toward your finger and the page below shows through. Let go and it closes, change your mind and it springs back into place
+- Charts answer a tap with a small animation instead of a sudden change: the tapped bar, hour, cell or genre pops with a light bounce, the others fade smoothly, and the line under the chart slides to its new text
+- Charts and Rankings open on the latest year instead of all time ("All years" stays one tap away)
+- Tags on album, song and artist pages: your own tags (saved on your Last.fm account) now show first, highlighted, apart from the most used tags of everybody. A long press on a popular tag adds it to yours
 - Small error messages (no network, an image that did not draw, a profile not found…) now come with a light touch of humour, in every language
 
 ### Website
@@ -66,6 +69,7 @@
 - The viewer buttons and hint are translated in every language of the site
 
 ### Fixes
+- Tags: a tag you added could vanish when the page was opened again, and removing a tag only hid it, because the page showed everybody's most used tags instead of yours. Each change is now read back from Last.fm, so the page shows what is really saved there
 - Website: the icons showed as words ("upload_file", "arrow_upward"…). The site now uses the official Material Symbols icons, about 20 times lighter
 - Spotify login: signing in no longer fails with "Oops! Something went wrong". The login page now shows as your phone's browser, and the login finishes as soon as Spotify accepts it
 - Spotify login: "Continue with Google / Facebook / Apple" is refused by those services inside an app. LastStats now says so and brings you back to the Spotify form, where you can sign in with your email and a code

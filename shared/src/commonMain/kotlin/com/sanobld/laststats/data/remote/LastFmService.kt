@@ -278,6 +278,22 @@ class LastFmService(
         tagCall(type, "addTags", name, artist, "tags" to clean.joinToString(","))
     }
 
+    /**
+     * The tags the signed-in account itself put on a track, album or artist (X.getTags with user=), straight from
+     * Last.fm and never from the cache, so the page shows what is really saved there. getInfo only gives the most
+     * used tags of everybody, which a single person's tag does not change.
+     */
+    suspend fun getUserTags(type: String, name: String, artist: String): List<String> {
+        if (username.isEmpty() || tagBlocker() == TagError.Unsupported) return emptyList()
+        val (prefix, target) = when (type) {
+            "artists" -> "artist" to mapOf("artist" to name)
+            "albums" -> "album" to mapOf("artist" to artist, "album" to name)
+            else -> "track" to mapOf("artist" to artist, "track" to name)
+        }
+        val res = callRaw(target + mapOf("method" to "$prefix.getTags", "user" to username))
+        return res.path("tags", "tag").asItems().map { it.asObject()?.get("name").text().trim() }.filter { it.isNotEmpty() }.distinct()
+    }
+
     /** Removes one tag the account had put on a track, album or artist. */
     suspend fun removeTag(type: String, name: String, artist: String, tag: String) {
         val clean = cleanTag(tag)

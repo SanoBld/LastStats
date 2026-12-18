@@ -2270,10 +2270,7 @@
     "tx_ins_disc_avg_year": "≈ {n} par an",
     "tx_ins_top10_long": "des écoutes vont au top 10",
     "tx_dt_facts": "En bref",
-    "tx_game_title": "En attendant… un petit saut ?",
-    "tx_game_start": "Touchez pour sauter par-dessus les barres",
-    "tx_game_best": "Nouveau record : {n} ! Le réseau peut prendre son temps",
-    "tx_game_over": "Aïe, {n} points. Touchez pour retenter",
-    "tx_ins_disc_headline": "nouveaux artistes découverts"
+    "tx_ins_disc_headline": "nouveaux artistes découverts",
+    "tx_tag_menu_add_mine": "Ajouter à mes tags"
   }
 }

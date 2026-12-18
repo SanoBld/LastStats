@@ -82,7 +82,10 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
     private val tz get() = TimeZone.currentSystemDefault()
     private val thisYear get() = Clock.System.todayIn(tz).year
 
-    private val _state = MutableStateFlow(ChartsState(selectedYear = Clock.System.todayIn(TimeZone.currentSystemDefault()).year))
+    // Opens on the latest year: this one, or the last one with plays when this one has none yet
+    private val _state = MutableStateFlow(
+        ChartsState(selectedYear = ScrobblesStore.getCachedYears().maxOrNull() ?: Clock.System.todayIn(TimeZone.currentSystemDefault()).year),
+    )
     val state: StateFlow<ChartsState> = _state
 
     private val yearCache = HashMap<Int, YearData>()

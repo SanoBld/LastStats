@@ -2257,10 +2257,7 @@
     "tx_ins_disc_avg_year": "年に約 {n}",
     "tx_ins_top10_long": "の再生がトップ10",
     "tx_dt_facts": "概要",
-    "tx_game_title": "待っている間に…ジャンプでもどう？",
-    "tx_game_start": "タップしてバーを飛び越えよう",
-    "tx_game_best": "新記録：{n}！ネットはごゆっくりどうぞ",
-    "tx_game_over": "あいたっ、{n} 点。タップでもう一度",
-    "tx_ins_disc_headline": "組の新しいアーティスト"
+    "tx_ins_disc_headline": "組の新しいアーティスト",
+    "tx_tag_menu_add_mine": "自分のタグに追加"
   }
 }

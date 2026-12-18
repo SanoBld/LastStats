@@ -62,6 +62,8 @@ class DetailModel(
     var bioFromWiki by mutableStateOf(false)
     var wikiUrl by mutableStateOf("")
     var tags by mutableStateOf<List<String>>(emptyList())
+    /** The tags this account put itself, as saved on Last.fm (the only ones that can be edited or removed). */
+    var myTags by mutableStateOf<List<String>>(emptyList())
     var globalPlays by mutableStateOf(0L)
     var globalListeners by mutableStateOf(0L)
     var album by mutableStateOf("")
@@ -196,6 +198,13 @@ class DetailModel(
             throw e
         } catch (_: Exception) {
             // Missing details stay empty; the page shows what it has.
+        }
+        try {
+            myTags = service.getUserTags(type, name, startArtist)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // No personal tags shown: the popular ones still are.
         }
         // Wikipedia first for artists and albums (Last.fm only when there is no wiki text).
         // Tracks keep Last.fm first and use the wiki only when it has nothing.
@@ -366,7 +375,7 @@ class DetailModel(
         if (rawNew != null && newClean.isNullOrEmpty()) return
         // Edit without any change: nothing to send
         if (oldClean != null && newClean != null && oldClean == newClean) return
-        if (newClean != null && tags.any { it.equals(newClean, ignoreCase = true) && !it.equals(oldClean, ignoreCase = true) }) {
+        if (newClean != null && myTags.any { it.equals(newClean, ignoreCase = true) && !it.equals(oldClean, ignoreCase = true) }) {
             M3Overlay.toast(tx("tag_exists"))
             return
         }
@@ -375,8 +384,8 @@ class DetailModel(
             M3Overlay.toast(tagErrorText(TagException(it)))
             return
         }
-        val before = tags
-        tags = when {
+        val before = myTags
+        myTags = when {
             oldClean != null && newClean != null -> before.map { if (it.equals(oldClean, ignoreCase = true)) newClean else it }
             oldClean != null -> before.filterNot { it.equals(oldClean, ignoreCase = true) }
             else -> before + newClean!!
@@ -396,6 +405,7 @@ class DetailModel(
                         throw e
                     }
                 }
+                confirmTags(oldClean, newClean)
                 M3Overlay.toast(
                     tx(
                         when {
@@ -408,10 +418,35 @@ class DetailModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                tags = before
+                myTags = before
                 M3Overlay.toast(tagErrorText(e))
             } finally {
                 tagBusy = false
+            }
+        }
+    }
+
+    /**
+     * Reads the tags back from Last.fm after a change, so the page shows what is really saved there. Last.fm can
+     * take a moment to show a change: when its list does not have it yet, it is asked once more, and if it still
+     * lags, the list on screen (already changed) is kept.
+     */
+    private suspend fun confirmTags(oldClean: String?, newClean: String?) {
+        repeat(2) { attempt ->
+            if (attempt > 0) kotlinx.coroutines.delay(1_500)
+            val server = try {
+                service.getUserTags(type, name, startArtist)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return
+            }
+            val hasNew = newClean == null || server.any { it.equals(newClean, ignoreCase = true) }
+            val oldGone = oldClean == null || oldClean.equals(newClean, ignoreCase = true) ||
+                server.none { it.equals(oldClean, ignoreCase = true) }
+            if (hasNew && oldGone) {
+                myTags = server
+                return
             }
         }
     }

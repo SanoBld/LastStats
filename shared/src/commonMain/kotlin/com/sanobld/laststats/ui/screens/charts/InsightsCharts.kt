@@ -216,7 +216,7 @@ internal fun HourWeekHeatmap(grid: IntArray, share: Boolean = false) {
                             else -> s.primary.copy(alpha = (0.14f + 0.86f * a) * p)
                         }
                         val bg by animateColorAsState(target, tween(200), label = "cell")
-                        val cell = Modifier.weight(1f).aspectRatio(0.8f).clip(RoundedCornerShape(5.dp)).background(bg)
+                        val cell = Modifier.weight(1f).aspectRatio(0.8f).selPop(!share && sel == i, 1.35f).clip(RoundedCornerShape(5.dp)).background(bg)
                         Box(if (share) cell else cell.m3Clickable(onClick = { sel = if (sel == i) null else i }, shape = RoundedCornerShape(5.dp), bounce = false))
                     }
                 }
@@ -327,13 +327,14 @@ internal fun DiscoveryCard(d: Discovery, l: Loyalty, share: Boolean = false) {
                         val v = kv.second
                         val ratio = v.toFloat() / maxV
                         val isCur = i == cur
-                        val col = Modifier.weight(1f).fillMaxHeight()
+                        val col = Modifier.weight(1f).fillMaxHeight().selPop(!share && sel == i, 1.06f, androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f))
                         Column(
                             if (share) col else col.m3Clickable(onClick = { sel = if (sel == i) null else i }, bounce = false),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
                         ) {
-                            val colors = if (isCur) listOf(s.tertiary, s.tertiary.copy(alpha = 0.7f))
-                            else listOf(s.primary.copy(alpha = 0.45f + 0.55f * ratio), s.primary.copy(alpha = 0.25f + 0.3f * ratio))
+                            val top by animateColorAsState(if (isCur) s.tertiary else s.primary.copy(alpha = 0.45f + 0.55f * ratio), tween(220), label = "discTop")
+                            val bottom by animateColorAsState(if (isCur) s.tertiary.copy(alpha = 0.7f) else s.primary.copy(alpha = 0.25f + 0.3f * ratio), tween(220), label = "discBottom")
+                            val colors = listOf(top, bottom)
                             Box(
                                 Modifier.padding(horizontal = 3.dp).fillMaxWidth()
                                     .fillMaxHeight((0.05f + 0.95f * ratio * p).coerceIn(0.05f, 1f))
@@ -406,7 +407,8 @@ internal fun GenreYearsChart(evo: GenreEvolution, share: Boolean = false, year: 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((i, tag) in evo.tags.withIndex()) {
                 val on = sel == i
-                val chip = Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) s.primaryContainer else s.surfaceContainerHighest)
+                val chipBg by animateColorAsState(if (on) s.primaryContainer else s.surfaceContainerHighest, tween(200), label = "genreChip")
+                val chip = Modifier.selPop(on, 1.06f).clip(RoundedCornerShape(20.dp)).background(chipBg)
                 Row(
                     (if (share) chip else chip.m3Clickable(onClick = { sel = if (on) null else i }, shape = RoundedCornerShape(20.dp)))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -436,9 +438,10 @@ internal fun GenreYearsChart(evo: GenreEvolution, share: Boolean = false, year: 
                         for ((i, v) in row.withIndex()) {
                             if (v <= 0.0) continue
                             val dim = sel != null && sel != i
+                            val segBg by animateColorAsState(if (dim) colors[i].copy(alpha = 0.22f) else colors[i], tween(240), label = "genreSeg")
                             Box(
                                 Modifier.weight(v.toFloat().coerceAtLeast(0.001f)).height(26.dp).padding(end = 2.dp)
-                                    .background(if (dim) colors[i].copy(alpha = 0.22f) else colors[i]),
+                                    .background(segBg),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (v >= 0.14 && !dim) Text("${(v * 100).toInt()}%", fontSize = 10.sp, fontWeight = FontWeight.Black, color = onColor(colors[i]), maxLines = 1)

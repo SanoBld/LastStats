@@ -1,6 +1,12 @@
 package com.sanobld.laststats.ui.screens.charts
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -92,19 +98,60 @@ private fun palette(): List<Color> {
     return themePalette(s, isDarkColor(s.surface))
 }
 
+/**
+ * The line under a chart that reads the tapped element. When it changes, the new text slides in and the pill
+ * grows or shrinks smoothly to its width: a tap feels like the chart answering, not a popup appearing.
+ */
 @Composable
 internal fun InfoPill(text: String, icon: Boolean = false) {
     val s = MaterialTheme.colorScheme
     Row(
-        Modifier.clip(RoundedCornerShape(24.dp)).background(s.tertiaryContainer).padding(horizontal = 14.dp, vertical = 8.dp),
+        Modifier.clip(RoundedCornerShape(24.dp)).background(s.tertiaryContainer)
+            .animateContentSize(spring(dampingRatio = 0.8f, stiffness = 500f))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon) {
             Icon(Icons.Rounded.Schedule, null, Modifier.size(16.dp), tint = s.onTertiaryContainer)
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, color = s.onTertiaryContainer, fontWeight = FontWeight.ExtraBold)
+        androidx.compose.animation.AnimatedContent(
+            text,
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(tween(180, delayMillis = 60)) + androidx.compose.animation.slideInVertically(tween(220)) { it / 2 }) togetherWith
+                    (androidx.compose.animation.fadeOut(tween(120)) + androidx.compose.animation.slideOutVertically(tween(180)) { -it / 2 })
+            },
+            label = "infoPill",
+        ) { shown ->
+            Text(shown, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, color = s.onTertiaryContainer, fontWeight = FontWeight.ExtraBold)
+        }
     }
+}
+
+/**
+ * A small spring "pop" for the element a tap selects: it grows a little, with a light bounce, then stays a bit
+ * bigger while selected. [origin] is where it grows from (the bottom for bars, the centre for cells).
+ */
+@Composable
+internal fun Modifier.selPop(on: Boolean, scale: Float = 1.08f, origin: TransformOrigin = TransformOrigin.Center): Modifier {
+    val k by animateFloatAsState(if (on) scale else 1f, spring(dampingRatio = 0.45f, stiffness = 520f), label = "selPop")
+    return this.graphicsLayer { scaleX = k; scaleY = k; transformOrigin = origin }
+}
+
+/**
+ * For charts drawn on a canvas: 0 right after the selection [key] changes, springing to 1 (with a small
+ * overshoot). Use it to grow and light up the newly selected element. Stays at 1 on the first display.
+ */
+@Composable
+internal fun rememberSelPulse(key: Any?): Float {
+    val a = remember { Animatable(1f) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(key) {
+        if (first) { first = false; return@LaunchedEffect }
+        a.snapTo(0f)
+        a.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
+    }
+    return a.value
 }
 
 /** 24-hour radial chart. Tap an hour to read it, tap the centre to reset. */
@@ -118,6 +165,7 @@ fun ClockChart(data: Map<Int, Int>) {
     val cnt = data[cur] ?: 0
     val pct = if (total > 0) cnt * 100.0 / total else 0.0
     val p = rememberReveal(1000)
+    val pulse = rememberSelPulse(cur)
     val m = rememberTextMeasurer()
     val bg = chartCardBg(s, s.tertiaryContainer)
     val sub = if (sel == null) tx("cx_peak_hour") else "${fmtCompact(cnt)} ${L.commonPlays}"
@@ -154,8 +202,10 @@ fun ClockChart(data: Map<Int, Int>) {
                 val dir = Offset(cos(ang), sin(ang))
                 val len = (outer - r0) * (0.1f + 0.9f * ratio) * p
                 val isHi = h == cur && maxV > 0
-                val col = if (isHi) s.tertiary else androidx.compose.ui.graphics.lerp(s.primaryContainer, s.primary, ratio)
-                drawLine(col, c + dir * r0, c + dir * (r0 + len), strokeWidth = if (isHi) bw * 1.25f else bw, cap = StrokeCap.Round)
+                val base = androidx.compose.ui.graphics.lerp(s.primaryContainer, s.primary, ratio)
+                val col = if (isHi) androidx.compose.ui.graphics.lerp(base, s.tertiary, pulse.coerceIn(0f, 1f)) else base
+                val grow = if (isHi) 1f + 0.08f * pulse else 1f
+                drawLine(col, c + dir * r0, c + dir * (r0 + len * grow), strokeWidth = if (isHi) bw * (1f + 0.25f * pulse) else bw, cap = StrokeCap.Round)
             }
             for (h in listOf(0, 6, 12, 18)) {
                 val ang = -PI.toFloat() / 2f + h / 24f * 2f * PI.toFloat()
@@ -207,10 +257,11 @@ fun WeekChart(data: Map<Int, Int>) {
             val isSel = sel == d
             val pct = if (total > 0) v * 100.0 / total else 0.0
             val fg = if (isPeak) s.tertiary else s.primary
+            val rowBg by animateColorAsState(if (isSel) s.surfaceContainerHighest.copy(alpha = 0.7f) else Color.Transparent, tween(200), label = "weekRow")
             Row(
-                Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                Modifier.fillMaxWidth().padding(vertical = 2.dp).selPop(isSel, 1.02f)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(if (isSel) s.surfaceContainerHighest.copy(alpha = 0.7f) else Color.Transparent)
+                    .background(rowBg)
                     .m3Clickable(onClick = { haptic(M3Haptic.Selection); sel = if (isSel) null else d }, shape = RoundedCornerShape(20.dp))
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -315,6 +366,7 @@ fun GenreChart(tags: List<TagWeight>) {
     }
     val haptic = rememberHaptics()
     var sel by remember { mutableStateOf<Int?>(null) }
+    val radarPulse = rememberSelPulse(sel)
     val top = tags.take(7)
     val n = top.size
     val total = tags.sumOf { it.count }
@@ -339,7 +391,7 @@ fun GenreChart(tags: List<TagWeight>) {
                 .pointerInput(Unit) { detectTapGestures { pick(it, size.width.toFloat(), size.height.toFloat()) } }
                 .pointerInput(Unit) { detectDragGestures { change, _ -> pick(change.position, size.width.toFloat(), size.height.toFloat()) } },
         ) {
-            drawRadar(m, labels, vals, p, sel, s.primary, s.primary.copy(alpha = 0.25f), s.tertiary, s.outlineVariant.copy(alpha = 0.5f), s.onSurface)
+            drawRadar(m, labels, vals, p, sel, radarPulse, s.primary, s.primary.copy(alpha = 0.25f), s.tertiary, s.outlineVariant.copy(alpha = 0.5f), s.onSurface)
         }
         Spacer(Modifier.height(8.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -350,6 +402,7 @@ fun GenreChart(tags: List<TagWeight>) {
 
 private fun DrawScope.drawRadar(
     m: androidx.compose.ui.text.TextMeasurer, labels: List<String>, values: List<Float>, progress: Float, sel: Int?,
+    pulse: Float,
     line: Color, fill: Color, dot: Color, grid: Color, text: Color,
 ) {
     val n = values.size
@@ -381,8 +434,8 @@ private fun DrawScope.drawRadar(
     drawPath(poly, line, style = Stroke(2.5.dp.toPx(), join = StrokeJoin.Round))
     for (i in pts.indices) {
         if (i == sel) {
-            drawCircle(dot.copy(alpha = 0.25f), 11f, pts[i])
-            drawCircle(dot, 7f, pts[i])
+            drawCircle(dot.copy(alpha = 0.25f), 11f + 8f * (1f - pulse).coerceAtLeast(0f), pts[i])
+            drawCircle(dot, 4.5f + 2.5f * pulse, pts[i])
             drawLine(line, c, pt(i, r), strokeWidth = 1.5.dp.toPx())
         } else {
             drawCircle(dot, 4.5f, pts[i])
@@ -486,7 +539,7 @@ fun IntensityChart(data: Map<String, Int>) {
                 val isCur = i == cur
                 val tint by animateColorAsState(if (isCur) s.tertiary else s.primary, tween(200))
                 Column(
-                    Modifier.weight(1f).m3Clickable(onClick = { sel = if (i == sel) null else i }, bounce = false),
+                    Modifier.weight(1f).selPop(isCur && sel != null, 1.06f, TransformOrigin(0.5f, 1f)).m3Clickable(onClick = { sel = if (i == sel) null else i }, bounce = false),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
                 ) {
                     Text(
@@ -569,10 +622,11 @@ fun WeekendCard(data: Map<Int, Int>) {
     Column(Modifier.fillMaxWidth().chartCard(s, s.tertiaryContainer).padding(16.dp)) {
         Row(Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(20.dp))) {
             for (i in 0 until 2) {
+                val segBg by animateColorAsState(cols[i].copy(alpha = if (sel == -1 || sel == i) 1f else 0.4f), tween(220), label = "weekendSeg")
                 Box(
                     Modifier.weight(max((sums[i] * 1000.0 / total).roundToInt(), 1).toFloat()).height(28.dp)
                         .padding(end = if (i == 0) 3.dp else 0.dp)
-                        .background(cols[i].copy(alpha = if (sel == -1 || sel == i) 1f else 0.4f))
+                        .background(segBg)
                         .pointerInput(i) { detectTapGestures { haptic(M3Haptic.Selection); sel = if (sel == i) -1 else i } },
                 )
             }

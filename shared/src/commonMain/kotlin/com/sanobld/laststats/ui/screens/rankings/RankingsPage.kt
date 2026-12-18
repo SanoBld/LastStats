@@ -68,6 +68,7 @@ import com.sanobld.laststats.core.rememberHaptics
 import com.sanobld.laststats.core.sanitizeName
 import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.data.local.ScrobblesStore
+import kotlinx.datetime.todayIn
 import com.sanobld.laststats.data.local.collectAsState
 import com.sanobld.laststats.data.remote.LastFmService
 import com.sanobld.laststats.data.repository.ScrobblesRepository
@@ -101,7 +102,13 @@ fun RankingsPage() {
     val service = remember(username, apiKey, secret, sessionKey) { LastFmService(apiKey, username, secret, sessionKey) }
     val lists = remember(service) { TYPES.map { RankList(it, service, scope) } }
     var tab by remember { mutableStateOf(0) }
-    var year by remember { mutableStateOf<Int?>(null) }
+    // Opens on the latest year (the one being lived, or the last one with plays); "All years" stays one tap away
+    var year by remember {
+        mutableStateOf<Int?>(
+            ScrobblesStore.getCachedYears().maxOrNull()
+                ?: kotlinx.datetime.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault()).year,
+        )
+    }
     var month by remember { mutableStateOf(0) }
     var picking by remember { mutableStateOf(false) }
     val progress by ScrobblesRepository.progress.collectFlowAsState()

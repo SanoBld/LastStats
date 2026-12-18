@@ -2270,10 +2270,7 @@
     "tx_ins_disc_avg_year": "≈ {n} por ano",
     "tx_ins_top10_long": "das reproduções vão para o top 10",
     "tx_dt_facts": "Num relance",
-    "tx_game_title": "Enquanto esperamos… um saltinho?",
-    "tx_game_start": "Toque para saltar por cima das barras",
-    "tx_game_best": "Novo recorde: {n}! A rede pode demorar o que quiser",
-    "tx_game_over": "Ai, {n} pontos. Toque para tentar de novo",
-    "tx_ins_disc_headline": "novos artistas descobertos"
+    "tx_ins_disc_headline": "novos artistas descobertos",
+    "tx_tag_menu_add_mine": "Adicionar às minhas tags"
   }
 }

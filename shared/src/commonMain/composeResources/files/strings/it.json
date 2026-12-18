@@ -2270,10 +2270,7 @@
     "tx_ins_disc_avg_year": "≈ {n} all'anno",
     "tx_ins_top10_long": "degli ascolti va alla top 10",
     "tx_dt_facts": "In breve",
-    "tx_game_title": "Nell'attesa… un saltino?",
-    "tx_game_start": "Tocca per saltare le barre",
-    "tx_game_best": "Nuovo record: {n}! La rete può prendersela comoda",
-    "tx_game_over": "Ahi, {n} punti. Tocca per riprovare",
-    "tx_ins_disc_headline": "nuovi artisti scoperti"
+    "tx_ins_disc_headline": "nuovi artisti scoperti",
+    "tx_tag_menu_add_mine": "Aggiungi ai miei tag"
   }
 }

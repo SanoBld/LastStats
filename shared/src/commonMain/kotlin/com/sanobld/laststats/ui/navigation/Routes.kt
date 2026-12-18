@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,18 @@ class NavController(startTab: Int = 0) {
         /** True once the page has fully entered (opaque, covering everything below it). */
         var settled by mutableStateOf(false)
 
+        /**
+         * Android's predictive back: how far the back gesture has pulled this page (0 to 1), from which edge,
+         * and whether a finger is on it right now. Released, the page closes from where the gesture left it;
+         * abandoned, the page stack springs [back] to 0.
+         */
+        var back by mutableFloatStateOf(0f)
+        var backFromLeft by mutableStateOf(true)
+        var backDragging by mutableStateOf(false)
+
+        /** True while the page below shows through: a back gesture is pulling this page, or closing it. */
+        internal val peeking: Boolean get() = backDragging || back > 0f
+
         /** Linear progress of the page: 0 off screen, 1 fully open. Driven by the page stack. */
         internal val raw = androidx.compose.animation.core.Animatable(0f)
 
@@ -101,7 +114,7 @@ class NavController(startTab: Int = 0) {
     val canPop: Boolean get() = _stack.any { !it.closing }
 
     /** Index in [stack] of the highest page that fully covers what is below, or -1. */
-    val coverIndex: Int get() = _stack.indexOfLast { it.settled && !it.closing }
+    val coverIndex: Int get() = _stack.indexOfLast { it.settled && !it.closing && !it.peeking }
 
     fun push(key: String, content: @Composable (NavController) -> Unit) {
         val top = _stack.lastOrNull { !it.closing }
@@ -113,7 +126,21 @@ class NavController(startTab: Int = 0) {
     fun pop(): Boolean {
         val top = _stack.lastOrNull { !it.closing } ?: return false
         top.closing = true
+        top.backDragging = false
         return true
+    }
+
+    /** The back gesture moves: the top page follows it. */
+    fun backProgress(progress: Float, fromLeft: Boolean) {
+        val top = _stack.lastOrNull { !it.closing } ?: return
+        top.backDragging = true
+        top.backFromLeft = fromLeft
+        top.back = progress.coerceIn(0f, 1f)
+    }
+
+    /** The back gesture is abandoned: the top page goes back into place. */
+    fun backCancelled() {
+        _stack.lastOrNull { !it.closing }?.backDragging = false
     }
 
     fun popToRoot() {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -259,31 +260,28 @@ fun LinksRow(model: DetailModel, leading: (@Composable () -> Unit)? = null) {
 }
 
 /**
- * The tags of a track, album or artist. A tap opens the Last.fm page of the tag; a long press opens
- * a menu to edit it, remove it or add another one (there is no "+" button on purpose).
+ * The tags of a track, album or artist. Yours come first, highlighted: they are the ones saved on your Last.fm
+ * account, and a long press edits or removes them. Then the most used tags of everybody, which only Last.fm
+ * changes: a long press adds one of them to yours. A tap on any tag opens its Last.fm page.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagsRow(model: DetailModel) {
     // Which dialog is open: null = none, otherwise the action and the tag it started from (null for "add")
     var dialog by remember { mutableStateOf<TagDialog?>(null) }
+    val mine = model.myTags
+    val popular = model.tags.filterNot { p -> mine.any { it.equals(p, ignoreCase = true) } }
+    val openTag = { t: String -> M3Overlay.openUrl("https://www.last.fm/tag/" + encodeUrl(t.lowercase())) }
     FlowRow(
-        Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 10.dp).animateContentSize(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // No tag yet: a single "+" chip is the only way to add the first one (afterwards, long press a tag)
-        if (model.tags.isEmpty()) {
-            M3Chip(
-                label = tx("tag_menu_add"), selected = false, compact = true, icon = Icons.Rounded.Add,
-                onSelected = { dialog = TagDialog.Add },
-            )
-        }
-        for (t in model.tags) {
-            key(t) {
+        for (t in mine) {
+            key("mine", t) {
                 TagChip(
-                    tag = t,
-                    onOpen = { M3Overlay.openUrl("https://www.last.fm/tag/" + encodeUrl(t.lowercase())) },
+                    tag = t, mine = true,
+                    onOpen = { openTag(t) },
                     onMenu = { rect ->
                         showM3Menu(
                             listOf(
@@ -291,6 +289,32 @@ fun TagsRow(model: DetailModel) {
                                     M3MenuItem(tx("tag_menu_edit"), Icons.Rounded.Edit, onTap = { dialog = TagDialog.Edit(t) }),
                                     M3MenuItem(tx("tag_menu_remove"), Icons.Rounded.Delete, destructive = true, onTap = { model.removeTag(t) }),
                                     M3MenuItem(tx("tag_menu_add"), Icons.Rounded.Add, onTap = { dialog = TagDialog.Add }),
+                                ),
+                            ),
+                            anchor = rect,
+                        )
+                    },
+                )
+            }
+        }
+        // None of your own yet: a "+" chip is the way to add the first one (afterwards, long press a tag)
+        if (mine.isEmpty()) {
+            M3Chip(
+                label = tx("tag_menu_add"), selected = false, compact = true, icon = Icons.Rounded.Add,
+                onSelected = { dialog = TagDialog.Add },
+            )
+        }
+        for (t in popular) {
+            key("top", t) {
+                TagChip(
+                    tag = t, mine = false,
+                    onOpen = { openTag(t) },
+                    onMenu = { rect ->
+                        showM3Menu(
+                            listOf(
+                                listOf(
+                                    M3MenuItem(tx("tag_menu_add_mine"), Icons.Rounded.Add, onTap = { model.addTag(t) }),
+                                    M3MenuItem(tx("tag_menu_add"), Icons.Rounded.Edit, onTap = { dialog = TagDialog.Add }),
                                 ),
                             ),
                             anchor = rect,
@@ -329,11 +353,12 @@ private sealed interface TagDialog {
  * (open the tag page) and the long press (open the actions menu next to the bubble).
  */
 @Composable
-private fun TagChip(tag: String, onOpen: () -> Unit, onMenu: (androidx.compose.ui.geometry.Rect?) -> Unit) {
+private fun TagChip(tag: String, mine: Boolean, onOpen: () -> Unit, onMenu: (androidx.compose.ui.geometry.Rect?) -> Unit) {
     val haptic = rememberHaptics()
     val anchor = remember { M3MenuAnchor() }
     Box(Modifier.m3MenuAnchor(anchor)) {
-        M3Chip(label = tag, selected = false, compact = true, onSelected = null)
+        // Yours are drawn selected, with a person mark; the popular ones stay plain
+        M3Chip(label = tag, selected = mine, compact = true, onSelected = null, icon = if (mine) Icons.Rounded.Person else null)
         Box(
             Modifier.matchParentSize().clip(RoundedCornerShape(10.dp)).combinedClickable(
                 onClick = onOpen,

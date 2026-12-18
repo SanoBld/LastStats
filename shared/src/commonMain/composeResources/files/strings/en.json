@@ -2270,10 +2270,7 @@
     "tx_ins_disc_avg_year": "≈ {n} a year",
     "tx_ins_top10_long": "of plays go to the top 10",
     "tx_dt_facts": "At a glance",
-    "tx_game_title": "While we wait… fancy a jump?",
-    "tx_game_start": "Tap to jump over the bars",
-    "tx_game_best": "New record: {n}! The network can take its time",
-    "tx_game_over": "Ouch, {n} points. Tap to try again",
-    "tx_ins_disc_headline": "new artists discovered"
+    "tx_ins_disc_headline": "new artists discovered",
+    "tx_tag_menu_add_mine": "Add to my tags"
   }
 }

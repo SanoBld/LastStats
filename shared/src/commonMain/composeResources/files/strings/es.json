@@ -2270,10 +2270,7 @@
     "tx_ins_disc_avg_year": "≈ {n} al año",
     "tx_ins_top10_long": "de las escuchas van al top 10",
     "tx_dt_facts": "De un vistazo",
-    "tx_game_title": "Mientras esperamos… ¿un saltito?",
-    "tx_game_start": "Toca para saltar las barras",
-    "tx_game_best": "¡Nuevo récord: {n}! La red puede tomarse su tiempo",
-    "tx_game_over": "Ay, {n} puntos. Toca para reintentarlo",
-    "tx_ins_disc_headline": "artistas nuevos descubiertos"
+    "tx_ins_disc_headline": "artistas nuevos descubiertos",
+    "tx_tag_menu_add_mine": "Añadir a mis etiquetas"
   }
 }

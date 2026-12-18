@@ -750,8 +750,6 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                             if (failed) {
                                 Spacer(Modifier.height(12.dp))
                                 FilledTonalButton(onClick = { reload++ }) { Text(tx("yr_retry")) }
-                                Spacer(Modifier.height(28.dp))
-                                com.sanobld.laststats.ui.components.ErrorMiniGame()
                             }
                         }
                         !started -> YrGateScreen(
