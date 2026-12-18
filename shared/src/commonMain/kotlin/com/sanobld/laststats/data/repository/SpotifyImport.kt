@@ -10,13 +10,22 @@ import com.sanobld.laststats.domain.PrefetchService
 import com.sanobld.laststats.domain.SpotifyHistory
 import com.sanobld.laststats.domain.SpotifyPlays
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-/** What a Spotify export adds to one year of the history. */
-class ImportYear(val year: Int, val inFile: Int, val missing: List<Scrobble>)
+/**
+ * What a Spotify export adds to one year of the history. [waiting]: the year is not downloaded yet (or only in
+ * part), so its plays join the history when it is; [missing] is then an estimate.
+ */
+class ImportYear(val year: Int, val inFile: Int, val missing: List<Scrobble>, val waiting: Boolean)
+
+/** What an import did: [added] plays are in the history now, [waiting] join it when their year is downloaded. */
+class ImportDone(val added: Int, val waiting: Int)
 
 /** The result of reading an export, before anything is saved. */
 class ImportPlan(
@@ -26,6 +35,7 @@ class ImportPlan(
     val tooRecent: Int,
 ) {
     val missing: Int get() = years.sumOf { it.missing.size }
+    val waiting: Boolean get() = years.any { it.waiting && it.missing.isNotEmpty() }
 }
 
 sealed interface ImportRead {
@@ -40,6 +50,8 @@ sealed interface ImportRead {
  * Imports the listening history of a Spotify data export into the local history.
  * Only plays missing from the history are added (a play already scrobbled from Spotify is found and skipped),
  * and they are kept apart too, so downloading a year again does not lose them (see [ImportedPlaysStore]).
+ * The history does not need to be downloaded first: plays of a year not on the device yet wait in
+ * [ImportedPlaysStore] and join the history with the download of their year.
  */
 object SpotifyImport {
     /** Page of the Spotify account where the data export is asked for. */
@@ -58,35 +70,98 @@ object SpotifyImport {
         if (plays.files == 0) ImportRead.NotSpotify else ImportRead.Ok(plays)
     }
 
+    /**
+     * True when the plays of [year] can go into the history now: the year is on the device and complete, or it
+     * is before the account was created (the service has nothing to download there) and the history has
+     * started to sync. Any other year would look downloaded with only its Spotify plays, and never be.
+     */
+    private fun ready(year: Int): Boolean {
+        if (ScrobblesStore.isYearCached(year) && ScrobblesStore.isYearComplete(year)) return true
+        val reg = ScrobblesRepository.knownRegistrationYear() ?: return false
+        val lastTs = ScrobblesStore.lastCachedTimestamp()
+        return year < reg && lastTs > 0L && yearOf(lastTs) >= reg
+    }
+
+    /** Unix seconds of January 1st of [year] and of the next year, in the time zone of the device. */
+    private fun bounds(year: Int): Pair<Long, Long> {
+        val tz = TimeZone.currentSystemDefault()
+        return LocalDate(year, 1, 1).atStartOfDayIn(tz).epochSeconds to LocalDate(year + 1, 1, 1).atStartOfDayIn(tz).epochSeconds
+    }
+
     /** Compares the export with the history, year by year. Saves nothing. */
     suspend fun plan(read: SpotifyPlays): ImportPlan {
         val cutoff = ScrobblesStore.lastCachedTimestamp()
-        val eligible = read.plays.filter { it.ts <= cutoff }
         val years = ArrayList<ImportYear>()
-        for ((year, plays) in eligible.groupBy { yearOf(it.ts) }.entries.sortedBy { it.key }) {
+        var tooRecent = 0
+        for ((year, plays) in read.plays.groupBy { yearOf(it.ts) }.entries.sortedBy { it.key }) {
             val base = ScrobblesStore.getRecords(year).orEmpty()
-            val missing = withContext(Dispatchers.Default) { HistoryMerge.fill(base, plays) }
-            years.add(ImportYear(year, plays.size, missing))
+            if (ready(year)) {
+                // Plays newer than the last sync would push the sync cursor past scrobbles not downloaded yet
+                val eligible = plays.filter { it.ts <= cutoff }
+                tooRecent += plays.size - eligible.size
+                val missing = withContext(Dispatchers.Default) { HistoryMerge.fill(base, eligible) }
+                years.add(ImportYear(year, plays.size, missing, waiting = false))
+            } else {
+                // Not downloaded yet: everything is kept, the download sorts out what Last.fm already has
+                val missing = withContext(Dispatchers.Default) { HistoryMerge.fill(base, plays) }
+                years.add(ImportYear(year, plays.size, missing, waiting = true))
+            }
         }
-        return ImportPlan(years, read, read.plays.size - eligible.size)
+        return ImportPlan(years, read, tooRecent)
     }
 
-    /** Adds the missing plays of the [picked] years. Returns how many were added. */
-    suspend fun apply(plan: ImportPlan, picked: Set<Int>): Int {
-        val add = plan.years.filter { it.year in picked }.flatMap { it.missing }
-        if (add.isEmpty()) return 0
-        ImportedPlaysStore.add(add)
-        val added = ScrobblesStore.addNew(add)
+    /** Keeps the missing plays of the [picked] years, and adds to the history those whose year is ready. */
+    suspend fun apply(plan: ImportPlan, picked: Set<Int>): ImportDone {
+        val chosen = plan.years.filter { it.year in picked && it.missing.isNotEmpty() }
+        if (chosen.isEmpty()) return ImportDone(0, 0)
+        val done = ImportedPlaysStore.mergeLock.withLock {
+            ImportedPlaysStore.add(chosen.flatMap { it.missing })
+            var added = 0
+            var waiting = 0
+            for (y in chosen) {
+                // A year can have been downloaded since the plan: it is checked again
+                if (ready(y.year)) added += addKept(y.year) else waiting += y.missing.size
+            }
+            ImportDone(added, waiting)
+        }
         // Saved top lists were counted without these plays
-        PrefetchService.clearTopLists()
-        return added
+        if (done.added > 0) PrefetchService.clearTopLists()
+        return done
+    }
+
+    /**
+     * Adds to the history the kept plays of [year] it lacks (call it with [ImportedPlaysStore.mergeLock] held).
+     * Plays newer than the last sync stay out. Returns how many were added.
+     */
+    private suspend fun addKept(year: Int): Int {
+        val (from, to) = bounds(year)
+        val cutoff = ScrobblesStore.lastCachedTimestamp()
+        val kept = ImportedPlaysStore.between(from, to).filter { it.ts <= cutoff }
+        if (kept.isEmpty()) return 0
+        val base = ScrobblesStore.getRecords(year).orEmpty()
+        val extra = withContext(Dispatchers.Default) { HistoryMerge.fill(base, kept) }
+        return if (extra.isEmpty()) 0 else ScrobblesStore.addNew(extra)
+    }
+
+    /**
+     * Adds the kept plays of the years no download will bring (before the account was created), once the
+     * history has synced. Called after each full download.
+     */
+    suspend fun settle() {
+        val years = ImportedPlaysStore.byYear().keys.filter { !ScrobblesStore.isYearCached(it) }
+        if (years.isEmpty()) return
+        var added = 0
+        ImportedPlaysStore.mergeLock.withLock {
+            for (y in years) if (ready(y)) added += addKept(y)
+        }
+        if (added > 0) PrefetchService.clearTopLists()
     }
 
     /** Number of imported plays kept on this device. */
     suspend fun importedCount(): Int = ImportedPlaysStore.count()
 
     /** Takes every imported play out of the history and forgets them. */
-    suspend fun removeAll() {
+    suspend fun removeAll() = ImportedPlaysStore.mergeLock.withLock {
         val kept = ImportedPlaysStore.byYear()
         for ((_, plays) in kept) {
             val keys = plays.mapTo(HashSet()) { "${it.ts}\u0001${it.track}\u0001${it.artist}" }

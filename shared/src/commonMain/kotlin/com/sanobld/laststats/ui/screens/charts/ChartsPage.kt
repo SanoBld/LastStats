@@ -188,6 +188,11 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
             add(ExportKind("intensity", tx("cx_intensity"), Icons.Rounded.BarChart))
             add(ExportKind("busiest", tx("cx_busiest"), Icons.Rounded.EmojiEvents))
         }
+        val ins = insights?.takeIf { it.year == (if (state.isAllTime) null else state.selectedYear) }
+        if (ins != null && ins.grid.any { it > 0 }) add(ExportKind("heatmap", tx("ins_heat_title"), Icons.Rounded.GridView))
+        if (ins != null && ins.loyalty.plays > 0) add(ExportKind("discovery", tx("ins_disc_title"), Icons.Rounded.Explore))
+        if (genres != null) add(ExportKind("genre_years", tx("ins_genres_title"), Icons.Rounded.Timeline))
+        if (!insights?.forgotten.isNullOrEmpty()) add(ExportKind("forgotten", tx("ins_forgot_title"), Icons.Rounded.HistoryToggleOff))
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -260,20 +265,41 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     if (id != null) {
         val kind = kinds.firstOrNull { it.id == id }
         if (kind == null) exporting = null
-        else ChartExport(kind.title, state, id, today) { exporting = null }
+        else ChartExport(kind.title, state, id, today, insights, genres) { exporting = null }
     }
 }
 
 @Composable
-private fun ChartExport(title: String, state: ChartsState, id: String, today: LocalDate, onDone: () -> Unit) {
-    val badge = if (state.isAllTime) tx("ui_all_time") else "${state.selectedYear}"
+private fun ChartExport(
+    title: String,
+    state: ChartsState,
+    id: String,
+    today: LocalDate,
+    insights: ChartInsights?,
+    genres: com.sanobld.laststats.domain.GenreEvolution?,
+    onDone: () -> Unit,
+) {
+    // Genres over the years and forgotten artists cover the whole history, whatever the period picked
+    val badge = when {
+        id == "genre_years" && genres != null -> "${genres.years.first()}–${genres.years.last()}"
+        id == "forgotten" || state.isAllTime -> tx("ui_all_time")
+        else -> "${state.selectedYear}"
+    }
     val footer = "${L.chartsExportGeneratedOn} ${fmtDateDmy(today)}"
     val settings = com.sanobld.laststats.AppContainer.instance.settings
     val me = settings.get(com.sanobld.laststats.data.local.Prefs.displayName).trim()
         .ifEmpty { settings.get(com.sanobld.laststats.data.local.Prefs.username) }
     com.sanobld.laststats.ui.components.ShareCaptureDialog("laststats_${id}_${today}.png", onDone) {
         ShareCardFrame(title = title, kicker = me, footer = footer, badge = badge, flexible = true) {
-            Box(Modifier.fillMaxWidth()) { ChartBody(id, state, today) }
+            Box(Modifier.fillMaxWidth()) {
+                when (id) {
+                    "heatmap" -> insights?.let { HourWeekHeatmap(it.grid, share = true) }
+                    "discovery" -> insights?.let { DiscoveryCard(it.discovery, it.loyalty) }
+                    "genre_years" -> genres?.let { GenreStreamChart(it) }
+                    "forgotten" -> insights?.let { ForgottenCard(it.forgotten, share = true) }
+                    else -> ChartBody(id, state, today)
+                }
+            }
         }
     }
 }

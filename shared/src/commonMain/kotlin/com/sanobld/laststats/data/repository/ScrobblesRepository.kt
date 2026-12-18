@@ -3,6 +3,7 @@ package com.sanobld.laststats.data.repository
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.DataSource
 import com.sanobld.laststats.data.local.DataCache
+import com.sanobld.laststats.data.local.ImportedPlaysStore
 import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.data.local.ScrobblesStore
 import com.sanobld.laststats.data.model.Scrobble
@@ -120,17 +121,11 @@ object ScrobblesRepository {
         return nowYear - 3
     }
 
-    /**
-     * True when every year from the account creation to the newest scrobble is on the device and complete,
-     * and no download is running. Imports need it: a play added to a year never downloaded would make the
-     * app believe that year is there.
-     */
-    fun historyReady(): Boolean {
-        if (isRunning) return false
-        val lastTs = ScrobblesStore.lastCachedTimestamp()
-        if (lastTs == 0L) return false
-        if (ScrobblesStore.incompleteYears().isNotEmpty()) return false
-        return (registrationYear()..yearOf(lastTs)).all { ScrobblesStore.isYearCached(it) }
+    /** Year the account was created, or null when the profile is not saved yet (no guess, unlike [registrationYear]). */
+    fun knownRegistrationYear(): Int? {
+        val reg = DataCache.getStaleAs(DataCache.keyUserInfo(), UserProfile.serializer())?.registeredAt ?: 0L
+        if (reg <= 0L) return null
+        return yearOf(reg).takeIf { it in 1970..yearOf(nowSec()) }
     }
 
     /** Unix seconds of January 1st of [year] and the end of its range (now for the current year). */
@@ -241,6 +236,7 @@ object ScrobblesRepository {
             val fetched = fetchMain(service, from, to) { l, t -> onProgress?.invoke(l, t) }
             var ok = fetched.ok
             var records = withContext(Dispatchers.Default) { dedupeSorted(fetched.records) }
+            val own = records
             if (DataSource.mergeActive(settings)) {
                 try {
                     val other = HistoryMerge.fetchOther(settings, from, to)
@@ -251,13 +247,24 @@ object ScrobblesRepository {
                     ok = false
                 }
             }
-            // Plays imported from a file (Spotify export) are not on the service: merge them in again,
-            // or downloading the year again would lose them
-            val imported = com.sanobld.laststats.data.local.ImportedPlaysStore.between(from, to)
-            if (imported.isNotEmpty()) {
-                records = withContext(Dispatchers.Default) { HistoryMerge.combine(records, imported) }
+            // Plays imported from a file (Spotify export) are not on the service: merge them in again, or
+            // downloading the year again would lose them. They only fill the plays missing from both services.
+            val main = records
+            ImportedPlaysStore.mergeLock.withLock {
+                val imported = ImportedPlaysStore.between(from, to)
+                if (imported.isNotEmpty()) {
+                    val extra = withContext(Dispatchers.Default) { HistoryMerge.fill(main, imported) }
+                    records = withContext(Dispatchers.Default) { HistoryMerge.combine(main, extra) }
+                    // A play found on the main service itself is not kept apart any more (a year imported before
+                    // its download holds the whole export). One found only on the other service stays, in case the
+                    // merge is switched off.
+                    if (ok && extra.size < imported.size) {
+                        val notOnService = if (own === main) extra else withContext(Dispatchers.Default) { HistoryMerge.fill(own, imported) }
+                        if (notOnService.size < imported.size) ImportedPlaysStore.keepOnly(from, to, notOnService)
+                    }
+                }
+                ScrobblesStore.setYear(year, records, complete = ok)
             }
-            ScrobblesStore.setYear(year, records, complete = ok)
             ScrobblesStore.setLastSync()
             return records
         } finally {
@@ -282,6 +289,13 @@ object ScrobblesRepository {
                 loadYear(year, service, force) { loaded, total ->
                     _progress.value = SyncProgress(true, SyncMode.Full, year, i, years.size, loaded, total)
                 }
+            }
+            // Imported plays of years the service has nothing to download for (before the account was created)
+            try {
+                SpotifyImport.settle()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
             }
         } finally {
             isRunning = false

@@ -182,7 +182,8 @@ private fun monthYear(ts: Long): String {
 
 /** Plays by weekday and hour, as a grid of cells: the darker, the more you listen then. */
 @Composable
-internal fun HourWeekHeatmap(grid: IntArray) {
+/** [share] is the picture for the share sheet: no tap, no hint. */
+internal fun HourWeekHeatmap(grid: IntArray, share: Boolean = false) {
     val s = MaterialTheme.colorScheme
     val days = L.weekdaysShort
     val max = grid.maxOrNull() ?: 0
@@ -218,14 +219,13 @@ internal fun HourWeekHeatmap(grid: IntArray) {
                             v == 0 -> s.surfaceContainerHighest.copy(alpha = 0.6f)
                             else -> s.primary.copy(alpha = 0.18f + 0.82f * a)
                         }
-                        Box(
-                            Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(3.dp)).background(bg)
-                                .m3Clickable(onClick = { sel = if (sel == i) null else i }, shape = RoundedCornerShape(3.dp)),
-                        )
+                        val cell = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(3.dp)).background(bg)
+                        Box(if (share) cell else cell.m3Clickable(onClick = { sel = if (sel == i) null else i }, shape = RoundedCornerShape(3.dp)))
                     }
                 }
             }
         }
+        if (share) return@Column
         Spacer(Modifier.height(10.dp))
         val picked = sel
         Text(
@@ -295,15 +295,16 @@ internal fun DiscoveryCard(d: Discovery, l: Loyalty) {
 // ── Forgotten artists ───────────────────────────────────────────────────────
 
 @Composable
-internal fun ForgottenCard(list: List<ForgottenArtist>) {
+/** [share] is the picture for the share sheet: the first 10, without links or the "show all" button. */
+internal fun ForgottenCard(list: List<ForgottenArtist>, share: Boolean = false) {
     val s = MaterialTheme.colorScheme
     var all by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().chartCard(s, s.secondaryContainer).padding(vertical = 8.dp)) {
-        val shown = if (all) list else list.take(6)
+        val shown = if (share) list.take(10) else if (all) list else list.take(6)
         for ((i, a) in shown.withIndex()) {
+            val row = Modifier.fillMaxWidth()
             Row(
-                Modifier.fillMaxWidth()
-                    .m3Clickable(onClick = { DetailLauncher.open("artists", a.name, "") }, shape = RoundedCornerShape(20.dp))
+                (if (share) row else row.m3Clickable(onClick = { DetailLauncher.open("artists", a.name, "") }, shape = RoundedCornerShape(20.dp)))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -318,10 +319,10 @@ internal fun ForgottenCard(list: List<ForgottenArtist>) {
                         style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, maxLines = 2,
                     )
                 }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = s.onSurfaceVariant)
+                if (!share) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = s.onSurfaceVariant)
             }
         }
-        if (list.size > 6) {
+        if (!share && list.size > 6) {
             TextButton(onClick = { all = !all }, modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text(if (all) tx("ins_show_less") else tx("ins_show_all", mapOf("n" to "${list.size}")))
             }

@@ -230,18 +230,13 @@ private object OnboardingSync {
         AppContainer.instance.appScope.launch {
             while (com.sanobld.laststats.ui.screens.settings.MergeJob.loading) delay(500)
             if (pendingSpotify !== plays) return@launch
-            if (!ScrobblesRepository.historyReady()) {
-                // The download broke: the import is left for Settings, Connections, Spotify
-                pendingSpotify = null
-                spotifyStep.value = SpotifyStep.Later
-                return@launch
-            }
             pendingSpotify = null
             spotifyStep.value = SpotifyStep.Importing
             try {
                 val plan = com.sanobld.laststats.data.repository.SpotifyImport.plan(plays)
-                val added = com.sanobld.laststats.data.repository.SpotifyImport.apply(plan, plan.years.map { it.year }.toSet())
-                spotifyCount.value = added
+                // Plays of a year the download missed wait for it, and join the history with the next sync
+                val done = com.sanobld.laststats.data.repository.SpotifyImport.apply(plan, plan.years.map { it.year }.toSet())
+                spotifyCount.value = done.added + done.waiting
                 spotifyStep.value = SpotifyStep.Done
             } catch (e: CancellationException) {
                 throw e

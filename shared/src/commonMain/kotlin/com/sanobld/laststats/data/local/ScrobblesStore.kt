@@ -492,7 +492,10 @@ object ScrobblesStore {
         return obj.toString()
     }
 
-    /** Every year and the meta as raw JSON text, to put in a backup file. */
+    /**
+     * Every year and the meta as raw JSON text, to put in a backup file. The plays imported from a file are
+     * added too ([ImportedPlaysStore.BACKUP_PREFIX] entries), so a restored history keeps them on later downloads.
+     */
     suspend fun exportRawForBackup(): Map<String, String> = withContext(Dispatchers.Default) {
         init()
         val out = LinkedHashMap<String, String>()
@@ -511,6 +514,7 @@ object ScrobblesStore {
                 )
             }.toString()
         }
+        out.putAll(ImportedPlaysStore.exportRaw())
         out
     }
 
@@ -580,6 +584,9 @@ object ScrobblesStore {
             }
             setYear(year, merged, complete)
         }
+        // Plays imported from a file (Spotify): they are already in the years above, and are kept apart again so
+        // a year downloaded later (a broken one, or "refetch") does not lose them
+        ImportedPlaysStore.importRaw(raw)
         // Keep the newest sync time. The restored history is trusted, so the next sync asks only for newer scrobbles.
         val previous = _meta.value?.lastSyncTs ?: 0L
         setLastSync(if (previous > 0L) previous else nowMs())

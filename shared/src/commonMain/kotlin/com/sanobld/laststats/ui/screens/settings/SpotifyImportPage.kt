@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,7 +74,6 @@ fun SpotifyImportPage(nav: NavController) {
     val scope = rememberCoroutineScope()
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val progress by ScrobblesRepository.progress.collectAsState()
-    var ready by remember { mutableStateOf(ScrobblesRepository.historyReady()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var plan by remember { mutableStateOf<ImportPlan?>(null) }
@@ -84,7 +82,6 @@ fun SpotifyImportPage(nav: NavController) {
     var askRemove by remember { mutableStateOf(false) }
 
     LaunchedEffect(progress.isLoading) {
-        ready = ScrobblesRepository.historyReady()
         imported = SpotifyImport.importedCount()
     }
 
@@ -149,23 +146,6 @@ fun SpotifyImportPage(nav: NavController) {
                     Text(tx("spi_reading"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
-                !ready -> {
-                    // A play added to a year never downloaded would hide that year from the next sync
-                    Surface(color = scheme.tertiaryContainer, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(tx("spi_need_history"), color = scheme.onTertiaryContainer, style = MaterialTheme.typography.bodyMedium)
-                            if (progress.isLoading) {
-                                LinearWavyProgressIndicator(progress = { progress.fraction.toFloat() }, modifier = Modifier.fillMaxWidth())
-                            } else {
-                                Button(onClick = {
-                                    val s = AppContainer.instance.settings
-                                    val service = LastFmService(s.get(Prefs.apiKey), s.get(Prefs.username), s.get(Prefs.secretKey), s.get(Prefs.sessionKey))
-                                    AppContainer.instance.appScope.launch { runCatching { ScrobblesRepository.loadAll(service) } }
-                                }) { Text(tx("ui_load")) }
-                            }
-                        }
-                    }
-                }
                 current == null -> {
                     error?.let { Text(it, color = scheme.error, style = MaterialTheme.typography.bodyMedium) }
                     Button(onClick = { pick() }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
@@ -178,8 +158,26 @@ fun SpotifyImportPage(nav: NavController) {
                     busy = true
                     scope.launch {
                         try {
-                            val n = SpotifyImport.apply(current, picked.filterValues { it }.keys)
-                            M3Overlay.toast(tx("spi_done", mapOf("n" to fmtCompact(n))))
+                            val done = SpotifyImport.apply(current, picked.filterValues { it }.keys)
+                            if (done.waiting > 0) {
+                                M3Overlay.toast(tx("spi_done_waiting", mapOf("n" to fmtCompact(done.added), "w" to fmtCompact(done.waiting))))
+                                // The years still to download get their plays with the download: start it now
+                                if (!progress.isLoading) {
+                                    val s = AppContainer.instance.settings
+                                    val service = LastFmService(s.get(Prefs.apiKey), s.get(Prefs.username), s.get(Prefs.secretKey), s.get(Prefs.sessionKey))
+                                    AppContainer.instance.appScope.launch {
+                                        try {
+                                            ScrobblesRepository.loadAll(service)
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (_: Exception) {
+                                            // The next sync downloads the missing years by itself
+                                        }
+                                    }
+                                }
+                            } else {
+                                M3Overlay.toast(tx("spi_done", mapOf("n" to fmtCompact(done.added))))
+                            }
                             nav.pop()
                         } catch (e: CancellationException) {
                             throw e
@@ -249,6 +247,7 @@ private fun ImportResult(plan: ImportPlan, picked: MutableMap<Int, Boolean>, onC
         if (r.tooShort > 0) add(tx("spi_short", mapOf("n" to fmtCompact(r.tooShort))))
         if (r.podcasts > 0) add(tx("spi_podcasts", mapOf("n" to fmtCompact(r.podcasts))))
         if (plan.tooRecent > 0) add(tx("spi_recent", mapOf("n" to fmtCompact(plan.tooRecent))))
+        if (plan.waiting) add(tx("spi_waiting_note"))
     }
     for (n in notes) Text("• $n", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
 
@@ -260,7 +259,10 @@ private fun ImportResult(plan: ImportPlan, picked: MutableMap<Int, Boolean>, onC
                     SettingTile(
                         title = "${y.year}",
                         icon = Icons.Rounded.History,
-                        subtitle = tx("spi_year", mapOf("t" to fmtCompact(y.inFile), "n" to fmtCompact(y.missing.size))),
+                        subtitle = tx(
+                            if (y.waiting) "spi_year_waiting" else "spi_year",
+                            mapOf("t" to fmtCompact(y.inFile), "n" to fmtCompact(y.missing.size)),
+                        ),
                         enabled = y.missing.isNotEmpty(),
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
