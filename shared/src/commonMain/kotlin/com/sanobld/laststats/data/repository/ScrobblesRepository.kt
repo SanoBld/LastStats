@@ -120,6 +120,19 @@ object ScrobblesRepository {
         return nowYear - 3
     }
 
+    /**
+     * True when every year from the account creation to the newest scrobble is on the device and complete,
+     * and no download is running. Imports need it: a play added to a year never downloaded would make the
+     * app believe that year is there.
+     */
+    fun historyReady(): Boolean {
+        if (isRunning) return false
+        val lastTs = ScrobblesStore.lastCachedTimestamp()
+        if (lastTs == 0L) return false
+        if (ScrobblesStore.incompleteYears().isNotEmpty()) return false
+        return (registrationYear()..yearOf(lastTs)).all { ScrobblesStore.isYearCached(it) }
+    }
+
     /** Unix seconds of January 1st of [year] and the end of its range (now for the current year). */
     fun yearRange(year: Int, nowSec: Long = nowSec(), tz: TimeZone = tz()): Pair<Long, Long> {
         val from = LocalDate(year, 1, 1).atStartOfDayIn(tz).epochSeconds
@@ -237,6 +250,12 @@ object ScrobblesRepository {
                 } catch (_: Exception) {
                     ok = false
                 }
+            }
+            // Plays imported from a file (Spotify export) are not on the service: merge them in again,
+            // or downloading the year again would lose them
+            val imported = com.sanobld.laststats.data.local.ImportedPlaysStore.between(from, to)
+            if (imported.isNotEmpty()) {
+                records = withContext(Dispatchers.Default) { HistoryMerge.combine(records, imported) }
             }
             ScrobblesStore.setYear(year, records, complete = ok)
             ScrobblesStore.setLastSync()

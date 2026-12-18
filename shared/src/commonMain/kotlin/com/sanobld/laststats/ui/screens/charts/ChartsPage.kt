@@ -32,6 +32,11 @@ import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.CompareArrows
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.HistoryToggleOff
+import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -155,6 +160,19 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     val hasCalendar = calendar != null && calendar.isNotEmpty()
     var pickExport by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf<String?>(null) }
+    val nav = com.sanobld.laststats.ui.navigation.currentNav()
+    // Personal insights, built from the local history: again when the period or the history changes
+    val revision by com.sanobld.laststats.data.local.ScrobblesStore.revision.collectFlowAsState()
+    val insights by androidx.compose.runtime.produceState<ChartInsights?>(null, state.selectedYear, revision, state.availableYears) {
+        value = runCatching { InsightsLoader.load(state.selectedYear) }.getOrNull()
+    }
+    // Genres over the years need Last.fm tags: only asked again when the list of years changes
+    var genresLoading by remember { mutableStateOf(true) }
+    val genres by androidx.compose.runtime.produceState<com.sanobld.laststats.domain.GenreEvolution?>(null, state.availableYears, service.username) {
+        genresLoading = true
+        value = runCatching { InsightsLoader.genres(service) }.getOrNull()
+        genresLoading = false
+    }
 
     val kinds = buildList {
         if (!state.monthly.isNullOrEmpty()) add(ExportKind("trend", tx("ui_scrobble_progression"), Icons.Rounded.ShowChart))
@@ -175,6 +193,11 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(L.chartsTitle, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = s.primary)
+            // "You against you": two years of your own listening side by side
+            FilledTonalIconButton(onClick = { nav.push("self_compare") { com.sanobld.laststats.ui.screens.compare.SelfComparePage(it) } }) {
+                Icon(Icons.Rounded.CompareArrows, tx("vs_title"))
+            }
+            Spacer(Modifier.width(8.dp))
             FilledTonalIconButton(onClick = { pickExport = true }, enabled = kinds.isNotEmpty()) {
                 Icon(Icons.Rounded.IosShare, tx("ui_export_a_chart"))
             }
@@ -192,7 +215,7 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
                 val wide = maxWidth >= 840.dp
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 48.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
                     HistoryBanner(state) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
-                    val sections = chartSections(state, wide, today) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
+                    val sections = chartSections(state, wide, today, insights, genres, genresLoading) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
                     var held: Section? = null
                     for (sec in sections) {
                         if (wide && sec.pairable) {
@@ -296,7 +319,15 @@ private fun ChartBody(id: String, state: ChartsState, today: LocalDate) {
 private class Section(val index: Int, val pairable: Boolean, val content: @Composable () -> Unit)
 
 @Composable
-private fun chartSections(state: ChartsState, wide: Boolean, today: LocalDate, onLoadHistory: () -> Unit): List<Section> {
+private fun chartSections(
+    state: ChartsState,
+    wide: Boolean,
+    today: LocalDate,
+    insights: ChartInsights?,
+    genres: com.sanobld.laststats.domain.GenreEvolution?,
+    genresLoading: Boolean,
+    onLoadHistory: () -> Unit,
+): List<Section> {
     val out = ArrayList<Section>()
     val calendar = state.calendar
     val periodLabel = if (state.isAllTime) tx("ui_all_time") else "${state.selectedYear}"
@@ -332,6 +363,18 @@ private fun chartSections(state: ChartsState, wide: Boolean, today: LocalDate, o
             }
         }
     })
+    // Insights of the period: only when the history of that period is on the device
+    val ins = insights?.takeIf { it.year == (if (state.isAllTime) null else state.selectedYear) }
+    if (ins != null && ins.grid.any { it > 0 }) {
+        out.add(Section(11, false) { ChartSec(11, tx("ins_heat_title"), Icons.Rounded.GridView, tx("ins_heat_sub")) { HourWeekHeatmap(ins.grid) } })
+    }
+    if (ins != null && ins.loyalty.plays > 0) {
+        out.add(Section(12, false) {
+            ChartSec(12, tx("ins_disc_title"), Icons.Rounded.Explore, tx(if (ins.year == null) "ins_disc_sub_all" else "ins_disc_sub_year")) {
+                DiscoveryCard(ins.discovery, ins.loyalty)
+            }
+        })
+    }
     if (state.hourly?.values?.any { it > 0 } == true) out.add(Section(5, true) { ChartSec(5, tx("cx_daypart"), Icons.Rounded.WbTwilight) { ChartBody("daypart", state, today) } })
     if (state.weekday?.values?.any { it > 0 } == true) out.add(Section(10, true) { ChartSec(10, tx("cx_weekend"), Icons.Rounded.Weekend) { ChartBody("weekend", state, today) } })
     out.add(Section(2, true) {
@@ -352,6 +395,15 @@ private fun chartSections(state: ChartsState, wide: Boolean, today: LocalDate, o
             else if (state.tags.isNotEmpty()) ChartBody("genres", state, today)
         }
     })
+    // Genres year by year: the whole history, whatever the period picked
+    if (genres != null || (genresLoading && state.availableYears.size >= 2)) {
+        out.add(Section(13, false) {
+            ChartSec(13, tx("ins_genres_title"), Icons.Rounded.Timeline, tx("ins_genres_sub")) {
+                val g = genres
+                if (g != null) GenreStreamChart(g) else SkeletonBlock(height = 220.dp)
+            }
+        })
+    }
     val (hs, he) = heatRange(state, today)
     val calSub = if (state.isAllTime) {
         if (hs.year != he.year) tx("ui_daily_activity_to", mapOf("first" to "${hs.year}", "last" to "${he.year}")) else tx("ui_daily_activity_all_yea")
@@ -376,6 +428,12 @@ private fun chartSections(state: ChartsState, wide: Boolean, today: LocalDate, o
         out.add(Section(7, false) { ChartSec(7, tx("ui_listening_streaks"), Icons.Rounded.LocalFireDepartment) { ChartBody("streaks", state, today) } })
         out.add(Section(8, true) { ChartSec(8, tx("cx_intensity"), Icons.Rounded.BarChart) { ChartBody("intensity", state, today) } })
         out.add(Section(9, true) { ChartSec(9, tx("cx_busiest"), Icons.Rounded.EmojiEvents) { ChartBody("busiest", state, today) } })
+    }
+    val forgotten = insights?.forgotten.orEmpty()
+    if (forgotten.isNotEmpty()) {
+        out.add(Section(14, false) {
+            ChartSec(14, tx("ins_forgot_title"), Icons.Rounded.HistoryToggleOff, tx("ins_forgot_sub")) { ForgottenCard(forgotten) }
+        })
     }
     return out
 }

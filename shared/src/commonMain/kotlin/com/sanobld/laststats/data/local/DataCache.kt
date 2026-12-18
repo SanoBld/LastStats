@@ -42,6 +42,8 @@ object DataCache {
         "lfm_mid" to 15,
         "lfm_chart" to 180,
         "lfm_slow" to 720,
+        // Tags of artists for the genres over the years: they barely move
+        "genre_tags" to 7 * 24 * 60,
     )
     private const val DEFAULT_TTL_MINUTES = 30
 

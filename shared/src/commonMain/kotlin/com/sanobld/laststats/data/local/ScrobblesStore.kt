@@ -613,6 +613,7 @@ object ScrobblesStore {
         init()
         _years.value = emptyMap()
         _info.value = emptyMap()
+        ImportedPlaysStore.clear()
         _yearOk.value = emptyMap()
         _meta.value = null
         writeLock.withLock {

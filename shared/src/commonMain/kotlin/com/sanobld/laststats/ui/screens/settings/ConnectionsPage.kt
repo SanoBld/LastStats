@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.MergeType
 import androidx.compose.material.icons.rounded.Logout
@@ -261,6 +262,8 @@ fun ConnectionsPage(nav: NavController, username: String) {
                         }
                     }
                 }
+                // The data export of Spotify needs no login: open to everyone
+                ActionButton(BtnStyle.Outlined, Icons.Rounded.History, tx("spi_title")) { nav.openSpotifyImport() }
             },
         )
     }

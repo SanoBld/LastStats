@@ -32,6 +32,15 @@
 
 ## v5.1.0
 
+### New
+- **You vs you:** compare two years of your own listening (button at the top of Charts): how close they are, plays, artists, new artists, your top 5 side by side, and who rose or fell in between
+- **Import your Spotify history:** add the "Extended streaming history" of your Spotify data export (the zip or its JSON files), even the years before Last.fm or ListenBrainz. Only the plays missing from your history are added, and they stay when a year is downloaded again. A step-by-step guide shows how to get the file. In Settings › Connections › Spotify, and in the welcome tour
+- Priority between services: your main service (Last.fm or ListenBrainz) first, then the other one when merged, then Spotify, which only fills the gaps. Imported plays can be removed at any time
+- **Forgotten artists** in Charts: artists you played a lot and have not heard for 6 months, with their top year and the last time you played them
+- **Your week, hour by hour** in Charts: a day × hour map of when you listen
+- **Discovery and loyalty** in Charts: new artists each month (or each year), how many artists you played, and the weight of your top 10
+- **Your genres over the years** in Charts: how the main genres of your top artists changed, year by year
+
 ### App
 - Faster start: the app no longer reads your whole scrobble history when it opens, only this year and the last one. Older years load the first time a screen needs them
 - Recaps, widgets, the dashboard and the item pages find the scrobbles of a period much faster

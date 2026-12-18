@@ -200,6 +200,54 @@ private object OnboardingSync {
             }
             _done.value = true
             runBackfill()
+            runSpotify()
+        }
+    }
+
+    // ── Spotify export picked during the tour ─────────────────────────────────
+
+    /** Where the Spotify import of the tour stands. [count] is the plays read, then the plays added. */
+    enum class SpotifyStep { None, Waiting, Importing, Done, Later }
+
+    val spotifyStep = MutableStateFlow(SpotifyStep.None)
+    val spotifyCount = MutableStateFlow(0)
+    private var pendingSpotify: com.sanobld.laststats.domain.SpotifyPlays? = null
+
+    /** Keeps the plays of a picked export. They are added once the download (and the merge) are over. */
+    fun queueSpotify(plays: com.sanobld.laststats.domain.SpotifyPlays) {
+        pendingSpotify = plays
+        spotifyCount.value = plays.plays.size
+        spotifyStep.value = SpotifyStep.Waiting
+        if (_done.value) runSpotify()
+    }
+
+    /**
+     * Priority: the main service first, then the other one (merge), then Spotify. Spotify only fills the
+     * plays missing from both, so it waits for the merge to finish before comparing.
+     */
+    private fun runSpotify() {
+        val plays = pendingSpotify ?: return
+        AppContainer.instance.appScope.launch {
+            while (com.sanobld.laststats.ui.screens.settings.MergeJob.loading) delay(500)
+            if (pendingSpotify !== plays) return@launch
+            if (!ScrobblesRepository.historyReady()) {
+                // The download broke: the import is left for Settings, Connections, Spotify
+                pendingSpotify = null
+                spotifyStep.value = SpotifyStep.Later
+                return@launch
+            }
+            pendingSpotify = null
+            spotifyStep.value = SpotifyStep.Importing
+            try {
+                val plan = com.sanobld.laststats.data.repository.SpotifyImport.plan(plays)
+                val added = com.sanobld.laststats.data.repository.SpotifyImport.apply(plan, plan.years.map { it.year }.toSet())
+                spotifyCount.value = added
+                spotifyStep.value = SpotifyStep.Done
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                spotifyStep.value = SpotifyStep.Later
+            }
         }
     }
 
@@ -744,6 +792,112 @@ private fun ServicesStep(historyReady: Boolean) {
                         color = scheme.onSurface,
                     )
                 }
+            }
+        }
+        // Spotify comes last on purpose: it only fills what the services above do not have
+        Spacer(Modifier.height(18.dp))
+        SpotifyOnbCard()
+    }
+}
+
+/** Optional: add the history of a Spotify data export. Picked now, added after the download and the merge. */
+@Composable
+private fun SpotifyOnbCard() {
+    val scheme = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val step by OnboardingSync.spotifyStep.collectFlowAsState()
+    val count by OnboardingSync.spotifyCount.collectFlowAsState()
+    var reading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainerLow).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BrandIcon(asset = "spotify", fallback = Icons.Rounded.GraphicEq, size = 24.dp, color = scheme.primary)
+            Spacer(Modifier.size(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tx("onb_sp_t"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
+                Text(tx("onb_sp_opt"), fontSize = 12.sp, color = scheme.onSurfaceVariant)
+            }
+        }
+        Text(tx("onb_sp_s"), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        // The short how-to, the same as in Settings
+        for ((i, k) in listOf("spi_step1_s", "spi_step2_s", "spi_step3_s").withIndex()) {
+            Text("${i + 1}. ${tx(k)}", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
+        when (step) {
+            OnboardingSync.SpotifyStep.None -> {
+                error?.let { Text(it, color = scheme.error, style = MaterialTheme.typography.bodySmall) }
+                M3LabelButton(
+                    label = tx("spi_open_privacy"),
+                    onClick = {
+                        try {
+                            uri.openUri(com.sanobld.laststats.data.repository.SpotifyImport.PRIVACY_URL)
+                        } catch (_: Exception) {
+                        }
+                    },
+                    kind = M3ButtonKind.Text,
+                    icon = Icons.Rounded.OpenInNew,
+                    height = 40.dp,
+                )
+                M3LabelButton(
+                    label = tx("spi_pick"),
+                    loading = reading,
+                    expand = true,
+                    icon = Icons.Rounded.Link,
+                    onClick = {
+                        if (!reading) {
+                        reading = true
+                        error = null
+                        scope.launch {
+                            try {
+                                val f = com.sanobld.laststats.system.SystemHost.files.pickFile(
+                                    listOf("application/zip", "application/x-zip-compressed", "application/json", "application/octet-stream", "text/plain"),
+                                )
+                                if (f != null) {
+                                    when (val r = com.sanobld.laststats.data.repository.SpotifyImport.read(f.name, f.bytes)) {
+                                        is com.sanobld.laststats.data.repository.ImportRead.Ok -> OnboardingSync.queueSpotify(r.plays)
+                                        com.sanobld.laststats.data.repository.ImportRead.ZipUnsupported -> error = tx("spi_zip_unsupported")
+                                        com.sanobld.laststats.data.repository.ImportRead.NotSpotify -> error = tx("spi_not_spotify")
+                                    }
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                error = tx("spi_error")
+                            } finally {
+                                reading = false
+                            }
+                        }
+                        }
+                    },
+                )
+            }
+            else -> Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(scheme.secondaryContainer.copy(alpha = 0.5f)).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (step == OnboardingSync.SpotifyStep.Waiting || step == OnboardingSync.SpotifyStep.Importing) {
+                    M3Spinner(Modifier.size(18.dp))
+                } else {
+                    Icon(
+                        if (step == OnboardingSync.SpotifyStep.Done) Icons.Rounded.CheckCircle else Icons.Outlined.Info,
+                        null, tint = scheme.primary, modifier = Modifier.size(18.dp),
+                    )
+                }
+                Spacer(Modifier.size(10.dp))
+                Text(
+                    when (step) {
+                        OnboardingSync.SpotifyStep.Waiting -> tx("onb_sp_waiting", mapOf("n" to com.sanobld.laststats.core.fmtCompact(count)))
+                        OnboardingSync.SpotifyStep.Importing -> tx("spi_reading")
+                        OnboardingSync.SpotifyStep.Done -> tx("spi_done", mapOf("n" to com.sanobld.laststats.core.fmtCompact(count)))
+                        else -> tx("onb_sp_later")
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurface,
+                )
             }
         }
     }
