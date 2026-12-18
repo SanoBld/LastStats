@@ -5,7 +5,9 @@ import com.sanobld.laststats.core.forEachZipText
 import com.sanobld.laststats.data.local.ImportedPlaysStore
 import com.sanobld.laststats.data.local.ScrobblesStore
 import com.sanobld.laststats.data.model.Scrobble
+import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.domain.HistoryMerge
+import com.sanobld.laststats.domain.ServiceOrder
 import com.sanobld.laststats.domain.PrefetchService
 import com.sanobld.laststats.domain.SpotifyHistory
 import com.sanobld.laststats.domain.SpotifyPlays
@@ -142,6 +144,14 @@ object SpotifyImport {
         val kept = ImportedPlaysStore.between(from, to).filter { it.ts <= cutoff }
         if (kept.isEmpty()) return 0
         val base = ScrobblesStore.getRecords(year).orEmpty()
+        if (ServiceOrder.spotifyBeforeMain(AppContainer.instance.settings)) {
+            // Spotify comes first: its copy of a play replaces the one already saved
+            val rest = ServiceOrder.mainOnly(base, emptyList(), kept)
+            val joined = withContext(Dispatchers.Default) { HistoryMerge.combine(kept.sortedBy { it.ts }, rest) }
+            if (joined == base) return 0
+            ScrobblesStore.setYear(year, joined, !ScrobblesStore.isYearCached(year) || ScrobblesStore.isYearComplete(year))
+            return (joined.size - base.size).coerceAtLeast(0)
+        }
         val extra = withContext(Dispatchers.Default) { HistoryMerge.fill(base, kept) }
         return if (extra.isEmpty()) 0 else ScrobblesStore.addNew(extra)
     }

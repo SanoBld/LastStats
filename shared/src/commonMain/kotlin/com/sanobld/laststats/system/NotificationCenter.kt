@@ -388,6 +388,57 @@ object NotificationCenter {
         }
     }
 
+    // ── Order of the sources (history joined again) ─────────────────────────
+
+    /**
+     * The history is joined again in the new order, year [done] of [total]. Runs through the download service
+     * (like a sync) so the system does not stop it when the app is in the background.
+     */
+    fun showOrderProgress(done: Int, total: Int) {
+        try {
+            if (!host.supported) return
+            val spec = NotificationSpec(
+                id = NotifId.SYNC, channel = NotifChannel.Sync, title = tx("prio_title"),
+                body = tx("prio_ntf_progress", mapOf("n" to "$done", "t" to "$total")),
+                style = NotifStyle.Plain, ongoing = true, autoCancel = false, onlyAlertOnce = true,
+                progress = done, progressMax = total.coerceAtLeast(1), indeterminate = total <= 0,
+            )
+            if (!syncServiceOn) {
+                syncServiceOn = true
+                host.startDownloadService(spec)
+            } else {
+                host.post(spec)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    /** The history follows the new order (or the run failed and can be started again). */
+    fun showOrderDone(ok: Boolean) {
+        try {
+            stopSyncService()
+            if (!host.supported) return
+            host.cancel(NotifId.SYNC)
+            val title = tx("prio_title")
+            val body = tx(if (ok) "prio_done" else "prio_error")
+            post(
+                NotificationSpec(
+                    id = NotifId.MERGE, channel = NotifChannel.Sync, title = title, body = body,
+                    style = NotifStyle.Plain, payload = payload("sync", title, body),
+                ),
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    fun cancelOrder() {
+        try {
+            stopSyncService()
+            if (host.supported) host.cancel(NotifId.SYNC)
+        } catch (_: Exception) {
+        }
+    }
+
     fun cancelMerge() {
         try {
             if (host.supported) host.cancel(NotifId.MERGE)

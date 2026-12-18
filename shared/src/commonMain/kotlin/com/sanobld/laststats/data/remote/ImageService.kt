@@ -286,7 +286,7 @@ object ImageService {
         return k.ifEmpty { normalize(s) }
     }
 
-    private fun sameTitle(expected: String, candidate: String): Boolean {
+    internal fun sameTitle(expected: String, candidate: String): Boolean {
         val a = titleKey(expected)
         return a.isNotEmpty() && a == titleKey(candidate)
     }
@@ -306,12 +306,12 @@ object ImageService {
     private fun artistKey(s: String): String =
         normalize(qualifier.replace(s, "").replace("&", " and ").replace("+", " and "))
 
-    private fun sameArtist(expected: String, candidate: String): Boolean {
+    internal fun sameArtist(expected: String, candidate: String): Boolean {
         val a = artistKey(expected)
         return a.isNotEmpty() && a == artistKey(candidate)
     }
 
-    private fun creditMatch(expected: String, candidate: String): Boolean {
+    internal fun creditMatch(expected: String, candidate: String): Boolean {
         if (sameArtist(expected, candidate)) return true
         if (sharesAllWords(expected, candidate)) return true
         return candidate.split(creditSplit).any { it.trim().isNotEmpty() && (sameArtist(expected, it) || sharesAllWords(expected, it)) }

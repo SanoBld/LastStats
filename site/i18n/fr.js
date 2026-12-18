@@ -1,7 +1,7 @@
 // Translations: Français.
 // To add a language: copy this file (e.g. es.js), translate every value, change
-// the _meta block and the window.I18N key, then add <script src="i18n/xx.js">
-// before js/i18n.js in each page. Missing keys fall back to French.
+// the _meta block and the window.I18N key, then add the language to the list in
+// js/i18n-load.js (it loads only the dictionaries a visit needs). Missing keys fall back to French.
 // "data-i18n" -> plain text, "data-i18n-html" -> text with links (trusted, first-party).
 window.I18N = window.I18N || {};
 window.I18N.fr = {

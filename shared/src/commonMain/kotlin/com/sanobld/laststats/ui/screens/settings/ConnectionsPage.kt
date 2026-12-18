@@ -266,6 +266,17 @@ fun ConnectionsPage(nav: NavController, username: String) {
                 ActionButton(BtnStyle.Outlined, Icons.Rounded.History, tx("spi_title")) { nav.openSpotifyImport() }
             },
         )
+        // Which source wins when two of them have the same play (Last.fm, ListenBrainz, Spotify export)
+        SettingsSection(tx("prio_section")) {
+            row {
+                SettingActionRow(
+                    icon = Icons.Rounded.MergeType,
+                    title = tx("prio_title"),
+                    subtitle = tx("prio_row_s"),
+                    onClick = { nav.push("settings_priority") { PriorityPage(it) } },
+                )
+            }
+        }
     }
 }
 

@@ -101,6 +101,8 @@ class DetailModel(
     var trend by mutableStateOf<ItemTrend?>(null)
     /** Concerts and festivals of the artist (artist pages only). */
     var events by mutableStateOf<com.sanobld.laststats.data.remote.ArtistEvents?>(null)
+    /** Release date, label and genres from Deezer (album and track pages only). */
+    var release by mutableStateOf<com.sanobld.laststats.data.remote.ReleaseInfo?>(null)
 
     var previewUrl by mutableStateOf<String?>(null)
     var previewLoading by mutableStateOf(false)
@@ -131,7 +133,11 @@ class DetailModel(
             scope.launch { topAlbums = service.getArtistTopAlbums(name, 12) }
             scope.launch { recentSongs = ArtistTracksService.recent(name, 10) }
         }
+        if (type == "albums") {
+            scope.launch { release = com.sanobld.laststats.data.remote.ReleaseInfoService.album(name, startArtist) }
+        }
         if (type == "tracks") {
+            scope.launch { release = com.sanobld.laststats.data.remote.ReleaseInfoService.track(name, startArtist) }
             previewLoading = true
             scope.launch { loadLyrics() }
             scope.launch { fetchPreview() }

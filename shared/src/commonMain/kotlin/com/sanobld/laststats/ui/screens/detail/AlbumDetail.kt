@@ -12,6 +12,7 @@ import com.sanobld.laststats.ui.navigation.DetailLauncher
 /** The tracks of an album, in order. */
 @Composable
 fun AlbumSections(model: DetailModel) {
+    AlbumRelease(model)
     if (model.tracklist.isEmpty()) return
     SectionHeader(L.detailTracklist)
     Column(Modifier.padding(horizontal = 16.dp)) {

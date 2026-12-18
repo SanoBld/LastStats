@@ -835,6 +835,7 @@ internal fun SourcesFooter(model: DetailModel) {
         if (model.lyrics.isNotEmpty()) add(Triple("LRCLIB", "", tx("src_lyrics")))
         if (model.bio.isNotEmpty()) add(Triple(if (model.showTranslated) "Last.fm · Google Translate" else "Last.fm", "lastfm", tx("src_bio")))
         if (model.events?.isEmpty == false) add(Triple("MusicBrainz", "musicbrainz", tx("dt_events_t")))
+        if (model.release?.isEmpty == false) add(Triple("Deezer", "deezer", tx("src_release")))
     }
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

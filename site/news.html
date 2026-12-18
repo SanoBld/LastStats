@@ -15,7 +15,9 @@
 <link rel="stylesheet" href="css/animations.css">
 <link rel="icon" href="assets/img/favicon-light.png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="assets/img/favicon-dark.png" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="css/fonts-intl.css">
+<!-- 950 Noto font pieces for non-Latin alphabets: loaded without blocking the first paint -->
+<link rel="stylesheet" href="css/fonts-intl.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="css/fonts-intl.css"></noscript>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/project.css">
 <link rel="stylesheet" href="css/help.css">
@@ -87,16 +89,7 @@
   </footer>
 
   <script src="js/theme.js"></script>
-  <script src="i18n/fr.js"></script>
-  <script src="i18n/en.js"></script>
-  <script src="i18n/de.js"></script>
-  <script src="i18n/es.js"></script>
-  <script src="i18n/it.js"></script>
-  <script src="i18n/pt.js"></script>
-  <script src="i18n/ru.js"></script>
-  <script src="i18n/ja.js"></script>
-  <script src="i18n/zh.js"></script>
-  <script src="i18n/ar.js"></script>
+  <script src="js/i18n-load.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/vendor/ScrollTrigger.min.js"></script>

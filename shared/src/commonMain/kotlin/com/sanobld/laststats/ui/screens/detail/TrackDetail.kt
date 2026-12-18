@@ -39,6 +39,7 @@ import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.fmtDuration
 import com.sanobld.laststats.core.lovedKey
 import com.sanobld.laststats.core.tx
+import com.sanobld.laststats.core.fmtDateDmy
 import com.sanobld.laststats.ui.components.M3CircleButton
 import com.sanobld.laststats.ui.components.M3Loader
 import com.sanobld.laststats.ui.components.M3Overlay
@@ -99,10 +100,36 @@ fun TrackExtra(model: DetailModel) {
     if (model.durationSeconds > 0) {
         cells.add { m -> ExtraCell(L.detailDuration, fmtDuration(model.durationSeconds), m, null) }
     }
-    if (cells.isEmpty()) return
+    val rel = releaseCells(model.release, withTracks = false)
+    if (cells.isEmpty() && rel.isEmpty()) return
     AccentCard {
-        Row(Modifier.fillMaxWidth()) { for (c in cells) c(Modifier.weight(1f)) }
+        if (cells.isNotEmpty()) Row(Modifier.fillMaxWidth()) { for (c in cells) c(Modifier.weight(1f)) }
+        if (cells.isNotEmpty() && rel.isNotEmpty()) Spacer(Modifier.height(10.dp))
+        if (rel.isNotEmpty()) Row(Modifier.fillMaxWidth()) { for (c in rel) c(Modifier.weight(1f)) }
     }
+}
+
+/** Release date, label and genre of an album (Deezer), as a card above its track list. */
+@Composable
+fun AlbumRelease(model: DetailModel) {
+    val rel = releaseCells(model.release, withTracks = true)
+    if (rel.isEmpty()) return
+    com.sanobld.laststats.ui.theme.M3FadeIn {
+        AccentCard { Row(Modifier.fillMaxWidth()) { for (c in rel) c(Modifier.weight(1f)) } }
+    }
+}
+
+private fun releaseCells(r: com.sanobld.laststats.data.remote.ReleaseInfo?, withTracks: Boolean): List<@Composable (Modifier) -> Unit> {
+    if (r == null) return emptyList()
+    val out = ArrayList<@Composable (Modifier) -> Unit>()
+    if (r.date.isNotEmpty()) {
+        val shown = try { fmtDateDmy(kotlinx.datetime.LocalDate.parse(r.date)) } catch (_: Exception) { r.date.take(4) }
+        out.add { m -> ExtraCell(tx("dt_released"), shown, m, null) }
+    }
+    if (r.label.isNotEmpty()) out.add { m -> ExtraCell(tx("dt_label"), r.label, m, null) }
+    if (r.genres.isNotEmpty()) out.add { m -> ExtraCell(tx("dt_genre"), r.genres.first(), m, null) }
+    else if (withTracks && r.tracks > 0) out.add { m -> ExtraCell(tx("dt_tracks"), r.tracks.toString(), m, null) }
+    return out
 }
 
 private const val LYRICS_PREVIEW = 12

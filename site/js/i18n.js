@@ -7,9 +7,12 @@
 // English, then French. Only changing content (release notes, commit messages) is
 // machine-translated through Google Translate (see translate / watchNotes below).
 (function () {
-  const DICT = window.I18N || {};
+  const DICT = window.I18N || (window.I18N = {});
+  // js/i18n-load.js loads only the dictionaries this visit needs; it lists every language it knows
+  const NAMES = window.I18N_LANGS || {};
   const ORDER = ['fr', 'en', 'de', 'es', 'it', 'pt', 'ru', 'ja', 'zh', 'ar'];
-  const LANGS = Object.keys(DICT).sort((a, b) => {
+  const known = (l) => !!(DICT[l] || NAMES[l]);
+  const LANGS = Object.keys(Object.assign({}, NAMES, DICT)).sort((a, b) => {
     const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
   });
@@ -26,15 +29,31 @@
   function detect() {
     try {
       const saved = localStorage.getItem('lang');
-      if (saved && DICT[saved]) return saved;
+      if (saved && known(saved)) return saved;
     } catch (e) {}
     const prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
     for (const p of prefs) {
       const code = String(p).slice(0, 2).toLowerCase();
-      if (DICT[code]) return code;
+      if (known(code)) return code;
     }
-    return DICT.en ? 'en' : LANGS[0];
+    return known('en') ? 'en' : LANGS[0];
   }
+
+  // a dictionary that i18n-load.js did not load (picked in the menu): fetched once, then cached
+  const loading = {};
+  function ensure(l) {
+    if (DICT[l]) return Promise.resolve();
+    if (!loading[l]) {
+      loading[l] = new Promise((done) => {
+        const s = document.createElement('script');
+        s.src = (window.I18N_BASE || 'i18n/') + l + '.js';
+        s.onload = s.onerror = () => { delete loading[l]; done(); };
+        document.head.appendChild(s);
+      });
+    }
+    return loading[l];
+  }
+  const metaOf = (l) => (DICT[l] && DICT[l]._meta) || { short: l.toUpperCase(), name: NAMES[l] || l };
 
   let lang = detect();
   const listeners = [];
@@ -159,7 +178,7 @@
       };
       item(null, (lookup(lang, 'langAuto') || 'Auto'), 'AUTO', !saved);
       LANGS.forEach((l) => {
-        const m = DICT[l]._meta || { short: l.toUpperCase(), name: l };
+        const m = metaOf(l);
         item(l, m.name, m.short, !!saved && l === lang);
       });
     });
@@ -183,7 +202,7 @@
       if (v !== null) el.setAttribute('aria-label', v);
     });
 
-    const meta = (DICT[lang] && DICT[lang]._meta) || { short: lang.toUpperCase(), name: lang };
+    const meta = metaOf(lang);
     document.querySelectorAll('.lang-toggle').forEach((btn) => {
       btn.textContent = meta.short;
       btn.setAttribute('aria-label', meta.name);
@@ -206,15 +225,14 @@
       refreshRoots();
     },
     setLang(l) {
-      if (!DICT[l]) return;
-      lang = l;
+      if (!known(l)) return;
       try { localStorage.setItem('lang', l); } catch (e) {}
-      applyStatic();
+      ensure(l).then(() => { lang = l; applyStatic(); });
     },
     auto() {
       try { localStorage.removeItem('lang'); } catch (e) {}
-      lang = detect();
-      applyStatic();
+      const l = detect();
+      ensure(l).then(() => { lang = l; applyStatic(); });
     },
     onChange(fn) { listeners.push(fn); },
   };

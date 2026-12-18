@@ -35,7 +35,9 @@
 ### New
 - **Me vs me:** compare two years of your own listening (button at the top of Charts): a similarity ring between the two years, each figure as a duel bar (plays, artists, new artists, weight of your top 10), both top 5s with artist pictures, and who rose or fell in between
 - **Import your Spotify history:** add the "Extended streaming history" of your Spotify data export (the zip or its JSON files), even the years before Last.fm or ListenBrainz. Only the plays missing from your history are added, and they stay when a year is downloaded again. No need to download your whole history first: plays of a year not downloaded yet are kept and join it with the download. Imported plays are saved in history backups too. A step-by-step guide shows how to get the file. In Settings › Connections › Spotify, and in the welcome tour. Big exports are read one file at a time, so they no longer risk running out of memory
-- Priority between services: your main service (Last.fm or ListenBrainz) first, then the other one when merged, then Spotify, which only fills the gaps. Imported plays can be removed at any time
+- **Choose the order of priority** of Last.fm, ListenBrainz and your Spotify import (Settings › Connections › Priority order): when two sources have the same play, the first one's copy is kept and the next ones only fill the gaps. By default: your main service, then the other one, then Spotify. Imported plays can be removed at any time
+- Changing the order warns you first, then rebuilds your history in the background with a notification. Only what is not on your device is downloaded again: your main service's plays and the Spotify ones are already there, so only the other service is fetched again, year by year
+- **Release date, label and genre** of albums and songs on their page, from Deezer's catalogue (found for every album we tested, from big names to small independent labels)
 - **Your discoveries** in Charts: artists you played for the first time, month by month (or year by year), with how many artists you played and the share of your top 10. Tap a bar to read it
 - **Your genres over the years** in Charts: one bar per year split between your main genres. Tap a genre to follow it from year to year
 - **Your week, hour by hour** in Charts, at the end: a day × hour map of when you listen. Tap a square to read it
@@ -49,12 +51,15 @@
 - Small error messages (no network, an image that did not draw, a profile not found…) now come with a light touch of humour, in every language
 
 ### Website
+- Much lighter pages: only the languages you use are loaded (instead of all ten), and the fonts for other alphabets no longer hold back the first display
+- Smoother top of the pages: the mouse light and the glowing grid follow the pointer once per frame, the header's animations pause once it is scrolled away, and a hidden blur behind the menu is gone
 - New screenshot and video viewer in the Material You style: a blurred backdrop tinted with the site colours, the picture in a rounded card that springs in, a floating toolbar (zoom in / out, open the original, close) and the hint shown as a chip
 - Zoom follows the mouse: click to zoom where you clicked, then move to look around the screenshot (`+` / `-` on the keyboard work too)
 - The viewer is easier to use with the keyboard: focus goes to the close button, Tab stays inside the viewer, and focus comes back where it was when it closes
 - The viewer buttons and hint are translated in every language of the site
 
 ### Fixes
+- Website: the icons showed as words ("upload_file", "arrow_upward"…). The site now uses the official Material Symbols icons, about 20 times lighter
 - Spotify login: signing in no longer fails with "Oops! Something went wrong". The login page now shows as your phone's browser, and the login finishes as soon as Spotify accepts it
 - Spotify login: "Continue with Google / Facebook / Apple" is refused by those services inside an app. LastStats now says so and brings you back to the Spotify form, where you can sign in with your email and a code
 - Website: hovering a screenshot in "The app in detail" no longer leaves an empty band under it — the rest of the screenshot shows instead

@@ -11,6 +11,7 @@ import com.sanobld.laststats.data.model.UserProfile
 import com.sanobld.laststats.data.remote.LastFmService
 import com.sanobld.laststats.data.remote.LbAdapter
 import com.sanobld.laststats.domain.HistoryMerge
+import com.sanobld.laststats.domain.ServiceOrder
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -235,12 +236,11 @@ object ScrobblesRepository {
             val (from, to) = yearRange(year)
             val fetched = fetchMain(service, from, to) { l, t -> onProgress?.invoke(l, t) }
             var ok = fetched.ok
-            var records = withContext(Dispatchers.Default) { dedupeSorted(fetched.records) }
-            val own = records
+            val own = withContext(Dispatchers.Default) { dedupeSorted(fetched.records) }
+            var other: List<Scrobble> = emptyList()
             if (DataSource.mergeActive(settings)) {
                 try {
-                    val other = HistoryMerge.fetchOther(settings, from, to)
-                    records = withContext(Dispatchers.Default) { HistoryMerge.combine(records, other) }
+                    other = HistoryMerge.fetchOther(settings, from, to)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -248,20 +248,24 @@ object ScrobblesRepository {
                 }
             }
             // Plays imported from a file (Spotify export) are not on the service: merge them in again, or
-            // downloading the year again would lose them. They only fill the plays missing from both services.
-            val main = records
+            // downloading the year again would lose them. The sources are joined in the order the person chose
+            // (see ServiceOrder): the first keeps all its plays, the next ones fill the holes.
+            var records: List<Scrobble>
             ImportedPlaysStore.mergeLock.withLock {
                 val imported = ImportedPlaysStore.between(from, to)
-                if (imported.isNotEmpty()) {
-                    val extra = withContext(Dispatchers.Default) { HistoryMerge.fill(main, imported) }
-                    records = withContext(Dispatchers.Default) { HistoryMerge.combine(main, extra) }
-                    // A play found on the main service itself is not kept apart any more (a year imported before
-                    // its download holds the whole export). One found only on the other service stays, in case the
-                    // merge is switched off.
-                    if (ok && extra.size < imported.size) {
-                        val notOnService = if (own === main) extra else withContext(Dispatchers.Default) { HistoryMerge.fill(own, imported) }
-                        if (notOnService.size < imported.size) ImportedPlaysStore.keepOnly(from, to, notOnService)
-                    }
+                val order = ServiceOrder.order(settings)
+                records = withContext(Dispatchers.Default) {
+                    ServiceOrder.combine(
+                        mapOf(ServiceOrder.mainId() to own, ServiceOrder.otherId() to other, ServiceOrder.SP to imported),
+                        order,
+                    )
+                }
+                // A play found on the main service itself is not kept apart any more (a year imported before its
+                // download holds the whole export). One found only on the other service stays, in case the merge
+                // is switched off. When Spotify comes before the main service its copies are all kept: they win.
+                if (ok && imported.isNotEmpty() && !ServiceOrder.spotifyBeforeMain(settings)) {
+                    val notOnService = withContext(Dispatchers.Default) { HistoryMerge.fill(own, imported) }
+                    if (notOnService.size < imported.size) ImportedPlaysStore.keepOnly(from, to, notOnService)
                 }
                 ScrobblesStore.setYear(year, records, complete = ok)
             }
@@ -349,11 +353,22 @@ object ScrobblesRepository {
                 try {
                     val other = HistoryMerge.fetchOther(settings, from = from)
                     if (other.isNotEmpty()) {
-                        val base = ArrayList<Scrobble>(newRecords)
+                        val base = ArrayList<Scrobble>()
                         for (y in yearOf(from)..yearOf(now)) {
                             base.addAll(ScrobblesStore.getRecords(y).orEmpty().filter { it.ts >= from - HistoryMerge.TOLERANCE })
                         }
-                        newRecords.addAll(HistoryMerge.fill(base, other))
+                        // Both services' new plays, joined in the chosen order on top of what is saved
+                        val mainNew = ArrayList(newRecords)
+                        newRecords.clear()
+                        newRecords.addAll(
+                            withContext(Dispatchers.Default) {
+                                ServiceOrder.addOn(
+                                    base,
+                                    mapOf(ServiceOrder.mainId() to mainNew, ServiceOrder.otherId() to other),
+                                    ServiceOrder.order(settings),
+                                )
+                            },
+                        )
                     }
                     settings.put(Prefs.mergePending, 0)
                 } catch (e: CancellationException) {
@@ -389,6 +404,51 @@ object ScrobblesRepository {
 
     /** Number of plays to show for the account itself: the larger of the service counter and the joined history. */
     fun displayTotal(remote: Long): Long = maxOf(remote, mergedLocalCount())
+
+    /**
+     * Joins the saved history again in the order of the sources the person just chose (see [ServiceOrder]).
+     * Only what is not on the device is downloaded: the other service, year by year, when both are joined.
+     * The main service's plays are already saved and the Spotify ones are kept apart, so nothing else is
+     * fetched. Waits for a running sync. Returns how many years changed; throws when a download fails (the
+     * years done so far stay done, the rest keep the old order until it is run again).
+     */
+    suspend fun applyOrder(onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Int {
+        runLock.lock()
+        isRunning = true
+        try {
+            val years = ScrobblesStore.getCachedYears().sorted()
+            val merged = DataSource.mergeActive(settings)
+            val order = ServiceOrder.order(settings)
+            val cutoff = ScrobblesStore.lastCachedTimestamp()
+            var changed = 0
+            for ((i, y) in years.withIndex()) {
+                onProgress(i, years.size)
+                val (from, to) = yearRange(y)
+                val other = if (merged) HistoryMerge.fetchOther(settings, from, to) else emptyList()
+                ImportedPlaysStore.mergeLock.withLock {
+                    val imported = ImportedPlaysStore.between(from, to).filter { it.ts <= cutoff }
+                    if (other.isEmpty() && imported.isEmpty()) return@withLock
+                    val local = ScrobblesStore.getRecords(y).orEmpty()
+                    val joined = withContext(Dispatchers.Default) {
+                        val main = ServiceOrder.mainOnly(local, other, imported)
+                        ServiceOrder.combine(
+                            mapOf(ServiceOrder.mainId() to main, ServiceOrder.otherId() to other, ServiceOrder.SP to imported),
+                            order,
+                        )
+                    }
+                    if (joined != local) {
+                        ScrobblesStore.setYear(y, joined, ScrobblesStore.isYearComplete(y))
+                        changed++
+                    }
+                }
+            }
+            onProgress(years.size, years.size)
+            return changed
+        } finally {
+            isRunning = false
+            runLock.unlock()
+        }
+    }
 
     /** Throws the saved history away and downloads everything again. */
     suspend fun forceReload(service: LastFmService) = loadAll(service, force = true)

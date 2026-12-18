@@ -15,6 +15,8 @@ object Prefs {
     /** The person's own Last.fm API key for the second account (empty: the built-in one). */
     val mergeLfmKey = StringPref("ls_merge_lfm_key")
     val mergePending = IntPref("ls_merge_pending", 0)
+    /** Order of the sources when two of them have the same play, first wins: "lfm,lb,sp" (empty: main, other, Spotify). */
+    val priority = StringPref("ls_priority")
     val cacheOwner = StringPref("ls_cache_owner")
     val sessionOnly = BoolPref("ls_session_only", false) // "remember me" was off: sign out at next launch
     val secretKey = StringPref("ls_secret_key")

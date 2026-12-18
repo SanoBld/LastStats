@@ -87,7 +87,8 @@
     var hdr = q('.project-page-header')[0];
     if (hdr) {
       var st = { trigger: hdr, start: 'top top', end: 'bottom top', scrub: true };
-      q('.project-hero-bg').length && gsap.to('.project-hero-bg', { yPercent: 12, ease: 'none', scrollTrigger: st });
+      // (the background itself is left alone: its CSS drift animation owns its transform, a scrubbed
+      // transform on it was rewritten every scroll frame for nothing)
       q('.project-hero-grid').length && gsap.to('.project-hero-grid', { yPercent: 6, ease: 'none', scrollTrigger: st });
     }
 
