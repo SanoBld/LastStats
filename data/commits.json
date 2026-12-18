@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-18T21:40:16Z",
+  "updated": "2026-12-18T22:25:20Z",
   "commits": [
+    {
+      "sha": "11dd99900aa782030f791df1dd8b2a21a6909f82",
+      "message": "Implement Android's predictive back gesture handling and enhance navigation animations\n\n- Replaced `PlatformBackHandler` with `PlatformPredictiveBackHandler` in `AppNavigation.kt` and `SignedOutHost` for improved back navigation experience.\n- Introduced back gesture handling logic in `NavController` to manage back progress, cancellation, and animations.\n- Enhanced page transition animations in `PageStack` and `Modifier.pageMotion` to support new back gesture dynamics.\n- Updated `NavController.Entry` to track back gesture state and added `coverOf` method for better visual feedback during transitions.\n- Modified `ChartsViewModel` to open on the latest year with plays, improving user experience.\n- Enhanced chart visuals with new animations and interactions, including `InfoPill` and `selPop` modifiers for better feedback on user actions.\n- Refactored `TagsRow` and `TagChip` to support personal tags, allowing users to edit and manage their tags effectively.\n- Cleaned up error handling in `DashboardPage` and `NewsPage` by removing unnecessary mini-games during network issues.\n- Updated `DetailModel` to fetch and confirm user tags from Last.fm, ensuring accurate display of user-specific data.\n- General code cleanup and optimization across various screens for improved performance and maintainability.",
+      "date": "2026-12-18T22:24:27Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/11dd99900aa782030f791df1dd8b2a21a6909f82",
+      "tags": []
+    },
     {
       "sha": "039170bba66425b9577039532736a5e8befacad7",
       "message": "feat: ajouter un mini-jeu caché sur les écrans d'erreur pour améliorer l'expérience utilisateur",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/f5a53c0000962b32b721d44935273af81116e0c8",
-      "tags": []
-    },
-    {
-      "sha": "a09cf85af72b3175380c4ddfd680f318e7c5877e",
-      "message": "feat: ajout d'un bouton pour ouvrir le lien de biographie et amélioration de l'affichage des éléments",
-      "date": "2026-10-11T11:01:51Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/a09cf85af72b3175380c4ddfd680f318e7c5877e",
       "tags": []
     }
   ]
