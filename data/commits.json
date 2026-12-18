@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-18T20:15:12Z",
+  "updated": "2026-12-18T20:40:06Z",
   "commits": [
+    {
+      "sha": "19ee087cb048d0e294d63dfa3919607e1b53ffa5",
+      "message": "Refactor charts and dashboard components for improved insights and error handling\n\n- Updated `ChartsPage.kt` to ensure insights reflect the currently selected year and added placeholders for pending data.\n- Enhanced `InsightsCharts.kt` with better handling of selected cells and improved visual representation of data.\n- Modified `DashboardExtras.kt` to push additional heatmap data to the widget service.\n- Improved `DashboardPage.kt` and `NewsPage.kt` to include an error mini-game during network issues.\n- Introduced `FactsCard.kt` to display detailed information about tracks and albums in a structured format.\n- Removed deprecated `TrackExtra`, `AlbumRelease`, and `ArtistOriginCard` functions from `TrackDetail.kt` to streamline the codebase.\n- Updated `YearRecapPage.kt` to include error handling with a mini-game during data loading failures.",
+      "date": "2026-12-18T20:39:26Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/19ee087cb048d0e294d63dfa3919607e1b53ffa5",
+      "tags": []
+    },
     {
       "sha": "477ee8657820fc8b66649fda7ff44b2faf9cde5e",
       "message": "feat: enhance artist origin information and improve Spotify import handling\n\n- Updated string resources for multiple languages to provide clearer descriptions of Spotify imports and artist origins.\n- Introduced `ArtistOrigin` data class to capture where and when an artist started, enhancing the artist detail view.\n- Modified `ArtistEventsService` to fetch and store artist origin data.\n- Updated `DetailModel` to include artist origin information and display it in the UI.\n- Improved Spotify import logic to retain all imported plays, ensuring they are available for future merges.\n- Enhanced service order logic to determine when the main service needs to be re-downloaded based on its position in the order.\n- Added tests to verify the behavior of service order changes and ensure correct handling of imported plays.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/f0a461b7ec1a2237c60c16254be36dbfbcdce114",
-      "tags": []
-    },
-    {
-      "sha": "06f75b12e8e0a3d5c4a1ce6496fe752df6d49c58",
-      "message": "feat: amélioration de l'interface utilisateur avec des cartes accentuées et des ajustements de couleurs pour une meilleure lisibilité",
-      "date": "2026-10-11T10:04:06Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/06f75b12e8e0a3d5c4a1ce6496fe752df6d49c58",
       "tags": []
     }
   ]
