@@ -62,4 +62,7 @@
     <string name="widget_desc_today_card">Wiedergaben von heute mit Ihren letzten sieben Tagen</string>
     <string name="widget_desc_heatmap">Ihr Hörkalender, ein Quadrat pro Tag</string>
     <string name="widget_desc_overview">Wiedergaben des Jahres, Top-Künstler und Ihr Hörkalender</string>
+    <string name="widget_label_hour_week">Woche nach Stunden</string>
+    <string name="widget_desc_hour_week">Wann du am meisten hörst, nach Tag und Stunde, in den letzten 12 Monaten</string>
+    <string name="widget_hour_week_title">Deine Woche, Stunde für Stunde</string>
 </resources>

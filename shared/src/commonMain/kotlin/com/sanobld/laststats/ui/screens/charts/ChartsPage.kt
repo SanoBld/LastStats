@@ -289,11 +289,13 @@ private fun ChartExport(
         .ifEmpty { settings.get(com.sanobld.laststats.data.local.Prefs.username) }
     com.sanobld.laststats.ui.components.ShareCaptureDialog("laststats_${id}_${today}.png", onDone) {
         ShareCardFrame(title = title, kicker = me, footer = footer, badge = badge, flexible = true) {
+            // Only the figures of the period shown on the page (never those of the period picked before)
+            val ins = insights?.takeIf { it.year == (if (state.isAllTime) null else state.selectedYear) }
             Box(Modifier.fillMaxWidth()) {
                 when (id) {
-                    "heatmap" -> insights?.let { HourWeekHeatmap(it.grid, share = true) }
-                    "discovery" -> insights?.let { DiscoveryCard(it.discovery, it.loyalty, share = true) }
-                    "genre_years" -> genres?.let { GenreYearsChart(it, share = true) }
+                    "heatmap" -> ins?.let { HourWeekHeatmap(it.grid, share = true) }
+                    "discovery" -> ins?.let { DiscoveryCard(it.discovery, it.loyalty, share = true) }
+                    "genre_years" -> genres?.let { GenreYearsChart(it, share = true, year = if (state.isAllTime) null else state.selectedYear) }
                     else -> ChartBody(id, state, today)
                 }
             }
@@ -411,11 +413,19 @@ private fun chartSections(
     // Genres year by year: the whole history, whatever the period picked
     if (genres != null || (genresLoading && state.availableYears.size >= 2)) {
         out.add(Section(13, false) {
-            ChartSec(13, tx("ins_genres_title"), Icons.Rounded.Timeline, tx("ins_genres_sub")) {
+            // The whole history, with the year picked above put forward
+            val focus = if (state.isAllTime) null else state.selectedYear
+            val sub = if (focus != null && genres?.years?.contains(focus) == true) tx("ins_genres_sub_year", mapOf("y" to "$focus")) else tx("ins_genres_sub")
+            ChartSec(13, tx("ins_genres_title"), Icons.Rounded.Timeline, sub) {
                 val g = genres
-                if (g != null) GenreYearsChart(g) else SkeletonBlock(height = 220.dp)
+                if (g != null) GenreYearsChart(g, year = focus) else SkeletonBlock(height = 220.dp)
             }
         })
+    }
+    // The figures of a newly picked period are being counted: a placeholder keeps their place
+    val insPending = insights != null && ins == null && (state.isAllTime || state.availableYears.contains(state.selectedYear))
+    if (insPending) {
+        out.add(Section(12, false) { ChartSec(12, tx("ins_disc_title"), Icons.Rounded.Explore) { SkeletonBlock(height = 260.dp) } })
     }
     if (ins != null && ins.loyalty.plays > 0) {
         out.add(Section(12, false) {

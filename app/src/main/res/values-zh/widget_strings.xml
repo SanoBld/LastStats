@@ -62,4 +62,7 @@
     <string name="widget_desc_today_card">今天的播放和最近七天</string>
     <string name="widget_desc_heatmap">您的听歌日历，每天一格</string>
     <string name="widget_desc_overview">今年播放、热门艺人和听歌日历</string>
+    <string name="widget_label_hour_week">每周时段</string>
+    <string name="widget_desc_hour_week">过去 12 个月里，你在每周哪天哪个时段听得最多</string>
+    <string name="widget_hour_week_title">你的一周，按小时看</string>
 </resources>

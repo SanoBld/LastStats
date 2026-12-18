@@ -62,4 +62,7 @@
     <string name="widget_desc_today_card">As reproduções de hoje com seus últimos sete dias</string>
     <string name="widget_desc_heatmap">Seu calendário de audição, um quadrado por dia</string>
     <string name="widget_desc_overview">Reproduções do ano, top artistas e calendário de audição</string>
+    <string name="widget_label_hour_week">Semana hora a hora</string>
+    <string name="widget_desc_hour_week">Quando ouve mais, por dia e hora, nos últimos 12 meses</string>
+    <string name="widget_hour_week_title">A sua semana, hora a hora</string>
 </resources>

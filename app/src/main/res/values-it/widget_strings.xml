@@ -62,4 +62,7 @@
     <string name="widget_desc_today_card">Gli ascolti di oggi con gli ultimi sette giorni</string>
     <string name="widget_desc_heatmap">Il suo calendario di ascolto, un quadrato al giorno</string>
     <string name="widget_desc_overview">Ascolti dell\'anno, top artisti e calendario di ascolto</string>
+    <string name="widget_label_hour_week">Settimana ora per ora</string>
+    <string name="widget_desc_hour_week">Quando ascolti di più, per giorno e ora, negli ultimi 12 mesi</string>
+    <string name="widget_hour_week_title">La tua settimana, ora per ora</string>
 </resources>

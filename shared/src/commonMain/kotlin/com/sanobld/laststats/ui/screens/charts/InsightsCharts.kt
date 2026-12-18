@@ -33,6 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -183,7 +186,8 @@ internal fun HourWeekHeatmap(grid: IntArray, share: Boolean = false) {
     val max = grid.maxOrNull() ?: 0
     if (max == 0) return
     val peak = grid.indices.maxByOrNull { grid[it] } ?: 0
-    var sel by remember { mutableStateOf<Int?>(null) }
+    // A cell picked for another period means nothing here: forgotten when the figures change
+    var sel by remember(grid) { mutableStateOf<Int?>(null) }
     val p = rememberReveal(900)
     val cur = sel ?: peak
     Column(Modifier.fillMaxWidth().chartCard(s, s.primaryContainer).padding(16.dp)) {
@@ -241,28 +245,28 @@ internal fun HourWeekHeatmap(grid: IntArray, share: Boolean = false) {
 
 // ── Discovery ───────────────────────────────────────────────────────────────
 
-/** One figure of a chart, in a rounded tile with a round coloured icon (as the parts of the day). */
+/** A small figure in a pill: a round icon, the value, what it is. */
 @Composable
-private fun FigureTile(icon: ImageVector, label: String, value: String, caption: String?, color: Color, strong: Boolean, modifier: Modifier) {
+private fun StatPill(icon: ImageVector, value: String, label: String, color: Color, modifier: Modifier) {
     val s = MaterialTheme.colorScheme
-    Column(
-        modifier.clip(RoundedCornerShape(24.dp)).background(if (strong) s.primaryContainer else s.surfaceContainerHighest).padding(12.dp),
+    Row(
+        modifier.clip(RoundedCornerShape(20.dp)).background(s.surfaceContainerHighest).padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(32.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(17.dp), tint = onColor(color))
+        Box(Modifier.size(30.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(16.dp), tint = onColor(color))
         }
-        Spacer(Modifier.height(8.dp))
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = if (strong) s.onPrimaryContainer else s.onSurface, maxLines = 1)
-        Text(
-            label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            color = if (strong) s.onPrimaryContainer else s.onSurfaceVariant,
-        )
-        if (caption != null) Text(caption, fontSize = 10.sp, color = (if (strong) s.onPrimaryContainer else s.onSurfaceVariant).copy(alpha = 0.75f), maxLines = 1)
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f)) {
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1)
+            Text(label, fontSize = 11.sp, color = s.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 13.sp)
+        }
     }
 }
 
 /**
- * Artists heard for the first time, month by month (or year by year for all time), with three figures on top.
+ * Artists heard for the first time, month by month (or year by year for all time): the total in big, the bars
+ * with a dashed line at the average, then the artists played and the weight of the top 10.
  * Tap a bar to read it. [share] is the picture for the share sheet.
  */
 @Composable
@@ -270,48 +274,84 @@ internal fun DiscoveryCard(d: Discovery, l: Loyalty, share: Boolean = false) {
     val s = MaterialTheme.colorScheme
     val pal = themePalette(s, isDarkColor(s.surface))
     val p = rememberReveal(900)
-    Column(Modifier.fillMaxWidth().chartCard(s, s.secondaryContainer).padding(16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FigureTile(Icons.Rounded.Explore, tx("ins_new_artists"), fmtCompact(d.total), null, pal[0], true, Modifier.weight(1f))
-            FigureTile(Icons.Rounded.Groups, tx("ins_artists"), fmtCompact(l.artists), null, pal.getOrElse(2) { s.secondary }, false, Modifier.weight(1f))
-            FigureTile(Icons.Rounded.Star, tx("ins_top10"), "${fmtPercent(l.top10Share * 100)} %", tx("ins_of_plays"), pal.getOrElse(4) { s.tertiary }, false, Modifier.weight(1f))
+    val buckets = d.buckets
+    val months = buckets.size == 12 && buckets.firstOrNull()?.first == 1
+    Column(Modifier.fillMaxWidth().chartCard(s, s.secondaryContainer).padding(18.dp)) {
+        // The headline: how many new artists, and what it makes on average
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(s.primary), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Explore, null, Modifier.size(28.dp), tint = s.onPrimary)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    fmtCompact((d.total * p).toInt().coerceAtMost(d.total)), style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Black, color = s.primary, maxLines = 1,
+                )
+                Text(tx("ins_disc_headline"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            val active = buckets.count { it.second > 0 }
+            if (active > 0 && d.total > 0) {
+                val avg = (d.total.toDouble() / buckets.size).let { if (it >= 10) "${it.toInt()}" else fmtPercent(it) }
+                Text(
+                    tx(if (months) "ins_disc_avg_month" else "ins_disc_avg_year", mapOf("n" to avg)),
+                    Modifier.clip(RoundedCornerShape(14.dp)).background(s.surfaceContainerHighest).padding(horizontal = 10.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = s.onSurfaceVariant, maxLines = 1,
+                )
+            }
         }
-        val buckets = d.buckets
         if (buckets.isNotEmpty() && buckets.any { it.second > 0 }) {
-            val months = buckets.size == 12 && buckets.first().first == 1
             fun name(k: Int) = if (months) L.months.getOrElse(k) { "" } else "$k"
-            fun short(k: Int) = if (months) L.months.getOrElse(k) { "" }.take(3) else if (buckets.size > 6) "'${(k % 100).toString().padStart(2, '0')}" else "$k"
+            fun short(k: Int) = if (months) L.months.getOrElse(k) { "" }.take(1).uppercase() else if (buckets.size > 6) "'${(k % 100).toString().padStart(2, '0')}" else "$k"
             var sel by remember(buckets) { mutableStateOf<Int?>(null) }
             val best = buckets.indices.maxByOrNull { buckets[it].second } ?: 0
             val cur = sel ?: best
             val maxV = buckets.maxOf { it.second }.coerceAtLeast(1)
-            Spacer(Modifier.height(18.dp))
-            Text(tx(if (months) "ins_new_by_month" else "ins_new_by_year"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().height(140.dp), verticalAlignment = Alignment.Bottom) {
-                for ((i, kv) in buckets.withIndex()) {
-                    val (k, v) = kv
-                    val ratio = v.toFloat() / maxV
-                    val isCur = i == cur
-                    val col = Modifier.weight(1f)
-                    Column(
-                        if (share) col else col.m3Clickable(onClick = { sel = if (sel == i) null else i }, bounce = false),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
-                    ) {
-                        if (isCur && v > 0) Text(fmtCompact(v), fontSize = 10.sp, color = s.tertiary, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                        Spacer(Modifier.height(4.dp))
-                        val colors = if (isCur) listOf(s.tertiary, s.tertiary.copy(alpha = 0.6f))
-                        else listOf(s.primary.copy(alpha = 0.4f + 0.6f * ratio), s.primaryContainer)
-                        Box(
-                            Modifier.padding(horizontal = 2.dp).fillMaxWidth().height((6f + 100f * ratio * p).dp)
-                                .clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(colors)),
+            val avgRatio = (d.total.toFloat() / buckets.size) / maxV
+            val lineColor = s.onSurfaceVariant.copy(alpha = 0.55f)
+            val barArea = 120.dp
+            Spacer(Modifier.height(20.dp))
+            Box(Modifier.fillMaxWidth()) {
+                // Dashed line at the average, behind the bars
+                Box(
+                    Modifier.fillMaxWidth().height(barArea).padding(bottom = 0.dp).drawBehind {
+                        val y = size.height * (1f - avgRatio * p)
+                        drawLine(
+                            lineColor, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y),
+                            strokeWidth = 1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
                         )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            short(k), fontSize = 9.sp, maxLines = 1, textAlign = TextAlign.Center,
-                            color = if (isCur) s.tertiary else s.onSurfaceVariant, fontWeight = if (isCur) FontWeight.ExtraBold else FontWeight.SemiBold,
-                        )
+                    },
+                )
+                Row(Modifier.fillMaxWidth().height(barArea), verticalAlignment = Alignment.Bottom) {
+                    for ((i, kv) in buckets.withIndex()) {
+                        val v = kv.second
+                        val ratio = v.toFloat() / maxV
+                        val isCur = i == cur
+                        val col = Modifier.weight(1f).fillMaxHeight()
+                        Column(
+                            if (share) col else col.m3Clickable(onClick = { sel = if (sel == i) null else i }, bounce = false),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
+                        ) {
+                            val colors = if (isCur) listOf(s.tertiary, s.tertiary.copy(alpha = 0.7f))
+                            else listOf(s.primary.copy(alpha = 0.45f + 0.55f * ratio), s.primary.copy(alpha = 0.25f + 0.3f * ratio))
+                            Box(
+                                Modifier.padding(horizontal = 3.dp).fillMaxWidth()
+                                    .fillMaxHeight((0.05f + 0.95f * ratio * p).coerceIn(0.05f, 1f))
+                                    .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                                    .background(Brush.verticalGradient(colors)),
+                            )
+                        }
                     }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth()) {
+                for ((i, kv) in buckets.withIndex()) {
+                    val isCur = i == cur
+                    Text(
+                        short(kv.first), Modifier.weight(1f), fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center,
+                        color = if (isCur) s.tertiary else s.onSurfaceVariant, fontWeight = if (isCur) FontWeight.Black else FontWeight.SemiBold,
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -319,8 +359,13 @@ internal fun DiscoveryCard(d: Discovery, l: Loyalty, share: Boolean = false) {
                 InfoPill(tx("ins_disc_cell", mapOf("k" to name(buckets[cur].first), "n" to fmtCompact(buckets[cur].second))))
             }
         }
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatPill(Icons.Rounded.Groups, fmtCompact(l.artists), tx("ins_artists"), pal.getOrElse(2) { s.secondary }, Modifier.weight(1f))
+            StatPill(Icons.Rounded.Star, "${fmtPercent(l.top10Share * 100)} %", tx("ins_top10_long"), pal.getOrElse(4) { s.tertiary }, Modifier.weight(1f))
+        }
         if (l.topArtist != null && l.plays > 0) {
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(s.tertiaryContainer).padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -348,7 +393,9 @@ internal fun DiscoveryCard(d: Discovery, l: Loyalty, share: Boolean = false) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun GenreYearsChart(evo: GenreEvolution, share: Boolean = false) {
+internal fun GenreYearsChart(evo: GenreEvolution, share: Boolean = false, year: Int? = null) {
+    // The year picked at the top of the page, when the chart has it: its bar stands out, the others fade
+    val focus = year?.takeIf { it in evo.years }
     val s = MaterialTheme.colorScheme
     val pal = themePalette(s, isDarkColor(s.surface))
     val colors = evo.tags.indices.map { pal.getOrElse(it) { s.outline } }
@@ -374,8 +421,16 @@ internal fun GenreYearsChart(evo: GenreEvolution, share: Boolean = false) {
         Spacer(Modifier.height(14.dp))
         for ((yi, year) in evo.years.withIndex()) {
             val row = evo.shares[yi]
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("$year", Modifier.width(42.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = s.onSurfaceVariant)
+            val faded = focus != null && focus != year
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 3.dp).graphicsLayer { alpha = if (faded) 0.45f else 1f },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "$year", Modifier.width(42.dp), style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (focus == year) FontWeight.Black else FontWeight.Bold,
+                    color = if (focus == year) s.primary else s.onSurfaceVariant,
+                )
                 Box(Modifier.weight(1f).height(26.dp).clip(RoundedCornerShape(14.dp)).background(s.surfaceContainerHighest)) {
                     Row(Modifier.fillMaxWidth(p.coerceAtLeast(0.01f)).height(26.dp)) {
                         for ((i, v) in row.withIndex()) {
@@ -406,9 +461,11 @@ internal fun GenreYearsChart(evo: GenreEvolution, share: Boolean = false) {
                 ),
             )
         } else {
-            val lastRow = evo.shares.last()
-            val top = lastRow.indices.maxByOrNull { lastRow[it] } ?: 0
-            tx("ins_genre_latest", mapOf("y" to "$last", "g" to evo.tags[top], "p" to "${(lastRow[top] * 100).toInt()}"))
+            // The main genre of the year picked (else of the last year)
+            val y = focus ?: last
+            val row = evo.shares[evo.years.indexOf(y)]
+            val top = row.indices.maxByOrNull { row[it] } ?: 0
+            tx("ins_genre_latest", mapOf("y" to "$y", "g" to evo.tags[top], "p" to "${(row[top] * 100).toInt()}"))
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { InfoPill(text) }
         Spacer(Modifier.height(8.dp))

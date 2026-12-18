@@ -323,6 +323,8 @@ fun NewsPage(
                                 Spacer(Modifier.width(8.dp))
                                 Text(tx("news_retry"))
                             }
+                            Spacer(Modifier.height(28.dp))
+                            com.sanobld.laststats.ui.components.ErrorMiniGame(Modifier.padding(horizontal = 20.dp))
                         }
                         else -> {
                             Icon(Icons.Rounded.NotificationsOff, null, Modifier.size(40.dp), tint = scheme.onSurfaceVariant)

@@ -76,4 +76,7 @@
     <string name="widget_desc_counters">Total, this week, loved and today in four Material cards</string>
     <string name="widget_desc_now_card">The song playing, its cover in a Material shape</string>
     <string name="widget_desc_today_card">Today\'s plays with your last seven days</string>
+    <string name="widget_label_hour_week">Week, hour by hour</string>
+    <string name="widget_desc_hour_week">When you listen most, by day and hour, over the last 12 months</string>
+    <string name="widget_hour_week_title">Your week, hour by hour</string>
 </resources>

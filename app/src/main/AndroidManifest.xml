@@ -449,6 +449,17 @@
                 android:resource="@xml/top_artist_widget_info" />
         </receiver>
         <receiver
+            android:name=".system.widgets.HourWeekWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_hour_week">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hour_week_widget_info" />
+        </receiver>
+        <receiver
             android:name=".system.widgets.WeekChartWidgetProvider"
             android:exported="true"
             android:label="@string/widget_label_week_chart">

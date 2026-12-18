@@ -128,6 +128,7 @@ object WidgetService {
             // Calendar, streak and today come from the history on the device too, so these widgets have
             // their data even when the calendar of the dashboard is hidden
             localDays()?.let { pushHeatmap(it) }
+            pushHourWeek()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -188,6 +189,35 @@ object WidgetService {
     }
 
     /** Daily plays of the last 53 weeks from the saved history, or null when there is none yet. */
+    private var lastHourWeek = ""
+
+    /**
+     * Plays by weekday and hour over the last 12 months (the "your week, hour by hour" chart), for its widget:
+     * 168 numbers, Monday 0 h first. From the history on the device, no network. Skipped when nothing changed.
+     */
+    suspend fun pushHourWeek() {
+        if (!host.supported) return
+        try {
+            val grid = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val store = com.sanobld.laststats.data.local.ScrobblesStore
+                if (store.getMeta() == null) return@withContext null
+                val now = Clock.System.now().epochSeconds
+                com.sanobld.laststats.domain.InsightsEngine.hourWeekGrid(
+                    store.recordsBetween(now - 365L * 86_400L, now + 1), TimeZone.currentSystemDefault(),
+                )
+            } ?: return
+            if (grid.all { it == 0 }) return
+            val csv = grid.joinToString(",")
+            if (csv == lastHourWeek) return
+            lastHourWeek = csv
+            host.save(mapOf("hour_week" to csv))
+            host.update(listOf(WidgetNames.HOUR_WEEK))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
     private suspend fun localDays(): Map<String, Int>? = try {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val store = com.sanobld.laststats.data.local.ScrobblesStore

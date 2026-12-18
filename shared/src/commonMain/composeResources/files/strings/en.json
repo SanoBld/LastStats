@@ -2264,6 +2264,16 @@
     "tx_dt_split": "Split",
     "tx_dt_died": "Died",
     "tx_dt_until": "Until",
-    "tx_src_origin": "artist origin"
+    "tx_src_origin": "artist origin",
+    "tx_ins_genres_sub_year": "Your whole history, with {y} highlighted",
+    "tx_ins_disc_avg_month": "≈ {n} a month",
+    "tx_ins_disc_avg_year": "≈ {n} a year",
+    "tx_ins_top10_long": "of plays go to the top 10",
+    "tx_dt_facts": "At a glance",
+    "tx_game_title": "While we wait… fancy a jump?",
+    "tx_game_start": "Tap to jump over the bars",
+    "tx_game_best": "New record: {n}! The network can take its time",
+    "tx_game_over": "Ouch, {n} points. Tap to try again",
+    "tx_ins_disc_headline": "new artists discovered"
   }
 }

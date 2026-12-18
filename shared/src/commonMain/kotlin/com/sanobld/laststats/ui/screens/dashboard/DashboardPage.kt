@@ -179,6 +179,9 @@ private fun DashboardError(message: String, onRetry: () -> Unit) {
             M3EmptyState(icon = Icons.Rounded.ErrorOutline, message = message)
             Spacer(Modifier.height(8.dp))
             M3LabelButton(label = L.commonRetry, onClick = onRetry)
+            // Something to do while the network comes back
+            Spacer(Modifier.height(28.dp))
+            com.sanobld.laststats.ui.components.ErrorMiniGame(Modifier.padding(horizontal = 20.dp))
         }
         // Always a way out: a service problem (key, account, server) can be fixed from the settings
         androidx.compose.material3.FilledTonalIconButton(

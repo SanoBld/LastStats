@@ -193,7 +193,7 @@ object WidgetRefresher {
                 RecapWidgetProvider::class.java, HeatmapWidgetProvider::class.java,
                 TodayWidgetProvider::class.java, StreakWidgetProvider::class.java, TopArtistWidgetProvider::class.java,
                 WeekChartWidgetProvider::class.java, OverviewPlaysWidgetProvider::class.java, OverviewTopWidgetProvider::class.java,
-                OverviewWidgetProvider::class.java,
+                OverviewWidgetProvider::class.java, HourWeekWidgetProvider::class.java,
             ) + CardWidgets.all).distinct()) {
                 if (cls == caller) continue
                 val ids = manager.getAppWidgetIds(ComponentName(context, cls))

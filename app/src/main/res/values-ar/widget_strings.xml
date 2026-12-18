@@ -62,4 +62,7 @@
     <string name="widget_desc_today_card">تشغيلات اليوم مع آخر سبعة أيام</string>
     <string name="widget_desc_heatmap">تقويم الاستماع، مربع لكل يوم</string>
     <string name="widget_desc_overview">تشغيلات السنة وأفضل الفنانين وتقويم الاستماع</string>
+    <string name="widget_label_hour_week">الأسبوع ساعة بساعة</string>
+    <string name="widget_desc_hour_week">متى تستمع أكثر، حسب اليوم والساعة، خلال آخر 12 شهرًا</string>
+    <string name="widget_hour_week_title">أسبوعك ساعة بساعة</string>
 </resources>

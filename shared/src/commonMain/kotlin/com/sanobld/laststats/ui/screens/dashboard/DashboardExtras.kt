@@ -420,6 +420,7 @@ internal fun DashChartSection(service: LastFmService) {
                 DashChartMemory.monthly = local.second
                 loading = false
                 WidgetService.pushHeatmap(local.first)
+                WidgetService.pushHourWeek()
                 return@LaunchedEffect
             }
             loading = calendar == null

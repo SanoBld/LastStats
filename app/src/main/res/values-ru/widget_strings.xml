@@ -62,4 +62,7 @@
     <string name="widget_desc_today_card">Прослушивания за сегодня и последние семь дней</string>
     <string name="widget_desc_heatmap">Ваш календарь прослушиваний, квадрат на день</string>
     <string name="widget_desc_overview">Прослушивания за год, топ артистов и календарь</string>
+    <string name="widget_label_hour_week">Неделя по часам</string>
+    <string name="widget_desc_hour_week">Когда вы слушаете больше всего, по дням и часам, за последние 12 месяцев</string>
+    <string name="widget_hour_week_title">Ваша неделя по часам</string>
 </resources>

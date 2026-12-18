@@ -62,4 +62,7 @@
     <string name="widget_desc_today_card">Las escuchas de hoy con sus últimos siete días</string>
     <string name="widget_desc_heatmap">Su calendario de escucha, un cuadro por día</string>
     <string name="widget_desc_overview">Escuchas del año, top artistas y su calendario de escucha</string>
+    <string name="widget_label_hour_week">Semana hora a hora</string>
+    <string name="widget_desc_hour_week">Cuándo escuchas más, por día y hora, en los últimos 12 meses</string>
+    <string name="widget_hour_week_title">Tu semana, hora a hora</string>
 </resources>

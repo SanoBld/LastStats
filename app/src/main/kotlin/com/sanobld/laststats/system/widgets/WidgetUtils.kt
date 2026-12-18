@@ -67,6 +67,7 @@ object WidgetUtils {
         WidgetNames.WEEK_CHART -> WeekChartWidgetProvider::class.java
         WidgetNames.CARD_NOW -> CardNowPlayingWidgetProvider::class.java
         WidgetNames.CARD_COUNTERS -> CardCountersWidgetProvider::class.java
+        WidgetNames.HOUR_WEEK -> HourWeekWidgetProvider::class.java
         else -> null
     }
 }
@@ -137,6 +138,7 @@ class AndroidWidgets(private val context: Context) : WidgetHost {
         return listOf(
             WidgetInfo(WidgetNames.OVERVIEW, s(R.string.widget_label_overview), s(R.string.widget_desc_overview), 300, 150, count(WidgetNames.OVERVIEW)),
             WidgetInfo(WidgetNames.CARD_COUNTERS, s(R.string.widget_label_counters), s(R.string.widget_desc_counters), 250, 180, count(WidgetNames.CARD_COUNTERS)),
+            WidgetInfo(WidgetNames.HOUR_WEEK, s(R.string.widget_label_hour_week), s(R.string.widget_desc_hour_week), 300, 180, count(WidgetNames.HOUR_WEEK)),
             WidgetInfo(WidgetNames.CARD_NOW, s(R.string.widget_label_now_card), s(R.string.widget_desc_now_card), 260, 110, count(WidgetNames.CARD_NOW)),
             WidgetInfo(WidgetNames.TODAY, s(R.string.widget_label_today), s(R.string.widget_desc_today_card), 160, 160, count(WidgetNames.TODAY)),
             WidgetInfo(WidgetNames.STREAK, s(R.string.widget_label_streak), s(R.string.widget_desc_streak), 180, 120, count(WidgetNames.STREAK)),

@@ -100,8 +100,9 @@ object WidgetNames {
     const val WEEK_CHART = "WeekChartWidgetProvider"
     const val CARD_NOW = "CardNowPlayingWidgetProvider"
     const val CARD_COUNTERS = "CardCountersWidgetProvider"
+    const val HOUR_WEEK = "HourWeekWidgetProvider"
     val cards = listOf(CARD_NOW, CARD_COUNTERS)
-    val all = listOf(SCROBBLES, LOVED, WEEKLY, RECAP, HEATMAP, OVERVIEW, OV_PLAYS, OV_TOP, TODAY, STREAK, TOP_ARTIST, WEEK_CHART) + cards
+    val all = listOf(SCROBBLES, LOVED, WEEKLY, RECAP, HEATMAP, OVERVIEW, OV_PLAYS, OV_TOP, TODAY, STREAK, TOP_ARTIST, WEEK_CHART, HOUR_WEEK) + cards
 }
 
 /** One widget of the in-app gallery: its provider name, its title and what it shows. */

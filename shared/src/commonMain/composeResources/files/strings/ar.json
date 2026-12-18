@@ -2259,6 +2259,16 @@
     "tx_dt_split": "الانفصال",
     "tx_dt_died": "الوفاة",
     "tx_dt_until": "حتى",
-    "tx_src_origin": "أصل الفنان"
+    "tx_src_origin": "أصل الفنان",
+    "tx_ins_genres_sub_year": "سجلك كله، مع إبراز {y}",
+    "tx_ins_disc_avg_month": "≈ {n} شهريًا",
+    "tx_ins_disc_avg_year": "≈ {n} سنويًا",
+    "tx_ins_top10_long": "من الاستماعات لأفضل 10",
+    "tx_dt_facts": "لمحة سريعة",
+    "tx_game_title": "ريثما ننتظر… ما رأيك بقفزة؟",
+    "tx_game_start": "المس للقفز فوق الأعمدة",
+    "tx_game_best": "رقم قياسي جديد: {n}! لتأخذ الشبكة وقتها",
+    "tx_game_over": "آخ، {n} نقطة. المس لإعادة المحاولة",
+    "tx_ins_disc_headline": "فنانًا جديدًا اكتشفته"
   }
 }

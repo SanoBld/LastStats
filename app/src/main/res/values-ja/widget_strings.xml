@@ -62,4 +62,7 @@
     <string name="widget_desc_today_card">今日の再生数と過去7日間</string>
     <string name="widget_desc_heatmap">リスニングカレンダー、1日1マス</string>
     <string name="widget_desc_overview">今年の再生数、トップアーティスト、カレンダー</string>
+    <string name="widget_label_hour_week">1週間の時間帯</string>
+    <string name="widget_desc_hour_week">過去12か月で、何曜日の何時によく聴いているか</string>
+    <string name="widget_hour_week_title">1週間を時間ごとに</string>
 </resources>

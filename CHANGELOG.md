@@ -44,12 +44,17 @@
 - **Your genres over the years** in Charts: one bar per year split between your main genres. Tap a genre to follow it from year to year
 - **Your week, hour by hour** in Charts, at the end: a day × hour map of when you listen. Tap a square to read it
 - The new charts can be shared as a picture, like the others
+- The new charts follow the year you pick in Charts: your genres highlight that year, your discoveries and your week cover only that period, and a shared picture shows what is on screen
+- **Hour-by-hour widget:** your week as a day × hour map on the home screen, with your peak hour
+- **A mini-game on the big error screens:** while the network takes a nap, jump over the equalizer bars with a vinyl. Tap to jump; your best score is kept
 - **Website:** the backup page can add your Spotify export to your Last.fm and ListenBrainz history, and you choose the order of priority of the services. The zip is opened in your browser, nothing is sent. The file for the app keeps the Spotify plays apart, as the app's own backups do
 
 ### App
 - Faster start: the app no longer reads your whole scrobble history when it opens, only this year and the last one. Older years load the first time a screen needs them
 - Recaps, widgets, the dashboard and the item pages find the scrobbles of a period much faster
 - New notification icon with the current LastStats logo, centred and sharp in the status bar and in the notifications
+- Album, song and artist pages: the facts (artist, album, length, release, label, genre, origin…) are now an "At a glance" card of clear tiles with an icon each; tap a tile to open the artist or the album
+- "Your discoveries" redrawn: the total in big, the monthly average as a dashed line, the busiest month highlighted, and the artists and top 10 figures side by side
 - Small error messages (no network, an image that did not draw, a profile not found…) now come with a light touch of humour, in every language
 
 ### Website

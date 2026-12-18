@@ -2264,6 +2264,16 @@
     "tx_dt_split": "Scioglimento",
     "tx_dt_died": "Morte",
     "tx_dt_until": "Fino al",
-    "tx_src_origin": "origine dell'artista"
+    "tx_src_origin": "origine dell'artista",
+    "tx_ins_genres_sub_year": "Tutta la tua cronologia, con il {y} in evidenza",
+    "tx_ins_disc_avg_month": "≈ {n} al mese",
+    "tx_ins_disc_avg_year": "≈ {n} all'anno",
+    "tx_ins_top10_long": "degli ascolti va alla top 10",
+    "tx_dt_facts": "In breve",
+    "tx_game_title": "Nell'attesa… un saltino?",
+    "tx_game_start": "Tocca per saltare le barre",
+    "tx_game_best": "Nuovo record: {n}! La rete può prendersela comoda",
+    "tx_game_over": "Ahi, {n} punti. Tocca per riprovare",
+    "tx_ins_disc_headline": "nuovi artisti scoperti"
   }
 }
