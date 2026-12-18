@@ -493,7 +493,7 @@ private fun MiniStat(label: String, value: String, sub: String?, modifier: Modif
     val scheme = MaterialTheme.colorScheme
     Column(modifier.clip(RoundedCornerShape(20.dp)).background(scheme.surface.copy(alpha = 0.6f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = scheme.primary, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
@@ -682,7 +682,7 @@ private fun ShareRecap(d: RecapData, periodLabel: String, username: String, peri
 
 private fun shortDate(ms: Long): String {
     val dt = Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.currentSystemDefault()).date
-    return "${dt.dayOfMonth} ${L.months.getOrElse(dt.monthNumber) { "" }}"
+    return L.dayMonth(dt)
 }
 
 private fun dateRange(d: RecapData): String {

@@ -141,6 +141,41 @@ internal object InsightsLoader {
     }
 }
 
+/**
+ * The genres as a stream graph for the Charts: a [year] month by month, or the whole history (null) year by
+ * year (the last 12 years). Same rules as the recap's "Your tags". Null when there is not enough to draw.
+ */
+internal suspend fun chartTagStream(year: Int?, service: LastFmService): com.sanobld.laststats.ui.screens.recap.RecapTagStream? {
+    val tz = TimeZone.currentSystemDefault()
+    val years = if (year == null) ScrobblesStore.getCachedYears().sorted().takeLast(12) else listOf(year)
+    if (years.isEmpty() || (year == null && years.size < 2)) return null
+    val n = if (year == null) years.size else 12
+    val perYear = years.map { ScrobblesStore.getRecords(it).orEmpty() }
+    val (buckets, totals, names) = withContext(Dispatchers.Default) {
+        val b = List(n) { HashMap<String, Int>() }
+        val tot = IntArray(n)
+        val nm = HashMap<String, String>()
+        for ((yi, recs) in perYear.withIndex()) for (r in recs) {
+            val i = if (year == null) yi else (kotlinx.datetime.Instant.fromEpochSeconds(r.ts).toLocalDateTime(tz).monthNumber - 1)
+            val k = r.artist.lowercase()
+            b[i][k] = (b[i][k] ?: 0) + 1
+            tot[i]++
+            nm.getOrPut(k) { r.artist }
+        }
+        Triple(b, tot, nm)
+    }
+    if (totals.sum() == 0) return null
+    val overall = HashMap<String, Int>()
+    for (b in buckets) for ((k, v) in b) overall[k] = (overall[k] ?: 0) + v
+    val top = overall.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).take(40).map { it.key }
+    val tags = GenreTags.get(top.map { names.getValue(it) }, service)
+    val labels = if (year == null) years.map { "$it" } else (1..12).map { L.months.getOrElse(it) { "" } }
+    val full = if (year == null) labels else (1..12).map { L.cap(L.monthsFull.getOrElse(it) { "" }) }
+    return withContext(Dispatchers.Default) {
+        com.sanobld.laststats.ui.screens.recap.RecapDetails.streamOf(labels, buckets, totals, top, tags, fullLabels = full)
+    }
+}
+
 /** Top tags of artists, kept on the device in one cache entry (see the "genre_tags" lifetime in DataCache). */
 internal object GenreTags {
     private const val KEY = "genre_tags_v1"
@@ -236,7 +271,7 @@ internal fun HourWeekHeatmap(grid: IntArray, share: Boolean = false) {
         Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             InfoPill(
-                tx("ins_heat_cell", mapOf("d" to days.getOrElse(cur / 24) { "" }, "h" to "${cur % 24}", "n" to fmtCompact(grid[cur]))),
+                tx("ins_heat_cell", mapOf("d" to L.cap(L.weekdaysFull.getOrElse(cur / 24) { "" }), "h" to "${cur % 24}", "n" to fmtCompact(grid[cur]))),
                 icon = true,
             )
         }
@@ -301,7 +336,7 @@ internal fun DiscoveryCard(d: Discovery, l: Loyalty, share: Boolean = false) {
             }
         }
         if (buckets.isNotEmpty() && buckets.any { it.second > 0 }) {
-            fun name(k: Int) = if (months) L.months.getOrElse(k) { "" } else "$k"
+            fun name(k: Int) = if (months) L.cap(L.monthsFull.getOrElse(k) { "" }) else "$k"
             fun short(k: Int) = if (months) L.months.getOrElse(k) { "" }.take(1).uppercase() else if (buckets.size > 6) "'${(k % 100).toString().padStart(2, '0')}" else "$k"
             var sel by remember(buckets) { mutableStateOf<Int?>(null) }
             val best = buckets.indices.maxByOrNull { buckets[it].second } ?: 0

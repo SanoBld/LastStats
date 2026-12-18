@@ -61,6 +61,29 @@
       "Ven",
       "Sam",
       "Dim"
+    ],
+    "month_names": [
+      "janvier",
+      "février",
+      "mars",
+      "avril",
+      "mai",
+      "juin",
+      "juillet",
+      "août",
+      "septembre",
+      "octobre",
+      "novembre",
+      "décembre"
+    ],
+    "weekday_names": [
+      "lundi",
+      "mardi",
+      "mercredi",
+      "jeudi",
+      "vendredi",
+      "samedi",
+      "dimanche"
     ]
   },
   "s": {
@@ -2284,6 +2307,11 @@
     "tx_rc_vs_prev": "par rapport à la période d’avant ({n})",
     "tx_rc_ranking": "Classement",
     "tx_rc_rest": "Et juste derrière",
-    "tx_rc_top_share": "{a} représente à lui seul {p} % de vos écoutes"
+    "tx_rc_top_share": "{a} représente à lui seul {p} % de vos écoutes",
+    "day_label_noyear": "%1$s %3$s %2$s",
+    "day_month": "%1$s %2$s",
+    "tx_ch_per_day": "≈ {n} par jour",
+    "tx_ch_tags_months": "Les genres de vos artistes, mois par mois",
+    "tx_ch_tags_years": "Les genres de vos artistes, année après année"
   }
 }

@@ -61,6 +61,29 @@
       "Fr",
       "Sa",
       "So"
+    ],
+    "month_names": [
+      "Januar",
+      "Februar",
+      "März",
+      "April",
+      "Mai",
+      "Juni",
+      "Juli",
+      "August",
+      "September",
+      "Oktober",
+      "November",
+      "Dezember"
+    ],
+    "weekday_names": [
+      "Montag",
+      "Dienstag",
+      "Mittwoch",
+      "Donnerstag",
+      "Freitag",
+      "Samstag",
+      "Sonntag"
     ]
   },
   "s": {
@@ -2284,6 +2307,11 @@
     "tx_rc_vs_prev": "verglichen mit dem Zeitraum davor ({n})",
     "tx_rc_ranking": "Rangliste",
     "tx_rc_rest": "Dicht dahinter",
-    "tx_rc_top_share": "{a} allein macht {p} % deiner Scrobbles aus"
+    "tx_rc_top_share": "{a} allein macht {p} % deiner Scrobbles aus",
+    "day_label_noyear": "%1$s, %3$s. %2$s",
+    "day_month": "%1$s. %2$s",
+    "tx_ch_per_day": "≈ {n} pro Tag",
+    "tx_ch_tags_months": "Die Genres deiner Künstler, Monat für Monat",
+    "tx_ch_tags_years": "Die Genres deiner Künstler, Jahr für Jahr"
   }
 }

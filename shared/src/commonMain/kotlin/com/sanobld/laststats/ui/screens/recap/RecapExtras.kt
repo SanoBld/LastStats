@@ -77,7 +77,13 @@ import kotlin.math.roundToInt
  * The genres of a recap period, bucket by bucket (hours of the day, days of the week, blocks of the month).
  * [values] is [bucket][tag], in plays: a thicker layer is a genre heard more at that time.
  */
-internal class RecapTagStream(val labels: List<String>, val tags: List<String>, val values: List<List<Float>>) {
+internal class RecapTagStream(
+    val labels: List<String>,
+    val tags: List<String>,
+    val values: List<List<Float>>,
+    /** The same buckets written in full ("Tuesday", "12 November"), where there is room for them. */
+    val fullLabels: List<String> = labels,
+) {
     val totals: List<Float> = values.map { it.sum() }
 
     /** Share of the period that went to [tag], between 0 and 1. */
@@ -119,10 +125,8 @@ internal object RecapDetails {
         return if (recs.isEmpty()) null else win to recs
     }
 
-    private fun dayLabel(win: RecapWindow, offset: Int): String {
-        val d = win.startDate.plus(offset, DateTimeUnit.DAY)
-        return "${L.weekdaysShort.getOrElse(d.dayOfWeek.ordinal) { "" }} ${d.dayOfMonth} ${L.months.getOrElse(d.monthNumber) { "" }}".trim()
-    }
+    private fun dayLabel(win: RecapWindow, offset: Int): String =
+        L.cap(L.dayLabelNoYear(win.startDate.plus(offset, DateTimeUnit.DAY)))
 
     suspend fun moments(kind: RecapKind): RecapMoments? {
         val tz = TimeZone.currentSystemDefault()
@@ -149,7 +153,7 @@ internal object RecapDetails {
             val b = IntArray(8)
             for (h in 0 until 24) b[h / 3] += hours[h]
             val i = b.indices.maxByOrNull { b[it] } ?: 0
-            "${i * 3}h – ${(i * 3 + 3) % 24}h" to b[i]
+            "${i * 3} h – ${(i * 3 + 3) % 24} h" to b[i]
         } else {
             val i = days.indices.maxByOrNull { days[it] } ?: 0
             dayLabel(win, i) to days[i]
@@ -204,8 +208,15 @@ internal object RecapDetails {
         val overall = HashMap<String, Int>()
         for (b in buckets) for ((k, v) in b) overall[k] = (overall[k] ?: 0) + v
         val top = overall.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).take(30).map { it.key }
+        val full = (0 until n).map { i ->
+            when (kind) {
+                RecapKind.Day -> "${i * 4} h – ${(i * 4 + 4) % 24} h"
+                RecapKind.Week -> L.dayLabelNoYear(win.startDate.plus(i, DateTimeUnit.DAY))
+                RecapKind.Month -> L.dayMonth(win.startDate.plus(i * 5, DateTimeUnit.DAY))
+            }
+        }
         val tags = GenreTags.get(top.map { names.getValue(it) }, service)
-        return withContext(Dispatchers.Default) { streamOf(labels, buckets, totals, top, tags) }
+        return withContext(Dispatchers.Default) { streamOf(labels, buckets, totals, top, tags, fullLabels = full) }
     }
 
     /**
@@ -219,6 +230,7 @@ internal object RecapDetails {
         top: List<String>,
         tags: Map<String, List<String>>,
         limit: Int = 6,
+        fullLabels: List<String> = labels,
     ): RecapTagStream? {
         val input = LinkedHashMap<Int, List<Pair<Long, List<String>>>>()
         for ((i, b) in buckets.withIndex()) {
@@ -234,7 +246,7 @@ internal object RecapDetails {
             if (row < 0) List(evo.tags.size) { 0f } else evo.shares[row].map { (it * totals[i]).toFloat() }
         }
         if (values.count { it.sum() > 0f } < 2) return null
-        return RecapTagStream(labels, evo.tags, values)
+        return RecapTagStream(labels, evo.tags, values, fullLabels)
     }
 }
 
@@ -296,7 +308,7 @@ private fun bandPath(g: StreamGeometry, tag: Int): Path {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TagStreamCard(stream: RecapTagStream) {
+internal fun TagStreamCard(stream: RecapTagStream, header: Boolean = true) {
     val s = MaterialTheme.colorScheme
     val colors = streamColors()
     var sel by remember(stream) { mutableStateOf<Int?>(null) }
@@ -309,7 +321,7 @@ internal fun TagStreamCard(stream: RecapTagStream) {
         animateFloatAsState(if (sel == null || sel == j) 1f else 0.22f, tween(240), label = "band").value
     }
     Column(Modifier.fillMaxWidth().chartCard(s, s.secondaryContainer).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (header) Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(s.primaryContainer), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Sell, null, Modifier.size(20.dp), tint = s.onPrimaryContainer)
             }
@@ -319,7 +331,7 @@ internal fun TagStreamCard(stream: RecapTagStream) {
                 Text(tx("rc_tags_sub"), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
             }
         }
-        Spacer(Modifier.height(12.dp))
+        if (header) Spacer(Modifier.height(12.dp))
         Canvas(
             Modifier.fillMaxWidth().height(210.dp).pointerInput(stream) {
                 detectTapGestures { pos ->
@@ -357,8 +369,11 @@ internal fun TagStreamCard(stream: RecapTagStream) {
                 }
             }
             val peakAt = sel?.let { stream.peak(it) }
+            // Many buckets (12 months, many years): one label out of two, plus the one picked
+            val step = if (g.xs.size > 8) 2 else 1
             for ((i, x) in g.xs.withIndex()) {
                 val on = peakAt == i
+                if (i % step != 0 && !on) continue
                 paintText(m, stream.labels[i], Offset(x, size.height - 10.dp.toPx()), if (on) s.primary else s.onSurfaceVariant, 10f, if (on) FontWeight.Black else FontWeight.SemiBold)
             }
         }
@@ -385,7 +400,7 @@ internal fun TagStreamCard(stream: RecapTagStream) {
             val main = (0 until k).maxByOrNull { stream.share(it) } ?: 0
             tx("rc_tag_main", mapOf("t" to stream.tags[main], "p" to "${(stream.share(main) * 100).roundToInt()}"))
         } else {
-            tx("rc_tag_info", mapOf("t" to stream.tags[pick], "p" to "${(stream.share(pick) * 100).roundToInt()}", "d" to stream.labels[stream.peak(pick)]))
+            tx("rc_tag_info", mapOf("t" to stream.tags[pick], "p" to "${(stream.share(pick) * 100).roundToInt()}", "d" to stream.fullLabels.getOrElse(stream.peak(pick)) { "" }))
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { InfoPill(text) }
     }

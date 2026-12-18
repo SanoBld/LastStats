@@ -239,7 +239,7 @@ fun WeekChart(data: Map<Int, Int>) {
     val s = MaterialTheme.colorScheme
     val haptic = rememberHaptics()
     var sel by remember { mutableStateOf<Int?>(null) }
-    val labels = L.weekdaysShort
+    val labels = L.weekdaysFull.map { L.cap(it) }
     val maxV = data.values.maxOrNull() ?: 0
     val total = data.values.sum()
     val peak = data.entries.maxByOrNull { it.value }?.key ?: 1
@@ -267,7 +267,7 @@ fun WeekChart(data: Map<Int, Int>) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    labels.getOrElse(d - 1) { "" }, Modifier.width(40.dp), style = MaterialTheme.typography.labelMedium,
+                    labels.getOrElse(d - 1) { "" }, Modifier.width(92.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = if (isPeak) s.tertiary else s.onSurfaceVariant, fontWeight = if (isPeak) FontWeight.ExtraBold else FontWeight.SemiBold,
                 )
                 BoxWithConstraints(Modifier.weight(1f).height(14.dp)) {
@@ -610,12 +610,12 @@ fun WeekendCard(data: Map<Int, Int>) {
     val s = MaterialTheme.colorScheme
     val haptic = rememberHaptics()
     var sel by remember { mutableStateOf(-1) }
-    val l = L.weekdaysShort
+    val l = L.weekdaysFull
     var wk = 0
     var we = 0
     data.forEach { (d, v) -> if (d >= 6) we += v else wk += v }
     val total = max(wk + we, 1)
-    val names = listOf("${l.getOrElse(0) { "" }}–${l.getOrElse(4) { "" }}", "${l.getOrElse(5) { "" }}–${l.getOrElse(6) { "" }}")
+    val names = listOf(L.cap("${l.getOrElse(0) { "" }} – ${l.getOrElse(4) { "" }}"), L.cap("${l.getOrElse(5) { "" }} – ${l.getOrElse(6) { "" }}"))
     val sums = listOf(wk, we)
     val days = listOf(5, 2)
     val cols = listOf(s.primary, s.tertiary)
@@ -635,11 +635,11 @@ fun WeekendCard(data: Map<Int, Int>) {
         Row(Modifier.fillMaxWidth()) {
             for (i in 0 until 2) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(names[i], style = MaterialTheme.typography.labelMedium, color = s.onSurfaceVariant)
+                    Text(names[i], style = MaterialTheme.typography.labelMedium, color = s.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
                     Spacer(Modifier.height(2.dp))
                     Text("${pct1(sums[i] * 100.0 / total)}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = cols[i])
                     Text(
-                        if (sel == i) "${fmtCompact((sums[i].toDouble() / days[i]).roundToInt())} / ${l.getOrElse(if (i == 0) 0 else 5) { "" }.take(1)}" else fmtCompact(sums[i]),
+                        if (sel == i) tx("ch_per_day", mapOf("n" to fmtCompact((sums[i].toDouble() / days[i]).roundToInt()))) else fmtCompact(sums[i]),
                         style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant,
                     )
                 }

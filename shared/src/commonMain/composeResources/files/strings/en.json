@@ -61,6 +61,29 @@
       "Fri",
       "Sat",
       "Sun"
+    ],
+    "month_names": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "weekday_names": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
     ]
   },
   "s": {
@@ -2284,6 +2307,11 @@
     "tx_rc_vs_prev": "compared with the period before ({n})",
     "tx_rc_ranking": "Ranking",
     "tx_rc_rest": "Right behind",
-    "tx_rc_top_share": "{a} alone makes up {p}% of your plays"
+    "tx_rc_top_share": "{a} alone makes up {p}% of your plays",
+    "day_label_noyear": "%1$s, %2$s %3$s",
+    "day_month": "%2$s %1$s",
+    "tx_ch_per_day": "≈ {n} a day",
+    "tx_ch_tags_months": "The genres of your artists, month by month",
+    "tx_ch_tags_years": "The genres of your artists, year after year"
   }
 }

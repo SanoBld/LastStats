@@ -122,7 +122,7 @@ fun RankingsPage() {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(L.rankingsTitle, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = s.primary)
             M3Chip(
-                label = if (year == null) L.rankingsAllYears else if (month == 0) "$year" else "${L.months.getOrElse(month) { "" }} $year",
+                label = if (year == null) L.rankingsAllYears else if (month == 0) "$year" else "${L.cap(L.monthsFull.getOrElse(month) { "" })} $year",
                 selected = year != null,
                 onSelected = { haptic(M3Haptic.Selection); picking = true },
                 icon = Icons.Rounded.CalendarMonth,
@@ -156,7 +156,7 @@ fun RankingsPage() {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (m in 0..12) {
                             M3Chip(
-                                label = if (m == 0) L.rankingsWholeYear else L.months.getOrElse(m) { "" },
+                                label = if (m == 0) L.rankingsWholeYear else L.cap(L.monthsFull.getOrElse(m) { "" }),
                                 selected = m == month,
                                 onSelected = { haptic(M3Haptic.Selection); month = m },
                             )

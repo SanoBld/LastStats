@@ -325,7 +325,7 @@ private fun ShareCalendar(data: Map<String, Int>, start: LocalDate, end: LocalDa
                     val m = months[row * 3 + col]
                     Column(Modifier.weight(1f)) {
                         Text(
-                            L.months.getOrElse(m.monthNumber) { "" } + if (single) "" else " ${m.year % 100}",
+                            L.cap(L.monthsFull.getOrElse(m.monthNumber) { "" }) + if (single) "" else " ${m.year % 100}",
                             fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = s.primary, maxLines = 1,
                             modifier = Modifier.padding(start = 1.dp, bottom = 4.dp),
                         )

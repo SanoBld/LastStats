@@ -61,6 +61,29 @@
       "Ven",
       "Sab",
       "Dom"
+    ],
+    "month_names": [
+      "Gennaio",
+      "Febbraio",
+      "Marzo",
+      "Aprile",
+      "Maggio",
+      "Giugno",
+      "Luglio",
+      "Agosto",
+      "Settembre",
+      "Ottobre",
+      "Novembre",
+      "Dicembre"
+    ],
+    "weekday_names": [
+      "Lunedì",
+      "Martedì",
+      "Mercoledì",
+      "Giovedì",
+      "Venerdì",
+      "Sabato",
+      "Domenica"
     ]
   },
   "s": {
@@ -2284,6 +2307,11 @@
     "tx_rc_vs_prev": "rispetto al periodo precedente ({n})",
     "tx_rc_ranking": "Classifica",
     "tx_rc_rest": "Subito dietro",
-    "tx_rc_top_share": "{a} da solo vale il {p}% dei tuoi ascolti"
+    "tx_rc_top_share": "{a} da solo vale il {p}% dei tuoi ascolti",
+    "day_label_noyear": "%1$s %3$s %2$s",
+    "day_month": "%1$s %2$s",
+    "tx_ch_per_day": "≈ {n} al giorno",
+    "tx_ch_tags_months": "I generi dei tuoi artisti, mese per mese",
+    "tx_ch_tags_years": "I generi dei tuoi artisti, anno dopo anno"
   }
 }

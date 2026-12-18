@@ -102,6 +102,23 @@ object L {
     val historyTopTracks: String get() = s("history_top_tracks")
     val historyHourTracks: String get() = s("history_hour_tracks")
     val months: List<String> get() = arr("months")
+    /** Full month names on their own ("November", "ноябрь", "11月"), same indexing as [months] (1 = January). */
+    val monthsFull: List<String> get() = listOf("") + arr("month_names")
+    /** Full weekday names on their own, Monday first. */
+    val weekdaysFull: List<String> get() = arr("weekday_names")
+
+    /** A date without its year, with the weekday ("mardi 12 novembre", "Tuesday, November 12"). */
+    fun dayLabelNoYear(d: LocalDate): String {
+        val weekday = arr("day_label_weekdays").getOrElse(d.dayOfWeek.isoDayNumber - 1) { "" }
+        val month = arr("day_label_months").getOrElse(d.monthNumber - 1) { "" }
+        return fmt("day_label_noyear", weekday, month, d.dayOfMonth, d.monthNumber)
+    }
+
+    /** Day and month, no weekday or year ("12 novembre", "November 12", "11月12日"). */
+    fun dayMonth(d: LocalDate): String =
+        fmt("day_month", d.dayOfMonth, arr("day_label_months").getOrElse(d.monthNumber - 1) { "" }, d.monthNumber)
+    /** [s] with a capital first letter, for a name standing on its own (a chip, a title, a figure). */
+    fun cap(s: String): String = s.replaceFirstChar { it.titlecase() }
     fun dayLabel(d: LocalDate): String {
         val weekday = arr("day_label_weekdays")[d.dayOfWeek.isoDayNumber - 1]
         val month = arr("day_label_months").getOrElse(d.monthNumber - 1) { "" }

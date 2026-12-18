@@ -61,6 +61,29 @@
       "Sex",
       "Sáb",
       "Dom"
+    ],
+    "month_names": [
+      "janeiro",
+      "fevereiro",
+      "março",
+      "abril",
+      "maio",
+      "junho",
+      "julho",
+      "agosto",
+      "setembro",
+      "outubro",
+      "novembro",
+      "dezembro"
+    ],
+    "weekday_names": [
+      "segunda-feira",
+      "terça-feira",
+      "quarta-feira",
+      "quinta-feira",
+      "sexta-feira",
+      "sábado",
+      "domingo"
     ]
   },
   "s": {
@@ -2284,6 +2307,11 @@
     "tx_rc_vs_prev": "em relação ao período anterior ({n})",
     "tx_rc_ranking": "Classificação",
     "tx_rc_rest": "Logo a seguir",
-    "tx_rc_top_share": "{a} sozinho representa {p}% das suas audições"
+    "tx_rc_top_share": "{a} sozinho representa {p}% das suas audições",
+    "day_label_noyear": "%1$s, %3$s de %2$s",
+    "day_month": "%1$s de %2$s",
+    "tx_ch_per_day": "≈ {n} por dia",
+    "tx_ch_tags_months": "Os géneros dos seus artistas, mês a mês",
+    "tx_ch_tags_years": "Os géneros dos seus artistas, ano após ano"
   }
 }

@@ -227,9 +227,10 @@ fun TrendCard(model: DetailModel) {
         fun bucketText(i: Int): String {
             val d = t.dayOf(i)
             return when (t.unit) {
-                TrendUnit.Day -> "${dayText(d)} ${d.year}"
-                TrendUnit.Week -> tx("dt_trend_week", mapOf("d" to "${dayText(d)} ${d.year}"))
-                TrendUnit.Month -> "${L.months.getOrElse(d.monthNumber) { "" }} ${d.year}"
+                // The reading under the finger has room: names in full ("12 novembre 2026", "Novembre 2026")
+                TrendUnit.Day -> "${L.dayMonth(d)} ${d.year}"
+                TrendUnit.Week -> tx("dt_trend_week", mapOf("d" to "${L.dayMonth(d)} ${d.year}"))
+                TrendUnit.Month -> "${L.cap(L.monthsFull.getOrElse(d.monthNumber) { "" })} ${d.year}"
             }
         }
         // Week under the finger (null: none). A press or a slide picks it.
