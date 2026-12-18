@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-18T12:08:12Z",
+  "updated": "2026-12-18T15:45:26Z",
   "commits": [
+    {
+      "sha": "2c67210f50600d1a2e1e3582287233fcee206ef2",
+      "message": "feat: Add SelfComparePage for year-over-year listening comparison\n\n- Implemented SelfComparePage to display a user's listening statistics over two years.\n- Added components for year selection, similarity comparison, and statistics display.\n- Included visual elements for top artists and movements in listening habits.\n\nfeat: Enhance OnboardingFlow with Spotify data import functionality\n\n- Introduced Spotify import feature during onboarding, allowing users to add their Spotify listening history.\n- Added UI components for selecting and processing Spotify data exports.\n- Implemented state management for the import process, including error handling and progress indication.\n\nfeat: Add SpotifyImportPage for managing Spotify data imports\n\n- Created SpotifyImportPage to facilitate the import of Spotify listening history.\n- Implemented file selection and validation for Spotify data formats.\n- Added user feedback for the import process, including success and error messages.\n\nfeat: Introduce ConnectionsPage updates for Spotify integration\n\n- Updated ConnectionsPage to include an action button for accessing Spotify import functionality.\n- Ensured seamless navigation to the new SpotifyImportPage.\n\ntest: Add unit tests for InsightsEngine and SpotifyHistory\n\n- Implemented comprehensive tests for InsightsEngine to validate data processing and comparison logic.\n- Added tests for SpotifyHistory to ensure correct parsing and handling of Spotify data formats.\n\nfix: Implement zip file reading for desktop platforms\n\n- Implemented readZipTexts function for reading text files from zip archives on desktop.\n- Ensured compatibility with existing data import processes.\n\nfix: Disable zip file reading on iOS\n\n- Updated readZipTexts function to return null on iOS, as users will select JSON files directly.",
+      "date": "2026-12-18T15:44:56Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/2c67210f50600d1a2e1e3582287233fcee206ef2",
+      "tags": []
+    },
     {
       "sha": "e3af92e5a08689995a653db8c1e5d051add4ec2f",
       "message": "Ajout de la prise en charge des connexions sociales dans la page de connexion Spotify, mise à jour des messages d'erreur pour les connexions échouées, et amélioration de la gestion des tokens. Mise à jour du changelog pour refléter les nouvelles fonctionnalités et corrections.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/4d1bac288bf7c66a6ca24bf029c504bf67d1ed52",
-      "tags": []
-    },
-    {
-      "sha": "d6ca87fc272ba5703412e0d146955df9910cfac1",
-      "message": "feat: ajout d'une pochette animée sur le dashboard avec options de configuration",
-      "date": "2026-10-10T21:02:27Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/d6ca87fc272ba5703412e0d146955df9910cfac1",
       "tags": []
     }
   ]
