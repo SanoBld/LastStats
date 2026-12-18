@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-18T16:22:58Z",
+  "updated": "2026-12-18T18:43:35Z",
   "commits": [
+    {
+      "sha": "931e0ade2cf8533355bd516d5a68753e71b1d150",
+      "message": "feat: Enhance Spotify integration for scrobble backup\n\n- Added support for importing Spotify listening history from user exports.\n- Updated UI to allow users to select and manage Spotify data files.\n- Improved merging logic to prioritize scrobbles from Last.fm, ListenBrainz, and Spotify based on user-defined order.\n- Enhanced localization for new features and improved existing translations.\n- Updated backup file generation to include Spotify data, ensuring compatibility with the app's backup format.\n- Refactored code for better maintainability and readability.",
+      "date": "2026-12-18T18:43:05Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/931e0ade2cf8533355bd516d5a68753e71b1d150",
+      "tags": []
+    },
     {
       "sha": "fc7a71dfc289cf6e00639a843ff0a777aba616ba",
       "message": "Refactor Spotify import functionality to handle waiting plays and improve user feedback\n\n- Removed the need for history readiness check before importing Spotify data.\n- Updated import logic to allow plays from years not yet downloaded to wait in ImportedPlaysStore.\n- Enhanced user notifications for added and waiting plays during import.\n- Adjusted UI to reflect changes in import status and provide clearer feedback on the import process.\n- Added new translations for waiting notes in multiple languages.\n- Improved handling of imported plays during history synchronization and merging.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/632b6ddae4b8a11ffcf152c5562d8411387f4d23",
-      "tags": []
-    },
-    {
-      "sha": "1a7ecd69d34b08a4b457695d050d88e91214567f",
-      "message": "feat: mise à jour des barres de chargement avec de nouvelles formes et optimisation des imports",
-      "date": "2026-10-10T21:24:06Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/1a7ecd69d34b08a4b457695d050d88e91214567f",
       "tags": []
     }
   ]
