@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-18T19:13:45Z",
+  "updated": "2026-12-18T19:30:35Z",
   "commits": [
+    {
+      "sha": "477ee8657820fc8b66649fda7ff44b2faf9cde5e",
+      "message": "feat: enhance artist origin information and improve Spotify import handling\n\n- Updated string resources for multiple languages to provide clearer descriptions of Spotify imports and artist origins.\n- Introduced `ArtistOrigin` data class to capture where and when an artist started, enhancing the artist detail view.\n- Modified `ArtistEventsService` to fetch and store artist origin data.\n- Updated `DetailModel` to include artist origin information and display it in the UI.\n- Improved Spotify import logic to retain all imported plays, ensuring they are available for future merges.\n- Enhanced service order logic to determine when the main service needs to be re-downloaded based on its position in the order.\n- Added tests to verify the behavior of service order changes and ensure correct handling of imported plays.",
+      "date": "2026-12-18T19:29:46Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/477ee8657820fc8b66649fda7ff44b2faf9cde5e",
+      "tags": []
+    },
     {
       "sha": "519b52e7d571acd61a6f59b0de9ceabf651bb065",
       "message": "Add tests for ServiceOrder and improve site performance\n\n- Created ServiceOrderTest.kt to validate the functionality of ServiceOrder class.\n- Updated about.html, backup.html, commits.html, help.html, index.html, legal.html, news.html, and releases.html to load fonts without blocking rendering.\n- Consolidated language script loading into i18n-load.js for better performance.\n- Enhanced cursor.js and expressive.js for smoother animations and reduced resource usage.\n- Added update_icons.py script to rebuild the Material Symbols Rounded font with only the icons used on the site.\n- Updated CSS files to optimize styles and improve layout responsiveness.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/06f75b12e8e0a3d5c4a1ce6496fe752df6d49c58",
-      "tags": []
-    },
-    {
-      "sha": "fb9ddbd1f8357ba38aa18d686cf455f9e8f693a2",
-      "message": "feat: ajout d'une logique d'affichage conditionnel pour la bannière d'historique et mise à jour des icônes de services",
-      "date": "2026-10-11T09:42:42Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/fb9ddbd1f8357ba38aa18d686cf455f9e8f693a2",
       "tags": []
     }
   ]
