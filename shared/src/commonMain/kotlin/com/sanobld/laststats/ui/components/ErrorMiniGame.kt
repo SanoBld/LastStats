@@ -1,5 +1,8 @@
 package com.sanobld.laststats.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -39,6 +43,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,6 +53,9 @@ import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.Prefs
 import kotlin.math.max
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * The game world, in pixels of the canvas. A vinyl rolls on the floor and jumps over equalizer bars that come
@@ -120,11 +129,46 @@ internal class RunnerWorld {
 }
 
 /**
- * A tiny game for the big error screens, to pass the time until the network comes back: tap to make the
- * vinyl jump over the bars. The best score is kept on the device. Nothing runs until the first tap.
+ * A hidden game for the big error screens, like the dinosaur of an offline browser: only a small vinyl shows,
+ * and tapping it opens the game. Endless: the bars come faster up to a cruising speed, then it lasts as long
+ * as you do. The best score is kept on the device. Nothing runs until the game is opened and tapped.
  */
 @Composable
 fun ErrorMiniGame(modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(!open, enter = fadeIn()) { HiddenVinyl { open = true } }
+        AnimatedVisibility(open, enter = fadeIn() + expandVertically(expandFrom = Alignment.Top)) { RunnerGame() }
+    }
+}
+
+/** The discreet way in: a small, quiet vinyl. */
+@Composable
+private fun HiddenVinyl(onOpen: () -> Unit) {
+    val s = MaterialTheme.colorScheme
+    val disc = s.onSurfaceVariant.copy(alpha = 0.45f)
+    val groove = s.surface.copy(alpha = 0.5f)
+    val label = s.primary.copy(alpha = 0.7f)
+    val name = tx("game_title")
+    Box(
+        Modifier.size(48.dp).clip(CircleShape)
+            .semantics { contentDescription = name }
+            .pointerInput(Unit) { detectTapGestures { onOpen() } },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(30.dp)) {
+            val r = size.minDimension / 2f
+            drawCircle(disc, r)
+            drawCircle(groove, r * 0.74f, style = Stroke(1.dp.toPx()))
+            drawCircle(groove, r * 0.56f, style = Stroke(1.dp.toPx()))
+            drawCircle(label, r * 0.32f)
+            drawCircle(s.surface, r * 0.08f)
+        }
+    }
+}
+
+@Composable
+private fun RunnerGame() {
     val s = MaterialTheme.colorScheme
     val settings = AppContainer.instance.settings
     val world = remember { RunnerWorld() }
@@ -134,6 +178,8 @@ fun ErrorMiniGame(modifier: Modifier = Modifier) {
     var score by remember { mutableStateOf(0) }
     var newBest by remember { mutableStateOf(false) }
     var frame by remember { mutableLongStateOf(0L) }
+    // When the last run ended: a tap right after a fall does not restart by accident
+    var lostAt by remember { mutableStateOf<TimeSource.Monotonic.ValueTimeMark?>(null) }
 
     LaunchedEffect(phase) {
         if (phase != 1) return@LaunchedEffect
@@ -151,6 +197,7 @@ fun ErrorMiniGame(modifier: Modifier = Modifier) {
                         best = score
                         settings.put(Prefs.gameBest, score)
                     }
+                    lostAt = TimeSource.Monotonic.markNow()
                     phase = 2
                 }
             }
@@ -163,7 +210,7 @@ fun ErrorMiniGame(modifier: Modifier = Modifier) {
     val bar2 = s.secondary
     val line = s.outlineVariant
     Column(
-        modifier.widthIn(max = 520.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(s.surfaceContainerHigh),
+        Modifier.widthIn(max = 520.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(s.surfaceContainerHigh),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.SportsEsports, null, Modifier.size(18.dp), tint = s.primary)
@@ -187,7 +234,7 @@ fun ErrorMiniGame(modifier: Modifier = Modifier) {
                     detectTapGestures {
                         when (phase) {
                             1 -> world.jump()
-                            else -> {
+                            else -> if (phase == 0 || (lostAt?.elapsedNow() ?: 1.seconds) > 450.milliseconds) {
                                 world.reset()
                                 score = 0
                                 newBest = false

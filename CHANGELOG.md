@@ -46,7 +46,7 @@
 - The new charts can be shared as a picture, like the others
 - The new charts follow the year you pick in Charts: your genres highlight that year, your discoveries and your week cover only that period, and a shared picture shows what is on screen
 - **Hour-by-hour widget:** your week as a day × hour map on the home screen, with your peak hour
-- **A mini-game on the big error screens:** while the network takes a nap, jump over the equalizer bars with a vinyl. Tap to jump; your best score is kept
+- **A hidden mini-game on the big error screens:** a small vinyl sits under the retry button; tap it and, while the network takes a nap, jump over the equalizer bars. Endless, it lasts as long as you do; your best score is kept
 - **Website:** the backup page can add your Spotify export to your Last.fm and ListenBrainz history, and you choose the order of priority of the services. The zip is opened in your browser, nothing is sent. The file for the app keeps the Spotify plays apart, as the app's own backups do
 
 ### App
