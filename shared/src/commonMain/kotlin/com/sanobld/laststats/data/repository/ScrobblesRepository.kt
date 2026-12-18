@@ -260,13 +260,8 @@ object ScrobblesRepository {
                         order,
                     )
                 }
-                // A play found on the main service itself is not kept apart any more (a year imported before its
-                // download holds the whole export). One found only on the other service stays, in case the merge
-                // is switched off. When Spotify comes before the main service its copies are all kept: they win.
-                if (ok && imported.isNotEmpty() && !ServiceOrder.spotifyBeforeMain(settings)) {
-                    val notOnService = withContext(Dispatchers.Default) { HistoryMerge.fill(own, imported) }
-                    if (notOnService.size < imported.size) ImportedPlaysStore.keepOnly(from, to, notOnService)
-                }
+                // The imported plays all stay kept, even those the services have too: the order can change
+                // later and put Spotify first, its copy must then still be there.
                 ScrobblesStore.setYear(year, records, complete = ok)
             }
             ScrobblesStore.setLastSync()
@@ -412,7 +407,11 @@ object ScrobblesRepository {
      * fetched. Waits for a running sync. Returns how many years changed; throws when a download fails (the
      * years done so far stay done, the rest keep the old order until it is run again).
      */
-    suspend fun applyOrder(onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Int {
+    suspend fun applyOrder(
+        previous: List<String>,
+        service: LastFmService?,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): Int {
         runLock.lock()
         isRunning = true
         try {
@@ -420,9 +419,18 @@ object ScrobblesRepository {
             val merged = DataSource.mergeActive(settings)
             val order = ServiceOrder.order(settings)
             val cutoff = ScrobblesStore.lastCachedTimestamp()
+            // The main service's own copy of a play is on the device only where it came first. Moved before a
+            // source that used to beat it, its copies are downloaded again: every year is rebuilt from scratch.
+            val full = ServiceOrder.needsMainAgain(previous, order)
             var changed = 0
             for ((i, y) in years.withIndex()) {
                 onProgress(i, years.size)
+                if (full && service != null) {
+                    val before = ScrobblesStore.getRecords(y).orEmpty()
+                    val after = loadYear(y, service, force = true)
+                    if (after != before) changed++
+                    continue
+                }
                 val (from, to) = yearRange(y)
                 val other = if (merged) HistoryMerge.fetchOther(settings, from, to) else emptyList()
                 ImportedPlaysStore.mergeLock.withLock {

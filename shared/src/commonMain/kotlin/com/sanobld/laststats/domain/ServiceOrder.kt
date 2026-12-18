@@ -35,6 +35,18 @@ object ServiceOrder {
     /** True when the saved order is the default one (main, other, Spotify). */
     fun isDefault(order: List<String>): Boolean = order == listOf(mainId(), otherId(), SP)
 
+    /**
+     * True when going from [previous] to [next] puts the main service before a source that came before it.
+     * The history then lacks the main service's own copy of the plays that source had too: the main service
+     * has to be downloaded again. Any other change only needs the other sources.
+     */
+    fun needsMainAgain(previous: List<String>, next: List<String>): Boolean {
+        val main = mainId()
+        val pm = previous.indexOf(main)
+        val nm = next.indexOf(main)
+        return previous.take(pm.coerceAtLeast(0)).any { next.indexOf(it) > nm }
+    }
+
     /** True when the imported plays come before the main service: Spotify's copy of a play is kept. */
     fun spotifyBeforeMain(settings: SettingsStore): Boolean {
         val o = order(settings)

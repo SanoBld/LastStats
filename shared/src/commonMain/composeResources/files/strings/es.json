@@ -2214,7 +2214,7 @@
     "tx_spi_done": "{n} escuchas de Spotify añadidas a tu historial",
     "tx_spi_done_waiting": "{n} reproducciones añadidas ahora, {w} más al descargar sus años",
     "tx_spi_imported_section": "Escuchas importadas",
-    "tx_spi_imported_n": "{n} escuchas de Spotify importadas en este dispositivo",
+    "tx_spi_imported_n": "{n} escuchas de tu exportación de Spotify guardadas en este dispositivo",
     "tx_spi_remove": "Quitar las escuchas importadas",
     "tx_spi_remove_q": "Se quitarán de tu historial todas las escuchas importadas de Spotify. Tus escuchas de Last.fm y ListenBrainz se mantienen.",
     "tx_spi_removed": "Escuchas importadas quitadas",
@@ -2255,6 +2255,15 @@
     "tx_prio_warn_t": "¿Recalcular el historial?",
     "tx_prio_warn_merge": "Tus escuchas se recalcularán con este nuevo orden. Las de {main} ya están en el dispositivo: solo se vuelve a descargar {other}, año por año, en segundo plano. Puede tardar unos minutos; una notificación muestra el progreso.",
     "tx_prio_warn_local": "Tus escuchas se recalcularán con este nuevo orden. Todo está ya en el dispositivo ({main} y la importación de Spotify): no se descarga nada.",
-    "tx_prio_ntf_progress": "Año {n} de {t}"
+    "tx_prio_ntf_progress": "Año {n} de {t}",
+    "tx_prio_warn_full": "{main} no estaba en primer lugar: su versión de algunas escuchas ya no está en el dispositivo. Por eso se vuelve a descargar todo el historial, año por año, en segundo plano, para que no falte nada. Puede tardar un rato; una notificación muestra el progreso.",
+    "tx_dt_origin": "Origen",
+    "tx_dt_formed": "Formado en",
+    "tx_dt_born": "Nacimiento",
+    "tx_dt_since": "Desde",
+    "tx_dt_split": "Separación",
+    "tx_dt_died": "Fallecimiento",
+    "tx_dt_until": "Hasta",
+    "tx_src_origin": "origen del artista"
   }
 }

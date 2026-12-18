@@ -2201,7 +2201,7 @@
     "tx_spi_done": "已将 {n} 次 Spotify 播放添加到你的历史",
     "tx_spi_done_waiting": "已添加 {n} 条播放，另外 {w} 条将在下载对应年份时添加",
     "tx_spi_imported_section": "已导入的播放",
-    "tx_spi_imported_n": "此设备上已导入 {n} 次 Spotify 播放",
+    "tx_spi_imported_n": "此设备上保存了 Spotify 导出中的 {n} 条播放",
     "tx_spi_remove": "移除已导入的播放",
     "tx_spi_remove_q": "所有从 Spotify 导入的播放都将从历史中移除。你的 Last.fm 和 ListenBrainz 播放会保留。",
     "tx_spi_removed": "已移除导入的播放",
@@ -2242,6 +2242,15 @@
     "tx_prio_warn_t": "重新计算历史？",
     "tx_prio_warn_merge": "将按新顺序重新计算你的播放记录。{main} 的记录已在设备上：只会在后台逐年重新下载 {other}。可能需要几分钟，进度会显示在通知中。",
     "tx_prio_warn_local": "将按新顺序重新计算你的播放记录。所有数据都已在设备上（{main} 和 Spotify 导入）：不会重新下载任何内容。",
-    "tx_prio_ntf_progress": "第 {n} 年，共 {t} 年"
+    "tx_prio_ntf_progress": "第 {n} 年，共 {t} 年",
+    "tx_prio_warn_full": "{main} 之前不在第一位：它的部分播放记录已不在设备上。因此会在后台逐年重新下载整个历史，确保不缺任何内容。可能需要一些时间，进度会显示在通知中。",
+    "tx_dt_origin": "来自",
+    "tx_dt_formed": "成立",
+    "tx_dt_born": "出生",
+    "tx_dt_since": "出道",
+    "tx_dt_split": "解散",
+    "tx_dt_died": "逝世",
+    "tx_dt_until": "活跃至",
+    "tx_src_origin": "艺人出身"
   }
 }

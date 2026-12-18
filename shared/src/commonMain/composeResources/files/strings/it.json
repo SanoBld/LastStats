@@ -2214,7 +2214,7 @@
     "tx_spi_done": "{n} ascolti Spotify aggiunti alla cronologia",
     "tx_spi_done_waiting": "{n} ascolti aggiunti ora, altri {w} al download dei loro anni",
     "tx_spi_imported_section": "Ascolti importati",
-    "tx_spi_imported_n": "{n} ascolti Spotify importati su questo dispositivo",
+    "tx_spi_imported_n": "{n} ascolti della tua esportazione Spotify salvati su questo dispositivo",
     "tx_spi_remove": "Rimuovi gli ascolti importati",
     "tx_spi_remove_q": "Tutti gli ascolti importati da Spotify verranno tolti dalla cronologia. Quelli di Last.fm e ListenBrainz restano.",
     "tx_spi_removed": "Ascolti importati rimossi",
@@ -2255,6 +2255,15 @@
     "tx_prio_warn_t": "Ricalcolare la cronologia?",
     "tx_prio_warn_merge": "I tuoi ascolti verranno ricalcolati con questo nuovo ordine. Quelli di {main} sono già sul dispositivo: solo {other} viene riscaricato, anno per anno, in background. Può richiedere qualche minuto; una notifica mostra l'avanzamento.",
     "tx_prio_warn_local": "I tuoi ascolti verranno ricalcolati con questo nuovo ordine. È già tutto sul dispositivo ({main} e l'importazione Spotify): non viene riscaricato nulla.",
-    "tx_prio_ntf_progress": "Anno {n} di {t}"
+    "tx_prio_ntf_progress": "Anno {n} di {t}",
+    "tx_prio_warn_full": "{main} non era al primo posto: la sua versione di alcuni ascolti non è più sul dispositivo. Tutta la cronologia viene quindi riscaricata, anno per anno, in background, perché non manchi nulla. Può richiedere un po'; una notifica mostra l'avanzamento.",
+    "tx_dt_origin": "Origine",
+    "tx_dt_formed": "Formato nel",
+    "tx_dt_born": "Nascita",
+    "tx_dt_since": "Attivo dal",
+    "tx_dt_split": "Scioglimento",
+    "tx_dt_died": "Morte",
+    "tx_dt_until": "Fino al",
+    "tx_src_origin": "origine dell'artista"
   }
 }

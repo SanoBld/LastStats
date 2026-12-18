@@ -78,9 +78,10 @@ private fun ExtraCell(label: String, value: String, modifier: Modifier, onClick:
         modifier.then(if (onClick != null) Modifier.m3Clickable(onClick) else Modifier).padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(label, fontSize = 11.sp, color = s.onSurfaceVariant, maxLines = 1)
+        // Long values (a record label, a city and its country) end with "…" instead of being cut mid-letter
+        Text(label, fontSize = 11.sp, color = s.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(value, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
+            Text(value, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
             if (onClick != null) Icon(Icons.Rounded.ChevronRight, null, tint = s.primary, modifier = Modifier.size(16.dp))
         }
     }
@@ -119,12 +120,35 @@ fun AlbumRelease(model: DetailModel) {
     }
 }
 
+/** Where the artist comes from and when they started (MusicBrainz), above the artist's tracks. */
+@Composable
+fun ArtistOriginCard(model: DetailModel) {
+    val o = model.origin ?: return
+    val cells = ArrayList<@Composable (Modifier) -> Unit>()
+    if (o.place.isNotEmpty()) cells.add { m -> ExtraCell(tx("dt_origin"), o.place, m, null) }
+    if (o.begin.isNotEmpty()) {
+        val label = when (o.group) { true -> tx("dt_formed"); false -> tx("dt_born"); null -> tx("dt_since") }
+        cells.add { m -> ExtraCell(label, shortDate(o.begin), m, null) }
+    }
+    if (o.end.isNotEmpty()) {
+        val label = when (o.group) { true -> tx("dt_split"); false -> tx("dt_died"); null -> tx("dt_until") }
+        cells.add { m -> ExtraCell(label, shortDate(o.end), m, null) }
+    }
+    if (cells.isEmpty()) return
+    com.sanobld.laststats.ui.theme.M3FadeIn {
+        AccentCard { Row(Modifier.fillMaxWidth()) { for (c in cells) c(Modifier.weight(1f)) } }
+    }
+}
+
+/** "1993", or a full date as dd/mm/yyyy. */
+private fun shortDate(raw: String): String =
+    if (raw.length == 10) try { fmtDateDmy(kotlinx.datetime.LocalDate.parse(raw)) } catch (_: Exception) { raw.take(4) } else raw.take(4)
+
 private fun releaseCells(r: com.sanobld.laststats.data.remote.ReleaseInfo?, withTracks: Boolean): List<@Composable (Modifier) -> Unit> {
     if (r == null) return emptyList()
     val out = ArrayList<@Composable (Modifier) -> Unit>()
     if (r.date.isNotEmpty()) {
-        val shown = try { fmtDateDmy(kotlinx.datetime.LocalDate.parse(r.date)) } catch (_: Exception) { r.date.take(4) }
-        out.add { m -> ExtraCell(tx("dt_released"), shown, m, null) }
+        out.add { m -> ExtraCell(tx("dt_released"), shortDate(r.date), m, null) }
     }
     if (r.label.isNotEmpty()) out.add { m -> ExtraCell(tx("dt_label"), r.label, m, null) }
     if (r.genres.isNotEmpty()) out.add { m -> ExtraCell(tx("dt_genre"), r.genres.first(), m, null) }

@@ -24,7 +24,7 @@ import kotlinx.datetime.toLocalDateTime
  * What a Spotify export adds to one year of the history. [waiting]: the year is not downloaded yet (or only in
  * part), so its plays join the history when it is; [missing] is then an estimate.
  */
-class ImportYear(val year: Int, val inFile: Int, val missing: List<Scrobble>, val waiting: Boolean)
+class ImportYear(val year: Int, val inFile: Int, val missing: List<Scrobble>, val waiting: Boolean, val keep: List<Scrobble> = missing)
 
 /** What an import did: [added] plays are in the history now, [waiting] join it when their year is downloaded. */
 class ImportDone(val added: Int, val waiting: Int)
@@ -105,22 +105,26 @@ object SpotifyImport {
                 val eligible = plays.filter { it.ts <= cutoff }
                 tooRecent += plays.size - eligible.size
                 val missing = withContext(Dispatchers.Default) { HistoryMerge.fill(base, eligible) }
-                years.add(ImportYear(year, plays.size, missing, waiting = false))
+                years.add(ImportYear(year, plays.size, missing, waiting = false, keep = eligible))
             } else {
                 // Not downloaded yet: everything is kept, the download sorts out what Last.fm already has
                 val missing = withContext(Dispatchers.Default) { HistoryMerge.fill(base, plays) }
-                years.add(ImportYear(year, plays.size, missing, waiting = true))
+                years.add(ImportYear(year, plays.size, missing, waiting = true, keep = plays))
             }
         }
         return ImportPlan(years, read, tooRecent)
     }
 
-    /** Keeps the missing plays of the [picked] years, and adds to the history those whose year is ready. */
+    /**
+     * Keeps the plays of the [picked] years, and adds to the history those it lacks when their year is ready.
+     * The whole export of these years is kept, not only the missing plays: if Spotify is later put before
+     * the main service (see ServiceOrder), its copy of every play is there to win.
+     */
     suspend fun apply(plan: ImportPlan, picked: Set<Int>): ImportDone {
-        val chosen = plan.years.filter { it.year in picked && it.missing.isNotEmpty() }
+        val chosen = plan.years.filter { it.year in picked && it.keep.isNotEmpty() }
         if (chosen.isEmpty()) return ImportDone(0, 0)
         val done = ImportedPlaysStore.mergeLock.withLock {
-            ImportedPlaysStore.add(chosen.flatMap { it.missing })
+            ImportedPlaysStore.add(chosen.flatMap { it.keep })
             var added = 0
             var waiting = 0
             for (y in chosen) {

@@ -53,4 +53,40 @@ class ServiceOrderTest {
         val add2 = ServiceOrder.addOn(base, mapOf("lfm" to main, "lb" to other), listOf("lb", "lfm", "sp"))
         assertTrue(add2.any { it.ts == 205L } && add2.none { it.ts == 200L })
     }
+
+    // Three sources that share some plays, each written its own way (other clock, other spelling)
+    private val lfm = listOf(s(100, "A", album = "lfm"), s(200, "B", album = "lfm"), s(300, "C", album = "lfm"))
+    private val lb = listOf(s(130, "A", album = "lb"), s(400, "D", album = "lb"), s(500, "E", album = "lb"))
+    private val sp = listOf(s(160, "A", album = "sp"), s(215, "B!", album = "sp"), s(520, "E", album = "sp"), s(900, "F", album = "sp"))
+    private fun all(order: List<String>) = ServiceOrder.combine(mapOf("lfm" to lfm, "lb" to lb, "sp" to sp), order)
+
+    /** What the app does on an order change that does not need the main service again. */
+    private fun partial(from: List<String>, to: List<String>): List<Scrobble> {
+        val local = all(from)
+        val main = ServiceOrder.mainOnly(local, lb, sp)
+        return ServiceOrder.combine(mapOf("lfm" to main, "lb" to lb, "sp" to sp), to)
+    }
+
+    @Test
+    fun partialRebuildEqualsAFullOne() {
+        val a = listOf("lfm", "lb", "sp")
+        for (to in listOf(listOf("lb", "lfm", "sp"), listOf("sp", "lfm", "lb"), listOf("lfm", "sp", "lb"), listOf("sp", "lb", "lfm"))) {
+            assertTrue(!ServiceOrder.needsMainAgain(a, to))
+            assertEquals(all(to), partial(a, to), "lfm,lb,sp -> $to")
+        }
+        // Last.fm stays behind ListenBrainz: still enough
+        assertTrue(!ServiceOrder.needsMainAgain(listOf("lb", "lfm", "sp"), listOf("lb", "sp", "lfm")))
+        assertEquals(all(listOf("lb", "sp", "lfm")), partial(listOf("lb", "lfm", "sp"), listOf("lb", "sp", "lfm")))
+    }
+
+    @Test
+    fun mainMovedForwardNeedsItsPlaysAgain() {
+        assertTrue(ServiceOrder.needsMainAgain(listOf("lb", "lfm", "sp"), listOf("lfm", "lb", "sp")))
+        assertTrue(ServiceOrder.needsMainAgain(listOf("sp", "lfm", "lb"), listOf("lfm", "sp", "lb")))
+        // Without its own copies the result would not be the right one: that is why the app downloads it again
+        val wrong = partial(listOf("lb", "lfm", "sp"), listOf("lfm", "lb", "sp"))
+        assertTrue(wrong != all(listOf("lfm", "lb", "sp")))
+        // Every play is still there once, whatever the order
+        for (o in listOf(listOf("lfm", "lb", "sp"), listOf("sp", "lb", "lfm"), listOf("lb", "sp", "lfm"))) assertEquals(6, all(o).size)
+    }
 }

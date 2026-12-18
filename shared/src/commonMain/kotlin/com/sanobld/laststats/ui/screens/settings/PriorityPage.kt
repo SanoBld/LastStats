@@ -74,7 +74,7 @@ internal object OrderJob {
     /** Years changed by the last run (null: none finished). */
     var changed by mutableStateOf<Int?>(null)
 
-    fun start() {
+    fun start(previous: List<String>) {
         if (running) return
         val container = AppContainer.instance
         running = true
@@ -83,7 +83,11 @@ internal object OrderJob {
         step = 0f
         container.appScope.launch {
             try {
-                val n = ScrobblesRepository.applyOrder { done, total ->
+                val s = container.settings
+                val user = s.get(com.sanobld.laststats.data.local.Prefs.username)
+                val key = s.get(com.sanobld.laststats.data.local.Prefs.apiKey)
+                val service = if (user.isNotEmpty() && key.isNotEmpty()) com.sanobld.laststats.data.remote.LastFmService(apiKey = key, username = user) else null
+                val n = ScrobblesRepository.applyOrder(previous, service) { done, total ->
                     step = if (total > 0) done.toFloat() / total else 1f
                     NotificationCenter.showOrderProgress(done, total)
                 }
@@ -204,9 +208,14 @@ fun PriorityPage(nav: NavController) {
             icon = { Icon(Icons.Rounded.SwapVert, null) },
             title = { Text(tx("prio_warn_t")) },
             text = {
+                val next = order.toList() + saved.filter { it !in order }
                 Text(
-                    if (merged) tx("prio_warn_merge", mapOf("main" to main, "other" to other))
-                    else tx("prio_warn_local", mapOf("main" to main)),
+                    when {
+                        // The main service goes back before a source that beat it: its plays come down again
+                        ServiceOrder.needsMainAgain(saved, next) -> tx("prio_warn_full", mapOf("main" to main))
+                        merged -> tx("prio_warn_merge", mapOf("main" to main, "other" to other))
+                        else -> tx("prio_warn_local", mapOf("main" to main))
+                    },
                 )
             },
             confirmButton = {
@@ -214,9 +223,10 @@ fun PriorityPage(nav: NavController) {
                     ask = false
                     // Sources not in use keep their place after the ones in use
                     val full = order.toList() + saved.filter { it !in order }
+                    val previous = saved
                     ServiceOrder.save(settings, full)
                     saved = ServiceOrder.order(settings)
-                    OrderJob.start()
+                    OrderJob.start(previous)
                 }) { Text(tx("prio_apply")) }
             },
             dismissButton = { TextButton({ ask = false }) { Text(com.sanobld.laststats.core.L.commonCancel) } },

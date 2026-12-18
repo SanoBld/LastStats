@@ -2214,7 +2214,7 @@
     "tx_spi_done": "{n} Spotify-Wiedergaben zu deinem Verlauf hinzugefügt",
     "tx_spi_done_waiting": "{n} Wiedergaben jetzt hinzugefügt, {w} weitere beim Download ihrer Jahre",
     "tx_spi_imported_section": "Importierte Wiedergaben",
-    "tx_spi_imported_n": "{n} Spotify-Wiedergaben auf diesem Gerät importiert",
+    "tx_spi_imported_n": "{n} Scrobbles aus deinem Spotify-Export auf diesem Gerät gespeichert",
     "tx_spi_remove": "Importierte Wiedergaben entfernen",
     "tx_spi_remove_q": "Alle aus Spotify importierten Wiedergaben werden aus deinem Verlauf entfernt. Deine Last.fm- und ListenBrainz-Wiedergaben bleiben.",
     "tx_spi_removed": "Importierte Wiedergaben entfernt",
@@ -2255,6 +2255,15 @@
     "tx_prio_warn_t": "Verlauf neu berechnen?",
     "tx_prio_warn_merge": "Deine Scrobbles werden mit der neuen Reihenfolge neu berechnet. Die von {main} sind schon auf dem Gerät: Nur {other} wird Jahr für Jahr im Hintergrund neu geladen. Das kann ein paar Minuten dauern, eine Benachrichtigung zeigt den Fortschritt.",
     "tx_prio_warn_local": "Deine Scrobbles werden mit der neuen Reihenfolge neu berechnet. Alles ist schon auf dem Gerät ({main} und der Spotify-Import): Nichts wird neu geladen.",
-    "tx_prio_ntf_progress": "Jahr {n} von {t}"
+    "tx_prio_ntf_progress": "Jahr {n} von {t}",
+    "tx_prio_warn_full": "{main} war nicht an erster Stelle: Seine Version mancher Scrobbles ist nicht mehr auf dem Gerät. Der ganze Verlauf wird deshalb Jahr für Jahr im Hintergrund neu geladen, damit nichts fehlt. Das kann etwas dauern, eine Benachrichtigung zeigt den Fortschritt.",
+    "tx_dt_origin": "Herkunft",
+    "tx_dt_formed": "Gegründet",
+    "tx_dt_born": "Geboren",
+    "tx_dt_since": "Aktiv seit",
+    "tx_dt_split": "Getrennt",
+    "tx_dt_died": "Gestorben",
+    "tx_dt_until": "Bis",
+    "tx_src_origin": "Herkunft"
   }
 }

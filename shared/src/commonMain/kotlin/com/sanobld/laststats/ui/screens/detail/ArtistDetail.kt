@@ -23,6 +23,7 @@ import kotlinx.datetime.LocalDate
 /** Top tracks (most played, or newest) and top albums of an artist. */
 @Composable
 fun ArtistSections(model: DetailModel) {
+    ArtistOriginCard(model)
     val hasPopular = model.topTracks.isNotEmpty()
     val hasRecent = model.recentSongs.isNotEmpty()
     if (hasPopular || hasRecent) {

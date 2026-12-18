@@ -2214,7 +2214,7 @@
     "tx_spi_done": "{n} écoutes Spotify ajoutées à votre historique",
     "tx_spi_done_waiting": "{n} écoutes ajoutées maintenant, {w} autres au téléchargement de leurs années",
     "tx_spi_imported_section": "Écoutes importées",
-    "tx_spi_imported_n": "{n} écoutes Spotify importées sur cet appareil",
+    "tx_spi_imported_n": "{n} écoutes de votre export Spotify gardées sur cet appareil",
     "tx_spi_remove": "Retirer les écoutes importées",
     "tx_spi_remove_q": "Toutes les écoutes importées depuis Spotify seront retirées de votre historique. Vos écoutes Last.fm et ListenBrainz restent.",
     "tx_spi_removed": "Écoutes importées retirées",
@@ -2255,6 +2255,15 @@
     "tx_prio_warn_t": "Recalculer l'historique ?",
     "tx_prio_warn_merge": "Vos écoutes vont être recalculées avec ce nouvel ordre. Celles de {main} sont déjà sur l'appareil : seul {other} est retéléchargé, année par année, en arrière-plan. Ça peut prendre quelques minutes, une notification suit l'avancement.",
     "tx_prio_warn_local": "Vos écoutes vont être recalculées avec ce nouvel ordre. Tout est déjà sur l'appareil ({main} et l'import Spotify) : rien n'est retéléchargé.",
-    "tx_prio_ntf_progress": "Année {n} sur {t}"
+    "tx_prio_ntf_progress": "Année {n} sur {t}",
+    "tx_prio_warn_full": "{main} n'était pas en premier : sa version de certaines écoutes n'est plus sur l'appareil. Tout l'historique est donc retéléchargé, année par année, en arrière-plan, pour que rien ne manque. Ça peut prendre un moment, une notification suit l'avancement.",
+    "tx_dt_origin": "Origine",
+    "tx_dt_formed": "Formé en",
+    "tx_dt_born": "Naissance",
+    "tx_dt_since": "Débuts",
+    "tx_dt_split": "Séparation",
+    "tx_dt_died": "Décès",
+    "tx_dt_until": "Jusqu'en",
+    "tx_src_origin": "origine de l'artiste"
   }
 }

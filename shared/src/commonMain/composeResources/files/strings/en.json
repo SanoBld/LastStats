@@ -2214,7 +2214,7 @@
     "tx_spi_done": "{n} Spotify plays added to your history",
     "tx_spi_done_waiting": "{n} plays added now, {w} more when their years are downloaded",
     "tx_spi_imported_section": "Imported plays",
-    "tx_spi_imported_n": "{n} Spotify plays imported on this device",
+    "tx_spi_imported_n": "{n} plays of your Spotify export kept on this device",
     "tx_spi_remove": "Remove imported plays",
     "tx_spi_remove_q": "Every play imported from Spotify will be taken out of your history. Your Last.fm and ListenBrainz plays stay.",
     "tx_spi_removed": "Imported plays removed",
@@ -2255,6 +2255,15 @@
     "tx_prio_warn_t": "Rebuild the history?",
     "tx_prio_warn_merge": "Your plays will be recalculated with this new order. {main} plays are already on the device: only {other} is downloaded again, year by year, in the background. It can take a few minutes; a notification shows the progress.",
     "tx_prio_warn_local": "Your plays will be recalculated with this new order. Everything is already on the device ({main} and the Spotify import): nothing is downloaded again.",
-    "tx_prio_ntf_progress": "Year {n} of {t}"
+    "tx_prio_ntf_progress": "Year {n} of {t}",
+    "tx_prio_warn_full": "{main} was not first: its copy of some plays is no longer on the device. The whole history is downloaded again, year by year, in the background, so nothing is missing. It can take a while; a notification shows the progress.",
+    "tx_dt_origin": "Origin",
+    "tx_dt_formed": "Formed",
+    "tx_dt_born": "Born",
+    "tx_dt_since": "Active since",
+    "tx_dt_split": "Split",
+    "tx_dt_died": "Died",
+    "tx_dt_until": "Until",
+    "tx_src_origin": "artist origin"
   }
 }

@@ -2201,7 +2201,7 @@
     "tx_spi_done": "Spotify の再生 {n} 件を履歴に追加しました",
     "tx_spi_done_waiting": "{n} 件を今追加しました。残り {w} 件は各年のダウンロード時に追加されます",
     "tx_spi_imported_section": "読み込んだ再生",
-    "tx_spi_imported_n": "この端末で読み込んだ Spotify の再生：{n} 件",
+    "tx_spi_imported_n": "Spotify エクスポートの再生 {n} 件をこの端末に保存中",
     "tx_spi_remove": "読み込んだ再生を削除",
     "tx_spi_remove_q": "Spotify から読み込んだ再生はすべて履歴から削除されます。Last.fm と ListenBrainz の再生は残ります。",
     "tx_spi_removed": "読み込んだ再生を削除しました",
@@ -2242,6 +2242,15 @@
     "tx_prio_warn_t": "履歴を計算し直しますか？",
     "tx_prio_warn_merge": "新しい順番で再生記録を計算し直します。{main} の記録はすでに端末にあるので、{other} だけを1年ずつバックグラウンドで再取得します。数分かかることがあり、進み具合は通知に表示されます。",
     "tx_prio_warn_local": "新しい順番で再生記録を計算し直します。すべて端末にあるため（{main} と Spotify の読み込み）、再取得はありません。",
-    "tx_prio_ntf_progress": "{t}年中{n}年目"
+    "tx_prio_ntf_progress": "{t}年中{n}年目",
+    "tx_prio_warn_full": "{main} が1位ではなかったため、一部の再生の {main} 版が端末にありません。何も欠けないよう、履歴全体を1年ずつバックグラウンドで再取得します。時間がかかることがあり、進み具合は通知に表示されます。",
+    "tx_dt_origin": "出身",
+    "tx_dt_formed": "結成",
+    "tx_dt_born": "生年月日",
+    "tx_dt_since": "活動開始",
+    "tx_dt_split": "解散",
+    "tx_dt_died": "死去",
+    "tx_dt_until": "活動終了",
+    "tx_src_origin": "アーティストの出身"
   }
 }

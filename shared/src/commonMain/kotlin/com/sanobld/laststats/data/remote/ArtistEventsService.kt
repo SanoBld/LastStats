@@ -31,12 +31,24 @@ data class ArtistEvents(
 }
 
 /**
+ * Where and when an artist started, from the same MusicBrainz search as the events (no extra call).
+ * [group]: a band or a duo, else a person (null: not said). [begin] / [end]: "yyyy", "yyyy-mm" or "yyyy-mm-dd".
+ */
+data class ArtistOrigin(val group: Boolean?, val place: String, val begin: String, val end: String) {
+    val isEmpty: Boolean get() = place.isEmpty() && begin.isEmpty()
+}
+
+/**
  * Concerts and festivals from MusicBrainz (free, no key). Last.fm no longer gives events in its
  * API and its web pages refuse apps, so MusicBrainz is the open source used here.
  */
 object ArtistEventsService {
     private const val TIMEOUT_MS = 8_000L
     private val cache = HashMap<String, ArtistEvents?>()
+    private val origins = HashMap<String, ArtistOrigin?>()
+
+    /** Origin of [artist] read by the last [find] (null: not found, or not looked up yet). */
+    fun originOf(artist: String): ArtistOrigin? = origins[key(artist)]
 
     private fun key(s: String): String = s.lowercase().filter { it.isLetterOrDigit() }
 
@@ -68,6 +80,20 @@ object ArtistEventsService {
         // Same name, or one of its aliases ("Maître Gims" is listed as "GIMS")
         val hit = found.firstOrNull { key(it["name"].text()) == want }
             ?: found.firstOrNull { a -> a["aliases"].asArray()?.any { key(it.asObject()?.get("name").text()) == want } == true }
+        if (hit != null) {
+            // The search already says where the artist comes from: kept for the artist page
+            val area = hit["area"].asObject()?.get("name").text()
+            val city = hit["begin-area"].asObject()?.get("name").text()
+            val life = hit["life-span"].asObject()
+            val type = hit["type"].text()
+            val o = ArtistOrigin(
+                group = when (type) { "Group", "Orchestra", "Choir" -> true; "Person" -> false; else -> null },
+                place = listOf(city, area).filter { it.isNotEmpty() }.distinct().joinToString(", "),
+                begin = life?.get("begin").text(),
+                end = life?.get("end").text(),
+            )
+            origins[want] = o.takeIf { !it.isEmpty }
+        }
         return hit?.get("id").text()
     }
 
