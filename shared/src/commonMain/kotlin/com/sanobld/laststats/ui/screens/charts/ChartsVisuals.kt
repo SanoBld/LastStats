@@ -79,7 +79,7 @@ private fun pct1(v: Double): String = ((v * 10).roundToInt() / 10.0).toString()
 private fun hh(h: Int): String = h.toString().padStart(2, '0')
 
 @Composable
-private fun rememberReveal(ms: Int, key: Any? = Unit): Float {
+internal fun rememberReveal(ms: Int, key: Any? = Unit): Float {
     val capture = com.sanobld.laststats.ui.theme.LocalCapture.current
     val a = remember(key) { Animatable(if (capture) 1f else 0f) }
     LaunchedEffect(key) { if (!capture) a.animateTo(1f, tween(ms, easing = FastOutSlowInEasing)) }
@@ -93,7 +93,7 @@ private fun palette(): List<Color> {
 }
 
 @Composable
-private fun InfoPill(text: String, icon: Boolean = false) {
+internal fun InfoPill(text: String, icon: Boolean = false) {
     val s = MaterialTheme.colorScheme
     Row(
         Modifier.clip(RoundedCornerShape(24.dp)).background(s.tertiaryContainer).padding(horizontal = 14.dp, vertical = 8.dp),

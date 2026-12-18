@@ -54,7 +54,7 @@
     </a>
 
     <h1 class="project-page-title reveal" data-i18n="bk.title">Sauvegarder mes scrobbles</h1>
-    <p class="project-page-desc reveal" data-i18n="bk.desc">Téléchargez tout votre historique Last.fm et ListenBrainz dans un fichier, fusionné comme dans l’app. Tout se passe dans votre navigateur : rien n’est envoyé ailleurs qu’à ces deux services.</p>
+    <p class="project-page-desc reveal" data-i18n="bk.desc">Téléchargez tout votre historique Last.fm et ListenBrainz, avec votre export Spotify si vous voulez, dans un fichier fusionné comme dans l’app. Tout se passe dans votre navigateur : rien n’est envoyé ailleurs qu’à Last.fm et ListenBrainz.</p>
   </section>
 
   <section class="help-section bk-section">
@@ -63,7 +63,7 @@
       <!-- 1. accounts -->
       <div class="help-card bk-card reveal">
         <h3><span class="bk-step">1</span><span data-i18n="bk.accounts.title">Vos comptes</span></h3>
-        <p data-i18n="bk.accounts.desc">Remplissez un seul compte, ou les deux pour les fusionner.</p>
+        <p data-i18n="bk.accounts.desc">Remplissez un seul compte, ou plusieurs pour les fusionner.</p>
 
         <div class="bk-accounts">
           <div class="bk-account">
@@ -99,15 +99,36 @@
               <p class="bk-hint" data-i18n-html="bk.token.hint">Il se trouve dans <a href="https://listenbrainz.org/settings/" target="_blank" rel="noopener">vos réglages ListenBrainz</a>. Il sert seulement à lire vos écoutes et n’est jamais enregistré.</p>
             </details>
           </div>
+          <!-- Spotify: a data export picked on the device, read in the browser -->
+          <div class="bk-account bk-account-wide" id="bk-sp-box">
+            <span class="bk-label">Spotify</span>
+            <p class="bk-hint" data-i18n="bk.sp.desc">Facultatif. Ajoutez votre historique Spotify, même d’avant Last.fm ou ListenBrainz : le fichier my_spotify_data.zip de votre export de données, ou ses fichiers JSON. Il est lu dans votre navigateur, rien n’est envoyé.</p>
+            <input id="bk-sp-file" type="file" accept=".zip,.json,application/zip,application/json" multiple hidden>
+            <div class="bk-sp-row">
+              <button type="button" id="bk-sp-pick" class="rel-gh md-ripple">
+                <span class="ms" aria-hidden="true">upload_file</span>
+                <span data-i18n="bk.sp.pick">Choisir l’export Spotify</span>
+              </button>
+              <button type="button" id="bk-sp-clear" class="bk-icon-btn md-ripple" aria-label="Retirer le fichier Spotify" data-i18n-aria="bk.sp.clear" hidden>
+                <span class="ms" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <p id="bk-sp-status" class="bk-hint" role="status" aria-live="polite" hidden></p>
+            <details class="bk-details">
+              <summary data-i18n="bk.sp.how">Comment obtenir ce fichier</summary>
+              <ol class="bk-steps">
+                <li data-i18n-html="bk.sp.step1">Sur <a href="https://www.spotify.com/account/privacy/" target="_blank" rel="noopener">spotify.com › Compte › Confidentialité</a>, cochez « Historique de streaming étendu » et confirmez avec l’e-mail envoyé par Spotify.</li>
+                <li data-i18n="bk.sp.step2">Attendez l’e-mail de Spotify avec le lien de téléchargement : cela peut prendre de quelques jours à quelques semaines.</li>
+                <li data-i18n="bk.sp.step3">Téléchargez my_spotify_data.zip et choisissez-le ici.</li>
+              </ol>
+            </details>
+          </div>
         </div>
 
         <div id="bk-main" class="bk-main" hidden>
-          <h4 data-i18n="bk.main.title">Service principal</h4>
-          <div class="rel-filter bk-seg" role="radiogroup" aria-label="Service principal">
-            <button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="lfm">Last.fm</button>
-            <button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="lb">ListenBrainz</button>
-          </div>
-          <p class="bk-hint" data-i18n="bk.main.hint">Toutes les écoutes du service principal sont gardées. L’autre ajoute seulement celles qui manquent : même titre et même artiste à moins d’une minute près, c’est la même écoute.</p>
+          <h4 data-i18n="bk.order.title">Ordre de priorité</h4>
+          <ol id="bk-order" class="bk-order"></ol>
+          <p class="bk-hint" data-i18n="bk.order.hint">Le premier service garde toutes ses écoutes. Les suivants ajoutent seulement celles qui manquent : même titre et même artiste à moins d’une minute près, c’est la même écoute. Comme dans l’app, Last.fm ou ListenBrainz passe d’abord, puis Spotify.</p>
         </div>
       </div>
 
@@ -245,6 +266,7 @@
   <script src="js/backup-export.js"></script>
   <script src="js/backup-pdf.js"></script>
   <script src="js/backup-images.js"></script>
+  <script src="js/backup-spotify.js"></script>
   <script src="js/backup.js"></script>
 </body>
 </html>

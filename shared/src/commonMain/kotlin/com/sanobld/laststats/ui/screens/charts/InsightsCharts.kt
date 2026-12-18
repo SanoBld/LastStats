@@ -1,6 +1,7 @@
 package com.sanobld.laststats.ui.screens.charts
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,11 +19,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,17 +33,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.fmtCompact
 import com.sanobld.laststats.core.fmtPercent
-import com.sanobld.laststats.core.nowSeconds
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.DataCache
 import com.sanobld.laststats.data.local.ScrobblesStore
@@ -50,11 +51,9 @@ import com.sanobld.laststats.data.model.Scrobble
 import com.sanobld.laststats.data.remote.LastFmService
 import com.sanobld.laststats.domain.ArtistIndex
 import com.sanobld.laststats.domain.Discovery
-import com.sanobld.laststats.domain.ForgottenArtist
 import com.sanobld.laststats.domain.GenreEvolution
 import com.sanobld.laststats.domain.InsightsEngine
 import com.sanobld.laststats.domain.Loyalty
-import com.sanobld.laststats.ui.navigation.DetailLauncher
 import com.sanobld.laststats.ui.theme.isDarkColor
 import com.sanobld.laststats.ui.theme.m3Clickable
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +81,6 @@ internal class ChartInsights(
     val grid: IntArray,
     val discovery: Discovery,
     val loyalty: Loyalty,
-    val forgotten: List<ForgottenArtist>,
 )
 
 /**
@@ -119,7 +117,6 @@ internal object InsightsLoader {
                 grid = InsightsEngine.hourWeekGrid(lists.asSequence().flatten().asIterable(), tz),
                 discovery = InsightsEngine.discovery(idx, y, tz),
                 loyalty = InsightsEngine.loyalty(idx, y),
-                forgotten = InsightsEngine.forgotten(idx, nowSeconds()),
             )
         }
     }
@@ -173,116 +170,167 @@ private object GenreTags {
     }
 }
 
-private fun monthYear(ts: Long): String {
-    val d = Instant.fromEpochSeconds(ts).toLocalDateTime(TimeZone.currentSystemDefault())
-    return "${L.months.getOrElse(d.monthNumber) { "" }} ${d.year}"
-}
-
 // ── Hour × weekday ──────────────────────────────────────────────────────────
 
-/** Plays by weekday and hour, as a grid of cells: the darker, the more you listen then. */
+/**
+ * Plays by weekday and hour: one rounded cell per hour, the deeper the colour the more you listen then.
+ * Tap a cell to read it. [share] is the picture for the share sheet: no tap, the busiest hour is shown.
+ */
 @Composable
-/** [share] is the picture for the share sheet: no tap, no hint. */
 internal fun HourWeekHeatmap(grid: IntArray, share: Boolean = false) {
     val s = MaterialTheme.colorScheme
     val days = L.weekdaysShort
     val max = grid.maxOrNull() ?: 0
+    if (max == 0) return
     val peak = grid.indices.maxByOrNull { grid[it] } ?: 0
     var sel by remember { mutableStateOf<Int?>(null) }
-    Column(Modifier.fillMaxWidth().chartCard(s, s.secondaryContainer).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tx("ins_heat_card"), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-            if (max > 0) PeakChip("🔥 ${days.getOrElse(peak / 24) { "" }} ${peak % 24}h", s.tertiaryContainer, s.onTertiaryContainer)
-        }
-        Spacer(Modifier.height(12.dp))
-        val labelW = 36.dp
+    val p = rememberReveal(900)
+    val cur = sel ?: peak
+    Column(Modifier.fillMaxWidth().chartCard(s, s.primaryContainer).padding(16.dp)) {
+        val labelW = 34.dp
         Row(Modifier.fillMaxWidth()) {
             Spacer(Modifier.width(labelW))
             for (h in listOf(0, 6, 12, 18)) {
-                Text("${h}h", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant, fontSize = 10.sp)
+                Text("${h}h", Modifier.weight(1f), fontSize = 10.sp, color = s.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         for (d in 0 until 7) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 1.5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     days.getOrElse(d) { "" }, Modifier.width(labelW), style = MaterialTheme.typography.labelSmall,
-                    color = s.onSurfaceVariant, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    color = if (cur / 24 == d) s.primary else s.onSurfaceVariant, fontWeight = FontWeight.Bold, maxLines = 1,
                 )
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     for (h in 0 until 24) {
                         val i = d * 24 + h
                         val v = grid[i]
-                        val a = if (max > 0) v.toFloat() / max else 0f
-                        val bg = when {
-                            sel == i -> s.tertiary
-                            v == 0 -> s.surfaceContainerHighest.copy(alpha = 0.6f)
-                            else -> s.primary.copy(alpha = 0.18f + 0.82f * a)
+                        val a = v.toFloat() / max
+                        val target = when {
+                            i == cur && (sel != null || share) -> s.tertiary
+                            v == 0 -> s.surfaceContainerHighest
+                            else -> s.primary.copy(alpha = (0.14f + 0.86f * a) * p)
                         }
-                        val cell = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(3.dp)).background(bg)
-                        Box(if (share) cell else cell.m3Clickable(onClick = { sel = if (sel == i) null else i }, shape = RoundedCornerShape(3.dp)))
+                        val bg by animateColorAsState(target, tween(200), label = "cell")
+                        val cell = Modifier.weight(1f).aspectRatio(0.8f).clip(RoundedCornerShape(5.dp)).background(bg)
+                        Box(if (share) cell else cell.m3Clickable(onClick = { sel = if (sel == i) null else i }, shape = RoundedCornerShape(5.dp), bounce = false))
                     }
                 }
             }
         }
-        if (share) return@Column
         Spacer(Modifier.height(10.dp))
-        val picked = sel
-        Text(
-            if (picked != null) tx("ins_heat_cell", mapOf("d" to days.getOrElse(picked / 24) { "" }, "h" to "${picked % 24}", "n" to fmtCompact(grid[picked])))
-            else tx("ins_heat_hint"),
-            style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant,
-        )
+        // Scale, from quiet to busy
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Text(tx("ins_heat_less"), fontSize = 10.sp, color = s.onSurfaceVariant)
+            Spacer(Modifier.width(6.dp))
+            for (k in 0 until 5) {
+                Box(Modifier.padding(horizontal = 1.5.dp).size(12.dp).clip(RoundedCornerShape(3.dp)).background(if (k == 0) s.surfaceContainerHighest else s.primary.copy(alpha = 0.14f + 0.86f * k / 4f)))
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(tx("ins_heat_more"), fontSize = 10.sp, color = s.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            InfoPill(
+                tx("ins_heat_cell", mapOf("d" to days.getOrElse(cur / 24) { "" }, "h" to "${cur % 24}", "n" to fmtCompact(grid[cur]))),
+                icon = true,
+            )
+        }
     }
 }
 
-// ── Discovery and loyalty ───────────────────────────────────────────────────
+// ── Discovery ───────────────────────────────────────────────────────────────
 
-@OptIn(ExperimentalLayoutApi::class)
+/** One figure of a chart, in a rounded tile with a round coloured icon (as the parts of the day). */
 @Composable
-internal fun DiscoveryCard(d: Discovery, l: Loyalty) {
+private fun FigureTile(icon: ImageVector, label: String, value: String, caption: String?, color: Color, strong: Boolean, modifier: Modifier) {
     val s = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().chartCard(s, s.secondaryContainer).padding(16.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChipStat(tx("ins_new_artists"), fmtCompact(d.total))
-            ChipStat(tx("ins_artists"), fmtCompact(l.artists))
-            ChipStat(tx("ins_top10"), "${fmtPercent(l.top10Share * 100)} %")
+    Column(
+        modifier.clip(RoundedCornerShape(24.dp)).background(if (strong) s.primaryContainer else s.surfaceContainerHighest).padding(12.dp),
+    ) {
+        Box(Modifier.size(32.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(17.dp), tint = onColor(color))
         }
-        if (l.topArtist != null && l.plays > 0) {
-            Spacer(Modifier.height(10.dp))
-            Text(
-                tx("ins_top_artist_share", mapOf("a" to l.topArtist, "p" to fmtPercent(l.topArtistShare * 100))),
-                style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant,
-            )
+        Spacer(Modifier.height(8.dp))
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = if (strong) s.onPrimaryContainer else s.onSurface, maxLines = 1)
+        Text(
+            label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            color = if (strong) s.onPrimaryContainer else s.onSurfaceVariant,
+        )
+        if (caption != null) Text(caption, fontSize = 10.sp, color = (if (strong) s.onPrimaryContainer else s.onSurfaceVariant).copy(alpha = 0.75f), maxLines = 1)
+    }
+}
+
+/**
+ * Artists heard for the first time, month by month (or year by year for all time), with three figures on top.
+ * Tap a bar to read it. [share] is the picture for the share sheet.
+ */
+@Composable
+internal fun DiscoveryCard(d: Discovery, l: Loyalty, share: Boolean = false) {
+    val s = MaterialTheme.colorScheme
+    val pal = themePalette(s, isDarkColor(s.surface))
+    val p = rememberReveal(900)
+    Column(Modifier.fillMaxWidth().chartCard(s, s.secondaryContainer).padding(16.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FigureTile(Icons.Rounded.Explore, tx("ins_new_artists"), fmtCompact(d.total), null, pal[0], true, Modifier.weight(1f))
+            FigureTile(Icons.Rounded.Groups, tx("ins_artists"), fmtCompact(l.artists), null, pal.getOrElse(2) { s.secondary }, false, Modifier.weight(1f))
+            FigureTile(Icons.Rounded.Star, tx("ins_top10"), "${fmtPercent(l.top10Share * 100)} %", tx("ins_of_plays"), pal.getOrElse(4) { s.tertiary }, false, Modifier.weight(1f))
         }
         val buckets = d.buckets
         if (buckets.isNotEmpty() && buckets.any { it.second > 0 }) {
-            Spacer(Modifier.height(14.dp))
-            Text(tx("ins_new_by_period"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            val max = buckets.maxOf { it.second }.coerceAtLeast(1)
-            val best = buckets.maxByOrNull { it.second }?.first
             val months = buckets.size == 12 && buckets.first().first == 1
-            Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
-                for ((k, v) in buckets) {
-                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                        if (v > 0) Text(fmtCompact(v), fontSize = 9.sp, color = s.onSurfaceVariant, maxLines = 1)
-                        // The bar takes at most 85 % of the height, so the number above it always fits
-                        val frac = (v.toFloat() / max).coerceIn(0.03f, 1f) * 0.85f
+            fun name(k: Int) = if (months) L.months.getOrElse(k) { "" } else "$k"
+            fun short(k: Int) = if (months) L.months.getOrElse(k) { "" }.take(3) else if (buckets.size > 6) "'${(k % 100).toString().padStart(2, '0')}" else "$k"
+            var sel by remember(buckets) { mutableStateOf<Int?>(null) }
+            val best = buckets.indices.maxByOrNull { buckets[it].second } ?: 0
+            val cur = sel ?: best
+            val maxV = buckets.maxOf { it.second }.coerceAtLeast(1)
+            Spacer(Modifier.height(18.dp))
+            Text(tx(if (months) "ins_new_by_month" else "ins_new_by_year"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().height(140.dp), verticalAlignment = Alignment.Bottom) {
+                for ((i, kv) in buckets.withIndex()) {
+                    val (k, v) = kv
+                    val ratio = v.toFloat() / maxV
+                    val isCur = i == cur
+                    val col = Modifier.weight(1f)
+                    Column(
+                        if (share) col else col.m3Clickable(onClick = { sel = if (sel == i) null else i }, bounce = false),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
+                    ) {
+                        if (isCur && v > 0) Text(fmtCompact(v), fontSize = 10.sp, color = s.tertiary, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        Spacer(Modifier.height(4.dp))
+                        val colors = if (isCur) listOf(s.tertiary, s.tertiary.copy(alpha = 0.6f))
+                        else listOf(s.primary.copy(alpha = 0.4f + 0.6f * ratio), s.primaryContainer)
                         Box(
-                            Modifier.fillMaxWidth().fillMaxHeight(frac)
-                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                .background(if (k == best) s.tertiary else s.primary.copy(alpha = 0.75f)),
+                            Modifier.padding(horizontal = 2.dp).fillMaxWidth().height((6f + 100f * ratio * p).dp)
+                                .clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(colors)),
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            short(k), fontSize = 9.sp, maxLines = 1, textAlign = TextAlign.Center,
+                            color = if (isCur) s.tertiary else s.onSurfaceVariant, fontWeight = if (isCur) FontWeight.ExtraBold else FontWeight.SemiBold,
                         )
                     }
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for ((k, _) in buckets) {
-                    val label = if (months) L.months.getOrElse(k) { "" }.take(3) else if (buckets.size > 6) "'${(k % 100).toString().padStart(2, '0')}" else "$k"
-                    Text(label, Modifier.weight(1f), fontSize = 9.sp, color = s.onSurfaceVariant, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                }
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                InfoPill(tx("ins_disc_cell", mapOf("k" to name(buckets[cur].first), "n" to fmtCompact(buckets[cur].second))))
+            }
+        }
+        if (l.topArtist != null && l.plays > 0) {
+            Spacer(Modifier.height(14.dp))
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(s.tertiaryContainer).padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Star, null, Modifier.size(18.dp), tint = s.onTertiaryContainer)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    tx("ins_top_artist_share", mapOf("a" to l.topArtist, "p" to fmtPercent(l.topArtistShare * 100))),
+                    style = MaterialTheme.typography.bodySmall, color = s.onTertiaryContainer, fontWeight = FontWeight.SemiBold,
+                )
             }
         }
         if (d.firstYear) {
@@ -292,103 +340,78 @@ internal fun DiscoveryCard(d: Discovery, l: Loyalty) {
     }
 }
 
-// ── Forgotten artists ───────────────────────────────────────────────────────
-
-@Composable
-/** [share] is the picture for the share sheet: the first 10, without links or the "show all" button. */
-internal fun ForgottenCard(list: List<ForgottenArtist>, share: Boolean = false) {
-    val s = MaterialTheme.colorScheme
-    var all by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().chartCard(s, s.secondaryContainer).padding(vertical = 8.dp)) {
-        val shown = if (share) list.take(10) else if (all) list else list.take(6)
-        for ((i, a) in shown.withIndex()) {
-            val row = Modifier.fillMaxWidth()
-            Row(
-                (if (share) row else row.m3Clickable(onClick = { DetailLauncher.open("artists", a.name, "") }, shape = RoundedCornerShape(20.dp)))
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(32.dp).clip(CircleShape).background(s.primaryContainer), contentAlignment = Alignment.Center) {
-                    Text("${i + 1}", color = s.onPrimaryContainer, fontWeight = FontWeight.Black, fontSize = 13.sp)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(a.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        tx("ins_forgot_line", mapOf("n" to fmtCompact(a.plays), "y" to "${a.peakYear}", "d" to monthYear(a.lastTs))),
-                        style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, maxLines = 2,
-                    )
-                }
-                if (!share) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = s.onSurfaceVariant)
-            }
-        }
-        if (!share && list.size > 6) {
-            TextButton(onClick = { all = !all }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text(if (all) tx("ins_show_less") else tx("ins_show_all", mapOf("n" to "${list.size}")))
-            }
-        }
-    }
-}
-
 // ── Genres over time ────────────────────────────────────────────────────────
 
-/** Stacked bands, one per genre: each year is split between the main genres of the history. */
+/**
+ * One rounded bar per year, split between the main genres of the history. Tap a genre to follow it from year
+ * to year. [share] is the picture for the share sheet.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun GenreStreamChart(evo: GenreEvolution) {
+internal fun GenreYearsChart(evo: GenreEvolution, share: Boolean = false) {
     val s = MaterialTheme.colorScheme
-    val tones = themePalette(s, isDarkColor(s.surface))
-    val colors = evo.tags.indices.map { tones.getOrElse(it) { s.outline } }
-    Column(Modifier.fillMaxWidth().chartCard(s, s.secondaryContainer).padding(16.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp))) {
-            val n = evo.years.size
-            if (n < 2) return@Canvas
-            val w = size.width
-            val h = size.height
-            fun x(i: Int) = w * i / (n - 1)
-            val lower = FloatArray(n)
-            for (t in evo.tags.indices) {
-                val upper = FloatArray(n) { i -> lower[i] + evo.shares[i][t].toFloat() }
-                val path = Path().apply {
-                    moveTo(x(0), h * (1f - upper[0]))
-                    for (i in 1 until n) lineTo(x(i), h * (1f - upper[i]))
-                    for (i in n - 1 downTo 0) lineTo(x(i), h * (1f - lower[i]))
-                    close()
-                }
-                drawPath(path, colors[t])
-                for (i in 0 until n) lower[i] = upper[i]
-            }
-            // Thin separators on each year
-            for (i in 1 until n - 1) drawLine(Color.White.copy(alpha = 0.25f), Offset(x(i), 0f), Offset(x(i), h), strokeWidth = 1f)
-        }
-        Spacer(Modifier.height(6.dp))
-        // Every year when they fit, else the first, the middle and the last
-        val ys = evo.years
-        val labels = if (ys.size <= 6) ys else listOf(ys.first(), ys[ys.size / 2], ys.last())
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            for (y in labels) Text("$y", style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
-        }
-        Spacer(Modifier.height(12.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((t, tag) in evo.tags.withIndex()) {
-                val first = evo.shares.first()[t]
-                val last = evo.shares.last()[t]
-                val arrow = when {
-                    last - first > 0.03 -> " ↑"
-                    first - last > 0.03 -> " ↓"
-                    else -> ""
-                }
+    val pal = themePalette(s, isDarkColor(s.surface))
+    val colors = evo.tags.indices.map { pal.getOrElse(it) { s.outline } }
+    var sel by remember(evo) { mutableStateOf<Int?>(null) }
+    val p = rememberReveal(900)
+    Column(Modifier.fillMaxWidth().chartCard(s, s.tertiaryContainer).padding(16.dp)) {
+        // Legend: also the way to pick a genre
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((i, tag) in evo.tags.withIndex()) {
+                val on = sel == i
+                val chip = Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) s.primaryContainer else s.surfaceContainerHighest)
                 Row(
-                    Modifier.clip(RoundedCornerShape(28.dp)).background(s.surfaceContainerHighest.copy(alpha = 0.7f)).padding(horizontal = 10.dp, vertical = 5.dp),
+                    (if (share) chip else chip.m3Clickable(onClick = { sel = if (on) null else i }, shape = RoundedCornerShape(20.dp)))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(colors[t]))
+                    Box(Modifier.size(10.dp).background(colors[i], CircleShape))
                     Spacer(Modifier.width(6.dp))
-                    Text("$tag · ${fmtPercent(last * 100)} %$arrow", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    Text(tag, style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) s.onPrimaryContainer else s.onSurface, maxLines = 1)
                 }
             }
         }
+        Spacer(Modifier.height(14.dp))
+        for ((yi, year) in evo.years.withIndex()) {
+            val row = evo.shares[yi]
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("$year", Modifier.width(42.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = s.onSurfaceVariant)
+                Box(Modifier.weight(1f).height(26.dp).clip(RoundedCornerShape(14.dp)).background(s.surfaceContainerHighest)) {
+                    Row(Modifier.fillMaxWidth(p.coerceAtLeast(0.01f)).height(26.dp)) {
+                        for ((i, v) in row.withIndex()) {
+                            if (v <= 0.0) continue
+                            val dim = sel != null && sel != i
+                            Box(
+                                Modifier.weight(v.toFloat().coerceAtLeast(0.001f)).height(26.dp).padding(end = 2.dp)
+                                    .background(if (dim) colors[i].copy(alpha = 0.22f) else colors[i]),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (v >= 0.14 && !dim) Text("${(v * 100).toInt()}%", fontSize = 10.sp, fontWeight = FontWeight.Black, color = onColor(colors[i]), maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        val first = evo.years.first()
+        val last = evo.years.last()
+        val pick = sel
+        val text = if (pick != null) {
+            tx(
+                "ins_genre_trend",
+                mapOf(
+                    "g" to evo.tags[pick], "y1" to "$first", "y2" to "$last",
+                    "a" to "${(evo.shares.first()[pick] * 100).toInt()}", "b" to "${(evo.shares.last()[pick] * 100).toInt()}",
+                ),
+            )
+        } else {
+            val lastRow = evo.shares.last()
+            val top = lastRow.indices.maxByOrNull { lastRow[it] } ?: 0
+            tx("ins_genre_latest", mapOf("y" to "$last", "g" to evo.tags[top], "p" to "${(lastRow[top] * 100).toInt()}"))
+        }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { InfoPill(text) }
         Spacer(Modifier.height(8.dp))
-        Text(tx("ins_genres_note", mapOf("y" to "${evo.years.last()}")), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
+        Text(tx("ins_genres_src"), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }

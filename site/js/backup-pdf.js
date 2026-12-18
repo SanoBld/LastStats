@@ -257,7 +257,7 @@
 
     // Header
     const list = r.list;
-    const who = Object.entries(r.users).map(([k, u]) => (k === 'lfm' ? 'Last.fm' : 'ListenBrainz') + ': ' + u).join(', ');
+    const who = Object.entries(r.users).map(([k, u]) => ({ lfm: 'Last.fm', lb: 'ListenBrainz', sp: 'Spotify' }[k] || k) + (u ? ': ' + u : '')).join(', ');
     const pillW = widthOf('LastStats', 9, true) + 20;
     roundRect(page, W / 2 - pillW / 2, y - 18, pillW, 18, 9, TINT);
     text(page, 'LastStats', W / 2, y - 12.5, 9, { bold: true, color: ACCENT, align: 'center' });
@@ -372,7 +372,7 @@
     need(60);
     text(page, L.history, M, y, 13, { bold: true }); y -= 14;
     header();
-    const SRC = { lfm: 'Last.fm', lb: 'ListenBrainz' };
+    const SRC = { lfm: 'Last.fm', lb: 'ListenBrainz', sp: 'Spotify' };
     const dateOpts = { dateStyle: 'medium', timeStyle: 'short' };
     const total = list.length;
     for (let i = total - 1, done = 0; i >= 0; i--, done++) {

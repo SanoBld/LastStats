@@ -1,7 +1,7 @@
 package com.sanobld.laststats.data.repository
 
 import com.sanobld.laststats.core.looksLikeZip
-import com.sanobld.laststats.core.readZipTexts
+import com.sanobld.laststats.core.forEachZipText
 import com.sanobld.laststats.data.local.ImportedPlaysStore
 import com.sanobld.laststats.data.local.ScrobblesStore
 import com.sanobld.laststats.data.model.Scrobble
@@ -61,12 +61,15 @@ object SpotifyImport {
 
     /** Reads a picked file: the zip of the export or one of its JSON files. */
     suspend fun read(name: String, bytes: ByteArray): ImportRead = withContext(Dispatchers.Default) {
-        val texts: Collection<String> = if (looksLikeZip(bytes) || name.lowercase().endsWith(".zip")) {
-            readZipTexts(bytes) { SpotifyHistory.isHistoryFile(it) }?.values ?: return@withContext ImportRead.ZipUnsupported
+        val parts = ArrayList<SpotifyPlays>()
+        if (looksLikeZip(bytes) || name.lowercase().endsWith(".zip")) {
+            // One file of the archive at a time: only its plays are kept, not its text
+            val ok = forEachZipText(bytes, { SpotifyHistory.isHistoryFile(it) }) { _, text -> SpotifyHistory.parse(text)?.let { parts.add(it) } }
+            if (!ok) return@withContext ImportRead.ZipUnsupported
         } else {
-            listOf(bytes.decodeToString())
+            SpotifyHistory.parse(bytes.decodeToString())?.let { parts.add(it) }
         }
-        val plays = SpotifyHistory.parseAll(texts)
+        val plays = SpotifyHistory.combine(parts)
         if (plays.files == 0) ImportRead.NotSpotify else ImportRead.Ok(plays)
     }
 

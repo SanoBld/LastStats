@@ -33,19 +33,20 @@
 ## v5.1.0
 
 ### New
-- **You vs you:** compare two years of your own listening (button at the top of Charts): how close they are, plays, artists, new artists, your top 5 side by side, and who rose or fell in between
-- **Import your Spotify history:** add the "Extended streaming history" of your Spotify data export (the zip or its JSON files), even the years before Last.fm or ListenBrainz. Only the plays missing from your history are added, and they stay when a year is downloaded again. No need to download your whole history first: plays of a year not downloaded yet are kept and join it with the download. Imported plays are saved in history backups too. A step-by-step guide shows how to get the file. In Settings › Connections › Spotify, and in the welcome tour
+- **Me vs me:** compare two years of your own listening (button at the top of Charts): a similarity ring between the two years, each figure as a duel bar (plays, artists, new artists, weight of your top 10), both top 5s with artist pictures, and who rose or fell in between
+- **Import your Spotify history:** add the "Extended streaming history" of your Spotify data export (the zip or its JSON files), even the years before Last.fm or ListenBrainz. Only the plays missing from your history are added, and they stay when a year is downloaded again. No need to download your whole history first: plays of a year not downloaded yet are kept and join it with the download. Imported plays are saved in history backups too. A step-by-step guide shows how to get the file. In Settings › Connections › Spotify, and in the welcome tour. Big exports are read one file at a time, so they no longer risk running out of memory
 - Priority between services: your main service (Last.fm or ListenBrainz) first, then the other one when merged, then Spotify, which only fills the gaps. Imported plays can be removed at any time
-- **Forgotten artists** in Charts: artists you played a lot and have not heard for 6 months, with their top year and the last time you played them
-- **Your week, hour by hour** in Charts: a day × hour map of when you listen
-- **Discovery and loyalty** in Charts: new artists each month (or each year), how many artists you played, and the weight of your top 10
-- **Your genres over the years** in Charts: how the main genres of your top artists changed, year by year
-- The new charts (hour by hour, discovery, genres over the years, forgotten artists) can be shared as a picture, like the others
+- **Your discoveries** in Charts: artists you played for the first time, month by month (or year by year), with how many artists you played and the share of your top 10. Tap a bar to read it
+- **Your genres over the years** in Charts: one bar per year split between your main genres. Tap a genre to follow it from year to year
+- **Your week, hour by hour** in Charts, at the end: a day × hour map of when you listen. Tap a square to read it
+- The new charts can be shared as a picture, like the others
+- **Website:** the backup page can add your Spotify export to your Last.fm and ListenBrainz history, and you choose the order of priority of the services. The zip is opened in your browser, nothing is sent. The file for the app keeps the Spotify plays apart, as the app's own backups do
 
 ### App
 - Faster start: the app no longer reads your whole scrobble history when it opens, only this year and the last one. Older years load the first time a screen needs them
 - Recaps, widgets, the dashboard and the item pages find the scrobbles of a period much faster
 - New notification icon with the current LastStats logo, centred and sharp in the status bar and in the notifications
+- Small error messages (no network, an image that did not draw, a profile not found…) now come with a light touch of humour, in every language
 
 ### Website
 - New screenshot and video viewer in the Material You style: a blurred backdrop tinted with the site colours, the picture in a rounded card that springs in, a floating toolbar (zoom in / out, open the original, close) and the hint shown as a chip

@@ -35,7 +35,6 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.HistoryToggleOff
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Equalizer
@@ -189,10 +188,9 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
             add(ExportKind("busiest", tx("cx_busiest"), Icons.Rounded.EmojiEvents))
         }
         val ins = insights?.takeIf { it.year == (if (state.isAllTime) null else state.selectedYear) }
-        if (ins != null && ins.grid.any { it > 0 }) add(ExportKind("heatmap", tx("ins_heat_title"), Icons.Rounded.GridView))
         if (ins != null && ins.loyalty.plays > 0) add(ExportKind("discovery", tx("ins_disc_title"), Icons.Rounded.Explore))
         if (genres != null) add(ExportKind("genre_years", tx("ins_genres_title"), Icons.Rounded.Timeline))
-        if (!insights?.forgotten.isNullOrEmpty()) add(ExportKind("forgotten", tx("ins_forgot_title"), Icons.Rounded.HistoryToggleOff))
+        if (ins != null && ins.grid.any { it > 0 }) add(ExportKind("heatmap", tx("ins_heat_title"), Icons.Rounded.GridView))
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -279,10 +277,10 @@ private fun ChartExport(
     genres: com.sanobld.laststats.domain.GenreEvolution?,
     onDone: () -> Unit,
 ) {
-    // Genres over the years and forgotten artists cover the whole history, whatever the period picked
+    // Genres over the years cover the whole history, whatever the period picked
     val badge = when {
         id == "genre_years" && genres != null -> "${genres.years.first()}–${genres.years.last()}"
-        id == "forgotten" || state.isAllTime -> tx("ui_all_time")
+        state.isAllTime -> tx("ui_all_time")
         else -> "${state.selectedYear}"
     }
     val footer = "${L.chartsExportGeneratedOn} ${fmtDateDmy(today)}"
@@ -294,9 +292,8 @@ private fun ChartExport(
             Box(Modifier.fillMaxWidth()) {
                 when (id) {
                     "heatmap" -> insights?.let { HourWeekHeatmap(it.grid, share = true) }
-                    "discovery" -> insights?.let { DiscoveryCard(it.discovery, it.loyalty) }
-                    "genre_years" -> genres?.let { GenreStreamChart(it) }
-                    "forgotten" -> insights?.let { ForgottenCard(it.forgotten, share = true) }
+                    "discovery" -> insights?.let { DiscoveryCard(it.discovery, it.loyalty, share = true) }
+                    "genre_years" -> genres?.let { GenreYearsChart(it, share = true) }
                     else -> ChartBody(id, state, today)
                 }
             }
@@ -391,16 +388,6 @@ private fun chartSections(
     })
     // Insights of the period: only when the history of that period is on the device
     val ins = insights?.takeIf { it.year == (if (state.isAllTime) null else state.selectedYear) }
-    if (ins != null && ins.grid.any { it > 0 }) {
-        out.add(Section(11, false) { ChartSec(11, tx("ins_heat_title"), Icons.Rounded.GridView, tx("ins_heat_sub")) { HourWeekHeatmap(ins.grid) } })
-    }
-    if (ins != null && ins.loyalty.plays > 0) {
-        out.add(Section(12, false) {
-            ChartSec(12, tx("ins_disc_title"), Icons.Rounded.Explore, tx(if (ins.year == null) "ins_disc_sub_all" else "ins_disc_sub_year")) {
-                DiscoveryCard(ins.discovery, ins.loyalty)
-            }
-        })
-    }
     if (state.hourly?.values?.any { it > 0 } == true) out.add(Section(5, true) { ChartSec(5, tx("cx_daypart"), Icons.Rounded.WbTwilight) { ChartBody("daypart", state, today) } })
     if (state.weekday?.values?.any { it > 0 } == true) out.add(Section(10, true) { ChartSec(10, tx("cx_weekend"), Icons.Rounded.Weekend) { ChartBody("weekend", state, today) } })
     out.add(Section(2, true) {
@@ -426,7 +413,14 @@ private fun chartSections(
         out.add(Section(13, false) {
             ChartSec(13, tx("ins_genres_title"), Icons.Rounded.Timeline, tx("ins_genres_sub")) {
                 val g = genres
-                if (g != null) GenreStreamChart(g) else SkeletonBlock(height = 220.dp)
+                if (g != null) GenreYearsChart(g) else SkeletonBlock(height = 220.dp)
+            }
+        })
+    }
+    if (ins != null && ins.loyalty.plays > 0) {
+        out.add(Section(12, false) {
+            ChartSec(12, tx("ins_disc_title"), Icons.Rounded.Explore, tx(if (ins.year == null) "ins_disc_sub_all" else "ins_disc_sub_year")) {
+                DiscoveryCard(ins.discovery, ins.loyalty)
             }
         })
     }
@@ -455,11 +449,9 @@ private fun chartSections(
         out.add(Section(8, true) { ChartSec(8, tx("cx_intensity"), Icons.Rounded.BarChart) { ChartBody("intensity", state, today) } })
         out.add(Section(9, true) { ChartSec(9, tx("cx_busiest"), Icons.Rounded.EmojiEvents) { ChartBody("busiest", state, today) } })
     }
-    val forgotten = insights?.forgotten.orEmpty()
-    if (forgotten.isNotEmpty()) {
-        out.add(Section(14, false) {
-            ChartSec(14, tx("ins_forgot_title"), Icons.Rounded.HistoryToggleOff, tx("ins_forgot_sub")) { ForgottenCard(forgotten) }
-        })
+    // A detail of the habits: after the main charts
+    if (ins != null && ins.grid.any { it > 0 }) {
+        out.add(Section(11, false) { ChartSec(11, tx("ins_heat_title"), Icons.Rounded.GridView, tx("ins_heat_sub")) { HourWeekHeatmap(ins.grid) } })
     }
     return out
 }

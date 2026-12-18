@@ -5,7 +5,8 @@ fun looksLikeZip(bytes: ByteArray): Boolean =
     bytes.size >= 4 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()
 
 /**
- * The text (UTF-8) of the entries of a zip archive whose path passes [wanted], by path.
- * Null when this platform cannot read zip files or the archive is broken.
+ * Gives [block] the text (UTF-8) of each entry of a zip archive whose path passes [wanted], one at a time, so a
+ * big archive never sits in memory as text all at once. False when this platform cannot read zip files or the
+ * archive is broken.
  */
-expect fun readZipTexts(bytes: ByteArray, wanted: (String) -> Boolean): Map<String, String>?
+expect fun forEachZipText(bytes: ByteArray, wanted: (String) -> Boolean, block: (path: String, text: String) -> Unit): Boolean

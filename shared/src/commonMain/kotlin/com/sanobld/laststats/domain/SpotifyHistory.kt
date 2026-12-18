@@ -47,20 +47,14 @@ object SpotifyHistory {
     }
 
     /** Reads several files at once. Files that are not a Spotify history are skipped. */
-    fun parseAll(texts: Collection<String>): SpotifyPlays {
-        val plays = ArrayList<Scrobble>()
-        var short = 0
-        var pods = 0
-        var files = 0
-        for (t in texts) {
-            val r = parse(t) ?: continue
-            plays.addAll(r.plays)
-            short += r.tooShort
-            pods += r.podcasts
-            files++
-        }
+    fun parseAll(texts: Collection<String>): SpotifyPlays = combine(texts.mapNotNull { parse(it) })
+
+    /** The plays of several files read with [parse], oldest first. */
+    fun combine(parts: List<SpotifyPlays>): SpotifyPlays {
+        val plays = ArrayList<Scrobble>(parts.sumOf { it.plays.size })
+        for (p in parts) plays.addAll(p.plays)
         plays.sortBy { it.ts }
-        return SpotifyPlays(plays, short, pods, files)
+        return SpotifyPlays(plays, parts.sumOf { it.tooShort }, parts.sumOf { it.podcasts }, parts.sumOf { it.files })
     }
 
     /** Reads one file. Null when it is not a Spotify listening history. */

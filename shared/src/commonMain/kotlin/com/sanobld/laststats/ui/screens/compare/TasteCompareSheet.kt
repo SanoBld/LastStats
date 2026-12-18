@@ -349,7 +349,7 @@ private fun Person(avatar: String, name: String, color: androidx.compose.ui.grap
 
 /** The score fills its ring and counts up; a light tick every 10 % and a firmer one at the end. */
 @Composable
-private fun ScoreRing(score: Double, track: androidx.compose.ui.graphics.Color, fill: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, size: androidx.compose.ui.unit.Dp = 156.dp, animate: Boolean = true) {
+internal fun ScoreRing(score: Double, track: androidx.compose.ui.graphics.Color, fill: androidx.compose.ui.graphics.Color, text: androidx.compose.ui.graphics.Color, size: androidx.compose.ui.unit.Dp = 156.dp, animate: Boolean = true) {
     val target = score.toFloat().coerceIn(0f, 1f)
     val still = LocalReducedMotion.current || LocalCapture.current || !animate
     val progress = remember { Animatable(if (still) target else 0f) }
