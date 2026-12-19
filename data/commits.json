@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-19T11:36:51Z",
+  "updated": "2026-12-19T11:37:33Z",
   "commits": [
+    {
+      "sha": "453dc8c472083e7196980de395e1ce5c17116b05",
+      "message": "feat: Enhance dashboard with colorful stats and customizable pulse settings\n\n- Introduced colorful stat cards in the dashboard, allowing users to toggle between standard and colorful views.\n- Added settings for pulse period and tiles, enabling users to customize the activity card displayed on the dashboard.\n- Updated the DashPulseSection to reflect the selected pulse period and display relevant data accordingly.\n- Enhanced the user onboarding flow to include options for showing pulse and colorful stats.\n- Improved the RecentRow and StatGrid components to support the new colorful theme and maintain visual consistency.",
+      "date": "2026-12-19T11:37:04Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/453dc8c472083e7196980de395e1ce5c17116b05",
+      "tags": []
+    },
     {
       "sha": "2443fb95cba9b1b5818d910ffa63319b39cef6b3",
       "message": "feat: Introduire LocalClock pour une gestion optimisée du temps local dans l'application",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/cfb89b68a0021dfdefa8357889596f5ee5123af6",
-      "tags": []
-    },
-    {
-      "sha": "98a9cb3367b7b38ba8dabb9985d75e9e368d2eec",
-      "message": "feat: ajout de la prise en charge des recherches récentes et des suggestions dans plusieurs langues, amélioration de l'affichage des résultats",
-      "date": "2026-10-11T17:41:28Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/98a9cb3367b7b38ba8dabb9985d75e9e368d2eec",
       "tags": []
     }
   ]
