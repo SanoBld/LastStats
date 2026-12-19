@@ -96,6 +96,12 @@ object Prefs {
     val showNowPlaying = BoolPref("ls_show_nowplay", true)
     val showRecent = BoolPref("ls_show_recent", true)
     val showPulse = BoolPref("ls_show_pulse", true)
+    /** Period of the activity card: 7d, 30d, month or year. */
+    val pulsePeriod = StringPref("ls_pulse_period", "7d")
+    /** The three tiles under the activity card (ids of PulseTileIds). */
+    val pulseTiles = ListPref("ls_pulse_tiles")
+    /** Stat cards, recent plays and tiles in the colours of the theme, with pictures. Off: the plain look. */
+    val dashColorful = BoolPref("ls_dash_colorful", true)
     val showStats = BoolPref("ls_show_stats", true)
     val showFriends = BoolPref("ls_show_friends", true)
     val showDiscover = BoolPref("ls_show_discover", true)

@@ -77,6 +77,12 @@ class AppState(
                 if (!settings.contains(Prefs.sectionOrder)) settings.put(Prefs.sectionOrder, listOf("stats", "recent", "discover", "friends", "chart"))
                 // Animated covers stay on the detail pages; the dashboard header shows a still picture
                 if (!settings.contains(Prefs.dashMotion)) settings.put(Prefs.dashMotion, false)
+                // The numbers first: the activity card covers the recent days, the cards the all-time tops and the
+                // total ("last track" would only repeat the first line of the recent plays right below)
+                if (!settings.contains(Prefs.statCards)) settings.put(Prefs.statCards, listOf("top_artist", "top_album", "top_track", "total"))
+                // One notification a week is welcome; one every evening is a lot when you are just trying the app.
+                // Still offered on the notifications step of the welcome tour.
+                if (!settings.contains(Prefs.notifDailyEnabled)) settings.put(Prefs.notifDailyEnabled, false)
                 // Modest phone or computer: handled by LiteMode ("auto"), which can be turned off in the settings
             }
             settings.put(Prefs.newUserDefaults, true)

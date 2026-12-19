@@ -33,6 +33,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -159,7 +162,11 @@ fun buildStatCards(
 
 /** Number that counts up to [target] once, then follows changes. */
 @Composable
-fun RollingNumber(target: Long, prefix: String, suffix: String, modifier: Modifier = Modifier) {
+fun RollingNumber(
+    target: Long, prefix: String, suffix: String, modifier: Modifier = Modifier,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleLarge,
+    color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+) {
     var start by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { start = true }
     val v by animateFloatAsState(
@@ -170,7 +177,8 @@ fun RollingNumber(target: Long, prefix: String, suffix: String, modifier: Modifi
     Text(
         text = prefix + fmtFull(v.toLong()) + suffix,
         modifier = modifier,
-        style = MaterialTheme.typography.titleLarge,
+        style = style,
+        color = color,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -202,3 +210,65 @@ fun DashStatCard(data: StatCardData, modifier: Modifier = Modifier, onClick: (()
         }
     }
 }
+
+/**
+ * One stat card in the colours of the theme: each card takes the next accent (primary, secondary,
+ * tertiary) as a soft wash, its icon sits in a tinted square, numbers are big and coloured, and the
+ * cards about an artist, album or track show its picture.
+ */
+@Composable
+fun DashStatCardColorful(data: StatCardData, index: Int, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val s = MaterialTheme.colorScheme
+    val accent = when (index % 3) {
+        0 -> s.primary
+        1 -> s.secondary
+        else -> s.tertiary
+    }
+    val bg = accent.copy(alpha = 0.12f).compositeOver(s.surfaceContainer)
+    val picture: Triple<String, String, String>? = when (val tg = data.target) {
+        is StatTarget.Artist -> Triple("artists", tg.name, "")
+        is StatTarget.Album -> Triple("albums", tg.name, tg.artist)
+        is StatTarget.Track -> Triple("tracks", tg.name, tg.artist)
+        else -> null
+    }
+    M3PressCard(modifier = modifier.fillMaxWidth().height(132.dp), color = bg, radius = 26.dp, padding = 14.dp, onClick = onClick) {
+        Column(Modifier.fillMaxSize()) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                if (picture != null) {
+                    val art by com.sanobld.laststats.ui.components.rememberResolvedImage(picture.first, picture.second, picture.third)
+                    com.sanobld.laststats.ui.components.M3NetImage(
+                        url = art, size = 40.dp, seed = picture.second + picture.third,
+                        fallback = { IconSquare(data.icon, accent) },
+                    )
+                } else {
+                    IconSquare(data.icon, accent)
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    data.label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                    color = s.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            if (data.rawInt != null) {
+                RollingNumber(data.rawInt, data.prefix, data.suffix, style = MaterialTheme.typography.headlineSmall, color = accent)
+            } else {
+                Text(data.value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (!data.sub.isNullOrEmpty()) {
+                Text(data.sub, style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconSquare(icon: ImageVector, accent: androidx.compose.ui.graphics.Color) {
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(accent.copy(alpha = 0.18f)),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        Icon(icon, null, tint = accent, modifier = Modifier.size(20.dp))
+    }
+}
+

@@ -202,6 +202,7 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
     val showNow by settings.collectAsState(Prefs.showNowPlaying)
     val showStats by settings.collectAsState(Prefs.showStats)
     val showPulse by settings.collectAsState(Prefs.showPulse)
+    val colorful by settings.collectAsState(Prefs.dashColorful)
     val showRecent by settings.collectAsState(Prefs.showRecent)
     val showFriends by settings.collectAsState(Prefs.showFriends)
     val cards by settings.collectAsState(Prefs.statCards)
@@ -269,7 +270,7 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
                 item(key = "pulse") {
                     Box(Modifier.animateItem().padding(top = 8.dp)) {
                         com.sanobld.laststats.ui.theme.M3Reveal(once = "dash:pulse", delayMs = 80) {
-                            DashPulseSection(state.total, onOpenWeek = { openRecapStory(nav, 1) })
+                            DashPulseSection(state.total, onOpen = { period -> openRecapStory(nav, if (period == "7d") 1 else 2) })
                         }
                     }
                 }
@@ -294,7 +295,7 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
                         if (statCards.isEmpty()) {
                             M3EmptyState(Icons.Rounded.Equalizer, L.dashStats)
                         } else {
-                            StatGrid(statCards)
+                            StatGrid(statCards, colorful)
                         }
                         }
                         }
@@ -308,9 +309,13 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
                     if (state.recent.isEmpty()) {
                         item(key = "recent_empty") { M3EmptyState(Icons.Rounded.Equalizer, tx("dash_recent")) }
                     } else {
-                        itemsIndexed(state.recent.take(10), key = { i, it -> "r_${i}_" + it.name + it.artist + it.playedAt }) { i, t ->
+                        val shown = state.recent.take(10)
+                        itemsIndexed(shown, key = { i, it -> "r_${i}_" + it.name + it.artist + it.playedAt }) { i, t ->
                             Box(Modifier.animateItem()) { com.sanobld.laststats.ui.theme.M3Reveal(once = "dash:recent:$i", delayMs = 120 + 30 * order.indexOf("recent").coerceAtLeast(0) + 40 + i * 35) {
-                            RecentRow(t.name, t.artist, t.image.real, t.nowPlaying, fmtTrackDateLocal(t.playedAt, t.playedAtText)) {
+                            RecentRow(
+                                t.name, t.artist, t.image.real, t.nowPlaying, fmtTrackDateLocal(t.playedAt, t.playedAtText),
+                                group = if (!colorful) null else i to shown.size,
+                            ) {
                                 com.sanobld.laststats.ui.navigation.DetailLauncher.open("tracks", t.name, t.artist)
                             }
                             }
@@ -337,7 +342,8 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
                 }
                     }
                     "friends" -> {
-                if (showFriends) {
+                // No friends yet: no empty section saying so (most new accounts follow nobody)
+                if (showFriends && state.friends.isNotEmpty()) {
                     item(key = "friends") {
                         Box(Modifier.animateItem()) { com.sanobld.laststats.ui.theme.M3Reveal(once = "dash:friends", delayMs = 120 + 30 * order.indexOf("friends").coerceAtLeast(0)) {
                         Column {
@@ -677,25 +683,47 @@ private fun NowVisualizer(color: Color) {
 }
 
 @Composable
-private fun StatGrid(cards: List<StatCardData>) {
+private fun StatGrid(cards: List<StatCardData>, colorful: Boolean) {
     val nav = com.sanobld.laststats.ui.navigation.currentNav()
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        cards.chunked(2).forEach { row ->
+        cards.chunked(2).forEachIndexed { ri, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 // A card left alone on the last line takes the whole width, no empty hole beside it
-                row.forEach { c -> DashStatCard(c, Modifier.weight(1f), onClick = openTarget(c.target, nav)) }
+                row.forEachIndexed { ci, c ->
+                    if (colorful) DashStatCardColorful(c, ri * 2 + ci, Modifier.weight(1f), onClick = openTarget(c.target, nav))
+                    else DashStatCard(c, Modifier.weight(1f), onClick = openTarget(c.target, nav))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RecentRow(name: String, artist: String, image: String, playing: Boolean, date: String, onClick: () -> Unit) {
+private fun RecentRow(
+    name: String, artist: String, image: String, playing: Boolean, date: String,
+    /** Place in the list and its size: the rows then form one rounded block in the theme colours. */
+    group: Pair<Int, Int>? = null,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
+    val big = 24.dp
+    val small = 6.dp
+    val shape = if (group == null) RoundedCornerShape(20.dp) else {
+        val (i, n) = group
+        RoundedCornerShape(
+            topStart = if (i == 0) big else small, topEnd = if (i == 0) big else small,
+            bottomStart = if (i == n - 1) big else small, bottomEnd = if (i == n - 1) big else small,
+        )
+    }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)
-            .m3Clickable(onClick = onClick, onLongClick = { showTrackMenu(name = name, artist = artist) }, shape = RoundedCornerShape(20.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth()
+            .then(
+                if (group == null) Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                else Modifier.padding(horizontal = 16.dp, vertical = 1.dp).clip(shape)
+                    .background(if (playing) scheme.primaryContainer else scheme.surfaceContainer),
+            )
+            .m3Clickable(onClick = onClick, onLongClick = { showTrackMenu(name = name, artist = artist) }, shape = shape)
+            .padding(horizontal = if (group == null) 8.dp else 12.dp, vertical = if (group == null) 4.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Same resolver as the history page: ListenBrainz and plain Last.fm rows often come without a cover.

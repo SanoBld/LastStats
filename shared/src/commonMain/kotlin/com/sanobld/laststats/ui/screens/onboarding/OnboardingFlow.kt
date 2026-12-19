@@ -75,6 +75,7 @@ import androidx.compose.material.icons.rounded.MovieFilter
 import androidx.compose.material.icons.rounded.MusicVideo
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material.icons.rounded.RocketLaunch
@@ -1044,6 +1045,8 @@ private fun StyleStep() {
 private fun HomeStep() {
     val settings = AppContainer.instance.settings
     val nowPlaying by settings.collectAsState(Prefs.showNowPlaying)
+    val pulse by settings.collectAsState(Prefs.showPulse)
+    val colorful by settings.collectAsState(Prefs.dashColorful)
     val stats by settings.collectAsState(Prefs.showStats)
     val recent by settings.collectAsState(Prefs.showRecent)
     val discover by settings.collectAsState(Prefs.showDiscover)
@@ -1054,11 +1057,13 @@ private fun HomeStep() {
     val platform = if (stored.isEmpty()) "all" else stored
 
     Step(Icons.Rounded.DashboardCustomize, tx("onb_home_t"), tx("onb_home_s")) {
+        OnbSwitch(tx("dash_pulse_setting"), pulse, { settings.put(Prefs.showPulse, it) }, icon = Icons.Rounded.MonitorHeart)
         OnbSwitch(tx("dash_nowplay"), nowPlaying, { settings.put(Prefs.showNowPlaying, it) }, icon = Icons.Rounded.PlayCircleOutline)
         OnbSwitch(tx("dash_stats"), stats, { settings.put(Prefs.showStats, it) }, icon = Icons.Rounded.BarChart)
         OnbSwitch(tx("dash_recent"), recent, { settings.put(Prefs.showRecent, it) }, icon = Icons.Rounded.History)
         OnbSwitch(tx("dash_discover"), discover, { settings.put(Prefs.showDiscover, it) }, icon = Icons.Rounded.Explore)
         OnbSwitch(tx("dash_friends"), friends, { settings.put(Prefs.showFriends, it) }, icon = Icons.Rounded.People)
+        OnbSwitch(tx("dash_colorful_t"), colorful, { settings.put(Prefs.dashColorful, it) }, icon = Icons.Rounded.Palette, sub = tx("dash_colorful_s"))
         Spacer(Modifier.height(18.dp))
         Label(tx("dash_chart"))
         Segmented(

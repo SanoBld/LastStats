@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SwapVert
@@ -142,6 +143,9 @@ fun DashboardSettingsPage(nav: NavController, part: String = "main") {
     val showDiscover by settings.collectAsState(Prefs.showDiscover)
     val showRecent by settings.collectAsState(Prefs.showRecent)
     val showPulse by settings.collectAsState(Prefs.showPulse)
+    val pulsePeriod by settings.collectAsState(Prefs.pulsePeriod)
+    val pulseTilesSaved by settings.collectAsState(Prefs.pulseTiles)
+    val colorful by settings.collectAsState(Prefs.dashColorful)
     val showFriends by settings.collectAsState(Prefs.showFriends)
     val showFavorites by settings.collectAsState(Prefs.showFavoritesStat)
     val sessionKey by settings.collectAsState(Prefs.sessionKey)
@@ -431,6 +435,39 @@ fun DashboardSettingsPage(nav: NavController, part: String = "main") {
             }
         }
 
+        if (part == "main" && showPulse) SettingsSection(tx("dash_pulse_setting")) {
+            row {
+                SettingChoiceRow(
+                    icon = Icons.Rounded.DateRange,
+                    title = tx("dash_pulse_period"),
+                    options = com.sanobld.laststats.ui.screens.dashboard.PulsePeriods.map {
+                        ChoiceOption(it, com.sanobld.laststats.ui.screens.dashboard.pulseTitle(it))
+                    },
+                    value = pulsePeriod,
+                    onChanged = { settings.put(Prefs.pulsePeriod, it) },
+                )
+            }
+            val tiles = com.sanobld.laststats.ui.screens.dashboard.pulseTilesOf(pulseTilesSaved)
+            for (slot in 0 until 3) {
+                row {
+                    SettingChoiceRow(
+                        icon = Icons.Rounded.GridView,
+                        title = tx("dash_tile_slot", mapOf("n" to "${slot + 1}")),
+                        options = com.sanobld.laststats.ui.screens.dashboard.PulseTileIds.map { ChoiceOption(it, pulseTileLabel(it)) },
+                        value = tiles[slot],
+                        onChanged = { picked ->
+                            // A tile already shown elsewhere swaps places: never twice the same tile
+                            val next = tiles.toMutableList()
+                            val other = next.indexOf(picked)
+                            if (other >= 0) next[other] = next[slot]
+                            next[slot] = picked
+                            settings.put(Prefs.pulseTiles, next)
+                        },
+                    )
+                }
+            }
+        }
+
         if (part == "main") SettingsSection(L.settingsDashboardChartSection) {
             row {
                 SettingChoiceRow(
@@ -453,6 +490,13 @@ fun DashboardSettingsPage(nav: NavController, part: String = "main") {
                     title = L.dashStatCardsHeading,
                     subtitle = "${cards.size} / ${AllStatCards.size}",
                     onClick = { sheet = "cards" },
+                )
+            }
+            row {
+                SettingSwitchRow(
+                    Icons.Rounded.Palette, tx("dash_colorful_t"), colorful,
+                    { settings.put(Prefs.dashColorful, it) },
+                    subtitle = tx("dash_colorful_s"),
                 )
             }
         }
@@ -579,3 +623,6 @@ private fun DiscoverGroupRow(
         }
     }
 }
+
+/** Name of a tile of the activity card, as listed in the settings. */
+private fun pulseTileLabel(id: String): String = tx("dash_tile_opt_$id")
