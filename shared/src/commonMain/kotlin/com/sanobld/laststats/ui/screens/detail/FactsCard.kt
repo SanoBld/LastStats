@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.EventBusy
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Place
@@ -126,6 +127,8 @@ fun TrackExtra(model: DetailModel) {
     if (model.album.isNotEmpty()) facts += Fact(Icons.Rounded.Album, L.detailAlbumLabel, model.album) { DetailLauncher.open("albums", model.album, model.artist) }
     if (model.durationSeconds > 0) facts += Fact(Icons.Rounded.Timer, L.detailDuration, fmtDuration(model.durationSeconds))
     releaseFacts(model.release, facts, tracks = false)
+    // Tempo: Deezer's BPM, or the one read from the preview once it played
+    if (model.bpm > 0) facts += Fact(Icons.Rounded.GraphicEq, tx("dt_tempo"), "${model.bpm} BPM")
     FactsCard(facts)
 }
 

@@ -2362,6 +2362,21 @@
     "tx_ins_decades_headline": "{p} % das reproduções dos seus álbuns favoritos",
     "tx_ins_decades_median": "Mediana {y}",
     "tx_ins_decades_cell": "{d}: {p} % ({n} reproduções)",
-    "tx_ins_decades_src": "Toque numa década para lê-la. Segundo o catálogo da Deezer, conhecida para {p} % destas reproduções."
+    "tx_ins_decades_src": "Toque numa década para lê-la. Segundo o catálogo da Deezer, conhecida para {p} % destas reproduções.",
+    "tx_ch_tab_all": "Tudo",
+    "tx_ch_tab_habits": "Hábitos",
+    "tx_ch_tab_tops": "Tops",
+    "tx_ch_tab_genres": "Gêneros",
+    "tx_ch_tab_roots": "Origens",
+    "tx_ch_tab_calendar": "Calendário",
+    "tx_ch_tab_empty": "Nada para mostrar aqui neste período. Tente outro ano ou carregue seu histórico.",
+    "tx_ch_genres_sub": "Com base nos seus artistas mais ouvidos · {p}",
+    "tx_dt_tempo": "Andamento",
+    "tx_yr_genres_h": "Seus gêneros do ano",
+    "tx_yr_genres_h_me": "Meus gêneros do ano",
+    "tx_yr_genres_s": "{p}% dos seus gêneros, pelas tags dos seus artistas",
+    "tx_yr_genres_s_me": "{p}% dos meus gêneros, pelas tags dos meus artistas",
+    "tx_yr_genres_lead": "Com **{a}** à frente do seu **{g}**",
+    "tx_yr_genres_lead_me": "Com **{a}** à frente do meu **{g}**"
   }
 }

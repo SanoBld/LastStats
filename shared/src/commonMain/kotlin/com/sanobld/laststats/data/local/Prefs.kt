@@ -233,4 +233,7 @@ object Prefs {
     val yearHeroBg = StringPref("ls_year_hero_bg")
     val yearHaptics = BoolPref("ls_year_haptics", true)
     val yearCoverColours = BoolPref("ls_year_cover_colours", true)
+
+    /** Tab picked on the Charts page ("all", "habits", "tops", "genres", "roots", "calendar"). */
+    val chartsTab = StringPref("ls_charts_tab", "all")
 }

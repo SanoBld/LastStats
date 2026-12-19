@@ -282,11 +282,13 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
     var progress by remember { mutableStateOf<Float?>(null) }
     var friends by remember { mutableStateOf<YearFriends?>(null) }
     var twinTrack by remember { mutableStateOf<RankedEntry?>(null) }
+    var genres by remember { mutableStateOf<YrGenres?>(null) }
     var reload by remember { mutableStateOf(0) }
     // Years fully prepared during this visit: going back to one of them is instant
     // Turning the "merge spellings" setting on or off rebuilds the recap with the new grouping
     val mergeRev by LibraryMerge.changes.collectFlowAsState()
     val loadedYears = remember(service, mergeRev) { HashMap<Int, Pair<YearRecapData, YearFriends?>>() }
+    val loadedGenres = remember(service, mergeRev) { HashMap<Int, YrGenres?>() }
     var yearsOpen by remember { mutableStateOf(false) }
     var styleOpen by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<ShareJob?>(null) }
@@ -334,6 +336,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         data = null
         friends = null
         twinTrack = null
+        genres = null
         loading = true
         fetched = false
         fetchProg = 0f
@@ -345,6 +348,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         loadedYears[year]?.let { (savedData, savedFriends) ->
             friends = savedFriends
             twinTrack = savedFriends?.linkTrack
+            genres = loadedGenres[year]
             data = savedData
             fetched = true
             loading = false
@@ -383,7 +387,18 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
             }
             // Everything is gathered first, then published in one go: no slide fills up while it is watched
             var fr: YearFriends? = null
+            var gen: YrGenres? = null
             if (result.total > 0) {
+                // Genres of the year (tags of the top artists, kept on the device): loaded beside the friends
+                val genresJob = async {
+                    try {
+                        yrLoadGenres(result, service)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
                 stage = 1
                 // The friends part can be skipped from the loading screen: what is ready so far is kept
                 var partial: YearFriends? = null
@@ -415,9 +430,13 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                     partial
                 }
                 progress = null
+                // Never holds the story: tags not back after a few seconds are left out this time
+                gen = kotlinx.coroutines.withTimeoutOrNull(8_000) { genresJob.await() }
+                genresJob.cancel()
             }
             stage = 2
             friends = fr
+            genres = gen
             // The music of the "what links you" slide is a song that really links both of you
             // (not the twin's own number one, which says nothing about you)
             twinTrack = fr?.linkTrack
@@ -486,7 +505,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         val blendSlide: @Composable () -> Unit = {
             YrBlendSlide(base, blendState, year, friends?.myImage?.ifEmpty { null } ?: photoUrl, candidates, service) { yearRecords }
         }
-        val slides = if (ready && d != null) buildYearSlides(d, year, heroFg, friends, twinTrack, summary, blendSlide, blendReady = { blendState.result != null }) else emptyList()
+        val slides = if (ready && d != null) buildYearSlides(d, year, heroFg, friends, twinTrack, summary, blendSlide, blendReady = { blendState.result != null }, genres = genres) else emptyList()
         val count = slides.size
         SideEffect { if (pageCount != count) pageCount = count }
         val page = pagerState.currentPage.coerceIn(0, max(count - 1, 0))
@@ -547,6 +566,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
             fetchProg = 1f
             fetched = true
             loadedYears[year] = dd to friends
+            loadedGenres[year] = genres
         }
         LaunchedEffect(page) { if (page > visited) visited = page }
         val coverColours by settings.collectAsState(Prefs.yearCoverColours)
@@ -631,7 +651,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 Box(Modifier.fillMaxWidth().height(60.dp).padding(start = 12.dp, end = 8.dp)) {
                     if (ready && started && preview.title.isNotEmpty()) {
                         Box(Modifier.align(Alignment.CenterStart)) {
-                            YrDisc(preview.cover, preview.playing, preview.progress, if (onImg) Color.White else base.primary, base) { preview.toggle() }
+                            YrDisc(preview.cover, preview.playing, preview.progress, if (onImg) Color.White else base.primary, base, bpm = preview.bpm) { preview.toggle() }
                         }
                     }
                     if (ready && started && !last && cur?.shareable?.invoke() != false) {

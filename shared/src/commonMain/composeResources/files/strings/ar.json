@@ -2357,6 +2357,21 @@
     "tx_ins_decades_headline": "{p} % من استماعات ألبوماتك المفضلة",
     "tx_ins_decades_median": "الوسيط {y}",
     "tx_ins_decades_cell": "{d}: {p} % ({n} استماع)",
-    "tx_ins_decades_src": "المس عقدًا لقراءته. من كتالوج Deezer، معروف لـ {p} % من هذه الاستماعات."
+    "tx_ins_decades_src": "المس عقدًا لقراءته. من كتالوج Deezer، معروف لـ {p} % من هذه الاستماعات.",
+    "tx_ch_tab_all": "الكل",
+    "tx_ch_tab_habits": "العادات",
+    "tx_ch_tab_tops": "الأفضل",
+    "tx_ch_tab_genres": "الأنواع",
+    "tx_ch_tab_roots": "الأصول",
+    "tx_ch_tab_calendar": "التقويم",
+    "tx_ch_tab_empty": "لا شيء لعرضه هنا لهذه الفترة. جرّبوا سنة أخرى أو حمّلوا سجلكم.",
+    "tx_ch_genres_sub": "حسب فنانيكم الأكثر استماعًا · {p}",
+    "tx_dt_tempo": "الإيقاع",
+    "tx_yr_genres_h": "أنواعكم الموسيقية لهذا العام",
+    "tx_yr_genres_h_me": "أنواعي الموسيقية لهذا العام",
+    "tx_yr_genres_s": "{p}٪ من أنواعكم، حسب وسوم فنانيكم",
+    "tx_yr_genres_s_me": "{p}٪ من أنواعي، حسب وسوم فنانيّ",
+    "tx_yr_genres_lead": "**{a}** في صدارة **{g}** لديكم",
+    "tx_yr_genres_lead_me": "**{a}** في صدارة **{g}** لديّ"
   }
 }

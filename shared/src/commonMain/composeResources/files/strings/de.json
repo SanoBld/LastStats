@@ -2362,6 +2362,21 @@
     "tx_ins_decades_headline": "{p} % der Wiedergaben deiner Top-Alben",
     "tx_ins_decades_median": "Median {y}",
     "tx_ins_decades_cell": "{d}: {p} % ({n} Wiedergaben)",
-    "tx_ins_decades_src": "Tippe auf ein Jahrzehnt. Aus dem Deezer-Katalog, bekannt für {p} % dieser Wiedergaben."
+    "tx_ins_decades_src": "Tippe auf ein Jahrzehnt. Aus dem Deezer-Katalog, bekannt für {p} % dieser Wiedergaben.",
+    "tx_ch_tab_all": "Alle",
+    "tx_ch_tab_habits": "Gewohnheiten",
+    "tx_ch_tab_tops": "Tops",
+    "tx_ch_tab_genres": "Genres",
+    "tx_ch_tab_roots": "Herkunft",
+    "tx_ch_tab_calendar": "Kalender",
+    "tx_ch_tab_empty": "Für diesen Zeitraum gibt es hier nichts. Wählen Sie ein anderes Jahr oder laden Sie Ihren Verlauf.",
+    "tx_ch_genres_sub": "Nach Ihren meistgehörten Künstlern · {p}",
+    "tx_dt_tempo": "Tempo",
+    "tx_yr_genres_h": "Ihre Genres des Jahres",
+    "tx_yr_genres_h_me": "Meine Genres des Jahres",
+    "tx_yr_genres_s": "{p} % Ihrer Genres, nach den Tags Ihrer Künstler",
+    "tx_yr_genres_s_me": "{p} % meiner Genres, nach den Tags meiner Künstler",
+    "tx_yr_genres_lead": "Mit **{a}** an der Spitze Ihres **{g}**",
+    "tx_yr_genres_lead_me": "Mit **{a}** an der Spitze meines **{g}**"
   }
 }

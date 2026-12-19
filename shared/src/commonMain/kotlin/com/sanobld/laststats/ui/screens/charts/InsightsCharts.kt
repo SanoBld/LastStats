@@ -705,3 +705,17 @@ internal fun GenreYearsChart(evo: GenreEvolution, share: Boolean = false, year: 
         Text(tx("ins_genres_src"), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
+
+/** Genres of a list of artists (name, plays), from their Last.fm tags kept on the device. Empty when none is known. */
+internal suspend fun genreWeights(
+    artists: List<Pair<String, Long>>,
+    service: LastFmService,
+    limit: Int = 8,
+): List<com.sanobld.laststats.domain.TagWeight> {
+    if (artists.isEmpty()) return emptyList()
+    val tags = GenreTags.get(artists.map { it.first }, service)
+    return com.sanobld.laststats.domain.ChartsEngine.aggregateTags(
+        artists.map { (name, plays) -> plays to (tags[name.lowercase()] ?: emptyList()) },
+        limit,
+    )
+}

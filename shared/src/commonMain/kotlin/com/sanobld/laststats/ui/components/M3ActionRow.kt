@@ -121,6 +121,8 @@ fun M3PillButton(
     active: Boolean = false,
     tooltip: String? = null,
     label: String? = null,
+    /** Scale of the icon, read while drawing: a play icon that booms with the music (see BeatPulse). */
+    iconScale: (() -> Float)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val reduced = LocalReducedMotion.current
@@ -216,7 +218,18 @@ fun M3PillButton(
                     // Expressive loading shape (morphs between Material shapes)
                     M3LoadingIndicator(size = 30.dp, color = fg)
                 } else {
-                    Icon(ic, null, tint = fg, modifier = Modifier.size(28.dp))
+                    Icon(
+                        ic, null, tint = fg,
+                        modifier = Modifier.size(28.dp).then(
+                            if (iconScale != null && !reduced) {
+                                Modifier.graphicsLayer {
+                                    val k = iconScale()
+                                    scaleX = k
+                                    scaleY = k
+                                }
+                            } else Modifier,
+                        ),
+                    )
                 }
             }
             if (label != null) {

@@ -204,6 +204,22 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
         rootsLoading = false
     }
 
+    // The genres of the period picked (top artists of that year, or of all time), from their Last.fm tags
+    val periodArtists = artistItems(state)
+    var periodTagsLoading by remember { mutableStateOf(true) }
+    val periodTags by androidx.compose.runtime.produceState<List<com.sanobld.laststats.domain.TagWeight>?>(null, periodArtists, service.username) {
+        periodTagsLoading = true
+        value = try {
+            genreWeights(periodArtists.take(15).map { it.name to it.plays.toLong() }, service).ifEmpty { null }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        periodTagsLoading = false
+    }
+    val tagsShown = periodTags ?: state.tags
+
     val kinds = buildList {
         if (!state.monthly.isNullOrEmpty()) add(ExportKind("trend", tx("ui_scrobble_progression"), Icons.Rounded.ShowChart))
         if (state.hourly != null && state.weekday != null) add(ExportKind("habits", tx("ui_listening_habits"), Icons.Rounded.AccessTime))
@@ -211,7 +227,7 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
         if (state.weekday?.values?.any { it > 0 } == true) add(ExportKind("weekend", tx("cx_weekend"), Icons.Rounded.Weekend))
         if (artistItems(state).isNotEmpty()) add(ExportKind("artists", tx("cx_artist_distribution"), Icons.Rounded.Mic))
         if (albumItems(state).isNotEmpty()) add(ExportKind("albums", tx("ui_album_distribution"), Icons.Rounded.Album))
-        if (state.tags.isNotEmpty()) add(ExportKind("genres", tx("ui_your_musical_genres"), Icons.Rounded.Equalizer))
+        if (tagsShown.isNotEmpty()) add(ExportKind("genres", tx("ui_your_musical_genres"), Icons.Rounded.Equalizer))
         if (hasCalendar) {
             add(ExportKind("calendar", tx("ui_listening_calendar"), Icons.Rounded.GridOn))
             add(ExportKind("streaks", tx("ui_listening_streaks"), Icons.Rounded.LocalFireDepartment))
@@ -240,20 +256,39 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
                 Icon(Icons.Rounded.IosShare, tx("ui_export_a_chart"))
             }
         }
+        Spacer(Modifier.height(4.dp))
+        // Many charts: grouped in tabs (habits, tops, genres, roots, calendar), "All" keeps the long page
+        val settings = AppContainer.instance.settings
+        val tabKey by settings.collectAsState(Prefs.chartsTab)
+        val tab = ChartTab.from(tabKey)
+        ChartTabsRow(tab) { settings.put(Prefs.chartsTab, it.key) }
         Spacer(Modifier.height(10.dp))
         LazyRow(Modifier.fillMaxWidth().height(44.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(years) { y ->
                 M3Chip(label = if (y == 0) tx("ui_all_time") else "$y", selected = y == state.selectedYear, onSelected = { vm.selectYear(y) })
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         val dim by animateFloatAsState(if (state.yearDataLoading) 0.6f else 1f, tween(200), label = "dim")
         M3Refresh(onRefresh = { vm.load(); delay(700) }, modifier = Modifier.weight(1f).alpha(dim)) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val wide = maxWidth >= 840.dp
+                // Each tab has its own scroll position, and a new tab fades in from the top
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        fadeIn(tween(220, delayMillis = 60, easing = com.sanobld.laststats.ui.theme.M3Motion.EaseOut)) togetherWith
+                            fadeOut(tween(90, easing = com.sanobld.laststats.ui.theme.M3Motion.EaseIn))
+                    },
+                    label = "chartTab",
+                ) { shownTab ->
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 48.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
                     HistoryBanner(state) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
-                    val sections = chartSections(state, wide, today, insights, genres, genresLoading, tagStream, streamLoading, roots, rootsLoading) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
+                    val all = chartSections(state, wide, today, insights, genres, genresLoading, tagStream, streamLoading, roots, rootsLoading, periodTags, periodTagsLoading) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
+                    val sections = if (shownTab == ChartTab.All) all else all.filter { ChartTab.of(it.index) == shownTab }
+                    if (sections.isEmpty()) {
+                        M3EmptyState(shownTab.icon, tx("ch_tab_empty"), Modifier.padding(top = 32.dp))
+                    }
                     var held: Section? = null
                     for (sec in sections) {
                         if (wide && sec.pairable) {
@@ -272,6 +307,7 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
                         }
                     }
                     held?.content()
+                }
                 }
             }
         }
@@ -315,7 +351,7 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     if (id != null) {
         val kind = kinds.firstOrNull { it.id == id }
         if (kind == null) exporting = null
-        else ChartExport(kind.title, state, id, today, insights, genres, tagStream, roots) { exporting = null }
+        else ChartExport(kind.title, state, id, today, insights, genres, tagStream, roots, tagsShown) { exporting = null }
     }
 }
 
@@ -329,6 +365,7 @@ private fun ChartExport(
     genres: com.sanobld.laststats.domain.GenreEvolution?,
     tagStream: com.sanobld.laststats.ui.screens.recap.RecapTagStream?,
     roots: ChartRoots?,
+    tags: List<com.sanobld.laststats.domain.TagWeight>,
     onDone: () -> Unit,
 ) {
     // Genres over the years cover the whole history, whatever the period picked
@@ -354,7 +391,7 @@ private fun ChartExport(
                     "genre_years" -> genres?.let { GenreYearsChart(it, share = true, year = if (state.isAllTime) null else state.selectedYear) }
                     "origins" -> rt?.origins?.let { OriginsCard(it, share = true) }
                     "decades" -> rt?.decades?.let { DecadesCard(it, share = true) }
-                    else -> ChartBody(id, state, today)
+                    else -> ChartBody(id, state, today, tags)
                 }
             }
         }
@@ -378,7 +415,7 @@ private fun heatRange(state: ChartsState, today: LocalDate): Pair<LocalDate, Loc
 
 /** The chart for [id], used by the page and by the share image. */
 @Composable
-private fun ChartBody(id: String, state: ChartsState, today: LocalDate) {
+private fun ChartBody(id: String, state: ChartsState, today: LocalDate, tags: List<com.sanobld.laststats.domain.TagWeight> = state.tags) {
     val calendar = state.calendar.orEmpty()
     val (hs, he) = remember(state.selectedYear, state.availableYears) { heatRange(state, today) }
     when (id) {
@@ -391,7 +428,7 @@ private fun ChartBody(id: String, state: ChartsState, today: LocalDate) {
         "weekend" -> WeekendCard(state.weekday.orEmpty())
         "artists" -> ShareDonut(artistItems(state), { sanitizeName(it.name) }, { it.plays.toLong() })
         "albums" -> ShareDonut(albumItems(state), { sanitizeName(it.name) }, { it.plays.toLong() })
-        "genres" -> GenreChart(state.tags)
+        "genres" -> GenreChart(tags)
         "calendar" -> GhCalendar(calendar, hs, he)
         "streaks" -> StreakCard(calendar)
         "intensity" -> IntensityChart(calendar)
@@ -413,6 +450,8 @@ private fun chartSections(
     streamLoading: Boolean,
     roots: ChartRoots?,
     rootsLoading: Boolean,
+    periodTags: List<com.sanobld.laststats.domain.TagWeight>?,
+    periodTagsLoading: Boolean,
     onLoadHistory: () -> Unit,
 ): List<Section> {
     val out = ArrayList<Section>()
@@ -467,9 +506,12 @@ private fun chartSections(
         }
     })
     out.add(Section(4, true) {
-        ChartSec(4, tx("ui_your_musical_genres"), Icons.Rounded.Equalizer, tx("ui_based_on_your_top_arti")) {
-            if (state.tagsLoading) SkeletonBlock(height = 180.dp)
-            else if (state.tags.isNotEmpty()) ChartBody("genres", state, today)
+        // The top artists of the period picked (no longer always those of all time)
+        val tags = periodTags ?: state.tags
+        ChartSec(4, tx("ui_your_musical_genres"), Icons.Rounded.Equalizer, tx("ch_genres_sub", mapOf("p" to topLabel))) {
+            if (tags.isEmpty() && (state.tagsLoading || periodTagsLoading || state.yearDataLoading)) SkeletonBlock(height = 180.dp)
+            else if (tags.isNotEmpty()) ChartBody("genres", state, today, tags)
+            else EmptyYearCard()
         }
     })
     // The genres of the period picked, as a stream (the recap's "Your tags")
@@ -584,6 +626,69 @@ private fun HistoryBanner(state: ChartsState, onLoad: () -> Unit) {
             Text(tx("ui_load_the_full_history_"), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
             Spacer(Modifier.width(10.dp))
             M3LabelButton(label = tx("ui_load"), onClick = onLoad)
+        }
+    }
+}
+
+/** The groups of charts shown as tabs on the Charts page. [key] is saved in the settings. */
+internal enum class ChartTab(val key: String, val label: String, val icon: ImageVector) {
+    All("all", "ch_tab_all", Icons.Rounded.GridView),
+    Habits("habits", "ch_tab_habits", Icons.Rounded.AccessTime),
+    Tops("tops", "ch_tab_tops", Icons.Rounded.EmojiEvents),
+    Genres("genres", "ch_tab_genres", Icons.Rounded.Equalizer),
+    Roots("roots", "ch_tab_roots", Icons.Rounded.Public),
+    Calendar("calendar", "ch_tab_calendar", Icons.Rounded.GridOn),
+    ;
+
+    companion object {
+        fun from(key: String): ChartTab = entries.firstOrNull { it.key == key } ?: All
+
+        /** The tab of a chart, by its section index (see chartSections). */
+        fun of(index: Int): ChartTab = when (index) {
+            0, 1, 5, 10, 11 -> Habits
+            2, 3 -> Tops
+            4, 13, 14 -> Genres
+            12, 15, 16 -> Roots
+            6, 7, 8, 9 -> Calendar
+            else -> All
+        }
+    }
+}
+
+/** Material tabs, an icon and a name each, scrolled so the one picked stays in view. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ChartTabsRow(selected: ChartTab, onSelect: (ChartTab) -> Unit) {
+    val s = MaterialTheme.colorScheme
+    val haptic = com.sanobld.laststats.core.rememberHaptics()
+    androidx.compose.material3.PrimaryScrollableTabRow(
+        selectedTabIndex = selected.ordinal,
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = s.primary,
+        edgePadding = 12.dp,
+        divider = { androidx.compose.material3.HorizontalDivider(color = s.outlineVariant.copy(alpha = 0.4f)) },
+    ) {
+        for (t in ChartTab.entries) {
+            val on = t == selected
+            androidx.compose.material3.Tab(
+                selected = on,
+                onClick = {
+                    if (!on) {
+                        haptic(com.sanobld.laststats.core.M3Haptic.Selection)
+                        onSelect(t)
+                    }
+                },
+                selectedContentColor = s.primary,
+                unselectedContentColor = s.onSurfaceVariant,
+                modifier = Modifier.height(44.dp),
+            ) {
+                Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(t.icon, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tx(t.label), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1)
+                }
+            }
         }
     }
 }

@@ -2349,6 +2349,21 @@
     "tx_ins_decades_headline": "占你热门专辑播放量的 {p} %",
     "tx_ins_decades_median": "中位数 {y}",
     "tx_ins_decades_cell": "{d}：{p} %（{n} 次播放）",
-    "tx_ins_decades_src": "点按年代查看。数据来自 Deezer 曲库，覆盖这些播放的 {p} %。"
+    "tx_ins_decades_src": "点按年代查看。数据来自 Deezer 曲库，覆盖这些播放的 {p} %。",
+    "tx_ch_tab_all": "全部",
+    "tx_ch_tab_habits": "习惯",
+    "tx_ch_tab_tops": "排行",
+    "tx_ch_tab_genres": "流派",
+    "tx_ch_tab_roots": "来源",
+    "tx_ch_tab_calendar": "日历",
+    "tx_ch_tab_empty": "该时段这里没有可显示的内容。请换一个年份或加载历史记录。",
+    "tx_ch_genres_sub": "根据您最常听的艺人 · {p}",
+    "tx_dt_tempo": "节奏",
+    "tx_yr_genres_h": "您的年度流派",
+    "tx_yr_genres_h_me": "我的年度流派",
+    "tx_yr_genres_s": "占您流派的 {p}%,根据艺人的标签",
+    "tx_yr_genres_s_me": "占我流派的 {p}%,根据艺人的标签",
+    "tx_yr_genres_lead": "**{a}** 领衔您的 **{g}**",
+    "tx_yr_genres_lead_me": "**{a}** 领衔我的 **{g}**"
   }
 }

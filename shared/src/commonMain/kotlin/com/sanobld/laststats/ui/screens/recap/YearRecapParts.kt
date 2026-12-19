@@ -124,7 +124,8 @@ internal data class PvReq(val type: String, val name: String, val artist: String
     }
 }
 
-internal data class PvRes(val url: String, val title: String, val cover: String = "")
+/** [id] is the Deezer track id ("" when unknown), used to ask its tempo. */
+internal data class PvRes(val url: String, val title: String, val cover: String = "", val id: String = "")
 
 /** One slide of the story: [bg] is its cover, [preview] is the song to play, [content] is the slide itself. */
 internal class YrSlideDef(
@@ -1017,4 +1018,21 @@ private fun ShareStatTile(label: String, value: String, modifier: Modifier, big:
         FitLine(value, scheme.primary, if (big) 34f else 25f, FontWeight.Black, Modifier.fillMaxWidth().height(if (big) 38.dp else 29.dp), center = true)
         Text(label, color = yrSoft(scheme), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
+}
+
+/** Genres of the year for the story: the top tags of the top artists, and the artist who weighs most in the first one. */
+internal class YrGenres(val tags: List<com.sanobld.laststats.domain.TagWeight>, val leadArtist: String)
+
+/** Genres of the year [d] from the Last.fm tags of its top artists (kept on the device), null when too few are known. */
+internal suspend fun yrLoadGenres(d: YearRecapData, service: com.sanobld.laststats.data.remote.LastFmService): YrGenres? {
+    val artists = d.artistsWide.ifEmpty { d.artists }.take(20)
+    if (artists.isEmpty()) return null
+    val tags = com.sanobld.laststats.ui.screens.charts.GenreTags.get(artists.map { it.name }, service)
+    val weights = com.sanobld.laststats.domain.ChartsEngine.aggregateTags(
+        artists.map { it.count.toLong() to (tags[it.name.lowercase()] ?: emptyList()) }, 8,
+    )
+    if (weights.size < 2) return null
+    val first = weights.first().name
+    val lead = artists.firstOrNull { a -> tags[a.name.lowercase()].orEmpty().take(5).any { it.trim().equals(first, ignoreCase = true) } }?.name.orEmpty()
+    return YrGenres(weights, lead)
 }

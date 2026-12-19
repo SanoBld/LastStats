@@ -2362,6 +2362,21 @@
     "tx_ins_decades_headline": "{p} % des écoutes de vos albums favoris",
     "tx_ins_decades_median": "Médiane {y}",
     "tx_ins_decades_cell": "{d} : {p} % ({n} écoutes)",
-    "tx_ins_decades_src": "Touchez une décennie pour la lire. D'après le catalogue Deezer, connue pour {p} % de ces écoutes."
+    "tx_ins_decades_src": "Touchez une décennie pour la lire. D'après le catalogue Deezer, connue pour {p} % de ces écoutes.",
+    "tx_ch_tab_all": "Tout",
+    "tx_ch_tab_habits": "Habitudes",
+    "tx_ch_tab_tops": "Tops",
+    "tx_ch_tab_genres": "Genres",
+    "tx_ch_tab_roots": "Origines",
+    "tx_ch_tab_calendar": "Calendrier",
+    "tx_ch_tab_empty": "Rien à afficher ici pour cette période. Essayez une autre année ou chargez votre historique.",
+    "tx_ch_genres_sub": "D'après vos artistes les plus écoutés · {p}",
+    "tx_dt_tempo": "Tempo",
+    "tx_yr_genres_h": "Vos genres de l'année",
+    "tx_yr_genres_h_me": "Mes genres de l'année",
+    "tx_yr_genres_s": "{p} % de vos genres, d'après les tags de vos artistes",
+    "tx_yr_genres_s_me": "{p} % de mes genres, d'après les tags de mes artistes",
+    "tx_yr_genres_lead": "Avec **{a}** en tête de votre **{g}**",
+    "tx_yr_genres_lead_me": "Avec **{a}** en tête de mon **{g}**"
   }
 }

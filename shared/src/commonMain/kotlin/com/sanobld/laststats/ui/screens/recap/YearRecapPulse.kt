@@ -21,7 +21,50 @@ internal class PulseTrack(
     val bpm: Double,
     /** Time (s) of one beat. */
     val phase: Double,
-)
+    /** Tempo given by the catalogue (Deezer), 0 when unknown: shown to the person as is. */
+    val catalogBpm: Double = 0.0,
+) {
+    /** The tempo to show: the catalogue's when known, else the one read from the preview (0 = none). */
+    val shownBpm: Int get() = (if (catalogBpm > 0) catalogBpm else bpm).roundToInt()
+
+    /**
+     * The same curve with the tempo of the catalogue ([catalog] BPM, from Deezer), which is exact where the
+     * estimate from the preview can be a little off. It is halved or doubled to the speed the preview
+     * suggests (Deezer sometimes counts half or double time), then the beats are placed again on the onsets,
+     * so the vibrations fall on the real beats.
+     */
+    fun withCatalogTempo(catalog: Double): PulseTrack {
+        if (catalog <= 0 || onset.isEmpty()) return this
+        val candidates = listOf(catalog / 2, catalog, catalog * 2).filter { it in 60.0..200.0 }
+        if (candidates.isEmpty()) return this
+        val target = if (bpm > 0) bpm else 120.0
+        val b = candidates.minBy { kotlin.math.abs(kotlin.math.ln(it / target)) }
+        return PulseTrack(level, onset, rate, b, beatPhase(onset, rate, b), catalog)
+    }
+}
+
+/** Time (s) of the beat that lines up best with the onsets, for a tempo of [bpm]. */
+private fun beatPhase(od: FloatArray, rate: Double, bpm: Double): Double {
+    val n = od.size
+    val lag = rate * 60 / bpm
+    var bp = 0.0
+    var bs = -1.0
+    var p = 0.0
+    while (p < lag) {
+        var s = 0.0
+        var x = p
+        while (x < n) {
+            s += od[x.roundToInt().coerceIn(0, n - 1)]
+            x += lag
+        }
+        if (s > bs) {
+            bs = s
+            bp = p
+        }
+        p += 1.0
+    }
+    return bp / rate
+}
 
 private val BR1 = intArrayOf(0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)
 private val BR2 = intArrayOf(0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)
@@ -151,27 +194,7 @@ internal fun analyzeMp3Pulse(b: ByteArray): PulseTrack? {
     if (best <= 0 || best < kotlin.math.abs(mean) * 1.6) bestBpm = 0.0
     if (bestBpm > 0 && bestBpm < 80) bestBpm *= 2
 
-    var phase = 0.0
-    if (bestBpm > 0) {
-        val lag = rate * 60 / bestBpm
-        var bp = 0.0
-        var bs = -1.0
-        var p = 0.0
-        while (p < lag) {
-            var s = 0.0
-            var x = p
-            while (x < n) {
-                s += od[x.roundToInt().coerceIn(0, n - 1)]
-                x += lag
-            }
-            if (s > bs) {
-                bs = s
-                bp = p
-            }
-            p += 1.0
-        }
-        phase = bp / rate
-    }
+    val phase = if (bestBpm > 0) beatPhase(FloatArray(n) { od[it].toFloat() }, rate, bestBpm) else 0.0
     return PulseTrack(level, onset, rate, bestBpm, phase)
 }
 

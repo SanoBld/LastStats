@@ -114,6 +114,29 @@ class DetailModel(
     var previewFraction by mutableStateOf(0f)
     var previewBuffering by mutableStateOf(false)
 
+    /** Tempo of the track in BPM (Deezer's, else read from the preview once played), 0 while unknown. */
+    var bpm by mutableStateOf(0)
+        private set
+
+    /** Beats of the preview (read from its MP3), so the play button and the vibrations follow the music. */
+    internal var previewPulse by mutableStateOf<com.sanobld.laststats.ui.screens.recap.PulseTrack?>(null)
+        private set
+    private var previewDeezerId = ""
+    private var catalogBpm: Double? = null
+    private var pulseJob: Job? = null
+
+    /** Play position of the preview in seconds, -1 when it does not play. */
+    val previewPositionSec: Double
+        get() {
+            val p = player ?: return -1.0
+            if (!started || userPaused || p.ended || !p.isPlaying) return -1.0
+            return try {
+                p.positionMs / 1000.0
+            } catch (_: Exception) {
+                -1.0
+            }
+        }
+
     /** True while the full screen card is open over the page: it keeps playing the preview. */
     var viewerOpen by mutableStateOf(false)
     private var player: PreviewPlayer? = null
@@ -461,13 +484,20 @@ class DetailModel(
                 val url = ApiHttp.url("api.deezer.com", "/search", mapOf("q" to q, "limit" to "10"))
                 val res = ApiHttp.get(url, timeoutMs = 6_000)
                 if (res.status != 200) continue
-                val link = parseJson(res.text).path("data").asItems().firstOrNull { t ->
+                val hit = parseJson(res.text).path("data").asItems().firstOrNull { t ->
                     t.path("preview").text().isNotEmpty() &&
                         previewMatches(t.path("artist", "name").text(), startArtist) &&
                         previewMatches(t.path("title").text(), name)
-                }?.path("preview").text()
+                }
+                val link = hit?.path("preview").text()
                 if (!link.isNullOrEmpty()) {
                     previewUrl = link
+                    previewDeezerId = hit?.path("id").text().orEmpty()
+                    // The tempo is shown with the facts of the track (one small call, kept 90 days)
+                    scope.launch {
+                        catalogBpm = com.sanobld.laststats.data.remote.TrackTempo.bpm(previewDeezerId)
+                        catalogBpm?.let { b -> if (bpm == 0) bpm = kotlin.math.round(b).toInt() }
+                    }
                     break
                 }
             }
@@ -503,8 +533,31 @@ class DetailModel(
             p.load(url)
             started = true
             userPaused = false
+            loadPulse(url)
         }
         previewPlaying = !userPaused
+    }
+
+    /** Reads the beats of the preview once (a second, small download of the same 30 s MP3). */
+    private fun loadPulse(url: String) {
+        if (previewPulse != null || pulseJob?.isActive == true) return
+        pulseJob = scope.launch {
+            try {
+                val r = ApiHttp.get(url, timeoutMs = 10_000)
+                if (r.status != 200 || r.bytes.size <= 4096) return@launch
+                val track = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    com.sanobld.laststats.ui.screens.recap.analyzeMp3Pulse(r.bytes)
+                } ?: return@launch
+                val catalog = catalogBpm ?: com.sanobld.laststats.data.remote.TrackTempo.bpm(previewDeezerId)
+                val refined = if (catalog != null) track.withCatalogTempo(catalog) else track
+                previewPulse = refined
+                if (bpm == 0 && refined.shownBpm > 0) bpm = refined.shownBpm
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No beats: the button keeps its plain animation.
+            }
+        }
     }
 
     /** Called about five times a second while the page is open: copies the player state into the UI state. */

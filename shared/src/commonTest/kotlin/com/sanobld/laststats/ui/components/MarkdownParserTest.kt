@@ -107,4 +107,24 @@ class MarkdownParserTest {
     fun plainRemovesStarItalicSigns() {
         assertEquals("a b c", MarkdownParser.plain("a *b* c"))
     }
+
+    @Test
+    fun previewKeepsWholeLines() {
+        val notes = "### New\n- **Tabs in Charts:** habits, tops, genres\n- **Genres in the Wrapped:** a radar of the year\n\n### Fixes\n- A long line that does not fit"
+        val p = MarkdownParser.preview(notes, 110)
+        assertEquals("### New\n- **Tabs in Charts:** habits, tops, genres\n- **Genres in the Wrapped:** a radar of the year\n…", p)
+        // No bold cut in half
+        assertEquals(0, p.split("**").size % 2 - 1)
+    }
+
+    @Test
+    fun previewOfShortNotesIsTheNotes() {
+        assertEquals("- one\n- two", MarkdownParser.preview("- one\n- two\n", 300))
+    }
+
+    @Test
+    fun previewKeepsAtLeastOneLine() {
+        val long = "x".repeat(500)
+        assertEquals("$long\n…", MarkdownParser.preview("$long\n- more", 100))
+    }
 }

@@ -306,6 +306,11 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
             val hasPlay = type == "tracks" && (model.previewUrl != null || model.previewLoading)
             LinksRow(model, leading = if (type == "tracks" && favorites && !hasPlay) ({ LoveButton(model, image) }) else null)
             if (hasPlay) {
+                // The play icon booms on each beat of the preview, and the phone follows the beats
+                // (the full screen card does it instead while it is open)
+                val (beat, boom) = com.sanobld.laststats.ui.components.rememberBeatPulse(
+                    model.previewPulse, { model.previewPositionSec }, haptics = !model.viewerOpen,
+                )
                 M3ActionRow(
                     Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                     circle = if (favorites) ({ LoveButton(model, image) }) else null,
@@ -315,9 +320,10 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
                             busy = model.previewLoading || model.previewBuffering,
                             active = model.previewPlaying,
                             progress = model.previewFraction,
-                            onTap = { model.togglePreview() },
+                            onTap = { boom(false); model.togglePreview() },
                             tooltip = tx("ui_play_preview"),
                             label = if (model.previewPlaying) tx("pv_pause") else tx("pv_listen"),
+                            iconScale = { beat.scale },
                         )
                     },
                 )
@@ -636,6 +642,9 @@ private fun ViewerPlayButton(model: DetailModel) {
         androidx.compose.animation.core.tween(500, easing = com.sanobld.laststats.ui.theme.M3Motion.Emphasized), label = "amp",
     )
     val spin = com.sanobld.laststats.ui.theme.rememberLoop(9000, enabled = playing)
+    // A boom on each beat of the preview and on a press, with the phone vibrating on the beats
+    val (beat, boom) = com.sanobld.laststats.ui.components.rememberBeatPulse(model.previewPulse, { model.previewPositionSec })
+    val still = com.sanobld.laststats.ui.theme.LocalReducedMotion.current
     Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
         // Official M3 cookie turning while it plays; no per-frame shape morph (lighter, no crash)
         val cookie = remember { com.sanobld.laststats.ui.theme.MaterialShapes.Cookie9.toShape() }
@@ -647,18 +656,26 @@ private fun ViewerPlayButton(model: DetailModel) {
             Modifier.size(76.dp)
                 .graphicsLayer {
                     rotationZ = spin.value * 360f
-                    val k = 1f + amp * 0.3f
+                    val k = (1f + amp * 0.3f) * (if (still) 1f else beat.scale)
                     scaleX = k
                     scaleY = k
                 }
                 .clip(cookie)
                 .background(bg)
-                .m3Clickable(onClick = { if (!model.previewLoading) model.togglePreview() }),
+                .m3Clickable(onClick = { if (!model.previewLoading) { boom(true); model.togglePreview() } }),
         )
         if (model.previewLoading || model.previewBuffering) {
             com.sanobld.laststats.ui.components.M3Spinner(Modifier.size(26.dp), color = fg)
         } else {
-            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = fg, modifier = Modifier.size(34.dp))
+            Icon(
+                if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = fg,
+                modifier = Modifier.size(34.dp).graphicsLayer {
+                    // The icon booms a little more than the shape: a "boom" that reads at a glance
+                    val k = if (still) 1f else 1f + 0.25f * beat.beat + 0.3f * beat.tap
+                    scaleX = k
+                    scaleY = k
+                },
+            )
         }
     }
 }

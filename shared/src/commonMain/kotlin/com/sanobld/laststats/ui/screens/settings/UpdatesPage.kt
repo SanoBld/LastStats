@@ -190,9 +190,10 @@ fun UpdatesPage(nav: NavController) {
                 }
                 if (u.notes.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
-                    val long = u.notes.length > 200
+                    val short = remember(u.notes) { com.sanobld.laststats.ui.components.MarkdownParser.preview(u.notes, 360) }
+                    val long = short.length < u.notes.trim().length
                     MarkdownLite(
-                        text = if (long && !expanded) u.notes.substring(0, 200) + "…" else u.notes,
+                        text = if (long && !expanded) short else u.notes,
                         style = MaterialTheme.typography.bodySmall.copy(color = scheme.onTertiaryContainer.copy(alpha = 0.85f)),
                         linkColor = scheme.onTertiaryContainer,
                     )

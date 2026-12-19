@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -107,6 +108,8 @@ internal fun buildYearSlides(
     blend: (@Composable () -> Unit)? = null,
     /** True once the friend comparison has a result (only then can its slide be shared). */
     blendReady: () -> Boolean = { false },
+    /** Genres of the year (Last.fm tags of the top artists), null when unknown. */
+    genres: YrGenres? = null,
 ): List<YrSlideDef> {
     if (d.total == 0) return emptyList()
     val s by YrSlideColors
@@ -635,6 +638,42 @@ internal fun buildYearSlides(
                 ShareDonut(d.artistsWide, { it.name }, { it.count.toLong() })
                 val at = d.artistTrack
                 if (at != null && firstName != null) CtxTrack(s, tx("yr_ctx_artist", mapOf("a" to firstName)), at)
+            }
+        }
+    }
+
+    // 7c. Genres of the year: the radar of the Charts page, for the year picked (shareable as any slide)
+    val g = genres
+    if (g != null && g.tags.size >= 2) {
+        cur = uniqT(d.tracksAll.firstOrNull { it.artist.equals(g.leadArtist, ignoreCase = true) })
+        val top = g.tags.first()
+        val pct = (top.count * 100.0 / g.tags.sumOf { it.count }.coerceAtLeast(1L)).let { kotlin.math.round(it).toInt() }
+        val topName = top.name.replaceFirstChar { it.titlecase() }
+        add {
+            YrSlide {
+                Label(s, ytx("yr_genres_h"))
+                Spacer(Modifier.height(12.dp))
+                YrBlurTitle(
+                    topName,
+                    TextStyle(color = s.primary, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center),
+                    delayMs = 150,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    ytx("yr_genres_s", mapOf("p" to "$pct")),
+                    textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(14.dp))
+                Box(Modifier.widthIn(max = 300.dp).fillMaxWidth()) {
+                    com.sanobld.laststats.ui.screens.charts.GenreChart(g.tags)
+                }
+                if (g.leadArtist.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        boldMarks(ytx("yr_genres_lead", mapOf("a" to g.leadArtist, "g" to topName)), s.primary),
+                        textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 14.sp,
+                    )
+                }
             }
         }
     }

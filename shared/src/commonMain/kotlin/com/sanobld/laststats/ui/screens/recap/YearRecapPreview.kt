@@ -35,6 +35,16 @@ internal class YrPreview {
         private set
     private val pulseCache = HashMap<String, PulseTrack?>()
 
+    /** Tempo of the song that plays (Deezer's when it knows it, else read from the preview), 0 while unknown. */
+    val bpm: Int get() = pulse?.shownBpm ?: 0
+
+    /** Beats of the MP3 [bytes], on the exact tempo of the catalogue when Deezer knows it. */
+    private suspend fun analyze(bytes: ByteArray, res: PvRes): PulseTrack? {
+        val track = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { analyzeMp3Pulse(bytes) } ?: return null
+        val catalog = if (res.id.isNotEmpty()) com.sanobld.laststats.data.remote.TrackTempo.bpm(res.id) else null
+        return if (catalog != null) track.withCatalogTempo(catalog) else track
+    }
+
     /** Play position in seconds, or -1 when nothing plays. */
     val positionSec: Double
         get() {
@@ -66,7 +76,7 @@ internal class YrPreview {
                     val r = ApiHttp.get(res.url, timeoutMs = 15_000)
                     if (r.status == 200 && r.bytes.size > 4096) {
                         if (!pulseCache.containsKey(res.url)) {
-                            pulseCache[res.url] = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { analyzeMp3Pulse(r.bytes) }
+                            pulseCache[res.url] = analyze(r.bytes, res)
                         }
                         val name = "s" + (res.url.hashCode().toLong() and 0xffffffffL) + ".mp3"
                         val path = com.sanobld.laststats.data.local.StorageIo.path(com.sanobld.laststats.core.appDataDirectory(), "yr_tmp", name)
@@ -150,7 +160,7 @@ internal class YrPreview {
             pulse = try {
                 val r = ApiHttp.get(res.url, timeoutMs = 10_000)
                 if (r.status == 200 && r.bytes.size > 4096) {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { analyzeMp3Pulse(r.bytes) }
+                    analyze(r.bytes, res)
                 } else {
                     null
                 }
@@ -377,7 +387,7 @@ internal class YrPreview {
             if (preview.isEmpty()) continue
             val an = t.path("artist", "name").text()
             if (artist.isNullOrEmpty() || sameArtist(an, artist)) {
-                return PvRes(preview, "${t.path("title").text()} — $an", t.path("album", "cover_medium").text())
+                return PvRes(preview, "${t.path("title").text()} — $an", t.path("album", "cover_medium").text(), t.path("id").text())
             }
         }
         return null
@@ -423,7 +433,7 @@ internal class YrPreview {
                         for (t in tracks) {
                             val u = t.path("preview").text()
                             if (u.isNotEmpty()) {
-                                res = PvRes(u, "${t.path("title").text()} — ${q.artist}", a.path("cover_medium").text())
+                                res = PvRes(u, "${t.path("title").text()} — ${q.artist}", a.path("cover_medium").text(), t.path("id").text())
                                 break
                             }
                         }

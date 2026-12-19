@@ -24,6 +24,26 @@ sealed interface MdBlock {
  * links, bare web addresses, headers, quotes, lists, tables and standalone images.
  */
 object MarkdownParser {
+    /**
+     * The start of [text] for a collapsed view: whole lines only (never half a **bold** or a cut link),
+     * at least the first line with words, about [maxChars] long. Ends with "…" when something was left out.
+     */
+    fun preview(text: String, maxChars: Int): String {
+        val lines = text.trim().replace("\r\n", "\n").lines()
+        val out = ArrayList<String>()
+        var size = 0
+        for (l in lines) {
+            val hasWords = out.any { it.isNotBlank() && !it.trimStart().startsWith("#") }
+            if (hasWords && size + l.length > maxChars) break
+            out.add(l)
+            size += l.length + 1
+        }
+        // A heading left alone at the end says nothing: dropped
+        while (out.isNotEmpty() && (out.last().isBlank() || out.last().trimStart().startsWith("#"))) out.removeAt(out.size - 1)
+        val shown = out.joinToString("\n")
+        return if (out.size < lines.size) "$shown\n…" else shown
+    }
+
     private val urlRegex = Regex("(https?://[^\\s]+)", RegexOption.IGNORE_CASE)
     private val boldRegex = Regex("\\*\\*(.+?)\\*\\*")
     private val underscoreItalicRegex = Regex("_(.+?)_")

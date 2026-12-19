@@ -2349,6 +2349,21 @@
     "tx_ins_decades_headline": "トップアルバムの再生の {p} %",
     "tx_ins_decades_median": "中央値 {y}",
     "tx_ins_decades_cell": "{d}：{p} %（{n} 回再生）",
-    "tx_ins_decades_src": "年代をタップして確認。Deezer のカタログより、これらの再生の {p} % で判明。"
+    "tx_ins_decades_src": "年代をタップして確認。Deezer のカタログより、これらの再生の {p} % で判明。",
+    "tx_ch_tab_all": "すべて",
+    "tx_ch_tab_habits": "習慣",
+    "tx_ch_tab_tops": "トップ",
+    "tx_ch_tab_genres": "ジャンル",
+    "tx_ch_tab_roots": "ルーツ",
+    "tx_ch_tab_calendar": "カレンダー",
+    "tx_ch_tab_empty": "この期間に表示できるものはありません。別の年を選ぶか、履歴を読み込んでください。",
+    "tx_ch_genres_sub": "よく聴くアーティストから · {p}",
+    "tx_dt_tempo": "テンポ",
+    "tx_yr_genres_h": "今年のジャンル",
+    "tx_yr_genres_h_me": "私の今年のジャンル",
+    "tx_yr_genres_s": "ジャンルの{p}%(アーティストのタグより)",
+    "tx_yr_genres_s_me": "私のジャンルの{p}%(アーティストのタグより)",
+    "tx_yr_genres_lead": "**{g}**のトップは**{a}**",
+    "tx_yr_genres_lead_me": "私の**{g}**のトップは**{a}**"
   }
 }

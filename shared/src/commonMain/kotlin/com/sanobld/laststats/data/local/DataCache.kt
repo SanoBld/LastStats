@@ -47,6 +47,8 @@ object DataCache {
         // Country of artists (MusicBrainz) and release year of albums (Deezer): they never move
         "artist_country" to 90 * 24 * 60,
         "album_year" to 90 * 24 * 60,
+        // Tempo (BPM) of songs from Deezer: a song never changes speed
+        "track_bpm" to 90 * 24 * 60,
     )
     private const val DEFAULT_TTL_MINUTES = 30
 
