@@ -33,10 +33,10 @@
 ## v5.1.0
 
 ### Highlights
-- **Charts in tabs:** Habits, Tops, Genres, Roots and Calendar, or everything at once. Your tab is remembered
+- **Charts in tabs and filters:** Habits, Tops, Genres, Roots, Calendar or everything. Hide the charts you don't use and pin your favourites
 - **New charts:** your discoveries, your genres over the years, your tags, your week hour by hour, where your artists come from and the decades you listen to. All follow the year you pick and can be shared as a picture
 - **Wrapped: your genres of the year** as a radar (rap, hip-hop, electronic…), shareable like the other slides
-- **Vibrations on the beat:** the Wrapped follows the real tempo (BPM) of each song when Deezer knows it. Song pages show the BPM, and their play button booms and vibrates with the music
+- **Vibrations on the beat:** the Wrapped follows the real tempo (BPM) of each song when Deezer knows it. Song pages show the BPM, and their play button booms and vibrates with the music. Each vibration can be turned off
 - **Activity card on the dashboard:** your plays over 7 days, 30 days, the month or the year, compared with the period before, with three tiles you choose
 - **Me vs me:** compare two years of your own listening (button at the top of Charts)
 - **Spotify import:** add your Spotify streaming history, even the years before Last.fm or ListenBrainz, and choose which service wins when two have the same play
@@ -50,6 +50,9 @@
 - Global trends now also use Deezer and Apple Music charts, not only ListenBrainz
 - Long lists get a scrollbar you can drag, long titles scroll, and "now playing" has animated bars
 - Full day and month names wherever there is room
+- Battery saver and lite mode also calm the new animations, vibrations and heavy charts
+- Settings search finds every sub-page, and backups include all the new settings
+- Windows, macOS and Linux: complete app details (publisher, version, copyright, category)
 - Predictive back on Android, and charts answer a tap with a small animation
 - Charts and Rankings open on the latest year
 - Your own tags show first on item pages; a long press on a popular tag adds it to yours

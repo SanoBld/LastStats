@@ -1,5 +1,7 @@
 package com.sanobld.laststats.ui.screens.settings
 
+// settings-search: updates (reached from that page: its texts are found by the settings search)
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background

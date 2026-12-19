@@ -2098,7 +2098,7 @@
     "tx_lite_auto_off": "Automatisch: Ihr Gerät ist leistungsstark genug, daher bleibt der Lite-Modus aus.",
     "tx_lite_on_s": "Immer aktiv: reduzierte Animationen, keine Unschärfe und keine animierten Cover.",
     "tx_lite_off_s": "Aus: Die Effekte folgen Ihren Darstellungseinstellungen.",
-    "tx_lite_note": "Der Lite-Modus reduziert Animationen, entfernt Unschärfe und pausiert animierte und lebendige Cover, damit die App auf einem Gerät mit wenig Speicher oder schwachem Prozessor flüssig bleibt. Andere Einstellungen werden nicht geändert.",
+    "tx_lite_note": "Der Lite-Modus reduziert Animationen, entfernt Unschärfe und pausiert animierte und lebendige Cover, damit die App auf einem Gerät mit wenig Speicher oder schwachem Prozessor flüssig bleibt. Andere Einstellungen werden nicht geändert. Die Diagramme Genres und Herkunft laden nur in ihrem Tab, und Wiedergabetasten pulsieren nicht mehr im Takt.",
     "tx_share_link_copied": "Bild in Downloads gespeichert, Link in die Zwischenablage kopiert",
     "tx_api_meta_lfm_note": "Hörerzahlen, Wiedergaben, Tags und Biografien stammen von Last.fm.",
     "tx_api_meta_sec": "Metadatenquellen",
@@ -2377,6 +2377,22 @@
     "tx_yr_genres_s": "{p} % Ihrer Genres, nach den Tags Ihrer Künstler",
     "tx_yr_genres_s_me": "{p} % meiner Genres, nach den Tags meiner Künstler",
     "tx_yr_genres_lead": "Mit **{a}** an der Spitze Ihres **{g}**",
-    "tx_yr_genres_lead_me": "Mit **{a}** an der Spitze meines **{g}**"
+    "tx_yr_genres_lead_me": "Mit **{a}** an der Spitze meines **{g}**",
+    "tx_ch_tab_pinned": "Angeheftet",
+    "tx_ch_filter_title": "Diagramme wählen",
+    "tx_ch_filter_sub": "Blenden Sie aus, was Sie nie ansehen, und heften Sie Ihre Favoriten an: Sie stehen oben in „Alle“ und im Tab „Angeheftet“.",
+    "tx_ch_hidden_n": "{n} ausgeblendet",
+    "tx_ch_edit": "Ändern",
+    "tx_ch_show_all": "Alle zeigen",
+    "tx_ch_unpin_all": "Alle lösen",
+    "tx_ch_pin": "Anheften",
+    "tx_ch_unpin": "Lösen",
+    "tx_ch_eco_note": "Energiesparen: Genres und Herkunft laden nur in ihrem Tab.",
+    "tx_set_pv_haptic_t": "Vibration im Takt der Hörproben",
+    "tx_set_pv_haptic_s": "Auf Titelseiten vibriert das Telefon im Takt des laufenden Titels",
+    "tx_set_yr_haptic_t": "Vibrationen des Jahresrückblicks",
+    "tx_set_yr_haptic_s": "Der Rückblick vibriert im Takt der Musik und wenn sich eine Karte dreht",
+    "tx_eco_chg5": "Keine Vibration im Takt der Musik",
+    "tx_eco_chg6": "Diagramme mit vielen Online-Daten (Genres, Herkunft) laden nur in ihrem Tab"
   }
 }

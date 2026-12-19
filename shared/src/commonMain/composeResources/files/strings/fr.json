@@ -2175,7 +2175,7 @@
     "tx_lite_auto_off": "Automatique : votre appareil est assez puissant, le mode allégé reste désactivé.",
     "tx_lite_on_s": "Toujours activé : animations réduites, sans flou ni pochettes animées.",
     "tx_lite_off_s": "Désactivé : les effets suivent vos réglages d'apparence.",
-    "tx_lite_note": "Le mode allégé réduit les animations, retire le flou et met en pause les pochettes animées et vivantes, pour que l'application reste fluide sur un appareil avec peu de mémoire ou un processeur modeste. Il ne modifie aucun autre réglage.",
+    "tx_lite_note": "Le mode allégé réduit les animations, retire le flou et met en pause les pochettes animées et vivantes, pour que l'application reste fluide sur un appareil avec peu de mémoire ou un processeur modeste. Il ne modifie aucun autre réglage. Les graphiques Genres et Origines ne se chargent que dans leur onglet, et les boutons de lecture ne battent plus au rythme de la musique.",
     "tx_share_link_copied": "Image enregistrée dans Téléchargements, lien copié dans le presse-papiers",
     "tx_ins_heat_title": "Votre semaine, heure par heure",
     "tx_ins_heat_sub": "Quand vous écoutez, par jour et par heure",
@@ -2377,6 +2377,22 @@
     "tx_yr_genres_s": "{p} % de vos genres, d'après les tags de vos artistes",
     "tx_yr_genres_s_me": "{p} % de mes genres, d'après les tags de mes artistes",
     "tx_yr_genres_lead": "Avec **{a}** en tête de votre **{g}**",
-    "tx_yr_genres_lead_me": "Avec **{a}** en tête de mon **{g}**"
+    "tx_yr_genres_lead_me": "Avec **{a}** en tête de mon **{g}**",
+    "tx_ch_tab_pinned": "Épinglés",
+    "tx_ch_filter_title": "Choisir les graphiques",
+    "tx_ch_filter_sub": "Masquez ceux que vous ne regardez pas et épinglez vos préférés : ils passent en haut de « Tout » et dans l'onglet « Épinglés ».",
+    "tx_ch_hidden_n": "{n} masqué(s)",
+    "tx_ch_edit": "Modifier",
+    "tx_ch_show_all": "Tout afficher",
+    "tx_ch_unpin_all": "Retirer les épingles",
+    "tx_ch_pin": "Épingler",
+    "tx_ch_unpin": "Désépingler",
+    "tx_ch_eco_note": "Économie d'énergie : les genres et les origines ne se chargent que dans leur onglet.",
+    "tx_set_pv_haptic_t": "Vibrations au rythme des extraits",
+    "tx_set_pv_haptic_s": "Sur les pages de titre, le téléphone vibre sur les temps du morceau qui joue",
+    "tx_set_yr_haptic_t": "Vibrations du récap de l'année",
+    "tx_set_yr_haptic_s": "Le récap vibre sur les temps de la musique et quand une carte se retourne",
+    "tx_eco_chg5": "Pas de vibrations au rythme de la musique",
+    "tx_eco_chg6": "Les graphiques qui demandent beaucoup de données en ligne (genres, origines) ne se chargent que dans leur onglet"
   }
 }

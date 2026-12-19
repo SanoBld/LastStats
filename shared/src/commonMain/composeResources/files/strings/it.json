@@ -2098,7 +2098,7 @@
     "tx_lite_auto_off": "Automatica: il Suo dispositivo è abbastanza potente, quindi la modalità leggera resta disattivata.",
     "tx_lite_on_s": "Sempre attiva: animazioni ridotte, nessuna sfocatura e nessuna copertina animata.",
     "tx_lite_off_s": "Disattivata: gli effetti seguono le Sue impostazioni di aspetto.",
-    "tx_lite_note": "La modalità leggera riduce le animazioni, rimuove la sfocatura e mette in pausa le copertine animate e vive, così l'app resta fluida su un dispositivo con poca memoria o un processore modesto. Non modifica nessun'altra impostazione.",
+    "tx_lite_note": "La modalità leggera riduce le animazioni, rimuove la sfocatura e mette in pausa le copertine animate e vive, così l'app resta fluida su un dispositivo con poca memoria o un processore modesto. Non modifica nessun'altra impostazione. I grafici Generi e Origini si caricano solo nella loro scheda e i pulsanti di riproduzione non pulsano più con la musica.",
     "tx_share_link_copied": "Immagine salvata in Download, link copiato negli appunti",
     "tx_api_meta_lfm_note": "Ascoltatori, riproduzioni, tag e biografie provengono da Last.fm.",
     "tx_api_meta_sec": "Fonti dei metadati",
@@ -2377,6 +2377,22 @@
     "tx_yr_genres_s": "{p}% dei suoi generi, dai tag dei suoi artisti",
     "tx_yr_genres_s_me": "{p}% dei miei generi, dai tag dei miei artisti",
     "tx_yr_genres_lead": "Con **{a}** in testa al suo **{g}**",
-    "tx_yr_genres_lead_me": "Con **{a}** in testa al mio **{g}**"
+    "tx_yr_genres_lead_me": "Con **{a}** in testa al mio **{g}**",
+    "tx_ch_tab_pinned": "Fissati",
+    "tx_ch_filter_title": "Scegli i grafici",
+    "tx_ch_filter_sub": "Nasconda quelli che non guarda mai e fissi i preferiti: vanno in cima a «Tutto» e nella scheda «Fissati».",
+    "tx_ch_hidden_n": "{n} nascosti",
+    "tx_ch_edit": "Modifica",
+    "tx_ch_show_all": "Mostra tutto",
+    "tx_ch_unpin_all": "Togli tutti",
+    "tx_ch_pin": "Fissa",
+    "tx_ch_unpin": "Togli",
+    "tx_ch_eco_note": "Risparmio energetico: generi e origini si caricano solo nella loro scheda.",
+    "tx_set_pv_haptic_t": "Vibrazioni a ritmo delle anteprime",
+    "tx_set_pv_haptic_s": "Nelle pagine dei brani il telefono vibra a ritmo del brano in riproduzione",
+    "tx_set_yr_haptic_t": "Vibrazioni del riepilogo dell'anno",
+    "tx_set_yr_haptic_s": "Il riepilogo vibra a ritmo della musica e quando una carta si gira",
+    "tx_eco_chg5": "Niente vibrazioni a ritmo della musica",
+    "tx_eco_chg6": "I grafici che chiedono molti dati online (generi, origini) si caricano solo nella loro scheda"
   }
 }

@@ -2085,7 +2085,7 @@
     "tx_lite_auto_off": "自动：您的设备性能足够，轻量模式保持关闭。",
     "tx_lite_on_s": "始终开启：减少动画，不使用模糊和动态封面。",
     "tx_lite_off_s": "关闭：效果遵循您的外观设置。",
-    "tx_lite_note": "轻量模式会减少动画、去除模糊，并暂停动态封面和生动封面，让应用在内存较少或处理器一般的设备上依然流畅。不会更改其他任何设置。",
+    "tx_lite_note": "轻量模式会减少动画、去除模糊，并暂停动态封面和生动封面，让应用在内存较少或处理器一般的设备上依然流畅。不会更改其他任何设置。 流派和来源图表只在各自标签中加载，播放按钮不再随音乐跳动。",
     "tx_share_link_copied": "图片已保存到“下载”，链接已复制到剪贴板",
     "tx_api_meta_lfm_note": "听众数、播放次数、标签和简介均来自 Last.fm。",
     "tx_api_meta_sec": "元数据来源",
@@ -2364,6 +2364,22 @@
     "tx_yr_genres_s": "占您流派的 {p}%,根据艺人的标签",
     "tx_yr_genres_s_me": "占我流派的 {p}%,根据艺人的标签",
     "tx_yr_genres_lead": "**{a}** 领衔您的 **{g}**",
-    "tx_yr_genres_lead_me": "**{a}** 领衔我的 **{g}**"
+    "tx_yr_genres_lead_me": "**{a}** 领衔我的 **{g}**",
+    "tx_ch_tab_pinned": "已置顶",
+    "tx_ch_filter_title": "选择图表",
+    "tx_ch_filter_sub": "隐藏不看的图表，置顶喜欢的图表：它们会显示在「全部」顶部和「已置顶」标签中。",
+    "tx_ch_hidden_n": "已隐藏 {n} 个",
+    "tx_ch_edit": "编辑",
+    "tx_ch_show_all": "全部显示",
+    "tx_ch_unpin_all": "全部取消置顶",
+    "tx_ch_pin": "置顶",
+    "tx_ch_unpin": "取消置顶",
+    "tx_ch_eco_note": "省电模式：流派和来源只在各自的标签中加载。",
+    "tx_set_pv_haptic_t": "随试听节拍振动",
+    "tx_set_pv_haptic_s": "在歌曲页面，手机随正在播放的歌曲节拍振动",
+    "tx_set_yr_haptic_t": "年度回顾振动",
+    "tx_set_yr_haptic_s": "回顾随音乐节拍和翻卡时振动",
+    "tx_eco_chg5": "不随音乐节拍振动",
+    "tx_eco_chg6": "需要大量在线数据的图表（流派、来源）只在各自标签中加载"
   }
 }

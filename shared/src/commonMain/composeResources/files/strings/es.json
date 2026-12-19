@@ -2098,7 +2098,7 @@
     "tx_lite_auto_off": "Automático: su dispositivo es lo bastante potente, así que el modo ligero sigue desactivado.",
     "tx_lite_on_s": "Siempre activado: animaciones reducidas, sin desenfoque ni portadas animadas.",
     "tx_lite_off_s": "Desactivado: los efectos siguen sus ajustes de apariencia.",
-    "tx_lite_note": "El modo ligero reduce las animaciones, quita el desenfoque y pausa las portadas animadas y vivas, para que la aplicación siga fluida en un dispositivo con poca memoria o un procesador modesto. No cambia ningún otro ajuste.",
+    "tx_lite_note": "El modo ligero reduce las animaciones, quita el desenfoque y pausa las portadas animadas y vivas, para que la aplicación siga fluida en un dispositivo con poca memoria o un procesador modesto. No cambia ningún otro ajuste. Los gráficos Géneros y Orígenes solo se cargan en su pestaña, y los botones de reproducción ya no laten con la música.",
     "tx_share_link_copied": "Imagen guardada en Descargas, enlace copiado al portapapeles",
     "tx_api_meta_lfm_note": "Los oyentes, las reproducciones, las etiquetas y las biografías vienen de Last.fm.",
     "tx_api_meta_sec": "Fuentes de metadatos",
@@ -2377,6 +2377,22 @@
     "tx_yr_genres_s": "{p} % de sus géneros, según las etiquetas de sus artistas",
     "tx_yr_genres_s_me": "{p} % de mis géneros, según las etiquetas de mis artistas",
     "tx_yr_genres_lead": "Con **{a}** a la cabeza de su **{g}**",
-    "tx_yr_genres_lead_me": "Con **{a}** a la cabeza de mi **{g}**"
+    "tx_yr_genres_lead_me": "Con **{a}** a la cabeza de mi **{g}**",
+    "tx_ch_tab_pinned": "Fijados",
+    "tx_ch_filter_title": "Elegir gráficos",
+    "tx_ch_filter_sub": "Oculte los que nunca mira y fije sus favoritos: suben al principio de «Todo» y a la pestaña «Fijados».",
+    "tx_ch_hidden_n": "{n} ocultos",
+    "tx_ch_edit": "Editar",
+    "tx_ch_show_all": "Mostrar todo",
+    "tx_ch_unpin_all": "Quitar todos",
+    "tx_ch_pin": "Fijar",
+    "tx_ch_unpin": "Quitar",
+    "tx_ch_eco_note": "Ahorro de energía: géneros y orígenes solo se cargan en su pestaña.",
+    "tx_set_pv_haptic_t": "Vibración al ritmo de los fragmentos",
+    "tx_set_pv_haptic_s": "En las páginas de canciones, el teléfono vibra al ritmo de la canción que suena",
+    "tx_set_yr_haptic_t": "Vibraciones del resumen del año",
+    "tx_set_yr_haptic_s": "El resumen vibra al ritmo de la música y cuando se gira una carta",
+    "tx_eco_chg5": "Sin vibraciones al ritmo de la música",
+    "tx_eco_chg6": "Los gráficos que piden muchos datos en línea (géneros, orígenes) solo se cargan en su pestaña"
   }
 }

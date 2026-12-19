@@ -93,6 +93,10 @@ object BackupService {
         "ls_notif_news_last_id", "ls_notif_year_last", "ls_story_last_seen_date", "ls_auto_backup_last",
         "ls_auto_backup_task", "ls_scrobble_sync_task", "ls_widget_refresh_task", "ls_fav_stat_migrated",
         "ls_news_readall_pending", "ls_local_update_news", "ls_update_pending_ver",
+        // The look saved while the share style of the year recap is tried: a runtime copy, never restored
+        "ls_year_style_backup",
+        // The installer kept for a pending update: a file of this device only
+        "ls_update_kept_url", "ls_update_kept_at",
         "ls_cache_owner", "ls_session_only", "ls_merge_pending",
         // Secrets and short-lived values of the Spotify web player never go in a file.
         // Each device draws its own built-in key.
@@ -107,7 +111,7 @@ object BackupService {
         "ls_theme_style", "ls_oled_mode", "ls_color_harmony", "ls_artwork_color_theme", "ls_keep_last_artwork_color",
         "ls_living_artwork", "ls_motion_artwork", "ls_motion_blur", "ls_motion_source", "ls_motion_order",
         "ls_motion_quality", "ls_motion_tracks", "ls_motion_albums", "ls_motion_artists", "ls_image_shape",
-        "ls_nav_labels", "ls_rail_collapsed", "ls_pc_mode", "ls_widget_tint", "ls_widget_bg", "ls_year_share_profile",
+        "ls_nav_labels", "ls_rail_collapsed", "ls_pc_mode", "ls_widget_tint", "ls_widget_bg", "ls_widget_images", "ls_year_share_profile",
         "ls_use_daynight_accent", "ls_accent_dark", "ls_daynight_use_hours", "ls_daynight_day_start_hour",
         "ls_daynight_night_start_hour",
         // Also part of the look: font (custom one included), floating bar, moving covers on the dashboard
@@ -123,6 +127,8 @@ object BackupService {
         "ls_header_fallback_url", "ls_show_nowplay", "ls_show_stats", "ls_show_recent", "ls_show_discover",
         "ls_show_friends", "ls_show_favorites", "ls_dashboard_chart", "ls_stat_cards", "ls_section_order",
         "ls_infinite_scroll", "ls_discover_smart", "ls_discover_solo", "ls_discover_sources", "ls_startup_tab",
+        // Activity card and coloured stat cards
+        "ls_show_pulse", "ls_pulse_period", "ls_pulse_tiles", "ls_dash_colorful",
     )
 
     private val notificationKeys = setOf(
@@ -147,6 +153,7 @@ object BackupService {
     private val listKeys = setOf(
         "ls_section_order", "ls_stat_cards", "ls_discover_sources", "ls_discover_solo", "ls_fav_profiles",
         "ls_fav_friends", "ls_friend_links", "ls_friend_links_no", "ls_recent_items", "ls_recent_searches", "ls_news_seen",
+        "ls_pulse_tiles",
     )
 
     /** Settings read as decimals (DoublePref). */

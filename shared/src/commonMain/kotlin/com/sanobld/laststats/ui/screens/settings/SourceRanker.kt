@@ -1,5 +1,7 @@
 package com.sanobld.laststats.ui.screens.settings
 
+// settings-search: api (reached from that page: its texts are found by the settings search)
+
 import com.sanobld.laststats.ui.components.ExpressiveSwitch
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween

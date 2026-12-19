@@ -1,5 +1,7 @@
 package com.sanobld.laststats.ui.screens.settings
 
+// settings-search: connections (reached from that page: its texts are found by the settings search)
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding

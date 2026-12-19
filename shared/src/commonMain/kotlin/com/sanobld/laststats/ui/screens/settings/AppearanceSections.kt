@@ -311,6 +311,8 @@ internal fun AppearanceInterfaceSections() {
     val style = com.sanobld.laststats.ui.navigation.NavStyle.resolve(savedStyle, floating)
     val layout by settings.collectAsState(Prefs.navLayout)
     val haptic by settings.collectAsState(Prefs.hapticFeedback)
+    val previewHaptic by settings.collectAsState(Prefs.previewHaptics)
+    val yearHaptic by settings.collectAsState(Prefs.yearHaptics)
     val blur by settings.collectAsState(Prefs.motionBlur)
 
     SettingsSection(L.apNavBarSection) {
@@ -355,6 +357,21 @@ internal fun AppearanceInterfaceSections() {
                     if (v) buzz(M3Haptic.Medium)
                 },
                 subtitle = L.apHapticFeedbackSub,
+            )
+        }
+        // Vibrations that follow the music: each one can be turned off on its own
+        row {
+            SettingSwitchRow(
+                Icons.Rounded.GraphicEq, tx("set_pv_haptic_t"), previewHaptic && haptic,
+                if (haptic) ({ v -> settings.put(Prefs.previewHaptics, v) }) else null,
+                subtitle = tx("set_pv_haptic_s"),
+            )
+        }
+        row {
+            SettingSwitchRow(
+                Icons.Rounded.AutoAwesome, tx("set_yr_haptic_t"), yearHaptic && haptic,
+                if (haptic) ({ v -> settings.put(Prefs.yearHaptics, v) }) else null,
+                subtitle = tx("set_yr_haptic_s"),
             )
         }
         row {

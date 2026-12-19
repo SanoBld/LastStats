@@ -35,9 +35,6 @@ internal class YrPreview {
         private set
     private val pulseCache = HashMap<String, PulseTrack?>()
 
-    /** Tempo of the song that plays (Deezer's when it knows it, else read from the preview), 0 while unknown. */
-    val bpm: Int get() = pulse?.shownBpm ?: 0
-
     /** Beats of the MP3 [bytes], on the exact tempo of the catalogue when Deezer knows it. */
     private suspend fun analyze(bytes: ByteArray, res: PvRes): PulseTrack? {
         val track = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { analyzeMp3Pulse(bytes) } ?: return null

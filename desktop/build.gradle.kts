@@ -1,3 +1,4 @@
+import java.time.Year
 import java.util.Properties
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -54,26 +55,42 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Deb, TargetFormat.Rpm)
             packageName = "LastStats"
             packageVersion = packageVersionName
-            description = "Last.fm statistics companion"
+            // Shown in the properties of the app on every system: Windows "Details" tab (file description,
+            // company, copyright, version), the macOS "Get Info" window and the Linux package managers
+            description = "LastStats - Last.fm and ListenBrainz listening statistics"
             vendor = "SanoBld"
-            copyright = "SanoBld"
+            copyright = "Copyright \u00A9 ${Year.now().value} SanoBld. Free software under the GNU GPL v3."
             licenseFile.set(rootProject.file("LICENSE"))
             modules("java.instrument", "java.management", "java.naming", "java.sql", "jdk.unsupported")
 
             windows {
                 iconFile.set(project.file("icons/icon.ico"))
                 menuGroup = "LastStats"
+                // Same id as the Inno Setup installer (desktop/installer.iss), so both update one entry
+                upgradeUuid = "8F2E4C1A-9B3D-4E5F-A123-1234567890AB"
+                shortcut = true
             }
             macOS {
                 iconFile.set(project.file("icons/icon.icns"))
                 bundleID = "com.sanobld.laststats"
                 packageName = "LastStats"
+                dockName = "LastStats"
+                // "Music" in Finder and Launchpad, and the build number shown next to the version
+                appCategory = "public.app-category.music"
+                packageBuildVersion = packageVersionName
+                dmgPackageVersion = packageVersionName
+                minimumSystemVersion = "12.0"
             }
             linux {
                 iconFile.set(project.file("icons/icon.png"))
                 packageName = "laststats"
                 debMaintainer = "SanoBld"
                 appCategory = "Audio"
+                // Freedesktop menu: Sound & Video, with a menu entry for the app
+                menuGroup = "AudioVideo;Audio;"
+                shortcut = true
+                rpmLicenseType = "GPL-3.0-or-later"
+                appRelease = "1"
             }
         }
     }

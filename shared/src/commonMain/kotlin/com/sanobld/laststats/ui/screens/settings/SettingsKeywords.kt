@@ -2,12 +2,12 @@ package com.sanobld.laststats.ui.screens.settings
 
 /** Words that find a settings entry in the search field (all app languages). */
 object SettingsKeywords {
-    val appearance = listOf("couleur", "accent", "color", "thème", "theme", "sombre", "dark", "clair", "light", "oled", "police", "font", "widget", "farbe", "colore", "cor", "цвет", "ウィジェット", "小组件", "لون")
+    val appearance = listOf("vibration", "rythme", "beat", "haptique", "haptic", "couleur", "accent", "color", "thème", "theme", "sombre", "dark", "clair", "light", "oled", "police", "font", "widget", "farbe", "colore", "cor", "цвет", "ウィジェット", "小组件", "لون")
     val dashboard = listOf("ordre", "order", "carte", "card", "graphique", "chart", "période", "period", "orden", "reihenfolge", "ordine", "ordem", "порядок", "順序", "顺序", "ترتيب")
     val startup = listOf("écran", "screen", "accueil", "home", "ouverture", "launch", "pantalla", "bildschirm", "schermata", "tela", "экран", "画面", "屏幕", "شاشة")
     val notifications = listOf("notification", "notif", "palier", "milestone", "récap", "recap", "actualité", "news", "notificación", "benachrichtigung", "уведомление", "通知", "إشعار")
     val sync = listOf("synchro", "sync", "arrière-plan", "background", "sincronización", "synchronisierung", "синхронизация", "同期", "同步", "مزامنة")
-    val battery = listOf("batterie", "battery", "éco", "eco", "batería", "akku", "batteria", "bateria", "батарея", "バッテリー", "电池", "بطارية")
+    val battery = listOf("batterie", "battery", "éco", "eco", "allégé", "lite", "léger", "light mode", "performance", "fluide", "lent", "slow", "peu puissant", "low-end", "économie", "saver", "batería", "akku", "batteria", "bateria", "батарея", "バッテリー", "电池", "بطارية")
     val language = listOf("langue", "language", "français", "french", "english", "anglais", "idioma", "sprache", "lingua", "язык", "言語", "语言", "اللغة")
     val account = listOf("compte", "account", "last.fm", "lastfm", "déconnexion", "logout", "profil", "cuenta", "konto", "conta", "аккаунт", "アカウント", "账户", "الحساب")
     val cache = listOf("cache", "stockage", "storage", "vider", "clear", "hors-ligne", "offline", "almacenamiento", "speicher", "хранилище", "ストレージ", "存储", "التخزين")

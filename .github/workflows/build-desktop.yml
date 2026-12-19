@@ -72,6 +72,8 @@ jobs:
         run: |
           $v = if ($env:IN_VERSION) { $env:IN_VERSION } else { "0.0.0-dev.${{ github.run_number }}" }
           $env:APP_VERSION = $v
+          # Numbers only for the Windows "File version" (5.1.0-beta -> 5.1.0)
+          $env:APP_VERSION_NUM = ($v -replace '[^0-9.].*$', '').TrimEnd('.')
           $env:APP_ARCH = "${{ matrix.arch }}"
           choco install innosetup -y --no-progress
           & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' desktop\installer.iss
@@ -158,9 +160,13 @@ jobs:
           [Desktop Entry]
           Type=Application
           Name=LastStats
+          GenericName=Music statistics
+          Comment=Last.fm and ListenBrainz listening statistics
           Exec=LastStats
           Icon=laststats
+          Terminal=false
           Categories=AudioVideo;Audio;
+          Keywords=lastfm;listenbrainz;scrobble;music;stats;statistics;
           DESK
           sed -i 's/^ *//' "$APPDIR/laststats.desktop"
           cat > "$APPDIR/AppRun" <<'RUN'

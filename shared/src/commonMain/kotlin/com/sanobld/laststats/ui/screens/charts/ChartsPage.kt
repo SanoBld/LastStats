@@ -49,6 +49,8 @@ import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Weekend
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -164,6 +166,23 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     var pickExport by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf<String?>(null) }
     val nav = com.sanobld.laststats.ui.navigation.currentNav()
+    // Filters (tab, hidden and pinned charts), read first: a chart that is hidden, or out of its tab in
+    // battery saver / lite mode, does not even load its data
+    val settings = AppContainer.instance.settings
+    val tabKey by settings.collectAsState(Prefs.chartsTab)
+    val hiddenRaw by settings.collectAsState(Prefs.chartsHidden)
+    val pinnedRaw by settings.collectAsState(Prefs.chartsPinned)
+    val hidden = remember(hiddenRaw) { ChartFilters.parse(hiddenRaw) }
+    val pinned = remember(pinnedRaw) { ChartFilters.parse(pinnedRaw) }
+    val tab = ChartTab.from(tabKey).let { if (it == ChartTab.Pinned && pinned.isEmpty()) ChartTab.All else it }
+    val eco by AppContainer.instance.state.ecoModeActive.collectFlowAsState()
+    val light = eco || com.sanobld.laststats.core.rememberLiteMode()
+    fun wants(vararg idx: Int): Boolean = idx.any { ChartFilters.loads(it, tab, hidden, pinned, light) }
+    val needGenres = wants(13)
+    val needStream = wants(14)
+    val needRoots = wants(15, 16)
+    val needPeriodTags = wants(4)
+    var filtersOpen by remember { mutableStateOf(false) }
     // Personal insights, built from the local history: again when the period or the history changes
     val revision by com.sanobld.laststats.data.local.ScrobblesStore.revision.collectFlowAsState()
     val insights by androidx.compose.runtime.produceState<ChartInsights?>(null, state.selectedYear, revision, state.availableYears) {
@@ -171,14 +190,22 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     }
     // Genres over the years need Last.fm tags: only asked again when the list of years changes
     var genresLoading by remember { mutableStateOf(true) }
-    val genres by androidx.compose.runtime.produceState<com.sanobld.laststats.domain.GenreEvolution?>(null, state.availableYears, service.username) {
+    val genres by androidx.compose.runtime.produceState<com.sanobld.laststats.domain.GenreEvolution?>(null, state.availableYears, service.username, needGenres) {
+        if (!needGenres) {
+            genresLoading = false
+            return@produceState
+        }
         genresLoading = true
         value = runCatching { InsightsLoader.genres(service) }.getOrNull()
         genresLoading = false
     }
     // The genres as a stream for the period picked: month by month for a year, year by year for all time
     var streamLoading by remember { mutableStateOf(true) }
-    val tagStream by androidx.compose.runtime.produceState<com.sanobld.laststats.ui.screens.recap.RecapTagStream?>(null, state.selectedYear, state.availableYears, service.username) {
+    val tagStream by androidx.compose.runtime.produceState<com.sanobld.laststats.ui.screens.recap.RecapTagStream?>(null, state.selectedYear, state.availableYears, service.username, needStream) {
+        if (!needStream) {
+            streamLoading = false
+            return@produceState
+        }
         streamLoading = true
         value = null
         value = try {
@@ -192,7 +219,11 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     }
     // Where the top artists come from (MusicBrainz) and when the top albums came out (Deezer)
     var rootsLoading by remember { mutableStateOf(true) }
-    val roots by androidx.compose.runtime.produceState<ChartRoots?>(null, state.selectedYear, revision, state.availableYears) {
+    val roots by androidx.compose.runtime.produceState<ChartRoots?>(null, state.selectedYear, revision, state.availableYears, needRoots) {
+        if (!needRoots) {
+            rootsLoading = false
+            return@produceState
+        }
         rootsLoading = true
         value = try {
             RootsLoader.load(state.selectedYear)
@@ -207,7 +238,11 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     // The genres of the period picked (top artists of that year, or of all time), from their Last.fm tags
     val periodArtists = artistItems(state)
     var periodTagsLoading by remember { mutableStateOf(true) }
-    val periodTags by androidx.compose.runtime.produceState<List<com.sanobld.laststats.domain.TagWeight>?>(null, periodArtists, service.username) {
+    val periodTags by androidx.compose.runtime.produceState<List<com.sanobld.laststats.domain.TagWeight>?>(null, periodArtists, service.username, needPeriodTags) {
+        if (!needPeriodTags) {
+            periodTagsLoading = false
+            return@produceState
+        }
         periodTagsLoading = true
         value = try {
             genreWeights(periodArtists.take(15).map { it.name to it.plays.toLong() }, service).ifEmpty { null }
@@ -252,16 +287,24 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
                 Icon(Icons.Rounded.CompareArrows, tx("vs_title"))
             }
             Spacer(Modifier.width(8.dp))
+            // Filters: hide charts, pin favourites on top; the badge counts the hidden ones
+            FilledTonalIconButton(onClick = { filtersOpen = true }) {
+                androidx.compose.material3.BadgedBox(badge = {
+                    if (hidden.isNotEmpty()) androidx.compose.material3.Badge { Text("${hidden.size}") }
+                }) {
+                    Icon(Icons.Rounded.Tune, tx("ch_filter_title"))
+                }
+            }
+            Spacer(Modifier.width(8.dp))
             FilledTonalIconButton(onClick = { pickExport = true }, enabled = kinds.isNotEmpty()) {
                 Icon(Icons.Rounded.IosShare, tx("ui_export_a_chart"))
             }
         }
         Spacer(Modifier.height(4.dp))
-        // Many charts: grouped in tabs (habits, tops, genres, roots, calendar), "All" keeps the long page
-        val settings = AppContainer.instance.settings
-        val tabKey by settings.collectAsState(Prefs.chartsTab)
-        val tab = ChartTab.from(tabKey)
-        ChartTabsRow(tab) { settings.put(Prefs.chartsTab, it.key) }
+        // Many charts: grouped in tabs (habits, tops, genres, roots, calendar), "All" keeps the long page,
+        // "Pinned" (once a chart is pinned) gathers the favourites
+        val tabs = ChartTab.entries.filter { it != ChartTab.Pinned || pinned.isNotEmpty() }
+        ChartTabsRow(tab, tabs) { settings.put(Prefs.chartsTab, it.key) }
         Spacer(Modifier.height(10.dp))
         LazyRow(Modifier.fillMaxWidth().height(44.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(years) { y ->
@@ -285,7 +328,14 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 48.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
                     HistoryBanner(state) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
                     val all = chartSections(state, wide, today, insights, genres, genresLoading, tagStream, streamLoading, roots, rootsLoading, periodTags, periodTagsLoading) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
-                    val sections = if (shownTab == ChartTab.All) all else all.filter { ChartTab.of(it.index) == shownTab }
+                    val sections = ChartFilters.apply(all, { it.index }, shownTab, hidden, pinned)
+                    // Active filters stay in view, each with a way back (hidden charts, battery saver)
+                    FilterSummary(
+                        hiddenCount = hidden.size,
+                        light = light && (shownTab == ChartTab.All || shownTab == ChartTab.Pinned),
+                        onShowAll = { settings.put(Prefs.chartsHidden, "") },
+                        onEdit = { filtersOpen = true },
+                    )
                     if (sections.isEmpty()) {
                         M3EmptyState(shownTab.icon, tx("ch_tab_empty"), Modifier.padding(top = 32.dp))
                     }
@@ -310,6 +360,13 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
                 }
                 }
             }
+        }
+    }
+
+    if (filtersOpen) {
+        ChartFiltersSheet(hidden, pinned, onDismiss = { filtersOpen = false }) { h, p ->
+            settings.put(Prefs.chartsHidden, ChartFilters.format(h))
+            settings.put(Prefs.chartsPinned, ChartFilters.format(p))
         }
     }
 
@@ -632,6 +689,7 @@ private fun HistoryBanner(state: ChartsState, onLoad: () -> Unit) {
 
 /** The groups of charts shown as tabs on the Charts page. [key] is saved in the settings. */
 internal enum class ChartTab(val key: String, val label: String, val icon: ImageVector) {
+    Pinned("pinned", "ch_tab_pinned", Icons.Rounded.PushPin),
     All("all", "ch_tab_all", Icons.Rounded.GridView),
     Habits("habits", "ch_tab_habits", Icons.Rounded.AccessTime),
     Tops("tops", "ch_tab_tops", Icons.Rounded.EmojiEvents),
@@ -658,18 +716,18 @@ internal enum class ChartTab(val key: String, val label: String, val icon: Image
 /** Material tabs, an icon and a name each, scrolled so the one picked stays in view. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ChartTabsRow(selected: ChartTab, onSelect: (ChartTab) -> Unit) {
+internal fun ChartTabsRow(selected: ChartTab, tabs: List<ChartTab> = ChartTab.entries, onSelect: (ChartTab) -> Unit) {
     val s = MaterialTheme.colorScheme
     val haptic = com.sanobld.laststats.core.rememberHaptics()
     androidx.compose.material3.PrimaryScrollableTabRow(
-        selectedTabIndex = selected.ordinal,
+        selectedTabIndex = tabs.indexOf(selected).coerceAtLeast(0),
         modifier = Modifier.fillMaxWidth(),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = s.primary,
         edgePadding = 12.dp,
         divider = { androidx.compose.material3.HorizontalDivider(color = s.outlineVariant.copy(alpha = 0.4f)) },
     ) {
-        for (t in ChartTab.entries) {
+        for (t in tabs) {
             val on = t == selected
             androidx.compose.material3.Tab(
                 selected = on,

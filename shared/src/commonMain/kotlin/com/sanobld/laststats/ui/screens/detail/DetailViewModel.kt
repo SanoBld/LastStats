@@ -541,6 +541,8 @@ class DetailModel(
     /** Reads the beats of the preview once (a second, small download of the same 30 s MP3). */
     private fun loadPulse(url: String) {
         if (previewPulse != null || pulseJob?.isActive == true) return
+        // Battery saver: no second download, so no beat (the preview still plays)
+        if (com.sanobld.laststats.AppContainer.instance.state.ecoModeActive.value) return
         pulseJob = scope.launch {
             try {
                 val r = ApiHttp.get(url, timeoutMs = 10_000)

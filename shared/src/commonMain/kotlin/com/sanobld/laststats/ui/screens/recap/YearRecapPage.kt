@@ -651,7 +651,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 Box(Modifier.fillMaxWidth().height(60.dp).padding(start = 12.dp, end = 8.dp)) {
                     if (ready && started && preview.title.isNotEmpty()) {
                         Box(Modifier.align(Alignment.CenterStart)) {
-                            YrDisc(preview.cover, preview.playing, preview.progress, if (onImg) Color.White else base.primary, base, bpm = preview.bpm) { preview.toggle() }
+                            YrDisc(preview.cover, preview.playing, preview.progress, if (onImg) Color.White else base.primary, base) { preview.toggle() }
                         }
                     }
                     if (ready && started && !last && cur?.shareable?.invoke() != false) {

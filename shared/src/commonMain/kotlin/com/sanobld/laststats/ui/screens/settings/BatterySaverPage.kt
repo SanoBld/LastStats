@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.BatterySaver
@@ -176,6 +178,8 @@ fun BatterySaverPage(nav: NavController) {
             row { SettingTile(title = tx("eco_chg2"), icon = Icons.Rounded.Speed) }
             row { SettingTile(title = tx("eco_chg3"), icon = Icons.Rounded.Sync) }
             row { SettingTile(title = tx("eco_chg4"), icon = Icons.Rounded.Animation) }
+            row { SettingTile(title = tx("eco_chg5"), icon = Icons.Rounded.Vibration) }
+            row { SettingTile(title = tx("eco_chg6"), icon = Icons.Rounded.CloudOff) }
         }
 
         Text(

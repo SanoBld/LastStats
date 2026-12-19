@@ -2098,7 +2098,7 @@
     "tx_lite_auto_off": "Automático: o seu dispositivo é potente o bastante, por isso o modo leve continua desativado.",
     "tx_lite_on_s": "Sempre ativado: animações reduzidas, sem desfoque nem capas animadas.",
     "tx_lite_off_s": "Desativado: os efeitos seguem as suas definições de aparência.",
-    "tx_lite_note": "O modo leve reduz as animações, remove o desfoque e pausa as capas animadas e vivas, para que a app continue fluida num dispositivo com pouca memória ou um processador modesto. Não altera nenhuma outra definição.",
+    "tx_lite_note": "O modo leve reduz as animações, remove o desfoque e pausa as capas animadas e vivas, para que a app continue fluida num dispositivo com pouca memória ou um processador modesto. Não altera nenhuma outra definição. Os gráficos Gêneros e Origens só carregam na própria aba, e os botões de reprodução não pulsam mais com a música.",
     "tx_share_link_copied": "Imagem guardada em Transferências, ligação copiada para a área de transferência",
     "tx_api_meta_lfm_note": "Os ouvintes, as reproduções, as etiquetas e as biografias vêm da Last.fm.",
     "tx_api_meta_sec": "Fontes de metadados",
@@ -2377,6 +2377,22 @@
     "tx_yr_genres_s": "{p}% dos seus gêneros, pelas tags dos seus artistas",
     "tx_yr_genres_s_me": "{p}% dos meus gêneros, pelas tags dos meus artistas",
     "tx_yr_genres_lead": "Com **{a}** à frente do seu **{g}**",
-    "tx_yr_genres_lead_me": "Com **{a}** à frente do meu **{g}**"
+    "tx_yr_genres_lead_me": "Com **{a}** à frente do meu **{g}**",
+    "tx_ch_tab_pinned": "Fixados",
+    "tx_ch_filter_title": "Escolher gráficos",
+    "tx_ch_filter_sub": "Oculte os que você nunca vê e fixe seus favoritos: eles vão para o topo de \"Tudo\" e para a aba \"Fixados\".",
+    "tx_ch_hidden_n": "{n} ocultos",
+    "tx_ch_edit": "Editar",
+    "tx_ch_show_all": "Mostrar tudo",
+    "tx_ch_unpin_all": "Desafixar todos",
+    "tx_ch_pin": "Fixar",
+    "tx_ch_unpin": "Desafixar",
+    "tx_ch_eco_note": "Economia de energia: gêneros e origens só carregam na própria aba.",
+    "tx_set_pv_haptic_t": "Vibrações no ritmo das prévias",
+    "tx_set_pv_haptic_s": "Nas páginas de música, o telefone vibra no ritmo da música que toca",
+    "tx_set_yr_haptic_t": "Vibrações da retrospectiva do ano",
+    "tx_set_yr_haptic_s": "A retrospectiva vibra no ritmo da música e quando um cartão vira",
+    "tx_eco_chg5": "Sem vibrações no ritmo da música",
+    "tx_eco_chg6": "Gráficos que pedem muitos dados online (gêneros, origens) só carregam na própria aba"
   }
 }

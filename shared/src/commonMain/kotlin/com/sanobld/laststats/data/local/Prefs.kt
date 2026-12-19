@@ -236,4 +236,11 @@ object Prefs {
 
     /** Tab picked on the Charts page ("all", "habits", "tops", "genres", "roots", "calendar"). */
     val chartsTab = StringPref("ls_charts_tab", "all")
+
+    /** Charts hidden and charts pinned on top, by section number, comma separated (Charts › Filters). */
+    val chartsHidden = StringPref("ls_charts_hidden")
+    val chartsPinned = StringPref("ls_charts_pinned")
+
+    /** Vibrations on the beats of a 30 s preview (song pages). The "haptic feedback" setting comes first. */
+    val previewHaptics = BoolPref("ls_preview_haptics", true)
 }

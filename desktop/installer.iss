@@ -16,6 +16,13 @@
 #if MyAppVersion == ""
   #define MyAppVersion "0.0.0-dev"
 #endif
+; Numbers only (5.1.0 for 5.1.0-beta): Windows needs it for the "File version" of the installer
+#define MyAppVersionNum GetEnv("APP_VERSION_NUM")
+#if MyAppVersionNum == ""
+  #define MyAppVersionNum "0.0.0"
+#endif
+#define MyAppUrl "https://github.com/SanoBld/LastStats"
+#define MyAppYear GetDateTimeString('yyyy', '', '')
 
 [Setup]
 ; Same AppId as the old Flutter installer, so this updates it in place
@@ -23,8 +30,15 @@
 AppId={{8F2E4C1A-9B3D-4E5F-A123-1234567890AB}
 AppName=LastStats
 AppVersion={#MyAppVersion}
+AppVerName=LastStats {#MyAppVersion}
 AppPublisher=SanoBld
-AppPublisherURL=https://github.com/SanoBld/LastStats-App
+AppPublisherURL={#MyAppUrl}
+AppSupportURL={#MyAppUrl}/issues
+AppUpdatesURL={#MyAppUrl}/releases
+AppCopyright=Copyright (C) {#MyAppYear} SanoBld. Free software under the GNU GPL v3.
+AppComments=Last.fm and ListenBrainz listening statistics
+AppContact={#MyAppUrl}/issues
+UninstallDisplayName=LastStats
 DefaultDirName={autopf}\LastStats
 DefaultGroupName=LastStats
 UninstallDisplayIcon={app}\{#MyAppExeName}
@@ -44,7 +58,15 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 CloseApplications=yes
 RestartApplications=yes
+; Details tab of the installer's properties
 VersionInfoDescription=LastStats installer
+VersionInfoCompany=SanoBld
+VersionInfoCopyright=Copyright (C) {#MyAppYear} SanoBld
+VersionInfoProductName=LastStats
+VersionInfoVersion={#MyAppVersionNum}
+VersionInfoTextVersion={#MyAppVersion}
+VersionInfoProductVersion={#MyAppVersionNum}
+VersionInfoProductTextVersion={#MyAppVersion}
 #if MyAppArch == "arm64"
 ArchitecturesInstallIn64BitMode=arm64
 ArchitecturesAllowed=arm64

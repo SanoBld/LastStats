@@ -1,5 +1,7 @@
 package com.sanobld.laststats.ui.screens.settings
 
+// settings-search: appearance (reached from that page: its texts are found by the settings search)
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

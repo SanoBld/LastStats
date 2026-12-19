@@ -290,7 +290,7 @@ internal fun YrBigNumber(s: ColorScheme, n: Int, shape: RoundedPolygon) {
  * Tap = play / pause.
  */
 @Composable
-internal fun YrDisc(cover: String, playing: Boolean, progress: Float, ring: Color, s: ColorScheme, bpm: Int = 0, onTap: () -> Unit) {
+internal fun YrDisc(cover: String, playing: Boolean, progress: Float, ring: Color, s: ColorScheme, onTap: () -> Unit) {
     val pulse = LocalYrPulse.current
     val still = LocalReducedMotion.current
     val k by androidx.compose.animation.core.animateFloatAsState(if (playing) 1f else 0.9f, M3MotionSpring, label = "disc")
@@ -325,15 +325,6 @@ internal fun YrDisc(cover: String, playing: Boolean, progress: Float, ring: Colo
             Box(Modifier.size(9.dp).clip(CircleShape).background(s.surface))
         }
     }
-        // Tempo of the song (Deezer's BPM, or the one read from the preview) on the top corner
-        if (bpm > 0) {
-            Text(
-                "$bpm BPM",
-                Modifier.align(Alignment.TopStart).offset(x = 34.dp, y = (-2).dp).clip(CircleShape).background(s.surface)
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
-                color = s.primary, fontSize = 9.sp, fontWeight = FontWeight.Black, lineHeight = 11.sp, maxLines = 1, softWrap = false,
-            )
-        }
         // Clear play / pause badge on the corner, always shown and never cut
         Box(
             Modifier.align(Alignment.BottomEnd).size(24.dp).clip(CircleShape).background(s.surface).padding(2.dp)

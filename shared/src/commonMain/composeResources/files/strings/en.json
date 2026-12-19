@@ -2175,7 +2175,7 @@
     "tx_lite_auto_off": "Automatic: your device is powerful enough, so lite mode stays off.",
     "tx_lite_on_s": "Always on: reduced animations, no blur and no animated covers.",
     "tx_lite_off_s": "Off: effects follow your appearance settings.",
-    "tx_lite_note": "Lite mode reduces animations, removes blur and pauses animated and living covers, so the app stays smooth on a device with little memory or a modest processor. It changes no other setting.",
+    "tx_lite_note": "Lite mode reduces animations, removes blur and pauses animated and living covers, so the app stays smooth on a device with little memory or a modest processor. It changes no other setting. The Genres and Roots charts only load in their own tab, and play buttons no longer beat with the music.",
     "tx_share_link_copied": "Picture saved to Downloads, link copied to the clipboard",
     "tx_ins_heat_title": "Your week, hour by hour",
     "tx_ins_heat_sub": "When you listen, by day and by hour",
@@ -2377,6 +2377,22 @@
     "tx_yr_genres_s": "{p}% of your genres, from your artists' tags",
     "tx_yr_genres_s_me": "{p}% of my genres, from my artists' tags",
     "tx_yr_genres_lead": "With **{a}** leading your **{g}**",
-    "tx_yr_genres_lead_me": "With **{a}** leading my **{g}**"
+    "tx_yr_genres_lead_me": "With **{a}** leading my **{g}**",
+    "tx_ch_tab_pinned": "Pinned",
+    "tx_ch_filter_title": "Choose charts",
+    "tx_ch_filter_sub": "Hide the ones you never look at and pin your favourites: they go to the top of \"All\" and in the \"Pinned\" tab.",
+    "tx_ch_hidden_n": "{n} hidden",
+    "tx_ch_edit": "Edit",
+    "tx_ch_show_all": "Show all",
+    "tx_ch_unpin_all": "Unpin all",
+    "tx_ch_pin": "Pin",
+    "tx_ch_unpin": "Unpin",
+    "tx_ch_eco_note": "Battery saver: genres and roots only load in their own tab.",
+    "tx_set_pv_haptic_t": "Vibrations on the beat of previews",
+    "tx_set_pv_haptic_s": "On song pages, the phone vibrates on the beats of the song that plays",
+    "tx_set_yr_haptic_t": "Year recap vibrations",
+    "tx_set_yr_haptic_s": "The recap vibrates on the beats of the music and when a card turns",
+    "tx_eco_chg5": "No vibrations on the beat of the music",
+    "tx_eco_chg6": "Charts that need a lot of online data (genres, roots) only load in their own tab"
   }
 }
