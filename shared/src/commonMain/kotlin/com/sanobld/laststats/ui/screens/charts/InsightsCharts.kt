@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.charts
 
+import com.sanobld.laststats.core.LocalClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -161,8 +162,9 @@ internal suspend fun chartTagStream(year: Int?, service: LastFmService): com.san
         val b = List(n) { HashMap<String, Int>() }
         val tot = IntArray(n)
         val nm = HashMap<String, String>()
+        val clock = LocalClock(tz)
         for ((yi, recs) in perYear.withIndex()) for (r in recs) {
-            val i = if (year == null) yi else (kotlinx.datetime.Instant.fromEpochSeconds(r.ts).toLocalDateTime(tz).monthNumber - 1)
+            val i = if (year == null) yi else (clock.date(r.ts).monthNumber - 1)
             val k = r.artist.lowercase()
             b[i][k] = (b[i][k] ?: 0) + 1
             tot[i]++

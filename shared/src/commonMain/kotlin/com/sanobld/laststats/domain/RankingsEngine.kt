@@ -1,5 +1,6 @@
 package com.sanobld.laststats.domain
 
+import com.sanobld.laststats.core.LocalClock
 import com.sanobld.laststats.data.model.Scrobble
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
@@ -10,7 +11,8 @@ object RankingsEngine {
     /** Keeps scrobbles of one month (1..12). Month 0 keeps everything. */
     fun filterMonth(records: List<Scrobble>, month: Int, tz: TimeZone = TimeZone.currentSystemDefault()): List<Scrobble> {
         if (month == 0) return records
-        return records.filter { Instant.fromEpochSeconds(it.ts).toLocalDateTime(tz).monthNumber == month }
+        val clock = LocalClock(tz)
+        return records.filter { clock.date(it.ts).monthNumber == month }
     }
 
     /** Most played first. Rows without a usable name are skipped. */

@@ -1,5 +1,6 @@
 package com.sanobld.laststats.system
 
+import com.sanobld.laststats.core.LocalClock
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -150,8 +151,9 @@ object WidgetService {
             val months = IntArray(12)
             val artists = HashMap<String, Int>()
             val names = HashMap<String, String>()
+            val clock = LocalClock(tz)
             for (s in records) {
-                val m = kotlinx.datetime.Instant.fromEpochSeconds(s.ts).toLocalDateTime(tz).monthNumber
+                val m = clock.date(s.ts).monthNumber
                 months[m - 1]++
                 val k = s.artist.trim().lowercase()
                 if (k.isEmpty()) continue
@@ -225,8 +227,9 @@ object WidgetService {
             val tz = TimeZone.currentSystemDefault()
             val now = Clock.System.now().epochSeconds
             val out = HashMap<String, Int>()
+            val clock = LocalClock(tz)
             for (r in store.recordsBetween(now - 371L * 86_400L, now + 1)) {
-                val k = kotlinx.datetime.Instant.fromEpochSeconds(r.ts).toLocalDateTime(tz).date.toString()
+                val k = clock.date(r.ts).toString()
                 out[k] = (out[k] ?: 0) + 1
             }
             out.ifEmpty { null }

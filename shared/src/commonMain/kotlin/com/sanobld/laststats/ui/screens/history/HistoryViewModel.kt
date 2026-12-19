@@ -19,6 +19,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.todayIn
 
 data class HistoryState(
@@ -75,7 +76,11 @@ class HistoryViewModel(private val service: LastFmService, private val scope: Co
 
     // A year can hold tens of thousands of scrobbles: filter them off the UI thread.
     private suspend fun localDay(d: LocalDate): List<DayTrack> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-        HistoryEngine.localDay(ScrobblesStore.getRecords(d.year).orEmpty(), d, tz)
+        // Only the plays of that day (binary search), not the whole year scanned at each tap
+        if (!ScrobblesStore.isYearCached(d.year)) return@withContext emptyList()
+        val from = d.atStartOfDayIn(tz).epochSeconds
+        val to = d.plus(1, kotlinx.datetime.DateTimeUnit.DAY).atStartOfDayIn(tz).epochSeconds
+        HistoryEngine.localDay(ScrobblesStore.recordsBetween(from, to), d, tz)
     }
 
     private suspend fun run() {

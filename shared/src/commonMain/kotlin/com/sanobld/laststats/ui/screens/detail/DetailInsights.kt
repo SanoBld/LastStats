@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import com.sanobld.laststats.core.LocalClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -124,9 +125,10 @@ data class ItemTrend(
                 val first = endDay.plus(-(count * step - 1), DateTimeUnit.DAY)
                 val fromTs = first.atStartOfDayIn(tz).epochSeconds
                 val counts = IntArray(count)
+                val clock = LocalClock(tz)
                 for (s in ScrobblesStore.recordsBetween(fromTs, end + 1)) {
                     if (!hit(s)) continue
-                    val d = Instant.fromEpochSeconds(s.ts).toLocalDateTime(tz).date
+                    val d = clock.date(s.ts)
                     counts[(first.daysUntil(d) / step).coerceIn(0, count - 1)]++
                 }
                 return ItemTrend(unit, counts.toList(), first, endDay, period)
@@ -134,9 +136,10 @@ data class ItemTrend(
 
             // All time: from the first saved play of the item
             val hits = ArrayList<LocalDate>()
+            val clock = LocalClock(tz)
             for (y in ScrobblesStore.getCachedYears()) {
                 for (s in ScrobblesStore.getRecords(y).orEmpty()) if (hit(s)) {
-                    hits.add(Instant.fromEpochSeconds(s.ts).toLocalDateTime(tz).date)
+                    hits.add(clock.date(s.ts))
                 }
             }
             if (hits.size < 2) return null

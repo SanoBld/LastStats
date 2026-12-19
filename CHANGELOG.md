@@ -51,6 +51,7 @@
 - **Website:** the backup page can add your Spotify export to your Last.fm and ListenBrainz history, and you choose the order of priority of the services. The zip is opened in your browser, nothing is sent. The file for the app keeps the Spotify plays apart, as the app's own backups do
 
 ### App
+- **Lighter and faster behind the scenes, especially on modest phones and small computers:** charts, habits, widgets and detail trends read the local time of each play about 3 times faster; a history keeps a single copy of each track, artist and album name in memory instead of one per play; the History page reads only the chosen day instead of going through the whole year at each tap; Charts gathers your whole history once instead of twice when it opens
 - "Your week, hour by hour" restyled: three tiles on top (peak hour, most active day, favourite time of day), round cells with a gap every 6 hours and a colour scale
 - "Your discoveries" over all time explains that it needs at least two years of history instead of showing a single bar
 - The chart picker of the image export is now a grid of tiles with an icon for each chart

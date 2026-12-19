@@ -1,5 +1,6 @@
 package com.sanobld.laststats.domain
 
+import com.sanobld.laststats.core.LocalClock
 import com.sanobld.laststats.data.local.ScrobblesStore
 import com.sanobld.laststats.data.model.Album
 import com.sanobld.laststats.data.model.Artist
@@ -285,11 +286,12 @@ internal object TasteScoring {
     fun onThisDay(history: Map<Int, List<Scrobble>>, today: LocalDate, tz: TimeZone, limit: Int, random: Random): List<TasteRec> {
         val out = ArrayList<TasteRec>()
         val seen = HashSet<String>()
+        val clock = LocalClock(tz)
         for (year in history.keys.sorted()) {
             if (year == today.year) continue
             val recs = history[year] ?: continue
             for (r in recs) {
-                val d = Instant.fromEpochSeconds(r.ts).toLocalDateTime(tz)
+                val d = clock.date(r.ts)
                 if (d.monthNumber != today.monthNumber || d.dayOfMonth != today.dayOfMonth) continue
                 if (!seen.add(trackKey(r.artist, r.track))) continue
                 out.add(

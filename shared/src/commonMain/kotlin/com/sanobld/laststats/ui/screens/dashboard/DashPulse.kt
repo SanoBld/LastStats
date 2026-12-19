@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.dashboard
 
+import com.sanobld.laststats.core.LocalClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -103,8 +104,9 @@ internal suspend fun computePulse(tz: TimeZone): Pulse? = kotlinx.coroutines.wit
     val perDay = HashMap<LocalDate, Int>()
     val weekArtists = HashMap<String, Int>()
     val weekStart = dayStart(today.minus(6, DateTimeUnit.DAY))
+    val clock = LocalClock(tz)
     for (r in rows) {
-        val d = kotlinx.datetime.Instant.fromEpochSeconds(r.ts).toLocalDateTime(tz).date
+        val d = clock.date(r.ts)
         perDay[d] = (perDay[d] ?: 0) + 1
         if (r.ts >= weekStart && r.artist.isNotEmpty()) weekArtists[r.artist] = (weekArtists[r.artist] ?: 0) + 1
     }

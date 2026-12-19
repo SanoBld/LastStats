@@ -1,5 +1,6 @@
 package com.sanobld.laststats.domain
 
+import com.sanobld.laststats.core.LocalClock
 import com.sanobld.laststats.core.sanitizeName
 import com.sanobld.laststats.data.model.Scrobble
 import kotlinx.datetime.Instant
@@ -119,9 +120,9 @@ object InsightsEngine {
     /** Plays by weekday (0 = Monday) and hour: index `day * 24 + hour`. */
     fun hourWeekGrid(records: Iterable<Scrobble>, tz: TimeZone): IntArray {
         val grid = IntArray(7 * 24)
+        val clock = LocalClock(tz)
         for (r in records) {
-            val dt = Instant.fromEpochSeconds(r.ts).toLocalDateTime(tz)
-            grid[dt.dayOfWeek.ordinal * 24 + dt.hour]++
+            grid[clock.dayOfWeek(r.ts).ordinal * 24 + clock.hour(r.ts)]++
         }
         return grid
     }

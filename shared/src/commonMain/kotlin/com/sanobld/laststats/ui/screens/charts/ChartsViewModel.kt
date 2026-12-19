@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.charts
 
+import com.sanobld.laststats.data.model.Scrobble
 import com.sanobld.laststats.core.sanitizeName
 import com.sanobld.laststats.data.local.ScrobblesStore
 import com.sanobld.laststats.data.model.Period
@@ -146,8 +147,8 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
         _state.update { it.copy(availableYears = years.sorted()) }
     }
 
-    private suspend fun localTop(type: ItemType): List<ChartRow> = withContext(Dispatchers.Default) {
-        val records = ScrobblesStore.allRecords()
+    private suspend fun localTop(type: ItemType, all: List<Scrobble>? = null): List<ChartRow> = withContext(Dispatchers.Default) {
+        val records = all ?: ScrobblesStore.allRecords()
         if (records.isEmpty()) return@withContext emptyList()
         val rows = ChartsEngine.localTop(records, type, LibraryMerge.knownSync(service.username), 10)
         rows.map { ChartRow(it.name, it.plays, if (type == ItemType.Artists) "" else it.artist) }
@@ -160,8 +161,10 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
         scope.launch {
             var bg = false
             if (!ScrobblesRepository.isFirstLoad) {
-                val a = localTop(ItemType.Artists)
-                val b = localTop(ItemType.Albums)
+                // The whole history is gathered once for both tops
+                val all = withContext(Dispatchers.Default) { ScrobblesStore.allRecords() }
+                val a = localTop(ItemType.Artists, all)
+                val b = localTop(ItemType.Albums, all)
                 if (a.isNotEmpty()) {
                     bg = true
                     _state.update { it.copy(topArtists = a, topAlbums = b, loading = false, error = null) }

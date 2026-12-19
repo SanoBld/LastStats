@@ -111,6 +111,23 @@ object ScrobblesStore {
         YearInfo(records.size, records.lastOrNull()?.ts ?: 0L, records.all { it.hasMetadata })
 
     /** Puts a whole year in memory and updates its summary. */
+    /**
+     * The same list with one copy of each track, artist and album name. A downloaded year holds a new
+     * text for every play; sharing them keeps a big history much lighter on modest phones.
+     */
+    private fun shareTexts(records: List<Scrobble>): List<Scrobble> {
+        val pool = HashMap<String, String>()
+        fun one(s: String) = pool.getOrPut(s) { s }
+        val out = ArrayList<Scrobble>(records.size)
+        for (r in records) {
+            val t = one(r.track)
+            val a = one(r.artist)
+            val b = one(r.album)
+            out.add(if (t === r.track && a === r.artist && b === r.album) r else r.copy(track = t, artist = a, album = b))
+        }
+        return out
+    }
+
     private fun putYear(year: Int, records: List<Scrobble>) {
         _years.update { it + (year to records) }
         _info.update { it + (year to infoOf(records)) }
@@ -168,8 +185,11 @@ object ScrobblesStore {
                 null
             } ?: return@withLock emptyList()
             val list = withContext(Dispatchers.Default) {
+                // The same artist and album come back thousands of times: one copy of each text in memory
+                val pool = HashMap<String, String>()
+                fun one(s: String) = pool.getOrPut(s) { s }
                 val out = ArrayList<Scrobble>(rows.size)
-                for (r in rows) out.add(r.toScrobble())
+                for (r in rows) out.add(Scrobble(r.ts, one(r.track), one(r.artist), one(r.album)))
                 out
             }
             // A write made while reading wins: it is newer than the database.
@@ -317,7 +337,9 @@ object ScrobblesStore {
     suspend fun setYear(year: Int, records: List<Scrobble>, complete: Boolean = true) {
         init()
         // Reads rely on each year being sorted by time (binary search in [recordsBetween])
-        val sorted = if (isSortedByTs(records)) records else records.sortedBy { it.ts }
+        val sorted = withContext(Dispatchers.Default) {
+            shareTexts(if (isSortedByTs(records)) records else records.sortedBy { it.ts })
+        }
         putYear(year, sorted)
         _yearOk.update { it + (year to complete) }
         bump()

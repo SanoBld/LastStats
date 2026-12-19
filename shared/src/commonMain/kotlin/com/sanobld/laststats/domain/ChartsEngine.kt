@@ -8,6 +8,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import com.sanobld.laststats.core.LocalClock
 
 /** Hours, weekdays and total of a set of scrobbles. */
 data class Habits(
@@ -38,48 +39,65 @@ object ChartsEngine {
 
     private fun pad(n: Int): String = n.toString().padStart(2, '0')
 
-    private fun dateOf(ts: Long, tz: TimeZone) = Instant.fromEpochSeconds(ts).toLocalDateTime(tz)
 
     /** Hour distribution, 0..23 to count. */
     fun hourly(records: List<Scrobble>, tz: TimeZone = TimeZone.currentSystemDefault()): Map<Int, Int> {
+        val clock = LocalClock(tz)
+        val counts = IntArray(24)
+        for (r in records) counts[clock.hour(r.ts)]++
         val h = LinkedHashMap<Int, Int>()
-        for (i in 0..23) h[i] = 0
-        for (r in records) {
-            val hour = dateOf(r.ts, tz).hour
-            h[hour] = (h[hour] ?: 0) + 1
-        }
+        for (i in 0..23) h[i] = counts[i]
         return h
     }
 
     /** Weekday distribution, 1 (Monday) to 7 (Sunday). */
     fun weekday(records: List<Scrobble>, tz: TimeZone = TimeZone.currentSystemDefault()): Map<Int, Int> {
+        val clock = LocalClock(tz)
+        val counts = IntArray(8)
+        for (r in records) counts[clock.dayOfWeek(r.ts).ordinal + 1]++
         val d = LinkedHashMap<Int, Int>()
-        for (i in 1..7) d[i] = 0
-        for (r in records) {
-            val w = dateOf(r.ts, tz).dayOfWeek.ordinal + 1
-            d[w] = (d[w] ?: 0) + 1
-        }
+        for (i in 1..7) d[i] = counts[i]
         return d
+    }
+
+    /** Plays per local day (days since 1970), in the order the days first appear. */
+    private fun perDay(records: List<Scrobble>, clock: LocalClock): LinkedHashMap<Long, Int> {
+        val out = LinkedHashMap<Long, Int>()
+        var lastDay = Long.MIN_VALUE
+        var run = 0
+        // Plays are sorted by time: count a run of the same day, then add it once
+        for (r in records) {
+            val day = clock.epochDay(r.ts)
+            if (day != lastDay) {
+                if (run > 0) out[lastDay] = (out[lastDay] ?: 0) + run
+                lastDay = day
+                run = 0
+            }
+            run++
+        }
+        if (run > 0) out[lastDay] = (out[lastDay] ?: 0) + run
+        return out
     }
 
     /** Daily calendar, YYYY-MM-DD to count. */
     fun calendar(records: List<Scrobble>, tz: TimeZone = TimeZone.currentSystemDefault()): Map<String, Int> {
+        val clock = LocalClock(tz)
         val out = LinkedHashMap<String, Int>()
-        for (r in records) {
-            val dt = dateOf(r.ts, tz)
-            val key = "${dt.year}-${pad(dt.monthNumber)}-${pad(dt.dayOfMonth)}"
-            out[key] = (out[key] ?: 0) + 1
+        for ((day, n) in perDay(records, clock)) {
+            val dt = clock.dateOfDay(day)
+            out["${dt.year}-${pad(dt.monthNumber)}-${pad(dt.dayOfMonth)}"] = n
         }
         return out
     }
 
     /** Monthly scrobbles, YYYY-MM to count. */
     fun monthly(records: List<Scrobble>, tz: TimeZone = TimeZone.currentSystemDefault()): Map<String, Int> {
+        val clock = LocalClock(tz)
         val out = LinkedHashMap<String, Int>()
-        for (r in records) {
-            val dt = dateOf(r.ts, tz)
+        for ((day, n) in perDay(records, clock)) {
+            val dt = clock.dateOfDay(day)
             val key = "${dt.year}-${pad(dt.monthNumber)}"
-            out[key] = (out[key] ?: 0) + 1
+            out[key] = (out[key] ?: 0) + n
         }
         return out
     }
