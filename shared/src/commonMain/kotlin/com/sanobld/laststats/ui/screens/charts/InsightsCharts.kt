@@ -216,6 +216,125 @@ internal object GenreTags {
     }
 }
 
+/**
+ * Country of origin of artists (MusicBrainz), kept on the device: a country does not move, so an answer stays
+ * 90 days (see "artist_country" in DataCache). "" means "MusicBrainz does not know", kept too so it is not asked
+ * again every time; a network failure is not kept.
+ */
+internal object ArtistCountries {
+    private const val KEY = "artist_country_v1"
+    private val lock = Mutex()
+
+    suspend fun get(names: List<String>): Map<String, String> = lock.withLock {
+        val known = HashMap<String, String>()
+        (DataCache.get(KEY) as? JsonObject)?.forEach { (k, v) -> known[k] = (v as? JsonPrimitive)?.contentOrNull.orEmpty() }
+        val missing = names.filter { !known.containsKey(it.lowercase()) }
+        var changed = false
+        // MusicBrainz takes one call per second: asked one by one, ApiHttp spaces them
+        for (n in missing) {
+            val c = try {
+                com.sanobld.laststats.data.remote.RootsService.country(n)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            } ?: continue
+            known[n.lowercase()] = c
+            changed = true
+        }
+        if (changed) DataCache.set(KEY, buildJsonObject { for ((k, v) in known) put(k, JsonPrimitive(v)) })
+        known
+    }
+}
+
+/**
+ * First release year of albums, kept on the device 90 days. MusicBrainz first: its release groups give the year
+ * the album first came out (Deezer often only has a remaster: "Abbey Road" 2015, "Kind of Blue" 2009). Deezer's
+ * catalogue (earliest edition, see ReleaseInfoService) fills what MusicBrainz does not know.
+ * A year found when MusicBrainz could not be reached is used but not kept, so MusicBrainz is asked next time.
+ */
+internal object AlbumYears {
+    private const val KEY = "album_year_v1"
+    private val lock = Mutex()
+
+    fun keyOf(album: String, artist: String): String = "${artist.lowercase()}|${album.lowercase()}"
+
+    private suspend fun deezerYear(a: com.sanobld.laststats.domain.AlbumPlays): Int? =
+        com.sanobld.laststats.data.remote.ReleaseInfoService.album(a.album, a.artist)?.date?.take(4)?.toIntOrNull()
+
+    /** (year or null, kept on the device) */
+    private suspend fun lookUp(a: com.sanobld.laststats.domain.AlbumPlays): Pair<Int?, Boolean> {
+        val mb = try {
+            com.sanobld.laststats.data.remote.RootsService.firstReleaseYear(a.album, a.artist)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        if (mb != null && mb > 0) return mb to true
+        val dz = deezerYear(a)
+        // MusicBrainz answered (so its "unknown" is sure): kept, 0 when Deezer has nothing either.
+        // MusicBrainz unreachable: Deezer's year is used for now only.
+        return if (mb != null) (dz ?: 0) to true else dz to false
+    }
+
+    suspend fun get(albums: List<com.sanobld.laststats.domain.AlbumPlays>): Map<String, Int> = lock.withLock {
+        val known = HashMap<String, Int>()
+        (DataCache.get(KEY) as? JsonObject)?.forEach { (k, v) -> known[k] = (v as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0 }
+        val missing = albums.filter { !known.containsKey(keyOf(it.album, it.artist)) }
+        if (missing.isEmpty()) return@withLock known
+        val gate = Semaphore(2)
+        val fetched = coroutineScope {
+            missing.map { a -> async { gate.withPermit { val (y, keep) = lookUp(a); Triple(keyOf(a.album, a.artist), y, keep) } } }.awaitAll()
+        }
+        val out = HashMap(known)
+        var changed = false
+        for ((k, y, keep) in fetched) {
+            if (y == null) continue
+            // 0: not found anywhere (kept so it is not asked again, read as "unknown")
+            out[k] = y
+            if (keep) {
+                known[k] = y
+                changed = true
+            }
+        }
+        if (changed) DataCache.set(KEY, buildJsonObject { for ((k, v) in known) put(k, JsonPrimitive(v)) })
+        out
+    }
+}
+
+/** Where your artists come from and when your albums came out, for one period of the charts. */
+internal class ChartRoots(val year: Int?, val origins: com.sanobld.laststats.domain.Origins?, val decades: com.sanobld.laststats.domain.Decades?)
+
+internal object RootsLoader {
+    /** Artists and albums looked at: enough to cover most plays, few enough for MusicBrainz' one call a second. */
+    private const val TOP_ARTISTS = 25
+    private const val TOP_ALBUMS = 30
+
+    /** [year] 0 is all time. Null when the device has no history for the period. */
+    suspend fun load(year: Int): ChartRoots? {
+        val idx = InsightsLoader.index()
+        val y = if (year == 0) null else year
+        if (idx.totalIn(y) == 0) return null
+        val top = idx.top(y, TOP_ARTISTS).map { it.first.name to it.second }
+        val records = if (y == null) ScrobblesStore.getCachedYears().map { ScrobblesStore.getRecords(it).orEmpty() }
+        else listOf(ScrobblesStore.getRecords(y).orEmpty())
+        val albums = withContext(Dispatchers.Default) { InsightsEngine.topAlbums(records.asSequence().flatten().asIterable(), TOP_ALBUMS) }
+        val (countries, years) = coroutineScope {
+            val c = async { ArtistCountries.get(top.map { it.first }) }
+            val a = async { AlbumYears.get(albums) }
+            c.await() to a.await()
+        }
+        val thisYear = LocalClock(TimeZone.currentSystemDefault()).date(kotlinx.datetime.Clock.System.now().epochSeconds).year
+        val origins = InsightsEngine.origins(top, countries).takeIf { it.countries.isNotEmpty() }
+        val decades = InsightsEngine.decades(
+            albums.map { (years[AlbumYears.keyOf(it.album, it.artist)] ?: 0).takeIf { y -> y > 0 } to it.plays },
+            maxYear = thisYear,
+        ).takeIf { it.decades.isNotEmpty() }
+        return ChartRoots(y, origins, decades)
+    }
+}
+
 // ── Hour × weekday ──────────────────────────────────────────────────────────
 
 /**

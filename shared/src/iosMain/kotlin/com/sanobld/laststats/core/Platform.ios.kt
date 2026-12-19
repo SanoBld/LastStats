@@ -14,6 +14,7 @@ import okio.Path.Companion.toPath
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSLocale
+import platform.Foundation.NSLocaleCountryCode
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.preferredLanguages
@@ -43,6 +44,9 @@ actual fun platformSystemLocaleChoice(): String? = null
 
 actual fun platformDeviceLanguage(): String? =
     (NSLocale.preferredLanguages.firstOrNull() as? String)?.take(2)?.lowercase()
+
+actual fun platformCountryName(iso2: String, language: String): String? =
+    NSLocale(localeIdentifier = language).displayNameForKey(NSLocaleCountryCode, iso2)?.takeIf { it.isNotBlank() }
 
 actual fun fontFromBytes(identity: String, data: ByteArray, weight: FontWeight, style: FontStyle): Font =
     SkiaFont(identity = identity, data = data, weight = weight, style = style)

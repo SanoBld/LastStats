@@ -44,6 +44,9 @@ object DataCache {
         "lfm_slow" to 720,
         // Tags of artists for the genres over the years: they barely move
         "genre_tags" to 7 * 24 * 60,
+        // Country of artists (MusicBrainz) and release year of albums (Deezer): they never move
+        "artist_country" to 90 * 24 * 60,
+        "album_year" to 90 * 24 * 60,
     )
     private const val DEFAULT_TTL_MINUTES = 30
 

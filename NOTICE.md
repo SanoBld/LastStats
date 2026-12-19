@@ -20,6 +20,8 @@ versions are under GPL-3.0.
 - [Metrolist](https://github.com/MetrolistGroup/Metrolist) — Copyright (C) 2026 Metrolist Project, GPL-3.0.
   The bubble selection menu (`M3BubbleMenu`, from `ExpressiveSelectionMenu`), the extra colour styles
   (Dynamic, Expressive, Rainbow, Fruit salad, Content, Grey) and the page transitions are adapted from it.
+  The now playing bars (`NowPlayingBars`), the list scrollbar (`LazyListScrollbar`), the single pass title
+  marquee (`singleLineMarquee`) and the line-based "read more" of the biography (`ExpandableText`) are copied from it.
 - [Tomato](https://github.com/nsh07/tomato) — Copyright (C) 2026 Nishant Mishra, GPL-3.0.
   The floating tab bar, the segmented settings rows and the expressive title font settings follow it.
 - LastStats (Flutter version) — Copyright (C) 2026 Sano Bld, GPL-3.0. The year recap, its music pulse

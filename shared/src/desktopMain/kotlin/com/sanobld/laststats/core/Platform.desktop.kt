@@ -42,6 +42,9 @@ actual fun platformSystemLocaleChoice(): String? = null
 
 actual fun platformDeviceLanguage(): String? = Locale.getDefault().language
 
+actual fun platformCountryName(iso2: String, language: String): String? =
+    Locale("", iso2).getDisplayCountry(Locale(language)).takeIf { it.isNotBlank() && !it.equals(iso2, ignoreCase = true) }
+
 actual fun fontFromBytes(identity: String, data: ByteArray, weight: FontWeight, style: FontStyle): Font =
     SkiaFont(identity = identity, data = data, weight = weight, style = style)
 

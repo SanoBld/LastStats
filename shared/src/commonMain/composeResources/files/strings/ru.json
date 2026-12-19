@@ -2347,6 +2347,21 @@
     "tx_dash_tile_best": "Лучший день · {n}",
     "tx_dash_tile_artists": "разных артистов",
     "tx_dash_colorful_t": "Карточки в цветах темы",
-    "tx_dash_colorful_s": "Статистика и недавние треки в цвете, с обложками"
+    "tx_dash_colorful_s": "Статистика и недавние треки в цвете, с обложками",
+    "tx_ins_origins_title": "Откуда ваши артисты",
+    "tx_ins_origins_sub_all": "Страны ваших любимых артистов за всё время",
+    "tx_ins_origins_sub_year": "Страны ваших любимых артистов в этом году",
+    "tx_ins_origins_headline": "{p} % прослушиваний ваших любимых артистов",
+    "tx_ins_origins_count": "Стран: {n}",
+    "tx_ins_origins_cell": "{c}: {a}",
+    "tx_ins_origins_src": "Нажмите на страну, чтобы увидеть её артистов. По данным MusicBrainz, известно для {p} % этих прослушиваний.",
+    "tx_ins_decades_title": "Десятилетия, которые вы слушаете",
+    "tx_ins_decades_sub_all": "Год выхода ваших любимых альбомов за всё время",
+    "tx_ins_decades_sub_year": "Год выхода ваших любимых альбомов в этом году",
+    "tx_ins_decade": "{d}-е",
+    "tx_ins_decades_headline": "{p} % прослушиваний ваших любимых альбомов",
+    "tx_ins_decades_median": "Медиана {y}",
+    "tx_ins_decades_cell": "{d}: {p} % ({n} прослушиваний)",
+    "tx_ins_decades_src": "Нажмите на десятилетие. По каталогу Deezer, известно для {p} % этих прослушиваний."
   }
 }

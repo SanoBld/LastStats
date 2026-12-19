@@ -288,8 +288,11 @@ private fun TrackCard(t: DayTrack, showTime: Boolean, showAlbumLine: Boolean) {
 private fun ChronView(tracks: List<DayTrack>) {
     val s = MaterialTheme.colorScheme
     val groups = remember(tracks) { HistoryEngine.byHour(tracks) }
-    run {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.sanobld.laststats.ui.components.ScrollbarBox(
+        listState, Modifier.fillMaxSize(), androidx.compose.foundation.layout.PaddingValues(bottom = com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current),
+    ) {
+        LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
             groups.forEachIndexed { gi, (hour, list) ->
                 item(key = "h_$hour") {
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = if (gi > 0) 16.dp else 10.dp, end = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -311,9 +314,14 @@ private fun ChronView(tracks: List<DayTrack>) {
 
 @Composable
 private fun ListView(tracks: List<DayTrack>) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
-        itemsIndexed(tracks, key = { i, t -> "l_${t.ts}_${i}_${t.name}" }) { i, t ->
-            Reveal(i) { TrackCard(t, showTime = false, showAlbumLine = false) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.sanobld.laststats.ui.components.ScrollbarBox(
+        listState, Modifier.fillMaxSize(), androidx.compose.foundation.layout.PaddingValues(bottom = com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current),
+    ) {
+        LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
+            itemsIndexed(tracks, key = { i, t -> "l_${t.ts}_${i}_${t.name}" }) { i, t ->
+                Reveal(i) { TrackCard(t, showTime = false, showAlbumLine = false) }
+            }
         }
     }
 }

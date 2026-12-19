@@ -2347,6 +2347,21 @@
     "tx_dash_tile_best": "Bester Tag · {n}",
     "tx_dash_tile_artists": "verschiedene Künstler",
     "tx_dash_colorful_t": "Karten in Themenfarben",
-    "tx_dash_colorful_s": "Statistiken und letzte Titel farbig, mit Covern"
+    "tx_dash_colorful_s": "Statistiken und letzte Titel farbig, mit Covern",
+    "tx_ins_origins_title": "Woher deine Künstler kommen",
+    "tx_ins_origins_sub_all": "Länder deiner Top-Künstler, gesamte Zeit",
+    "tx_ins_origins_sub_year": "Länder deiner Top-Künstler in diesem Jahr",
+    "tx_ins_origins_headline": "{p} % der Wiedergaben deiner Top-Künstler",
+    "tx_ins_origins_count": "{n} Länder",
+    "tx_ins_origins_cell": "{c}: {a}",
+    "tx_ins_origins_src": "Tippe auf ein Land, um seine Künstler zu sehen. Von MusicBrainz, bekannt für {p} % dieser Wiedergaben.",
+    "tx_ins_decades_title": "Die Jahrzehnte, die du hörst",
+    "tx_ins_decades_sub_all": "Erscheinungsjahr deiner Top-Alben, gesamte Zeit",
+    "tx_ins_decades_sub_year": "Erscheinungsjahr deiner Top-Alben in diesem Jahr",
+    "tx_ins_decade": "{d}er",
+    "tx_ins_decades_headline": "{p} % der Wiedergaben deiner Top-Alben",
+    "tx_ins_decades_median": "Median {y}",
+    "tx_ins_decades_cell": "{d}: {p} % ({n} Wiedergaben)",
+    "tx_ins_decades_src": "Tippe auf ein Jahrzehnt. Aus dem Deezer-Katalog, bekannt für {p} % dieser Wiedergaben."
   }
 }

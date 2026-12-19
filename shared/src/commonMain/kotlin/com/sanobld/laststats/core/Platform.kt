@@ -30,6 +30,9 @@ expect fun platformSystemLocaleChoice(): String?
 /** Language of the device, two letters, or null. */
 expect fun platformDeviceLanguage(): String?
 
+/** Name of the country [iso2] ("FR") in [language] ("fr" gives "France"), or null when the system does not know it. */
+expect fun platformCountryName(iso2: String, language: String): String?
+
 /** Builds a font from the bytes of a .ttf or .otf file. */
 expect fun fontFromBytes(identity: String, data: ByteArray, weight: FontWeight, style: FontStyle): Font
 

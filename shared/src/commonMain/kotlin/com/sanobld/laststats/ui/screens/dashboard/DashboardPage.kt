@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.dashboard
 
+import com.sanobld.laststats.ui.components.singleLineMarquee
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
@@ -731,10 +732,14 @@ private fun RecentRow(
         M3NetImage(url = art, size = 48.dp, seed = name + artist)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                name, if (playing) Modifier.singleLineMarquee() else Modifier,
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                overflow = if (playing) TextOverflow.Clip else TextOverflow.Ellipsis,
+            )
             Text(artist, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (playing) Icon(Icons.Rounded.Equalizer, null, tint = scheme.primary)
+        if (playing) com.sanobld.laststats.ui.components.NowPlayingBars(scheme.primary, description = L.commonNowPlayingBadge)
         else if (date.isNotEmpty()) Text(date, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
     }
 }
@@ -766,7 +771,7 @@ private fun FriendsRow(friends: List<FriendEntry>) {
                                 .background(scheme.primary).padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            LiveBars(scheme.onPrimary)
+                            com.sanobld.laststats.ui.components.NowPlayingBars(scheme.onPrimary, size = 13.dp)
                             Spacer(Modifier.width(5.dp))
                             Text(tx("friend_listening"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = scheme.onPrimary, maxLines = 1)
                         }
@@ -808,22 +813,3 @@ private fun openTarget(target: StatTarget?, nav: com.sanobld.laststats.ui.naviga
     StatTarget.Favorites -> ({ nav.push("favorites") { com.sanobld.laststats.ui.screens.favorites.FavoritesPage(it) } })
 }
 
-
-/** Three little bars that bounce while a friend is listening (still when motion is reduced). Drawn in the draw phase: no recomposition per frame. */
-@Composable
-private fun LiveBars(color: Color) {
-    val reduced = com.sanobld.laststats.ui.theme.LocalReducedMotion.current
-    val k = com.sanobld.laststats.ui.theme.rememberLoop(900, !reduced)
-    androidx.compose.foundation.Canvas(Modifier.size(13.dp, 12.dp)) {
-        val bw = 3.dp.toPx()
-        val gap = (size.width - 3 * bw) / 2f
-        for (i in 0 until 3) {
-            val f = if (reduced) 0.6f else 0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin((k.value + i * 0.33f) * kotlin.math.PI.toFloat()))
-            val h = size.height * f
-            drawRoundRect(
-                color, topLeft = androidx.compose.ui.geometry.Offset(i * (bw + gap), size.height - h),
-                size = androidx.compose.ui.geometry.Size(bw, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(bw / 2f),
-            )
-        }
-    }
-}

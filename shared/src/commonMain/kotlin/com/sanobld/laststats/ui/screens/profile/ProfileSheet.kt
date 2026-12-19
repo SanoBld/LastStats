@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.profile
 
+import com.sanobld.laststats.ui.components.singleLineMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -544,11 +545,11 @@ private fun NowPlayingCard(t: Track) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.GraphicEq, null, tint = s.onTertiaryContainer, modifier = Modifier.size(12.dp))
+                com.sanobld.laststats.ui.components.NowPlayingBars(s.onTertiaryContainer, size = 12.dp)
                 Spacer(Modifier.width(4.dp))
                 Text(L.commonNowPlayingBadge, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = s.onTertiaryContainer)
             }
-            Text(t.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, color = s.onTertiaryContainer)
+            Text(t.name, Modifier.singleLineMarquee(), maxLines = 1, fontWeight = FontWeight.Bold, color = s.onTertiaryContainer)
             Text(t.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = s.onTertiaryContainer.copy(alpha = 0.8f))
         }
     }

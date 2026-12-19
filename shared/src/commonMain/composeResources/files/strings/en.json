@@ -2347,6 +2347,21 @@
     "tx_dash_tile_best": "Best day · {n}",
     "tx_dash_tile_artists": "different artists",
     "tx_dash_colorful_t": "Cards in the theme colours",
-    "tx_dash_colorful_s": "Stats and recent plays in colour, with the artwork"
+    "tx_dash_colorful_s": "Stats and recent plays in colour, with the artwork",
+    "tx_ins_origins_title": "Where your artists come from",
+    "tx_ins_origins_sub_all": "Countries of your top artists, all time",
+    "tx_ins_origins_sub_year": "Countries of your top artists this year",
+    "tx_ins_origins_headline": "{p} % of the plays of your top artists",
+    "tx_ins_origins_count": "{n} countries",
+    "tx_ins_origins_cell": "{c}: {a}",
+    "tx_ins_origins_src": "Tap a country to see its artists. From MusicBrainz, known for {p} % of these plays.",
+    "tx_ins_decades_title": "The decades you listen to",
+    "tx_ins_decades_sub_all": "Release year of your top albums, all time",
+    "tx_ins_decades_sub_year": "Release year of your top albums this year",
+    "tx_ins_decade": "{d}s",
+    "tx_ins_decades_headline": "{p} % of the plays of your top albums",
+    "tx_ins_decades_median": "Median {y}",
+    "tx_ins_decades_cell": "{d}: {p} % ({n} plays)",
+    "tx_ins_decades_src": "Tap a decade to read it. From Deezer's catalogue, known for {p} % of these plays."
   }
 }

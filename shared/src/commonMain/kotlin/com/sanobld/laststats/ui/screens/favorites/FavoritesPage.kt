@@ -156,42 +156,45 @@ fun FavoritesPage(nav: NavController) {
                 if (shown.isEmpty()) {
                     M3EmptyState(Icons.Rounded.FavoriteBorder, L.favEmpty)
                 } else {
-                    LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                        items(shown.distinctBy { lovedKey(it.artist, it.name) }, key = { lovedKey(it.artist, it.name) }) { t ->
-                        // Rows slide to their new place when the list changes (Metrolist animateItem)
-                        Box(Modifier.animateItem()) {
-                            val key = lovedKey(t.artist, t.name)
-                            val selecting = selected.isNotEmpty()
-                            val picked = selected.contains(key)
-                            fun toggle() {
-                                if (picked) selected.remove(key) else selected.add(key)
-                            }
-                            TrackRow(
-                                t.name, t.artist, t.image.real, selected = picked,
-                                onClick = { if (selecting) toggle() else DetailLauncher.open("tracks", t.name, t.artist) },
-                                onLongClick = { if (!selecting) toggle() },
-                                trailing = {
-                                    if (selecting) {
-                                        Checkbox(picked, { toggle() })
-                                    } else {
-                                        Box(
-                                            Modifier.size(44.dp).m3Clickable(
-                                                { remove(t) },
-                                                onLongClick = {
-                                                    showTrackMenu(
-                                                        name = t.name, artist = t.artist,
-                                                        onAddToFolder = { FolderAssignLauncher.open(t.name, t.artist, t.image.real) },
-                                                    )
-                                                },
-                                                shape = CircleShape,
-                                            ),
-                                            contentAlignment = Alignment.Center,
-                                        ) { Icon(Icons.Rounded.Favorite, null, tint = s.primary) }
+                    val favListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    com.sanobld.laststats.ui.components.ScrollbarBox(favListState, Modifier.fillMaxSize()) {
+                        LazyColumn(state = favListState, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                            items(shown.distinctBy { lovedKey(it.artist, it.name) }, key = { lovedKey(it.artist, it.name) }) { t ->
+                                // Rows slide to their new place when the list changes (Metrolist animateItem)
+                                Box(Modifier.animateItem()) {
+                                    val key = lovedKey(t.artist, t.name)
+                                    val selecting = selected.isNotEmpty()
+                                    val picked = selected.contains(key)
+                                    fun toggle() {
+                                        if (picked) selected.remove(key) else selected.add(key)
                                     }
-                                },
-                            )
+                                    TrackRow(
+                                        t.name, t.artist, t.image.real, selected = picked,
+                                        onClick = { if (selecting) toggle() else DetailLauncher.open("tracks", t.name, t.artist) },
+                                        onLongClick = { if (!selecting) toggle() },
+                                        trailing = {
+                                            if (selecting) {
+                                                Checkbox(picked, { toggle() })
+                                            } else {
+                                                Box(
+                                                    Modifier.size(44.dp).m3Clickable(
+                                                        { remove(t) },
+                                                        onLongClick = {
+                                                            showTrackMenu(
+                                                                name = t.name, artist = t.artist,
+                                                                onAddToFolder = { FolderAssignLauncher.open(t.name, t.artist, t.image.real) },
+                                                            )
+                                                        },
+                                                        shape = CircleShape,
+                                                    ),
+                                                    contentAlignment = Alignment.Center,
+                                                ) { Icon(Icons.Rounded.Favorite, null, tint = s.primary) }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
-}
                     }
                 }
             }

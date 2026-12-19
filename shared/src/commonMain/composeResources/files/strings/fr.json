@@ -2347,6 +2347,21 @@
     "tx_dash_tile_best": "Meilleur jour · {n}",
     "tx_dash_tile_artists": "artistes différents",
     "tx_dash_colorful_t": "Cartes aux couleurs du thème",
-    "tx_dash_colorful_s": "Statistiques et écoutes récentes en couleurs, avec les pochettes"
+    "tx_dash_colorful_s": "Statistiques et écoutes récentes en couleurs, avec les pochettes",
+    "tx_ins_origins_title": "D'où viennent vos artistes",
+    "tx_ins_origins_sub_all": "Les pays de vos artistes favoris, depuis toujours",
+    "tx_ins_origins_sub_year": "Les pays de vos artistes favoris cette année",
+    "tx_ins_origins_headline": "{p} % des écoutes de vos artistes favoris",
+    "tx_ins_origins_count": "{n} pays",
+    "tx_ins_origins_cell": "{c} : {a}",
+    "tx_ins_origins_src": "Touchez un pays pour voir ses artistes. D'après MusicBrainz, connu pour {p} % de ces écoutes.",
+    "tx_ins_decades_title": "Les décennies que vous écoutez",
+    "tx_ins_decades_sub_all": "L'année de sortie de vos albums favoris, depuis toujours",
+    "tx_ins_decades_sub_year": "L'année de sortie de vos albums favoris cette année",
+    "tx_ins_decade": "Années {d}",
+    "tx_ins_decades_headline": "{p} % des écoutes de vos albums favoris",
+    "tx_ins_decades_median": "Médiane {y}",
+    "tx_ins_decades_cell": "{d} : {p} % ({n} écoutes)",
+    "tx_ins_decades_src": "Touchez une décennie pour la lire. D'après le catalogue Deezer, connue pour {p} % de ces écoutes."
   }
 }

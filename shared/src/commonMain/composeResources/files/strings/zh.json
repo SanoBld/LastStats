@@ -2334,6 +2334,21 @@
     "tx_dash_tile_best": "最佳一天 · {n}",
     "tx_dash_tile_artists": "位不同艺人",
     "tx_dash_colorful_t": "主题色卡片",
-    "tx_dash_colorful_s": "统计与最近播放以彩色显示，并带封面"
+    "tx_dash_colorful_s": "统计与最近播放以彩色显示，并带封面",
+    "tx_ins_origins_title": "你的艺人来自哪里",
+    "tx_ins_origins_sub_all": "你的热门艺人所属国家（全部时间）",
+    "tx_ins_origins_sub_year": "你今年的热门艺人所属国家",
+    "tx_ins_origins_headline": "占你热门艺人播放量的 {p} %",
+    "tx_ins_origins_count": "{n} 个国家",
+    "tx_ins_origins_cell": "{c}：{a}",
+    "tx_ins_origins_src": "点按国家查看其艺人。数据来自 MusicBrainz，覆盖这些播放的 {p} %。",
+    "tx_ins_decades_title": "你听的年代",
+    "tx_ins_decades_sub_all": "你的热门专辑发行年份（全部时间）",
+    "tx_ins_decades_sub_year": "你今年的热门专辑发行年份",
+    "tx_ins_decade": "{d} 年代",
+    "tx_ins_decades_headline": "占你热门专辑播放量的 {p} %",
+    "tx_ins_decades_median": "中位数 {y}",
+    "tx_ins_decades_cell": "{d}：{p} %（{n} 次播放）",
+    "tx_ins_decades_src": "点按年代查看。数据来自 Deezer 曲库，覆盖这些播放的 {p} %。"
   }
 }

@@ -2334,6 +2334,21 @@
     "tx_dash_tile_best": "ベストな日・{n}",
     "tx_dash_tile_artists": "組のアーティスト",
     "tx_dash_colorful_t": "テーマカラーのカード",
-    "tx_dash_colorful_s": "統計と最近の再生をカラーで、ジャケット付き"
+    "tx_dash_colorful_s": "統計と最近の再生をカラーで、ジャケット付き",
+    "tx_ins_origins_title": "アーティストの出身国",
+    "tx_ins_origins_sub_all": "全期間のトップアーティストの国",
+    "tx_ins_origins_sub_year": "今年のトップアーティストの国",
+    "tx_ins_origins_headline": "トップアーティストの再生の {p} %",
+    "tx_ins_origins_count": "{n} か国",
+    "tx_ins_origins_cell": "{c}：{a}",
+    "tx_ins_origins_src": "国をタップするとアーティストを表示。MusicBrainz より、これらの再生の {p} % で判明。",
+    "tx_ins_decades_title": "よく聴く年代",
+    "tx_ins_decades_sub_all": "全期間のトップアルバムのリリース年",
+    "tx_ins_decades_sub_year": "今年のトップアルバムのリリース年",
+    "tx_ins_decade": "{d}年代",
+    "tx_ins_decades_headline": "トップアルバムの再生の {p} %",
+    "tx_ins_decades_median": "中央値 {y}",
+    "tx_ins_decades_cell": "{d}：{p} %（{n} 回再生）",
+    "tx_ins_decades_src": "年代をタップして確認。Deezer のカタログより、これらの再生の {p} % で判明。"
   }
 }

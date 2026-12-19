@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Sell
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.BarChart
@@ -188,6 +190,19 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
         }
         streamLoading = false
     }
+    // Where the top artists come from (MusicBrainz) and when the top albums came out (Deezer)
+    var rootsLoading by remember { mutableStateOf(true) }
+    val roots by androidx.compose.runtime.produceState<ChartRoots?>(null, state.selectedYear, revision, state.availableYears) {
+        rootsLoading = true
+        value = try {
+            RootsLoader.load(state.selectedYear)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        rootsLoading = false
+    }
 
     val kinds = buildList {
         if (!state.monthly.isNullOrEmpty()) add(ExportKind("trend", tx("ui_scrobble_progression"), Icons.Rounded.ShowChart))
@@ -208,6 +223,9 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
         if (tagStream != null) add(ExportKind("tag_stream", tx("rc_tags"), Icons.Rounded.Sell))
         if (genres != null) add(ExportKind("genre_years", tx("ins_genres_title"), Icons.Rounded.Timeline))
         if (ins != null && ins.grid.any { it > 0 }) add(ExportKind("heatmap", tx("ins_heat_title"), Icons.Rounded.GridView))
+        val rt = roots?.takeIf { it.year == (if (state.isAllTime) null else state.selectedYear) }
+        if (rt?.origins != null) add(ExportKind("origins", tx("ins_origins_title"), Icons.Rounded.Public))
+        if (rt?.decades != null) add(ExportKind("decades", tx("ins_decades_title"), Icons.Rounded.History))
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -235,7 +253,7 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
                 val wide = maxWidth >= 840.dp
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 48.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
                     HistoryBanner(state) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
-                    val sections = chartSections(state, wide, today, insights, genres, genresLoading, tagStream, streamLoading) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
+                    val sections = chartSections(state, wide, today, insights, genres, genresLoading, tagStream, streamLoading, roots, rootsLoading) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
                     var held: Section? = null
                     for (sec in sections) {
                         if (wide && sec.pairable) {
@@ -297,7 +315,7 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     if (id != null) {
         val kind = kinds.firstOrNull { it.id == id }
         if (kind == null) exporting = null
-        else ChartExport(kind.title, state, id, today, insights, genres, tagStream) { exporting = null }
+        else ChartExport(kind.title, state, id, today, insights, genres, tagStream, roots) { exporting = null }
     }
 }
 
@@ -310,6 +328,7 @@ private fun ChartExport(
     insights: ChartInsights?,
     genres: com.sanobld.laststats.domain.GenreEvolution?,
     tagStream: com.sanobld.laststats.ui.screens.recap.RecapTagStream?,
+    roots: ChartRoots?,
     onDone: () -> Unit,
 ) {
     // Genres over the years cover the whole history, whatever the period picked
@@ -326,12 +345,15 @@ private fun ChartExport(
         ShareCardFrame(title = title, kicker = me, footer = footer, badge = badge, flexible = true) {
             // Only the figures of the period shown on the page (never those of the period picked before)
             val ins = insights?.takeIf { it.year == (if (state.isAllTime) null else state.selectedYear) }
+            val rt = roots?.takeIf { it.year == (if (state.isAllTime) null else state.selectedYear) }
             Box(Modifier.fillMaxWidth()) {
                 when (id) {
                     "heatmap" -> ins?.let { HourWeekHeatmap(it.grid, share = true) }
                     "discovery" -> ins?.let { DiscoveryCard(it.discovery, it.loyalty, share = true) }
                     "tag_stream" -> tagStream?.let { com.sanobld.laststats.ui.screens.recap.TagStreamCard(it, header = false) }
                     "genre_years" -> genres?.let { GenreYearsChart(it, share = true, year = if (state.isAllTime) null else state.selectedYear) }
+                    "origins" -> rt?.origins?.let { OriginsCard(it, share = true) }
+                    "decades" -> rt?.decades?.let { DecadesCard(it, share = true) }
                     else -> ChartBody(id, state, today)
                 }
             }
@@ -389,6 +411,8 @@ private fun chartSections(
     genresLoading: Boolean,
     tagStream: com.sanobld.laststats.ui.screens.recap.RecapTagStream?,
     streamLoading: Boolean,
+    roots: ChartRoots?,
+    rootsLoading: Boolean,
     onLoadHistory: () -> Unit,
 ): List<Section> {
     val out = ArrayList<Section>()
@@ -467,6 +491,26 @@ private fun chartSections(
             ChartSec(13, tx("ins_genres_title"), Icons.Rounded.Timeline, sub) {
                 val g = genres
                 if (g != null) GenreYearsChart(g, year = focus) else SkeletonBlock(height = 220.dp)
+            }
+        })
+    }
+    // Where your artists come from and when your albums came out: the period picked, from the local history
+    val hasPeriod = state.isAllTime || state.availableYears.contains(state.selectedYear)
+    val rt = roots?.takeIf { it.year == (if (state.isAllTime) null else state.selectedYear) }
+    val rootsPending = hasPeriod && rt == null && rootsLoading
+    if (rt?.origins != null || rootsPending) {
+        out.add(Section(15, true) {
+            ChartSec(15, tx("ins_origins_title"), Icons.Rounded.Public, tx(if (state.isAllTime) "ins_origins_sub_all" else "ins_origins_sub_year")) {
+                val o = rt?.origins
+                if (o != null) OriginsCard(o) else SkeletonBlock(height = 260.dp)
+            }
+        })
+    }
+    if (rt?.decades != null || rootsPending) {
+        out.add(Section(16, true) {
+            ChartSec(16, tx("ins_decades_title"), Icons.Rounded.History, tx(if (state.isAllTime) "ins_decades_sub_all" else "ins_decades_sub_year")) {
+                val d = rt?.decades
+                if (d != null) DecadesCard(d) else SkeletonBlock(height = 260.dp)
             }
         })
     }

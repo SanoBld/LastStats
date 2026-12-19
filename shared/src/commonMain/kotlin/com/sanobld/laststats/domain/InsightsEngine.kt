@@ -84,6 +84,28 @@ data class Discovery(val buckets: List<Pair<Int, Int>>, val total: Int, val firs
 data class Loyalty(val plays: Int, val artists: Int, val top10Share: Double, val topArtistShare: Double, val topArtist: String?)
 
 /** Share of the main genres, year by year. [shares] has one row per year and one column per tag, each row sums to 1. */
+/** Plays of the top artists by country of origin. [code] is ISO 3166-1 ("FR"). [artists]: the most played first. */
+data class CountryShare(val code: String, val plays: Int, val artists: List<String>)
+
+/** Where the top artists come from. [known] / [total]: plays whose country is known, out of all the plays looked at. */
+data class Origins(val countries: List<CountryShare>, val known: Int, val total: Int) {
+    val coverage: Double get() = if (total == 0) 0.0 else known.toDouble() / total
+}
+
+/** One album of the history with its plays, as counted by [InsightsEngine.topAlbums]. */
+data class AlbumPlays(val album: String, val artist: String, val plays: Int)
+
+/** Plays of the top albums by decade of release. [decade] is the first year (1990 for the 90s). */
+data class DecadeShare(val decade: Int, val plays: Int)
+
+/**
+ * When the music you play was released. [medianYear]: half the plays go to albums released before it.
+ * [known] / [total]: plays whose release year is known, out of all the plays looked at.
+ */
+data class Decades(val decades: List<DecadeShare>, val medianYear: Int?, val known: Int, val total: Int) {
+    val coverage: Double get() = if (total == 0) 0.0 else known.toDouble() / total
+}
+
 data class GenreEvolution(val years: List<Int>, val tags: List<String>, val shares: List<List<Double>>)
 
 /** Pure rules of the personal insights: you against you, forgotten artists, habits, discovery and genres. */
@@ -279,4 +301,74 @@ object InsightsEngine {
 
     private fun titleCase(tag: String): String =
         tag.split(' ').joinToString(" ") { w -> w.replaceFirstChar { c -> c.uppercaseChar() } }
+
+    // ── Origins and decades ──────────────────────────────────────────────────
+
+    /**
+     * Plays of [top] (artist, plays) grouped by the country of each artist. [countryOf] is keyed by the lower-case
+     * artist name and holds an ISO code, or "" when the country is not known (those plays only count in [Origins.total]).
+     */
+    fun origins(top: List<Pair<String, Int>>, countryOf: Map<String, String>, limit: Int = 8): Origins {
+        val byCountry = LinkedHashMap<String, MutableList<Pair<String, Int>>>()
+        var known = 0
+        var total = 0
+        for ((name, plays) in top) {
+            if (plays <= 0) continue
+            total += plays
+            val c = countryOf[name.lowercase()].orEmpty()
+            if (c.length != 2) continue
+            known += plays
+            byCountry.getOrPut(c.uppercase()) { ArrayList() } += name to plays
+        }
+        val list = byCountry.map { (c, a) ->
+            CountryShare(c, a.sumOf { it.second }, a.sortedByDescending { it.second }.map { it.first })
+        }.sortedWith(compareByDescending<CountryShare> { it.plays }.thenBy { it.code }).take(limit)
+        return Origins(list, known, total)
+    }
+
+    /** The most played albums of [records] (an empty album name is skipped), most played first. */
+    fun topAlbums(records: Iterable<Scrobble>, limit: Int): List<AlbumPlays> {
+        val counts = HashMap<String, IntArray>()
+        val names = HashMap<String, Pair<String, String>>()
+        for (r in records) {
+            val album = r.album.trim()
+            if (album.isEmpty()) continue
+            val k = album.lowercase() + "\u0000" + r.artist.trim().lowercase()
+            counts.getOrPut(k) { IntArray(1) }[0]++
+            if (k !in names) names[k] = album to r.artist.trim()
+        }
+        return counts.entries
+            .sortedWith(compareByDescending<Map.Entry<String, IntArray>> { it.value[0] }.thenBy { it.key })
+            .take(limit)
+            .map { (k, v) -> val (a, b) = names.getValue(k); AlbumPlays(a, b, v[0]) }
+    }
+
+    /**
+     * Plays of [albums] (release year or null, plays) by decade, oldest decade first. Years before 1900 or after
+     * [maxYear] are taken as unknown (a wrong date in the catalogue).
+     */
+    fun decades(albums: List<Pair<Int?, Int>>, maxYear: Int = 2100): Decades {
+        val byDecade = HashMap<Int, Int>()
+        val years = ArrayList<Pair<Int, Int>>()
+        var known = 0
+        var total = 0
+        for ((year, plays) in albums) {
+            if (plays <= 0) continue
+            total += plays
+            if (year == null || year < 1900 || year > maxYear) continue
+            known += plays
+            val d = year / 10 * 10
+            byDecade[d] = (byDecade[d] ?: 0) + plays
+            years += year to plays
+        }
+        var median: Int? = null
+        if (known > 0) {
+            var acc = 0
+            for ((y, p) in years.sortedBy { it.first }) {
+                acc += p
+                if (acc * 2 >= known) { median = y; break }
+            }
+        }
+        return Decades(byDecade.entries.sortedBy { it.key }.map { DecadeShare(it.key, it.value) }, median, known, total)
+    }
 }

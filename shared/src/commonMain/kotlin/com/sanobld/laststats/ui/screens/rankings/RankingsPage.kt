@@ -201,19 +201,23 @@ private fun RankListView(type: String, list: RankList, state: RankListState, key
             .distinctUntilChanged()
             .collect { if (it) list.loadMore() }
     }
-    LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
-        if (hasPodium) {
-            item(key = "podium_$key") { com.sanobld.laststats.ui.theme.M3Reveal { Podium(items.take(3), type) } }
-        }
-        itemsIndexed(items.drop(offset), key = { i, it -> "${i + offset}_${it.name}_${it.artist}" }) { i, item ->
-                        // Rows slide to their new place when the list changes (Metrolist animateItem)
-                        Box(Modifier.animateItem()) {
-            com.sanobld.laststats.ui.theme.M3Reveal(delayMs = if (i < 12) i * 30 else 0) { RankTile(type, item, i + offset) }
-        }
-}
-        item(key = "more") {
-            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                if (state.loadingMore) M3Loader()
+    com.sanobld.laststats.ui.components.ScrollbarBox(
+        listState, Modifier.fillMaxSize(), androidx.compose.foundation.layout.PaddingValues(bottom = com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current),
+    ) {
+        LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
+            if (hasPodium) {
+                item(key = "podium_$key") { com.sanobld.laststats.ui.theme.M3Reveal { Podium(items.take(3), type) } }
+            }
+            itemsIndexed(items.drop(offset), key = { i, it -> "${i + offset}_${it.name}_${it.artist}" }) { i, item ->
+                // Rows slide to their new place when the list changes (Metrolist animateItem)
+                Box(Modifier.animateItem()) {
+                    com.sanobld.laststats.ui.theme.M3Reveal(delayMs = if (i < 12) i * 30 else 0) { RankTile(type, item, i + offset) }
+                }
+            }
+            item(key = "more") {
+                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    if (state.loadingMore) M3Loader()
+                }
             }
         }
     }

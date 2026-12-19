@@ -2342,6 +2342,21 @@
     "tx_dash_tile_best": "أفضل يوم · {n}",
     "tx_dash_tile_artists": "فنانين مختلفين",
     "tx_dash_colorful_t": "بطاقات بألوان السمة",
-    "tx_dash_colorful_s": "الإحصاءات وآخر الاستماعات بالألوان مع الأغلفة"
+    "tx_dash_colorful_s": "الإحصاءات وآخر الاستماعات بالألوان مع الأغلفة",
+    "tx_ins_origins_title": "من أين يأتي فنانوك",
+    "tx_ins_origins_sub_all": "بلدان فنانيك المفضلين، طوال الوقت",
+    "tx_ins_origins_sub_year": "بلدان فنانيك المفضلين هذا العام",
+    "tx_ins_origins_headline": "{p} % من استماعات فنانيك المفضلين",
+    "tx_ins_origins_count": "{n} بلدان",
+    "tx_ins_origins_cell": "{c}: {a}",
+    "tx_ins_origins_src": "المس بلدًا لرؤية فنانيه. من MusicBrainz، معروف لـ {p} % من هذه الاستماعات.",
+    "tx_ins_decades_title": "العقود التي تستمع إليها",
+    "tx_ins_decades_sub_all": "سنة إصدار ألبوماتك المفضلة، طوال الوقت",
+    "tx_ins_decades_sub_year": "سنة إصدار ألبوماتك المفضلة هذا العام",
+    "tx_ins_decade": "عقد {d}",
+    "tx_ins_decades_headline": "{p} % من استماعات ألبوماتك المفضلة",
+    "tx_ins_decades_median": "الوسيط {y}",
+    "tx_ins_decades_cell": "{d}: {p} % ({n} استماع)",
+    "tx_ins_decades_src": "المس عقدًا لقراءته. من كتالوج Deezer، معروف لـ {p} % من هذه الاستماعات."
   }
 }

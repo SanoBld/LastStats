@@ -57,6 +57,9 @@ actual fun platformSystemLocaleChoice(): String? {
 
 actual fun platformDeviceLanguage(): String? = Locale.getDefault().language
 
+actual fun platformCountryName(iso2: String, language: String): String? =
+    Locale("", iso2).getDisplayCountry(Locale(language)).takeIf { it.isNotBlank() && !it.equals(iso2, ignoreCase = true) }
+
 @OptIn(ExperimentalTextApi::class)
 actual fun fontFromBytes(identity: String, data: ByteArray, weight: FontWeight, style: FontStyle): Font {
     val dir = File(AndroidPlatform.app.cacheDir, "fonts").apply { mkdirs() }

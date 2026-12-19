@@ -3,6 +3,7 @@ package com.sanobld.laststats.ui.screens.detail
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -461,7 +462,8 @@ fun SmallPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVect
     }
 }
 
-private const val BIO_PREVIEW = 280
+/** Lines shown before "read more" (Metrolist's ExpandableText clamps by lines, not by characters). */
+private const val BIO_PREVIEW_LINES = 6
 
 @Composable
 fun BioCard(model: DetailModel) {
@@ -504,13 +506,29 @@ fun BioCard(model: DetailModel) {
             }
         }
         Spacer(Modifier.height(8.dp))
+        // From Metrolist's ExpandableText: the text is cut at a line, with the system ellipsis, and the
+        // "read more" pill only shows when lines are really hidden. The whole text can be tapped too.
+        var overflows by remember(text) { mutableStateOf(false) }
         Text(
-            if (!expanded && text.length > BIO_PREVIEW) text.take(BIO_PREVIEW) + "…" else text,
-            Modifier.fillMaxWidth().animateContentSize(),
+            text,
+            Modifier.fillMaxWidth()
+                .animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 180f))
+                .then(
+                    if (overflows) {
+                        Modifier.clickable(
+                            onClickLabel = if (expanded) L.detailBioReadLess else L.detailBioReadMore,
+                        ) { expanded = !expanded }
+                    } else Modifier,
+                ),
             style = MaterialTheme.typography.bodyMedium, color = s.onPrimaryContainer, lineHeight = 22.sp,
+            maxLines = if (expanded) Int.MAX_VALUE else BIO_PREVIEW_LINES,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { layout ->
+                if (!expanded) overflows = layout.hasVisualOverflow || layout.lineCount > BIO_PREVIEW_LINES
+            },
         )
         Spacer(Modifier.height(10.dp))
-        if (text.length > BIO_PREVIEW) {
+        if (overflows) {
             SmallPill(
                 if (expanded) L.detailBioReadLess else L.detailBioReadMore,
                 if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,

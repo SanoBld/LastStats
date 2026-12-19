@@ -399,7 +399,7 @@ val OpenSourceFonts = listOf(
 
 /** Code and design taken from other open-source apps (all under GPL-3.0, like LastStats). */
 val OpenSourceCode = listOf(
-    OpenSourceLib("Metrolist — menus, palettes, transitions", "GPL-3.0", "https://github.com/MetrolistGroup/Metrolist"),
+    OpenSourceLib("Metrolist — menus, palettes, transitions, scrollbar, now playing bars", "GPL-3.0", "https://github.com/MetrolistGroup/Metrolist"),
     OpenSourceLib("Tomato — floating bar, settings rows", "GPL-3.0", "https://github.com/nsh07/tomato"),
     OpenSourceLib("LastStats (Flutter version)", "GPL-3.0", "https://github.com/SanoBld/LastStats"),
 )
