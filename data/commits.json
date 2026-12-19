@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-19T04:15:10Z",
+  "updated": "2026-12-19T10:59:57Z",
   "commits": [
+    {
+      "sha": "ce6eaae3f1e3caee1ed196a9620a8db1b7dedcd8",
+      "message": "feat: Add DashPulse feature to dashboard\n\n- Introduced DashPulseSection to display current listening statistics, including today's plays, weekly trends, and streaks.\n- Enhanced global trends fetching logic to include additional sources like Deezer and Apple Music.\n- Updated ChartsPage and InsightsCharts for improved UI and data presentation.\n- Added settings option for toggling the visibility of the DashPulse feature in DashboardSettingsPage.\n- Refactored RecapStoryPage to maintain scroll position while switching between categories.\n- Improved overall UI responsiveness and aesthetics across various components.",
+      "date": "2026-12-19T10:59:22Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/ce6eaae3f1e3caee1ed196a9620a8db1b7dedcd8",
+      "tags": []
+    },
     {
       "sha": "842da6d810c3438614731f53b844bb4942474cec",
       "message": "Add full month and weekday names to localization strings\n\n- Introduced full month names and weekday names in English, Spanish, French, Italian, Japanese, Portuguese, Russian, and Chinese localization files.\n- Updated string formatting for date labels to include full month and weekday names.\n- Enhanced date display functions to utilize new full names for improved readability.\n- Adjusted various UI components to reflect changes in date formatting and localization.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/d067e152da9128b7066ca32addcd237b3a4269ee",
-      "tags": []
-    },
-    {
-      "sha": "fddfe9097b068c3523f8148912e1111b1ed0db5d",
-      "message": "feat: refonte de la barre de recherche et amélioration de l'affichage des résultats, ajout de la gestion des icônes de la barre d'état",
-      "date": "2026-10-11T16:05:11Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/fddfe9097b068c3523f8148912e1111b1ed0db5d",
       "tags": []
     }
   ]
