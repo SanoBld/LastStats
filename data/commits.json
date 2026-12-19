@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-19T22:45:54Z",
+  "updated": "2026-12-19T23:17:22Z",
   "commits": [
+    {
+      "sha": "1e2935e15b81d6cdd45ad1d6c33b0a6e5b02498d",
+      "message": "feat: Enhance music playback experience with tempo and beat features\n\n- Implemented tempo (BPM) tracking for tracks using Deezer's API.\n- Added beat pulse animations to play buttons, enhancing user interaction.\n- Integrated haptic feedback on beat detection and button presses.\n- Updated UI components to display track tempo and related information.\n- Improved performance by caching tempo data and optimizing pulse analysis.\n- Added tests for tempo calculations and beat phase adjustments.",
+      "date": "2026-12-19T23:16:54Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/1e2935e15b81d6cdd45ad1d6c33b0a6e5b02498d",
+      "tags": []
+    },
     {
       "sha": "d33a2a481fcab8f6e58aa98053ece6923a4af628",
       "message": "feat: Add RootsService for music origins and release years\n\n- Implemented RootsService to fetch artist country and first release year from MusicBrainz.\n- Added new UI components for displaying origins and decades charts.\n- Introduced Scrollbar and Marquee components for enhanced UI experience.\n- Updated RankingsPage to include a scrollbar for better navigation.\n- Enhanced AboutPage with additional information on open-source libraries.\n- Added tests for RootsEngine and Scrollbar components to ensure functionality.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/dbe0bd9cea538c5e1a3414901426f48a6cd6ce48",
-      "tags": []
-    },
-    {
-      "sha": "492b31f8957fbcfffea841684ca60c18b33c6a2e",
-      "message": "Add charts visuals to home screen with new chart widgets\n\n- Introduced a new part file '_charts_visuals.dart' for organizing chart-related widgets.\n- Implemented various chart types including trend charts, clock charts, week charts, share donuts, and genre radar charts.\n- Enhanced visual representation of data with animations and interactive elements.\n- Updated home screen to include the new charts section.",
-      "date": "2026-10-11T18:26:14Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/492b31f8957fbcfffea841684ca60c18b33c6a2e",
       "tags": []
     }
   ]
