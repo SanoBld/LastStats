@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-19T10:59:57Z",
+  "updated": "2026-12-19T11:19:34Z",
   "commits": [
+    {
+      "sha": "2443fb95cba9b1b5818d910ffa63319b39cef6b3",
+      "message": "feat: Introduire LocalClock pour une gestion optimisée du temps local dans l'application",
+      "date": "2026-12-19T11:19:07Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/2443fb95cba9b1b5818d910ffa63319b39cef6b3",
+      "tags": []
+    },
     {
       "sha": "ce6eaae3f1e3caee1ed196a9620a8db1b7dedcd8",
       "message": "feat: Add DashPulse feature to dashboard\n\n- Introduced DashPulseSection to display current listening statistics, including today's plays, weekly trends, and streaks.\n- Enhanced global trends fetching logic to include additional sources like Deezer and Apple Music.\n- Updated ChartsPage and InsightsCharts for improved UI and data presentation.\n- Added settings option for toggling the visibility of the DashPulse feature in DashboardSettingsPage.\n- Refactored RecapStoryPage to maintain scroll position while switching between categories.\n- Improved overall UI responsiveness and aesthetics across various components.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/98a9cb3367b7b38ba8dabb9985d75e9e368d2eec",
-      "tags": []
-    },
-    {
-      "sha": "d067e152da9128b7066ca32addcd237b3a4269ee",
-      "message": "feat: ajout de la gestion des recherches récentes et des suggestions, amélioration de l'affichage des résultats",
-      "date": "2026-10-11T17:20:23Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/d067e152da9128b7066ca32addcd237b3a4269ee",
       "tags": []
     }
   ]
