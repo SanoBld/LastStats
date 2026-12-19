@@ -201,6 +201,7 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
     val scheme = MaterialTheme.colorScheme
     val showNow by settings.collectAsState(Prefs.showNowPlaying)
     val showStats by settings.collectAsState(Prefs.showStats)
+    val showPulse by settings.collectAsState(Prefs.showPulse)
     val showRecent by settings.collectAsState(Prefs.showRecent)
     val showFriends by settings.collectAsState(Prefs.showFriends)
     val cards by settings.collectAsState(Prefs.statCards)
@@ -261,6 +262,15 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
                         Icon(Icons.Rounded.CloudOff, null, tint = scheme.onErrorContainer, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(tx("dash_offline_cache"), color = scheme.onErrorContainer, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            if (showPulse) {
+                item(key = "pulse") {
+                    Box(Modifier.animateItem().padding(top = 8.dp)) {
+                        com.sanobld.laststats.ui.theme.M3Reveal(once = "dash:pulse", delayMs = 80) {
+                            DashPulseSection(state.total, onOpenWeek = { openRecapStory(nav, 1) })
+                        }
                     }
                 }
             }

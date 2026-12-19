@@ -10,6 +10,7 @@ data class TrendRow(val name: String, val artist: String, val image: String, val
  * and one artist fills at most [perArtist] places.
  */
 object GlobalTrends {
+    /** [lastfm]: a mainstream chart (Last.fm, Deezer, Apple Music), trusted more than the ListenBrainz stats. */
     class Source(val rows: List<TrendRow>, val weight: Double, val lastfm: Boolean)
 
     private const val K = 8.0

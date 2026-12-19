@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -261,15 +262,32 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     if (pickExport) {
         ModalBottomSheet(onDismissRequest = { pickExport = false }) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
-                Text(tx("ui_export_a_chart"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
-                for (k in kinds) {
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).m3Clickable(onClick = { pickExport = false; exporting = k.id }, shape = RoundedCornerShape(24.dp)).padding(horizontal = 12.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(k.icon, null, tint = s.primary)
-                        Spacer(Modifier.width(14.dp))
-                        Text(k.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                // Title, then the period the pictures will show
+                Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tx("ui_export_a_chart"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        if (state.isAllTime) tx("ui_all_time") else "${state.selectedYear}",
+                        Modifier.clip(RoundedCornerShape(50)).background(s.primaryContainer).padding(horizontal = 12.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = s.onPrimaryContainer,
+                    )
+                }
+                // Two columns of tiles: an icon in a tonal shape and the name of the chart
+                for (row in kinds.chunked(2)) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (k in row) {
+                            Column(
+                                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(s.surfaceContainerHigh)
+                                    .m3Clickable(onClick = { pickExport = false; exporting = k.id }, shape = RoundedCornerShape(24.dp))
+                                    .padding(14.dp),
+                            ) {
+                                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(s.secondaryContainer), contentAlignment = Alignment.Center) {
+                                    Icon(k.icon, null, Modifier.size(22.dp), tint = s.onSecondaryContainer)
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Text(k.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }

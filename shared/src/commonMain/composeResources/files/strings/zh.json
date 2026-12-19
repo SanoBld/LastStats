@@ -2299,6 +2299,18 @@
     "day_month": "%3$s月%1$s日",
     "tx_ch_per_day": "每天 ≈ {n}",
     "tx_ch_tags_months": "你所听艺人的流派，按月份",
-    "tx_ch_tags_years": "你所听艺人的流派，逐年变化"
+    "tx_ch_tags_years": "你所听艺人的流派，逐年变化",
+    "tx_ins_disc_few_years": "需要至少两年的记录，才能逐年查看你的新发现。",
+    "tx_ins_heat_moment": "最爱的时段",
+    "tx_dash_pulse_week": "最近 7 天",
+    "tx_dash_pulse_today": "今天 {n}",
+    "tx_dash_pulse_vs": "较前一周",
+    "tx_dash_pulse_new": "新",
+    "tx_dash_pulse_streak": "连续天数",
+    "tx_dash_pulse_streak_none": "连续记录待重启",
+    "tx_dash_pulse_artist": "本周艺人 · {n}",
+    "tx_dash_pulse_artist_none": "本周一片寂静",
+    "tx_dash_pulse_goal": "还差 {n} 次",
+    "tx_dash_pulse_setting": "本周概览"
   }
 }

@@ -2312,6 +2312,18 @@
     "day_month": "%1$s de %2$s",
     "tx_ch_per_day": "≈ {n} por dia",
     "tx_ch_tags_months": "Os géneros dos seus artistas, mês a mês",
-    "tx_ch_tags_years": "Os géneros dos seus artistas, ano após ano"
+    "tx_ch_tags_years": "Os géneros dos seus artistas, ano após ano",
+    "tx_ins_disc_few_years": "O seu histórico precisa de pelo menos dois anos para acompanhar as suas descobertas de um ano para o outro.",
+    "tx_ins_heat_moment": "Momento preferido",
+    "tx_dash_pulse_week": "Os seus últimos 7 dias",
+    "tx_dash_pulse_today": "{n} hoje",
+    "tx_dash_pulse_vs": "vs semana anterior",
+    "tx_dash_pulse_new": "Novo",
+    "tx_dash_pulse_streak": "dias seguidos",
+    "tx_dash_pulse_streak_none": "Sequência a retomar",
+    "tx_dash_pulse_artist": "Artista da semana · {n}",
+    "tx_dash_pulse_artist_none": "Silêncio de rádio esta semana",
+    "tx_dash_pulse_goal": "faltam {n} reproduções",
+    "tx_dash_pulse_setting": "Resumo da semana"
   }
 }

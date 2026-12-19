@@ -46,6 +46,13 @@ object ApiRegistry {
             official = ApiRule(50, 5_000), ceiling = ApiRule(40, 5_000),
             maxWaitMs = 3_000, cooldownMs = 10_000,
         ),
+        // Public charts with no key: Apple Music's most played songs and albums of a country
+        ApiDef(
+            id = "applecharts", name = "Apple Music charts", category = ApiCategory.Listening,
+            hosts = listOf("rss.applemarketingtools.com"),
+            official = ApiRule(20, 60_000), ceiling = ApiRule(18, 60_000),
+            maxWaitMs = 3_000, cooldownMs = 60_000,
+        ),
         ApiDef(
             id = "audiodb", name = "TheAudioDB", category = ApiCategory.Artwork,
             hosts = listOf("www.theaudiodb.com"),

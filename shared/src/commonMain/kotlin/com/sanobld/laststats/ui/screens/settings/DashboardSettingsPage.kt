@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SwapVert
@@ -140,6 +141,7 @@ fun DashboardSettingsPage(nav: NavController, part: String = "main") {
     val showStats by settings.collectAsState(Prefs.showStats)
     val showDiscover by settings.collectAsState(Prefs.showDiscover)
     val showRecent by settings.collectAsState(Prefs.showRecent)
+    val showPulse by settings.collectAsState(Prefs.showPulse)
     val showFriends by settings.collectAsState(Prefs.showFriends)
     val showFavorites by settings.collectAsState(Prefs.showFavoritesStat)
     val sessionKey by settings.collectAsState(Prefs.sessionKey)
@@ -347,6 +349,9 @@ fun DashboardSettingsPage(nav: NavController, part: String = "main") {
                     title = L.dashReorderSections,
                     onClick = { sheet = "order" },
                 )
+            }
+            row {
+                SettingSwitchRow(Icons.Rounded.MonitorHeart, tx("dash_pulse_setting"), showPulse, { settings.put(Prefs.showPulse, it) })
             }
             row {
                 SettingSwitchRow(Icons.Rounded.PlayCircle, L.settingsNowPlayingSection, showNowPlay, { settings.put(Prefs.showNowPlaying, it) })

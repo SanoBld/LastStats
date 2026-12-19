@@ -95,6 +95,7 @@ object Prefs {
     // ── Dashboard ────────────────────────────────────────────────────────────
     val showNowPlaying = BoolPref("ls_show_nowplay", true)
     val showRecent = BoolPref("ls_show_recent", true)
+    val showPulse = BoolPref("ls_show_pulse", true)
     val showStats = BoolPref("ls_show_stats", true)
     val showFriends = BoolPref("ls_show_friends", true)
     val showDiscover = BoolPref("ls_show_discover", true)

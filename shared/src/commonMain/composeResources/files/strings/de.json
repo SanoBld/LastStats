@@ -2312,6 +2312,18 @@
     "day_month": "%1$s. %2$s",
     "tx_ch_per_day": "≈ {n} pro Tag",
     "tx_ch_tags_months": "Die Genres deiner Künstler, Monat für Monat",
-    "tx_ch_tags_years": "Die Genres deiner Künstler, Jahr für Jahr"
+    "tx_ch_tags_years": "Die Genres deiner Künstler, Jahr für Jahr",
+    "tx_ins_disc_few_years": "Dein Verlauf braucht mindestens zwei Jahre, um deine Entdeckungen von Jahr zu Jahr zu verfolgen.",
+    "tx_ins_heat_moment": "Lieblingstageszeit",
+    "tx_dash_pulse_week": "Deine letzten 7 Tage",
+    "tx_dash_pulse_today": "{n} heute",
+    "tx_dash_pulse_vs": "ggü. Vorwoche",
+    "tx_dash_pulse_new": "Neu",
+    "tx_dash_pulse_streak": "Tage am Stück",
+    "tx_dash_pulse_streak_none": "Serie neu starten",
+    "tx_dash_pulse_artist": "Künstler der Woche · {n}",
+    "tx_dash_pulse_artist_none": "Funkstille diese Woche",
+    "tx_dash_pulse_goal": "noch {n} Scrobbles",
+    "tx_dash_pulse_setting": "Wochenüberblick"
   }
 }

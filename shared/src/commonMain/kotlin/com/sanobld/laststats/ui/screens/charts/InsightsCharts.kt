@@ -19,6 +19,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Star
@@ -220,51 +226,90 @@ internal fun HourWeekHeatmap(grid: IntArray, share: Boolean = false) {
     val days = L.weekdaysShort
     val max = grid.maxOrNull() ?: 0
     if (max == 0) return
+    val total = grid.sum().coerceAtLeast(1)
     val peak = grid.indices.maxByOrNull { grid[it] } ?: 0
     // A cell picked for another period means nothing here: forgotten when the figures change
     var sel by remember(grid) { mutableStateOf<Int?>(null) }
     val p = rememberReveal(900)
     val cur = sel ?: peak
+    // The favourite day and moment of the day, from the same grid
+    val dayTotals = (0 until 7).map { d -> (0 until 24).sumOf { grid[d * 24 + it] } }
+    val favDay = dayTotals.indices.maxByOrNull { dayTotals[it] } ?: 0
+    val parts = listOf(0..5, 6..11, 12..17, 18..23)
+    val partNames = listOf(tx("cx_night"), tx("cx_morning"), tx("cx_afternoon"), tx("cx_evening"))
+    val partIcons = listOf(Icons.Rounded.Bedtime, Icons.Rounded.WbTwilight, Icons.Rounded.WbSunny, Icons.Rounded.NightsStay)
+    val partTotals = parts.map { r -> (0 until 7).sumOf { d -> r.sumOf { grid[d * 24 + it] } } }
+    val favPart = partTotals.indices.maxByOrNull { partTotals[it] } ?: 0
+    // A ramp of the accent, from a whisper to the full colour
+    val tones = com.sanobld.laststats.ui.theme.accentTones(s)
+    val dark = isDarkColor(s.surface)
+    val ramp = if (dark) listOf(tones[4], tones[3], tones[2], tones[1], tones[0]) else listOf(tones[4], tones[3], tones[2], tones[1], tones[0])
+    fun cellColor(v: Int): Color {
+        if (v == 0) return s.surfaceContainerHighest
+        val a = (v.toFloat() / max).coerceIn(0f, 1f)
+        val x = a * (ramp.size - 1)
+        val i = x.toInt().coerceAtMost(ramp.size - 2)
+        // Laid over the empty colour: a light play is a little brighter than nothing, never a darker hole
+        val c = androidx.compose.ui.graphics.lerp(ramp[i], ramp[i + 1], x - i)
+        return androidx.compose.ui.graphics.lerp(s.surfaceContainerHighest, c, (0.3f + 0.7f * a) * p)
+    }
     Column(Modifier.fillMaxWidth().chartCard(s, s.primaryContainer).padding(16.dp)) {
-        val labelW = 34.dp
+        // Three figures first: when, which day, which moment
+        Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HeatFigure(
+                Icons.Rounded.Schedule, "${L.cap(L.weekdaysFull.getOrElse(peak / 24) { "" })}, ${peak % 24} h", tx("cx_peak_hour"),
+                "${fmtCompact(grid[peak])} ${L.commonPlays}", s.tertiary, Modifier.weight(1f),
+            )
+            HeatFigure(
+                Icons.Rounded.CalendarMonth, L.cap(L.weekdaysFull.getOrElse(favDay) { "" }), tx("rc_peak_day"),
+                "${(dayTotals[favDay] * 100 / total)} %", s.primary, Modifier.weight(1f),
+            )
+            HeatFigure(
+                partIcons[favPart], partNames[favPart], tx("ins_heat_moment"),
+                "${(partTotals[favPart] * 100 / total)} %", s.secondary, Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        val labelW = 38.dp
         Row(Modifier.fillMaxWidth()) {
             Spacer(Modifier.width(labelW))
             for (h in listOf(0, 6, 12, 18)) {
-                Text("${h}h", Modifier.weight(1f), fontSize = 10.sp, color = s.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                Text("${h} h", Modifier.weight(1f), fontSize = 10.sp, color = if (cur % 24 / 6 == h / 6) s.primary else s.onSurfaceVariant, fontWeight = FontWeight.Bold)
             }
         }
         Spacer(Modifier.height(6.dp))
         for (d in 0 until 7) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            val onRow = cur / 24 == d
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .background(if (onRow) s.surfaceContainerHighest.copy(alpha = 0.55f) else Color.Transparent)
+                    .padding(vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    days.getOrElse(d) { "" }, Modifier.width(labelW), style = MaterialTheme.typography.labelSmall,
-                    color = if (cur / 24 == d) s.primary else s.onSurfaceVariant, fontWeight = FontWeight.Bold, maxLines = 1,
+                    days.getOrElse(d) { "" }, Modifier.width(labelW).padding(start = 4.dp), style = MaterialTheme.typography.labelSmall,
+                    color = if (onRow) s.primary else s.onSurfaceVariant, fontWeight = if (onRow) FontWeight.Black else FontWeight.Bold, maxLines = 1,
                 )
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(Modifier.weight(1f).padding(end = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     for (h in 0 until 24) {
                         val i = d * 24 + h
-                        val v = grid[i]
-                        val a = v.toFloat() / max
-                        val target = when {
-                            i == cur && (sel != null || share) -> s.tertiary
-                            v == 0 -> s.surfaceContainerHighest
-                            else -> s.primary.copy(alpha = (0.14f + 0.86f * a) * p)
-                        }
+                        val target = if (i == cur && (sel != null || share)) s.tertiary else cellColor(grid[i])
                         val bg by animateColorAsState(target, tween(200), label = "cell")
-                        val cell = Modifier.weight(1f).aspectRatio(0.8f).selPop(!share && sel == i, 1.35f).clip(RoundedCornerShape(5.dp)).background(bg)
-                        Box(if (share) cell else cell.m3Clickable(onClick = { sel = if (sel == i) null else i }, shape = RoundedCornerShape(5.dp), bounce = false))
+                        // Rounder cells, a little gap every 6 hours so the day reads in four parts
+                        val cell = Modifier.weight(1f).aspectRatio(0.78f)
+                            .padding(start = if (h > 0 && h % 6 == 0) 2.dp else 0.dp)
+                            .selPop(!share && sel == i, 1.4f).clip(RoundedCornerShape(50)).background(bg)
+                        Box(if (share) cell else cell.m3Clickable(onClick = { sel = if (sel == i) null else i }, shape = RoundedCornerShape(50), bounce = false))
                     }
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         // Scale, from quiet to busy
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Text(tx("ins_heat_less"), fontSize = 10.sp, color = s.onSurfaceVariant)
             Spacer(Modifier.width(6.dp))
-            for (k in 0 until 5) {
-                Box(Modifier.padding(horizontal = 1.5.dp).size(12.dp).clip(RoundedCornerShape(3.dp)).background(if (k == 0) s.surfaceContainerHighest else s.primary.copy(alpha = 0.14f + 0.86f * k / 4f)))
-            }
+            Box(Modifier.width(120.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(s.surfaceContainerHighest) + ramp)))
             Spacer(Modifier.width(6.dp))
             Text(tx("ins_heat_more"), fontSize = 10.sp, color = s.onSurfaceVariant)
         }
@@ -275,6 +320,24 @@ internal fun HourWeekHeatmap(grid: IntArray, share: Boolean = false) {
                 icon = true,
             )
         }
+    }
+}
+
+/** One of the three figures above the week: an icon, the value, what it is. */
+@Composable
+private fun HeatFigure(icon: ImageVector, value: String, label: String, figure: String, color: Color, modifier: Modifier) {
+    val s = MaterialTheme.colorScheme
+    Column(
+        modifier.fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(s.surface.copy(alpha = 0.55f)).padding(horizontal = 10.dp, vertical = 10.dp),
+    ) {
+        Box(Modifier.size(28.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(15.dp), tint = onColor(color))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(value, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
+        Text(label, fontSize = 11.sp, color = s.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 13.sp)
+        Spacer(Modifier.weight(1f))
+        Text(figure, Modifier.padding(top = 4.dp), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = s.primary, maxLines = 1)
     }
 }
 
@@ -326,7 +389,7 @@ internal fun DiscoveryCard(d: Discovery, l: Loyalty, share: Boolean = false) {
                 Text(tx("ins_disc_headline"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
             }
             val active = buckets.count { it.second > 0 }
-            if (active > 0 && d.total > 0) {
+            if (active > 0 && d.total > 0 && (months || buckets.size >= 2)) {
                 val avg = (d.total.toDouble() / buckets.size).let { if (it >= 10) "${it.toInt()}" else fmtPercent(it) }
                 Text(
                     tx(if (months) "ins_disc_avg_month" else "ins_disc_avg_year", mapOf("n" to avg)),
@@ -335,7 +398,18 @@ internal fun DiscoveryCard(d: Discovery, l: Loyalty, share: Boolean = false) {
                 )
             }
         }
-        if (buckets.isNotEmpty() && buckets.any { it.second > 0 }) {
+        // All time with a single year to compare: one bar would mean nothing, a word says why
+        if (!months && buckets.size < 2) {
+            Spacer(Modifier.height(14.dp))
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(s.surface.copy(alpha = 0.55f)).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp), tint = s.onSurfaceVariant)
+                Spacer(Modifier.width(10.dp))
+                Text(tx("ins_disc_few_years"), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
+            }
+        } else if (buckets.isNotEmpty() && buckets.any { it.second > 0 }) {
             fun name(k: Int) = if (months) L.cap(L.monthsFull.getOrElse(k) { "" }) else "$k"
             fun short(k: Int) = if (months) L.months.getOrElse(k) { "" }.take(1).uppercase() else if (buckets.size > 6) "'${(k % 100).toString().padStart(2, '0')}" else "$k"
             var sel by remember(buckets) { mutableStateOf<Int?>(null) }

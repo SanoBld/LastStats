@@ -2307,6 +2307,18 @@
     "day_month": "%1$s %2$s",
     "tx_ch_per_day": "≈ {n} يوميًا",
     "tx_ch_tags_months": "أنواع فنانيك، شهرًا بشهر",
-    "tx_ch_tags_years": "أنواع فنانيك، عامًا بعد عام"
+    "tx_ch_tags_years": "أنواع فنانيك، عامًا بعد عام",
+    "tx_ins_disc_few_years": "يحتاج سجلك إلى عامين على الأقل لمتابعة اكتشافاتك من عام لآخر.",
+    "tx_ins_heat_moment": "الوقت المفضّل",
+    "tx_dash_pulse_week": "آخر 7 أيام",
+    "tx_dash_pulse_today": "{n} اليوم",
+    "tx_dash_pulse_vs": "مقارنة بالأسبوع السابق",
+    "tx_dash_pulse_new": "جديد",
+    "tx_dash_pulse_streak": "أيام متتالية",
+    "tx_dash_pulse_streak_none": "سلسلة بانتظار البدء",
+    "tx_dash_pulse_artist": "فنان الأسبوع · {n}",
+    "tx_dash_pulse_artist_none": "صمت إذاعي هذا الأسبوع",
+    "tx_dash_pulse_goal": "متبقٍ {n} استماع",
+    "tx_dash_pulse_setting": "ملخص الأسبوع"
   }
 }

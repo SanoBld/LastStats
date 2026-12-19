@@ -303,6 +303,17 @@ class LastFmService(
 
     // ── Charts and discovery ─────────────────────────────────────────────────
 
+    /**
+     * True when the chart and country chart calls really reach Last.fm. In ListenBrainz mode with no built-in
+     * Last.fm key they fall back on the ListenBrainz sitewide stats, which would only repeat that list.
+     */
+    fun lastfmChartsReal(): Boolean = when {
+        route == "lfm" -> true
+        route == "lb" -> false
+        !DataSource.lb -> true
+        else -> InternalKeys.enabled && InternalKeys.pool.any { it.isNotEmpty() }
+    }
+
     suspend fun getChartTopTracks(limit: Int = 15): List<Track> =
         Track.listFrom(call(mapOf("method" to "chart.getTopTracks", "limit" to "$limit")).path("tracks", "track"))
 

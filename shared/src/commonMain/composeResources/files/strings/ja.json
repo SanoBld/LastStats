@@ -2299,6 +2299,18 @@
     "day_month": "%3$s月%1$s日",
     "tx_ch_per_day": "1日 ≈ {n}",
     "tx_ch_tags_months": "アーティストのジャンルを月ごとに",
-    "tx_ch_tags_years": "アーティストのジャンルを年ごとに"
+    "tx_ch_tags_years": "アーティストのジャンルを年ごとに",
+    "tx_ins_disc_few_years": "年ごとの発見を比べるには、2年以上の履歴が必要です。",
+    "tx_ins_heat_moment": "よく聴く時間帯",
+    "tx_dash_pulse_week": "直近7日間",
+    "tx_dash_pulse_today": "今日 {n}",
+    "tx_dash_pulse_vs": "前週比",
+    "tx_dash_pulse_new": "新規",
+    "tx_dash_pulse_streak": "日連続",
+    "tx_dash_pulse_streak_none": "連続記録を再開",
+    "tx_dash_pulse_artist": "今週のアーティスト・{n}",
+    "tx_dash_pulse_artist_none": "今週は無音",
+    "tx_dash_pulse_goal": "あと {n} 回",
+    "tx_dash_pulse_setting": "今週のまとめ"
   }
 }

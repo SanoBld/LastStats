@@ -2312,6 +2312,18 @@
     "day_month": "%1$s %2$s",
     "tx_ch_per_day": "≈ {n} в день",
     "tx_ch_tags_months": "Жанры ваших исполнителей по месяцам",
-    "tx_ch_tags_years": "Жанры ваших исполнителей год за годом"
+    "tx_ch_tags_years": "Жанры ваших исполнителей год за годом",
+    "tx_ins_disc_few_years": "Чтобы сравнивать открытия по годам, нужна история хотя бы за два года.",
+    "tx_ins_heat_moment": "Любимое время суток",
+    "tx_dash_pulse_week": "Ваши последние 7 дней",
+    "tx_dash_pulse_today": "{n} сегодня",
+    "tx_dash_pulse_vs": "к прошлой неделе",
+    "tx_dash_pulse_new": "Новое",
+    "tx_dash_pulse_streak": "дней подряд",
+    "tx_dash_pulse_streak_none": "Серию пора начать",
+    "tx_dash_pulse_artist": "Артист недели · {n}",
+    "tx_dash_pulse_artist_none": "На этой неделе тишина в эфире",
+    "tx_dash_pulse_goal": "ещё {n} прослушиваний",
+    "tx_dash_pulse_setting": "Неделя кратко"
   }
 }

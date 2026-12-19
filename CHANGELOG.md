@@ -33,6 +33,8 @@
 ## v5.1.0
 
 ### New
+- **A new dashboard pulse:** the first card of the dashboard now shows your last 7 days at a glance: the total, how it compares with the week before, today's plays and a bar per day. Below it, three tiles: your listening streak in days, your artist of the week (tap to open it) and the next milestone with what is left to reach it. Tap the card to open the week's recap. Can be hidden in Settings › Dashboard
+- **Global trends from real worldwide charts:** without a Last.fm key, trends no longer rely on ListenBrainz alone (which kept showing the same things). They now also use Deezer's "Top Worldwide" chart and Apple Music's top charts for your country, both public and keyless
 - **Me vs me:** compare two years of your own listening (button at the top of Charts): a similarity ring between the two years, each figure as a duel bar (plays, artists, new artists, weight of your top 10), both top 5s with artist pictures, and who rose or fell in between
 - **Import your Spotify history:** add the "Extended streaming history" of your Spotify data export (the zip or its JSON files), even the years before Last.fm or ListenBrainz. Only the plays missing from your history are added, and they stay when a year is downloaded again. No need to download your whole history first: plays of a year not downloaded yet are kept and join it with the download. Imported plays are saved in history backups too. A step-by-step guide shows how to get the file. In Settings › Connections › Spotify, and in the welcome tour. Big exports are read one file at a time, so they no longer risk running out of memory
 - **Choose the order of priority** of Last.fm, ListenBrainz and your Spotify import (Settings › Connections › Priority order): when two sources have the same play, the first one's copy is kept and the next ones only fill the gaps. By default: your main service, then the other one, then Spotify. Imported plays can be removed at any time
@@ -49,6 +51,10 @@
 - **Website:** the backup page can add your Spotify export to your Last.fm and ListenBrainz history, and you choose the order of priority of the services. The zip is opened in your browser, nothing is sent. The file for the app keeps the Spotify plays apart, as the app's own backups do
 
 ### App
+- "Your week, hour by hour" restyled: three tiles on top (peak hour, most active day, favourite time of day), round cells with a gap every 6 hours and a colour scale
+- "Your discoveries" over all time explains that it needs at least two years of history instead of showing a single bar
+- The chart picker of the image export is now a grid of tiles with an icon for each chart
+- Recap: switching between artists, tracks and albums keeps your place on the page instead of jumping back to the top
 - Faster start: the app no longer reads your whole scrobble history when it opens, only this year and the last one. Older years load the first time a screen needs them
 - Recaps, widgets, the dashboard and the item pages find the scrobbles of a period much faster
 - New notification icon with the current LastStats logo, centred and sharp in the status bar and in the notifications

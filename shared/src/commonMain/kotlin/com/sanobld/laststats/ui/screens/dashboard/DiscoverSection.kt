@@ -238,13 +238,16 @@ private object DiscoverShown {
 }
 
 /**
- * World charts: the Last.fm charts first (world and country), then ListenBrainz, fused so that no single
- * source (and no fan group) fills the list. Last.fm has no month or year chart: those ranges lean on ListenBrainz
- * but only keep what Last.fm also ranks or what is far enough up.
+ * World charts, fused from several sources so that no single one (and no fan group) fills the list:
+ *  - the Last.fm charts (world and country), only when Last.fm is really reached;
+ *  - Deezer's "Top Worldwide" and Apple Music's chart of the profile's country: public, no key, updated daily;
+ *  - the ListenBrainz sitewide stats, the only ones with a month and a year range, but led by a few heavy
+ *    listeners: one voice among the others, and rows no other chart knows are held back.
  */
 private suspend fun globalTrends(service: LastFmService, entity: String, type: String, range: String, country: String): List<DiscoverItem> {
     val hasCountry = country.isNotEmpty() && country != "None"
     val week = range == "week"
+    val lastfm = service.lastfmChartsReal()
     suspend fun <T> safe(block: suspend () -> List<T>): List<T> = try {
         withTimeout(12_000) { block() }
     } catch (e: CancellationException) {
@@ -252,10 +255,10 @@ private suspend fun globalTrends(service: LastFmService, entity: String, type: S
     } catch (_: Throwable) {
         emptyList()
     }
-    val (chart, geo, lb) = kotlinx.coroutines.coroutineScope {
+    val rows = kotlinx.coroutines.coroutineScope {
         val c = async {
             safe {
-                when (type) {
+                if (!lastfm) emptyList() else when (type) {
                     "tracks" -> service.getChartTopTracks(60).map { TrendRow(it.name, it.artist, it.image.real, it.playCount.toLong()) }
                     "artists" -> service.getChartTopArtists(60).map { TrendRow(it.name, "", it.image.real, it.playCount.toLong()) }
                     else -> emptyList()
@@ -264,23 +267,29 @@ private suspend fun globalTrends(service: LastFmService, entity: String, type: S
         }
         val g = async {
             safe {
-                if (!hasCountry) emptyList() else when (type) {
+                if (!lastfm || !hasCountry) emptyList() else when (type) {
                     "tracks" -> service.getGeoTopTracks(country, 60).map { TrendRow(it.name, it.artist, it.image.real, it.playCount.toLong()) }
                     "artists" -> service.getGeoTopArtists(country, 60).map { TrendRow(it.name, "", it.image.real, it.playCount.toLong()) }
                     else -> emptyList()
                 }
             }
         }
+        val dz = async { safe { com.sanobld.laststats.data.remote.PublicCharts.deezerWorld(type) } }
+        val ap = async { safe { if (hasCountry) com.sanobld.laststats.data.remote.PublicCharts.appleCountry(country, type) else emptyList() } }
         val l = async {
             safe { ListenBrainzService.sitewide(entity, range, 100).map { TrendRow(it.name, it.artist, it.imageUrl, it.listens) } }
         }
-        Triple(c.await(), g.await(), l.await())
+        listOf(c.await(), g.await(), dz.await(), ap.await(), l.await())
     }
+    val (chart, geo, deezer, apple, lb) = rows
+    // The daily charts (Last.fm, Deezer, Apple) speak for the week; ListenBrainz carries more weight on a month or a year
     val fused = GlobalTrends.fuse(
         listOf(
             GlobalTrends.Source(chart, if (week) 1.0 else 0.8, lastfm = true),
             GlobalTrends.Source(geo, if (week) 0.8 else 0.7, lastfm = true),
-            GlobalTrends.Source(lb, if (week) 0.6 else 1.0, lastfm = false),
+            GlobalTrends.Source(deezer, if (week) 0.9 else 0.7, lastfm = true),
+            GlobalTrends.Source(apple, if (week) 0.8 else 0.6, lastfm = true),
+            GlobalTrends.Source(lb, if (week) 0.5 else 1.0, lastfm = false),
         ),
         FETCH_LIMIT,
         perArtist = 1,
@@ -306,8 +315,15 @@ private suspend fun fetchSource(service: LastFmService, source: String, country:
         "forgotten" -> engine.forgotten(FETCH_LIMIT).map(::fromRec)
         "onthisday" -> engine.onThisDay(FETCH_LIMIT).map(::fromRec)
         "albums" -> engine.albums(FETCH_LIMIT).map(::fromRec)
-        else -> service.getGeoTopTracks(country, FETCH_LIMIT).map {
-            DiscoverItem(it.name, it.artist, it.image.real, "tracks", it.artist, it.playCount.toLong())
+        // The chart of the country: Last.fm when it is really reached, else Apple Music's (public, no key)
+        else -> if (service.lastfmChartsReal()) {
+            service.getGeoTopTracks(country, FETCH_LIMIT).map {
+                DiscoverItem(it.name, it.artist, it.image.real, "tracks", it.artist, it.playCount.toLong())
+            }
+        } else {
+            com.sanobld.laststats.data.remote.PublicCharts.appleCountry(country, "tracks").take(FETCH_LIMIT).map {
+                DiscoverItem(it.name, it.artist, it.image, "tracks", it.artist, it.count)
+            }
         }
     }
 }

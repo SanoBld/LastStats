@@ -2312,6 +2312,18 @@
     "day_month": "%1$s %2$s",
     "tx_ch_per_day": "≈ {n} par jour",
     "tx_ch_tags_months": "Les genres de vos artistes, mois par mois",
-    "tx_ch_tags_years": "Les genres de vos artistes, année après année"
+    "tx_ch_tags_years": "Les genres de vos artistes, année après année",
+    "tx_ins_disc_few_years": "Il faut au moins deux années d’historique pour suivre vos découvertes d’une année à l’autre.",
+    "tx_ins_heat_moment": "Moment préféré",
+    "tx_dash_pulse_week": "Vos 7 derniers jours",
+    "tx_dash_pulse_today": "{n} aujourd'hui",
+    "tx_dash_pulse_vs": "vs semaine d’avant",
+    "tx_dash_pulse_new": "Nouveau",
+    "tx_dash_pulse_streak": "jours d’affilée",
+    "tx_dash_pulse_streak_none": "Série à relancer",
+    "tx_dash_pulse_artist": "Artiste de la semaine · {n}",
+    "tx_dash_pulse_artist_none": "Silence radio cette semaine",
+    "tx_dash_pulse_goal": "encore {n} écoutes",
+    "tx_dash_pulse_setting": "Résumé de la semaine"
   }
 }

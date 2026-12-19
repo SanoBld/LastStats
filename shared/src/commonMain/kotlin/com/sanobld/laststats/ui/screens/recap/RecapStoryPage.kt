@@ -214,13 +214,14 @@ fun RecapStoryPage(initialPeriod: Int, nav: NavController) {
                         Text(L.commonNoResults, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         TextButton(onClick = { reload++ }) { Text(L.commonRetry) }
                     }
+                    // Only a new period rebuilds the page: switching artists / songs / albums keeps the scroll
                     else -> AnimatedContent(
-                        targetState = period to cat,
+                        targetState = period,
                         transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(160)) },
                         label = "recapBody",
-                    ) { (p, c) ->
+                    ) { p ->
                         val shown = states[p].data ?: d
-                        StoryBody(shown, p, c, { category = it }, service)
+                        StoryBody(shown, p, if (p == 0 && category == 2) 1 else category, { category = it }, service)
                     }
                 }
             }
@@ -285,14 +286,6 @@ private fun StoryBody(d: RecapData, period: Int, category: Int, onCategory: (Int
             null
         }
     }
-    val items = when (category) {
-        0 -> d.topArtists
-        1 -> d.topTracks
-        else -> d.topAlbums
-    }
-    val type = typeOf(category)
-    val podium = items.take(3)
-    val rest = if (items.size > 3) items.drop(3) else emptyList()
     val mo = moments
 
     Column(
@@ -341,6 +334,21 @@ private fun StoryBody(d: RecapData, period: Int, category: Int, onCategory: (Int
                     padding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                 )
                 Spacer(Modifier.height(18.dp))
+                AnimatedContent(
+                    targetState = category,
+                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
+                    label = "recapRanking",
+                ) { c ->
+                // Each side of the fade shows its own list
+                val items = when (c) {
+                    0 -> d.topArtists
+                    1 -> d.topTracks
+                    else -> d.topAlbums
+                }
+                val type = typeOf(c)
+                val podium = items.take(3)
+                val rest = if (items.size > 3) items.drop(3) else emptyList()
+                Column {
                 if (podium.isEmpty()) {
                     Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
                         Text(L.recapNoData, color = scheme.onSurfaceVariant, fontSize = 13.sp)
@@ -356,6 +364,8 @@ private fun StoryBody(d: RecapData, period: Int, category: Int, onCategory: (Int
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         rest.forEachIndexed { i, e -> FadeInUp(i * 50) { TopRow(i + 4, e, type, max) } }
                     }
+                }
+                }
                 }
             }
         }
