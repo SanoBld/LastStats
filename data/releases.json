@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-19T12:05:46Z",
-  "stars": 7,
+  "updated": "2026-12-19T16:38:40Z",
+  "stars": 8,
   "releases": [
     {
       "tag_name": "v5.0.1",
@@ -133,7 +133,7 @@
         {
           "name": "LastStats.ipa",
           "size": 28762302,
-          "download_count": 69,
+          "download_count": 70,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.ipa"
         }
       ]
