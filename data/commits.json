@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-19T20:57:17Z",
+  "updated": "2026-12-19T22:45:54Z",
   "commits": [
+    {
+      "sha": "d33a2a481fcab8f6e58aa98053ece6923a4af628",
+      "message": "feat: Add RootsService for music origins and release years\n\n- Implemented RootsService to fetch artist country and first release year from MusicBrainz.\n- Added new UI components for displaying origins and decades charts.\n- Introduced Scrollbar and Marquee components for enhanced UI experience.\n- Updated RankingsPage to include a scrollbar for better navigation.\n- Enhanced AboutPage with additional information on open-source libraries.\n- Added tests for RootsEngine and Scrollbar components to ensure functionality.",
+      "date": "2026-12-19T22:45:23Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/d33a2a481fcab8f6e58aa98053ece6923a4af628",
+      "tags": []
+    },
     {
       "sha": "453dc8c472083e7196980de395e1ce5c17116b05",
       "message": "feat: Enhance dashboard with colorful stats and customizable pulse settings\n\n- Introduced colorful stat cards in the dashboard, allowing users to toggle between standard and colorful views.\n- Added settings for pulse period and tiles, enabling users to customize the activity card displayed on the dashboard.\n- Updated the DashPulseSection to reflect the selected pulse period and display relevant data accordingly.\n- Enhanced the user onboarding flow to include options for showing pulse and colorful stats.\n- Improved the RecentRow and StatGrid components to support the new colorful theme and maintain visual consistency.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/492b31f8957fbcfffea841684ca60c18b33c6a2e",
-      "tags": []
-    },
-    {
-      "sha": "cfb89b68a0021dfdefa8357889596f5ee5123af6",
-      "message": "feat: refonte de l'onglet de recherche et de l'onglet des graphiques, ajout de nouvelles traductions et amélioration des widgets",
-      "date": "2026-10-11T18:15:29Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/cfb89b68a0021dfdefa8357889596f5ee5123af6",
       "tags": []
     }
   ]
