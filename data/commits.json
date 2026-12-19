@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-19T23:36:48Z",
+  "updated": "2026-12-19T23:45:50Z",
   "commits": [
+    {
+      "sha": "faef4dc5c5d19df60f678b3b1302cd090e0ef035",
+      "message": "feat: Implement chart filters and enhance charts page functionality\n\n- Added ChartFilters class to manage hidden and pinned charts.\n- Introduced UI components for filtering charts in ChartsPage.\n- Updated ChartsContent to utilize new filtering logic.\n- Enhanced ChartTabsRow to conditionally display tabs based on pinned charts.\n- Added FilterSummary to show hidden charts count and battery saver note.\n- Created ChartFiltersSheet for user interaction with chart visibility and pinning.\n- Updated DetailViewModel to prevent unnecessary downloads in battery saver mode.\n- Refactored YearRecap components to remove unused BPM parameter.\n- Added haptic feedback settings for preview and year recap interactions.\n- Updated settings pages to include new search keywords for better discoverability.\n- Added unit tests for ChartFilters functionality to ensure correct behavior.",
+      "date": "2026-12-19T23:45:12Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/faef4dc5c5d19df60f678b3b1302cd090e0ef035",
+      "tags": []
+    },
     {
       "sha": "1e2935e15b81d6cdd45ad1d6c33b0a6e5b02498d",
       "message": "feat: Enhance music playback experience with tempo and beat features\n\n- Implemented tempo (BPM) tracking for tracks using Deezer's API.\n- Added beat pulse animations to play buttons, enhancing user interaction.\n- Integrated haptic feedback on beat detection and button presses.\n- Updated UI components to display track tempo and related information.\n- Improved performance by caching tempo data and optimizing pulse analysis.\n- Added tests for tempo calculations and beat phase adjustments.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/f936eb82d649bc17d17659027e71a9bb5459d3e2",
-      "tags": []
-    },
-    {
-      "sha": "dbe0bd9cea538c5e1a3414901426f48a6cd6ce48",
-      "message": "feat: ajout de la prise en charge de la répartition par artiste dans plusieurs langues, amélioration des graphiques et des interactions",
-      "date": "2026-10-11T18:49:06Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/dbe0bd9cea538c5e1a3414901426f48a6cd6ce48",
       "tags": []
     }
   ]
