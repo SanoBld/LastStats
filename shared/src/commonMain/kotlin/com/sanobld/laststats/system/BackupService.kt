@@ -252,6 +252,27 @@ object BackupService {
         return JsonObject(root).toString()
     }
 
+    /**
+     * Only the look of the app (theme, accent, shapes, motion, widgets...): what the Devices page sends to
+     * another device of the same person. No login, no folders, no history.
+     */
+    suspend fun buildThemeJson(): String {
+        val full = buildBackupJson(
+            BackupOptions(
+                includeApiKey = false, includeSecretKey = false, includeFolders = false, includeLibrary = false,
+                includeDashboard = false, includeNotifications = false, includeProfiles = false,
+            ),
+        )
+        val root = json.parseToJsonElement(full) as? JsonObject ?: return full
+        val prefs = (root["prefs"] as? JsonObject)?.filterKeys { it in themeKeys }.orEmpty()
+        return JsonObject(root + ("prefs" to JsonObject(prefs))).toString()
+    }
+
+    /** A short fingerprint of the current look: it changes when any theme setting changes. */
+    fun themeSignature(): String =
+        settings.asMap().filterKeys { it in themeKeys }.entries.sortedBy { it.key }
+            .joinToString("|") { it.key + "=" + it.value }.hashCode().toString(16)
+
     fun defaultFileName(): String {
         val d = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
         return "laststats_backup_${d.year}-${d.monthNumber.toString().padStart(2, '0')}-${d.dayOfMonth.toString().padStart(2, '0')}.json"

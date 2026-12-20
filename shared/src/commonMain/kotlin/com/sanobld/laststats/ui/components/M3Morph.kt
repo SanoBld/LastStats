@@ -169,7 +169,9 @@ fun M3MorphSurface(
     val buzz = rememberHaptics()
     val isDown = down && !reduced && enabled && onClick != null
     val shape = animateM3Shape(if (isDown) pressed else rest)
-    val scale by animateFloatAsState(if (isDown) pressedScale else restScale, motionSpatial(), label = "scale")
+    // In an M3PressRow the block widens when pressed instead of shrinking
+    val inRow = LocalInPressRow.current
+    val scale by animateFloatAsState(if (isDown && !inRow) pressedScale else restScale, motionSpatial(), label = "scale")
     val bg by animateColorAsState(color, motionEffects<Color>(colorMs), label = "bg")
     val tap = if (onClick != null) {
         Modifier.m3Tap(

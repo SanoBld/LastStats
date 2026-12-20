@@ -517,7 +517,9 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         val bgFull = bgReq != null && mode == YrBg.Full
         val bgBand = bgReq != null && mode == YrBg.Band
         val onImg = bgFull || bgBand
-        val topFg = if (onImg) Color.White else base.onSurface
+        // Metrolist Wrapped posters: each slide has its own palette, alternating light and dark
+        val posterOn = ready && started
+        val topFg = if (onImg) Color.White else if (posterOn) yrPalette(base, page).ink else base.onSurface
         val slidesNow = rememberUpdatedState(slides)
 
         // Real loading before the story: every picture and every song is downloaded first
@@ -597,14 +599,24 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
             scope.launch { pagerState.animateScrollToPage(to.coerceIn(0, max(count - 1, 0))) }
         }
 
-        // Background: soft tonal gradient + Material shapes floating along the edges (as in the original app)
-        Box(
-            Modifier.fillMaxSize().background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to base.primaryContainer.copy(alpha = 0.75f), 0.55f to base.surface, 1f to base.surface,
+        // Background: soft tonal gradient before the story, then the poster palettes of Metrolist's Wrapped
+        // (colour blends with the swipe, glow pools drift slowly) + Material shapes floating along the edges
+        if (posterOn) {
+            val palettes = remember(base, count) { List(max(count, 1)) { yrPalette(base, it) } }
+            YrPosterBackdrop(
+                palettes = palettes,
+                position = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to base.primaryContainer.copy(alpha = 0.75f), 0.55f to base.surface, 1f to base.surface,
+                    ),
                 ),
-            ),
-        )
+            )
+        }
 
         Crossfade(
             targetState = if (started) bgReq?.let { it to bgBand } else null,
@@ -620,6 +632,9 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 layout = if (ready && started) page else -1,
                 colors = if (bgFull && started) {
                     listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.06f))
+                } else if (posterOn) {
+                    val ink = yrPalette(base, page).ink
+                    listOf(ink.copy(alpha = 0.10f), ink.copy(alpha = 0.07f), ink.copy(alpha = 0.12f), ink.copy(alpha = 0.06f))
                 } else {
                     listOf(
                         base.primary.copy(alpha = 0.14f), base.tertiary.copy(alpha = 0.12f),
@@ -829,7 +844,8 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                                                 // The last slide never shows a picture behind it (see bgReq)
                                                 val onImg = sd?.bg != null && i < count - 1 && (if (sd.hero) heroBg else bgMode) == YrBg.Full
                                                 CompositionLocalProvider(LocalYrIndex provides i, LocalYrPlay provides playHere) {
-                                                    YrSlideScheme(base, onImg) { sd?.content?.invoke() }
+                                                    if (onImg) YrSlideScheme(base, true) { sd?.content?.invoke() }
+                                                    else YrPosterScheme(base, i) { sd?.content?.invoke() }
                                                 }
                                             }
                                         }
@@ -874,6 +890,11 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
             val cover = if (j is ShareJob.Slide) (if (slideMode != YrBg.None) def?.bg else null) else null
             // The slides download public numbers (world / hidden gem): they need the same service as on screen
             CompositionLocalProvider(LocalYrService provides service) {
+            // A shared slide keeps its poster colours (the card ground and header read the ambient scheme)
+            val posterCard: @Composable (@Composable () -> Unit) -> Unit =
+                if (j is ShareJob.Slide && !(cover != null && slideMode == YrBg.Full)) { inner -> YrPosterScheme(base, idx) { inner() } }
+                else { inner -> inner() }
+            posterCard {
             YrShareDialog(
                 single = j is ShareJob.Slide,
                 year = year, username = me, d = d,
@@ -885,11 +906,12 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 heroCover = j is ShareJob.Slide && cover != null && slideMode == YrBg.Full,
                 slideContent = if (j is ShareJob.Slide) def?.content?.let { c ->
                     val onImg = cover != null && slideMode == YrBg.Full
-                    @Composable { YrSlideScheme(base, onImg) { c() } }
+                    @Composable { if (onImg) YrSlideScheme(base, true) { c() } else YrPosterScheme(base, idx) { c() } }
                 } else null,
                 fileName = if (j is ShareJob.Slide) "laststats_year_${me}_${year}_${idx + 1}.png" else "laststats_year_${me}_${year}_$kind.png",
                 onDone = { job = null },
             )
+            }
             }
         }
     }

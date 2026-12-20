@@ -83,13 +83,24 @@ object UpdateService {
                 val exe = find("LastStats-Setup.exe")
                 if (exe != null) exe to DownloadKind.Installer else find("laststats-windows.zip") to DownloadKind.Zip
             }
-            "macos_arm64" -> (find("laststats-macos-arm64.zip") ?: find("laststats-macos.zip")) to DownloadKind.Zip
-            "macos_x64" -> (find("laststats-macos-x64.zip") ?: find("laststats-macos.zip")) to DownloadKind.Zip
-            "linux_arm64" -> (find("laststats-linux-arm64.zip") ?: find("laststats-linux.zip")) to DownloadKind.Zip
-            "linux_x64" -> find("laststats-linux.zip") to DownloadKind.Zip
+            // macOS and Linux: the disk image / the package the app was installed from, installed in the app;
+            // the zip (opened in the browser) only when there is none
+            "macos_arm64" -> find("LastStats-macos-arm64.dmg")?.let { it to DownloadKind.Installer }
+                ?: ((find("laststats-macos-arm64.zip") ?: find("laststats-macos.zip")) to DownloadKind.Zip)
+            "macos_x64" -> find("LastStats-macos-x64.dmg")?.let { it to DownloadKind.Installer }
+                ?: ((find("laststats-macos-x64.zip") ?: find("laststats-macos.zip")) to DownloadKind.Zip)
+            "linux_arm64" -> linuxPackageAsset(::find, "-arm64")
+                ?: ((find("laststats-linux-arm64.zip") ?: find("laststats-linux.zip")) to DownloadKind.Zip)
+            "linux_x64" -> linuxPackageAsset(::find, "") ?: (find("laststats-linux.zip") to DownloadKind.Zip)
             "ios_arm64" -> find("LastStats.ipa") to DownloadKind.Zip
             else -> universal to (if (universal != null) DownloadKind.Apk else DownloadKind.None)
         }
+    }
+
+    /** The .deb or .rpm matching how the app was installed (null for the zip version). */
+    private fun linuxPackageAsset(find: (String) -> String?, suffix: String): Pair<String, DownloadKind>? {
+        val pkg = runCatching { com.sanobld.laststats.system.SystemHost.installer.linuxPackage }.getOrNull() ?: return null
+        return find("laststats-linux$suffix.$pkg")?.let { it to DownloadKind.Installer }
     }
 
     /** Compares the first three numbers only: a pre-release suffix is ignored. */

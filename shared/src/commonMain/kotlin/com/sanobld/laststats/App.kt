@@ -29,6 +29,8 @@ fun App(frame: @Composable (content: @Composable () -> Unit) -> Unit = { it() })
                     AppNavigation()
                     // Bubble menu, confetti, snackbar and update sheet float above every page
                     M3OverlayHost()
+                    // A device of the person asks to pair, or sends settings
+                    com.sanobld.laststats.ui.screens.settings.DeviceLinkHost()
                 }
             }
         }

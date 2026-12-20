@@ -140,10 +140,10 @@ fun SegmentedToggle(
     onSelected: (Int) -> Unit,
 ) {
     val haptic = rememberHaptics()
-    Row(
+    // Pressed segment widens, the others give way (Material 3 Expressive connected button group)
+    M3PressRow(
         modifier = modifier.fillMaxWidth().height(48.dp),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        verticalAlignment = Alignment.CenterVertically,
+        spacing = ButtonGroupDefaults.ConnectedSpaceBetween,
     ) {
         labels.forEachIndexed { index, label ->
             val shapes =

@@ -153,8 +153,11 @@ interface InstallerHost {
     /** The platform can install an Android package. */
     val canInstallApk: Boolean
 
-    /** The platform can run a Windows installer. */
+    /** The platform can run a desktop installer (Windows setup, macOS disk image, Linux package). */
     val canRunInstaller: Boolean
+
+    /** Linux only: "deb" or "rpm" when the app was installed from that package, so updates use it too. */
+    val linuxPackage: String? get() = null
 
     /** The person allowed installs from this app (Android). */
     fun canInstall(): Boolean

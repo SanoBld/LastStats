@@ -66,5 +66,7 @@ object AppBootstrap {
         SystemStartup.start(container)
         com.sanobld.laststats.system.NotificationCenter.watchSync(scope)
         com.sanobld.laststats.domain.EcoModeController.start(scope, settings, state)
+        // Paired devices: theme sync and the Devices page (only runs while the app is open)
+        com.sanobld.laststats.system.devices.DeviceLink.install()
     }
 }

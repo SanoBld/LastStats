@@ -41,6 +41,9 @@ import kotlin.math.floor
 /** Corners of the pictures in a carousel: one clean rounded mask (Material 3 carousel), never a second shape on top. */
 val CarouselCorner = 20.dp
 
+/** Rounded ends of the carousel's window (Metrolist CarouselItemCornerRadius). */
+private val CarouselEdgeCorner = 12.dp
+
 /**
  * Material 3 "multi-browse" carousel (as in Metrolist): one large item, then smaller ones, the last one peeking.
  * Items grow and shrink as they slide. A hard swipe moves a few items, then snaps.
@@ -56,7 +59,8 @@ fun <T> M3BrowseCarousel(
     modifier: Modifier = Modifier,
     infinite: Boolean = false,
     itemSpacing: Dp = 6.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
+    /** Gap between the screen edges and the carousel: the items slide inside it, never to the glass (as in Metrolist). */
+    sideMargin: Dp = 16.dp,
     content: @Composable CarouselItemScope.(item: T, index: Int) -> Unit,
 ) {
     if (items.isEmpty()) return
@@ -66,13 +70,18 @@ fun <T> M3BrowseCarousel(
     val start = if (rounds > 1) (rounds / 2) * n else 0
     val state = rememberCarouselState(initialItem = start) { n * rounds }
     val fling = rememberCappedFling(CarouselDefaults.multiBrowseFlingBehavior(state))
+    // Metrolist (HomeContent / StatisticsScreen): no content padding, the carousel itself is inset and its
+    // ends are rounded, so the first and last items stop at a margin like on a web page instead of touching the edge.
     HorizontalMultiBrowseCarousel(
         state = state,
         preferredItemWidth = itemWidth,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = sideMargin)
+            .clip(RoundedCornerShape(CarouselEdgeCorner)),
         itemSpacing = itemSpacing,
         flingBehavior = fling,
-        contentPadding = contentPadding,
+        contentPadding = PaddingValues(0.dp),
     ) { i ->
         val k = i % n
         content(items[k], k)

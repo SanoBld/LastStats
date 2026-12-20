@@ -89,7 +89,7 @@ object UpdateSheets {
         val f = url.lowercase().substringBefore('?')
         val kind = when {
             f.endsWith(".apk") -> DownloadKind.Apk
-            f.endsWith(".exe") -> DownloadKind.Installer
+            f.endsWith(".exe") || f.endsWith(".dmg") || f.endsWith(".deb") || f.endsWith(".rpm") -> DownloadKind.Installer
             else -> DownloadKind.None
         }
         if (kind == DownloadKind.None) M3Overlay.openUrl(url) else show(url, kind, null)

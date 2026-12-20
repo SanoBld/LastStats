@@ -592,7 +592,11 @@ private fun DesktopStrip(items: List<DiscoverItem>, imgSize: Dp, infinite: Boole
     val density = androidx.compose.ui.platform.LocalDensity.current
     val step = with(density) { ((imgSize + 12.dp) * 3).toPx() }
     Box(Modifier.fillMaxWidth()) {
-        LazyRow(state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp)) {
+        // Inset window with rounded ends (as in Metrolist): the covers stop at the margin, never at the edge
+        LazyRow(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(12.dp)),
+            state = listState,
+        ) {
             val n = if (infinite) Int.MAX_VALUE else items.size
             items(n, key = { "${source}_$it" }) { p ->
                 Box(Modifier.width(imgSize + 12.dp)) { DiscoverCard(items[p % items.size], imgSize, onTap) }

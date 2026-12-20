@@ -153,6 +153,8 @@ kotlin {
                 implementation(libs.androidx.datastore.preferences)
                 implementation(libs.okio)
                 implementation(libs.ktor.client.core)
+                // Raw TCP / UDP sockets (all platforms): the Devices page links the person's devices on the local network
+                implementation(libs.ktor.network)
                 api(libs.androidx.room.runtime)
                 implementation(libs.androidx.sqlite.bundled)
             }

@@ -735,7 +735,8 @@ data class ActionGroupItem(
 /** Buttons side by side, joined with small gaps. */
 @Composable
 fun SettingActionGroup(items: List<ActionGroupItem>, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    // The pressed button widens, its neighbours give way (Material 3 Expressive button group)
+    com.sanobld.laststats.ui.components.M3PressRow(modifier.fillMaxWidth(), spacing = 2.dp) {
         items.forEachIndexed { i, it ->
             GroupButton(it, i, items.size, Modifier.weight(1f))
         }

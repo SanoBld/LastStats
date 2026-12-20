@@ -1,5 +1,7 @@
 package com.sanobld.laststats.ui.screens.charts
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -60,25 +62,21 @@ fun monthShort(key: String): String {
     return m.groupValues[2].padStart(2, '0') + "/" + m.groupValues[1].substring(2)
 }
 
-/** Background of a chart card. */
+/** Background of a chart card: Metrolist's statistics card (surfaceContainer), lightly tinted when asked. */
 fun chartCardBg(s: ColorScheme, tint: Color? = null): Color =
-    if (tint == null) s.surfaceContainerLow else tint.copy(alpha = 0.32f).compositeOver(s.surfaceContainerLow)
+    if (tint == null) s.surfaceContainer else tint.copy(alpha = 0.28f).compositeOver(s.surfaceContainer)
 
-/** Soft diagonal wash and a hairline edge, as in the original. */
+/** A chart sits on a plain tonal card, as Metrolist's statistics (no frame inside a share picture). */
 fun Modifier.chartCard(s: ColorScheme, tint: Color? = null): Modifier = this.then(Modifier.composed {
     // In a share picture the chart sits straight on the card: no frame inside the frame
     if (com.sanobld.laststats.ui.theme.LocalCapture.current) Modifier else Modifier.chartCardPlain(s, tint)
 })
 
-private fun Modifier.chartCardPlain(s: ColorScheme, tint: Color?): Modifier {
-    val base = chartCardBg(s, tint)
-    val top = s.primaryContainer.copy(alpha = 0.38f).compositeOver(base)
-    val shape = RoundedCornerShape(32.dp)
-    return this
-        .clip(shape)
-        .background(Brush.linearGradient(listOf(top, base)))
-        .border(1.dp, s.outlineVariant.copy(alpha = 0.35f), shape)
-}
+/** Corner of the chart cards: Metrolist's ComponentShapes.CardShape. */
+val ChartCardShape = RoundedCornerShape(20.dp)
+
+private fun Modifier.chartCardPlain(s: ColorScheme, tint: Color?): Modifier =
+    this.clip(ChartCardShape).background(chartCardBg(s, tint))
 
 /** Five shades of the accent, then the outline colour. Light and dark themes use different lightness. */
 // Tones of the accent in HCT: same hue at every step, and a grey theme stays grey (the old HSL
@@ -163,28 +161,27 @@ fun ChartReveal(index: Int, content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** Round icon and title of a chart. */
+/** Title of a chart: Metrolist's statistics section title (headline in the accent colour, no badge). */
 @Composable
-fun ChartHead(title: String, icon: ImageVector) {
-    val s = MaterialTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        M3CookieBadge(color = s.primaryContainer, size = 40.dp) {
-            Icon(icon, null, tint = s.primary, modifier = Modifier.size(20.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = s.primary)
-    }
+fun ChartHead(title: String, @Suppress("UNUSED_PARAMETER") icon: ImageVector) {
+    Text(
+        title,
+        Modifier.fillMaxWidth().semantics { heading() },
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
-/** Title, optional subtitle and a chart, revealed in turn. */
+/** Title, optional subtitle and a chart, revealed in turn (Metrolist's StatisticsCard rhythm). */
 @Composable
 fun ChartSec(index: Int, title: String, icon: ImageVector, sub: String? = null, content: @Composable () -> Unit) {
     val s = MaterialTheme.colorScheme
     ChartReveal(index) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 28.dp)) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             ChartHead(title, icon)
             if (sub != null) {
-                Text(sub, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
+                Text(sub, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
             }
             Spacer(Modifier.size(12.dp))
             content()

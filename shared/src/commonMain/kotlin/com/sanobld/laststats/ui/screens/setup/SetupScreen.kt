@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -543,6 +544,26 @@ fun SetupScreen(home: SetupHome? = null) {
         }
     }
 
+    // ── Sign in from another device (Devices page of a device already signed in) ──
+    var linking by remember { mutableStateOf(false) }
+    if (linking) {
+        com.sanobld.laststats.ui.screens.settings.SetupLinkDialog(
+            onDismiss = { linking = false },
+            onSignedIn = {
+                linking = false
+                // Same end as a restored backup: already set up, no welcome tour
+                container.setOnboardingPending(false)
+                try {
+                    com.sanobld.laststats.system.BackgroundTasks.scheduleAll()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Planned again at the next start.
+                }
+            },
+        )
+    }
+
     // ── Restore a backup (only from the signed-out home) ──
     suspend fun restoreBackup() {
         val say: (String) -> Unit = { msg -> scope.launch { snackbar.showApp(msg) } }
@@ -662,6 +683,7 @@ fun SetupScreen(home: SetupHome? = null) {
                         },
                         open = ::open,
                         restoring = restoring,
+                        onLinkDevice = if (home == null) null else ({ linking = true }),
                         onRestore = if (home == null) null else ({
                             if (!restoring) {
                                 scope.launch {
@@ -896,6 +918,7 @@ private fun ChoiceStep(
     open: (String) -> Unit,
     restoring: Boolean,
     onRestore: (() -> Unit)?,
+    onLinkDevice: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Text(tx("su_start"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
@@ -971,6 +994,23 @@ private fun ChoiceStep(
                 } else {
                     Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant)
                 }
+            }
+        }
+    }
+    if (onLinkDevice != null) {
+        // First sign-in in one tap: another device of the person sends its account and settings
+        Spacer(Modifier.height(8.dp))
+        M3PressCard(color = scheme.surfaceContainerLow, padding = 14.dp, onClick = onLinkDevice) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                M3CookieBadge(color = scheme.secondaryContainer, size = 40.dp) {
+                    Icon(Icons.Rounded.Devices, null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(tx("dev_setup_t"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(tx("dev_setup_s"), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant)
             }
         }
     }

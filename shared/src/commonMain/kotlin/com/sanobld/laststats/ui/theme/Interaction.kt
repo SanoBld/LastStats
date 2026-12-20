@@ -120,7 +120,8 @@ fun Modifier.m3Clickable(
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val reduced = LocalReducedMotion.current
-    val canBounce = bounce && enabled
+    // In an M3PressRow the button widens when pressed instead of shrinking
+    val canBounce = bounce && enabled && !com.sanobld.laststats.ui.components.LocalInPressRow.current
     val scale by animateFloatAsState(
         targetValue = if (pressed && canBounce && !reduced) bounceScale else 1f,
         animationSpec = M3Motion.spatialFast(),

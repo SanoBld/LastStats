@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -68,20 +69,20 @@ fun M3CircleButton(
     val circle = remember { com.sanobld.laststats.ui.theme.MaterialShapes.Circle.toShape() }
     val cookie = remember { com.sanobld.laststats.ui.theme.MaterialShapes.Cookie9.toShape() }
     val turn by animateFloatAsState(if (active) 1f else 0f, M3Motion.spatialFast(), label = "turn")
-    val scale by animateFloatAsState(if (isDown) 0.9f else 1f, M3Motion.spatialFast(), label = "scale")
+    val scale by animateFloatAsState(if (isDown) 0.96f else 1f, M3Motion.spatialFast(), label = "scale")
     val bg by animateColorAsState(
         if (active) scheme.primary else scheme.primaryContainer, M3Motion.effectsFast(), label = "bg",
     )
     val fg = if (active) scheme.onPrimary else scheme.primary
     val shape = if (active) cookie else circle
+    // In an M3PressRow the slot can widen (pressed: the button stretches into a pill, as Material 3 Expressive
+    // icon buttons in a group) or narrow (a neighbour is pressed): the circle follows the slot, the cookie
+    // stays a square in its middle so it never looks squashed.
+    val stadium = RoundedCornerShape(percent = 50)
     Box(
         modifier
-            .size(56.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                rotationZ = 45f * turn
-            }
+            .width(56.dp)
+            .height(56.dp)
             .alpha(if (onTap == null) 0.6f else 1f)
             .semantics {
                 role = Role.Button
@@ -90,18 +91,27 @@ fun M3CircleButton(
             .m3Clickable(
                 onClick = { buzz(M3Haptic.Light); onTap?.invoke() },
                 onLongClick = onLongPress?.let { l -> { buzz(M3Haptic.Medium); l() } },
-                shape = shape,
+                shape = stadium,
                 enabled = enabled || onLongPress != null,
                 bounce = false,
             )
-            .background(bg, shape),
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
         contentAlignment = Alignment.Center,
     ) {
+        Box(
+            Modifier
+                .then(if (active) Modifier.fillMaxHeight().aspectRatio(1f) else Modifier.fillMaxSize())
+                .graphicsLayer { rotationZ = 45f * turn }
+                .background(bg, if (active) shape else stadium),
+        )
         M3Switcher(if (busy) null else icon, durationMs = 250) { ic ->
             if (ic == null) {
                 M3Spinner(Modifier.size(20.dp), color = fg)
             } else {
-                Icon(ic, null, tint = fg, modifier = Modifier.size(26.dp).graphicsLayer { rotationZ = -45f * turn })
+                Icon(ic, null, tint = fg, modifier = Modifier.size(26.dp))
             }
         }
     }
@@ -134,7 +144,7 @@ fun M3PillButton(
     val rest = M3Corners.all(if (active) 16.dp else 28.dp)
     val pressed = M3Corners.all(if (active) 10.dp else 18.dp)
     val shape = animateM3Shape(if (isDown) pressed else rest)
-    val scale by animateFloatAsState(if (isDown) 0.95f else 1f, M3Motion.spatialFast(), label = "scale")
+    val scale = 1f // the button grows in its row instead of shrinking (M3PressRow)
     // Tonal at rest, the accent colour once it plays (Material You toggle: on = accent)
     val bg by animateColorAsState(
         if (active) scheme.primary else scheme.secondaryContainer, M3Motion.effectsFast(), label = "bg",
@@ -240,7 +250,10 @@ fun M3PillButton(
     }
 }
 
-/** Round button and wide pill on one row. Any of the two can be null. */
+/**
+ * Round button and wide pill on one row. Any of the two can be null.
+ * The pressed one takes more room, its neighbour gives way (Material 3 Expressive button group, as Metrolist's play button).
+ */
 @Composable
 fun M3ActionRow(
     modifier: Modifier = Modifier,
@@ -248,11 +261,8 @@ fun M3ActionRow(
     pill: (@Composable () -> Unit)? = null,
 ) {
     if (circle == null && pill == null) return
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        circle?.invoke()
-        if (circle != null && pill != null) Spacer(Modifier.width(8.dp))
-        if (pill != null) {
-            Box(Modifier.weight(1f)) { pill() }
-        }
+    M3PressRow(modifier.fillMaxWidth(), spacing = 8.dp, expandedRatio = 0.3f, minGrowth = 16.dp) {
+        if (circle != null) Box(Modifier.ownWidth(), propagateMinConstraints = true) { circle() }
+        if (pill != null) Box(Modifier.weight(1f), propagateMinConstraints = true) { pill() }
     }
 }

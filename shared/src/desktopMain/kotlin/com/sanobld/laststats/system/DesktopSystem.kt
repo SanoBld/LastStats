@@ -152,10 +152,15 @@ class DesktopNotifications : NotificationHost {
     override fun stopDownloadService() {}
 }
 
-/** Runs the Windows setup file and saves downloads to the Downloads folder. */
+/**
+ * Installs updates in place: the Windows setup, the macOS disk image (copied over the app) and the Linux
+ * package the app came from (through the system password prompt). Also saves downloads to the Downloads folder.
+ */
 class DesktopInstaller : InstallerHost {
     override val canInstallApk: Boolean = false
-    override val canRunInstaller: Boolean = isWindows
+    override val linuxPackage: String? by lazy { if (isLinux) detectLinuxPackage() else null }
+
+    override val canRunInstaller: Boolean get() = isWindows || isMac || linuxPackage != null
 
     override fun canInstall(): Boolean = false
 
@@ -164,7 +169,10 @@ class DesktopInstaller : InstallerHost {
     override fun installApk(path: String): Boolean = false
 
     override fun runInstallerAndExit(path: String, args: List<String>): Boolean {
-        if (!isWindows) return false
+        val ext = path.substringAfterLast('.', "").lowercase()
+        if (isMac) return ext == "dmg" && runUnixUpdate(macScript(path))
+        if (isLinux) return ext == linuxPackage && runUnixUpdate(linuxScript(path, ext))
+        if (!isWindows || ext != "exe") return false
         return try {
             // "start" goes through the shell, so a setup that asks for admin rights still opens.
             ProcessBuilder(listOf("cmd", "/c", "start", "", path) + args).start()
@@ -293,3 +301,96 @@ object DesktopSystem {
         SystemHost.files = DesktopFiles()
     }
 }
+
+private val osName: String get() = System.getProperty("os.name").lowercase()
+private val isMac: Boolean get() = osName.contains("mac")
+private val isLinux: Boolean get() = osName.contains("linux")
+
+/** The launcher of the installed app (jpackage sets it), e.g. /opt/laststats/bin/laststats. */
+private fun appLauncher(): String? = System.getProperty("jpackage.app-path")?.takeIf { File(it).exists() }
+
+/** "deb" or "rpm" when this copy was installed from that package (it lives in /opt/laststats). */
+private fun detectLinuxPackage(): String? {
+    val launcher = appLauncher() ?: return null
+    if (!launcher.startsWith("/opt/")) return null
+    val owner = fun(cmd: List<String>): Boolean = try {
+        ProcessBuilder(cmd).redirectErrorStream(true).start().let { p -> p.inputStream.readBytes(); p.waitFor() == 0 }
+    } catch (_: Throwable) {
+        false
+    }
+    return when {
+        File("/var/lib/dpkg/info/laststats.list").exists() -> "deb"
+        owner(listOf("rpm", "-qf", launcher)) -> "rpm"
+        owner(listOf("dpkg", "-S", launcher)) -> "deb"
+        else -> null
+    }
+}
+
+private fun sq(s: String) = "'" + s.replace("'", "'\\''") + "'"
+
+/**
+ * macOS: once the app has quit, mounts the disk image, replaces the app bundle with the new one,
+ * then opens it again. When the bundle cannot be written (no rights), the disk image is opened instead.
+ */
+private fun macScript(dmg: String): String {
+    val bundle = appLauncher()?.let { File(it).parentFile?.parentFile?.parentFile }?.takeIf { it.name.endsWith(".app") }
+    val dest = bundle?.absolutePath ?: "/Applications/LastStats.app"
+    return """
+        MNT=${'$'}(mktemp -d /tmp/laststats-update.XXXXXX)
+        if hdiutil attach -nobrowse -quiet -mountpoint "${'$'}MNT" ${sq(dmg)}; then
+          APP=${'$'}(ls -d "${'$'}MNT"/*.app | head -n 1)
+          if [ -n "${'$'}APP" ] && rm -rf ${sq(dest)}.old && mv ${sq(dest)} ${sq(dest)}.old 2>/dev/null && ditto "${'$'}APP" ${sq(dest)}; then
+            rm -rf ${sq(dest)}.old
+            xattr -dr com.apple.quarantine ${sq(dest)} 2>/dev/null
+            hdiutil detach -quiet "${'$'}MNT"
+            open ${sq(dest)}
+            exit 0
+          fi
+          [ -d ${sq(dest)}.old ] && [ ! -d ${sq(dest)} ] && mv ${sq(dest)}.old ${sq(dest)}
+          hdiutil detach -quiet "${'$'}MNT"
+        fi
+        open ${sq(dmg)}
+    """.trimIndent()
+}
+
+/**
+ * Linux: once the app has quit, installs the package with the system's own tool behind the graphical
+ * password prompt (pkexec), then starts the app again. Without pkexec, or when it fails, the package
+ * opens in the software centre instead.
+ */
+private fun linuxScript(pkg: String, ext: String): String {
+    val install = if (ext == "deb") {
+        "apt-get install -y --allow-downgrades \"${'$'}0\" || dpkg -i \"${'$'}0\""
+    } else {
+        "dnf install -y \"${'$'}0\" || zypper --non-interactive install --allow-unsigned-rpm \"${'$'}0\" || rpm -U --replacepkgs \"${'$'}0\""
+    }
+    val launcher = appLauncher() ?: "/opt/laststats/bin/laststats"
+    return """
+        if command -v pkexec >/dev/null 2>&1 && pkexec sh -c ${sq(install)} ${sq(pkg)}; then
+          nohup ${sq(launcher)} >/dev/null 2>&1 &
+          exit 0
+        fi
+        xdg-open ${sq(pkg)}
+    """.trimIndent()
+}
+
+/** Writes [body] to a script that waits for this app to quit, starts it detached, then quits. */
+private fun runUnixUpdate(body: String): Boolean = try {
+    val pid = ProcessHandle.current().pid()
+    val script = File.createTempFile("laststats-update", ".sh")
+    script.writeText("#!/bin/sh\nwhile kill -0 $pid 2>/dev/null; do sleep 0.3; done\n$body\n")
+    script.setExecutable(true)
+    val log = File(script.parentFile, "laststats-update.log")
+    ProcessBuilder("/bin/sh", script.absolutePath)
+        .redirectOutput(ProcessBuilder.Redirect.appendTo(log))
+        .redirectErrorStream(true)
+        .start()
+    Thread {
+        Thread.sleep(800)
+        exitProcess(0)
+    }.start()
+    true
+} catch (_: Throwable) {
+    false
+}
+

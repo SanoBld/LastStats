@@ -169,15 +169,22 @@ object UpdateInstaller {
     /** Downloads the update then starts its installer. */
     suspend fun install(url: String, kind: DownloadKind, onProgress: (Double?) -> Unit, version: String? = null): InstallOutcome {
         val android = PlatformCaps.name == "android" && kind == DownloadKind.Apk && host.canInstallApk
-        val windows = platformKey().startsWith("windows") && kind == DownloadKind.Installer && host.canRunInstaller
-        if (!android && !windows) return InstallOutcome.Fallback
+        val desktop = PlatformCaps.name == "desktop" && kind == DownloadKind.Installer && host.canRunInstaller
+        val windows = desktop && platformKey().startsWith("windows")
+        if (!android && !desktop) return InstallOutcome.Fallback
 
         if (android && !host.canInstall()) {
             host.openInstallSettings()
             return InstallOutcome.Permission
         }
 
-        val name = if (android) "update.apk" else "LastStats-Setup.exe"
+        val ext = url.substringBefore('?').substringAfterLast('.', "").lowercase()
+        val name = when {
+            android -> "update.apk"
+            windows -> "LastStats-Setup.exe"
+            ext == "dmg" || ext == "deb" || ext == "rpm" -> "LastStats-update.$ext"
+            else -> return InstallOutcome.Fallback
+        }
         // Downloaded less than 30 minutes ago (an install that failed or was closed): straight to the installer
         val file = kept(url, name)?.also { onProgress(1.0) }
             ?: fetch(url, name, "LastStats", onProgress)?.also { keep(url) }
@@ -194,7 +201,7 @@ object UpdateInstaller {
         NotificationCenter.cancelDownload()
         val started = host.runInstallerAndExit(
             file.toString(),
-            listOf("/SILENT", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"),
+            if (windows) listOf("/SILENT", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS") else emptyList(),
         )
         return if (started) InstallOutcome.Ok else InstallOutcome.Fallback
     }

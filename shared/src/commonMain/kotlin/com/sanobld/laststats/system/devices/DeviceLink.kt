@@ -1,0 +1,686 @@
+package com.sanobld.laststats.system.devices
+
+import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.core.AppVisibility
+import com.sanobld.laststats.core.PlatformCaps
+import com.sanobld.laststats.data.local.BoolPref
+import com.sanobld.laststats.data.local.Prefs
+import com.sanobld.laststats.data.local.StringPref
+import com.sanobld.laststats.system.BackupOptions
+import com.sanobld.laststats.system.BackupService
+import io.ktor.network.selector.SelectorManager
+import io.ktor.network.sockets.BoundDatagramSocket
+import io.ktor.network.sockets.Datagram
+import io.ktor.network.sockets.InetSocketAddress
+import io.ktor.network.sockets.ServerSocket
+import io.ktor.network.sockets.aSocket
+import io.ktor.network.sockets.openReadChannel
+import io.ktor.network.sockets.openWriteChannel
+import io.ktor.utils.io.core.buildPacket
+import io.ktor.utils.io.core.readText
+import io.ktor.utils.io.core.writeText
+import io.ktor.utils.io.readUTF8Line
+import io.ktor.utils.io.writeStringUtf8
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.Clock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import kotlin.random.Random
+
+/*
+ * Device link: the person's own devices (phone, tablet, computer) find each other on the same Wi-Fi,
+ * pair once with a code (or a QR code), then send each other the theme, the settings, the account
+ * (first sign-in on a new device in one tap), the listening history, or a page to open.
+ *
+ * Everything stays on the local network: devices announce themselves with a small UDP broadcast and
+ * talk over a direct TCP connection (one JSON line asked, one JSON line answered). Nothing goes through
+ * a server. Only paired devices (they share a random secret) may push or pull data; a pairing always
+ * needs a yes on the other device, or its QR code (scanning it proves you hold that device).
+ *
+ * "Meet" mode is the public side: while it is on, the device also announces the Last.fm name of its
+ * owner, so people around (same Wi-Fi, or Bluetooth on Android) can open each other's profile and add it.
+ *
+ * Battery: nothing runs while the app is hidden. With paired devices and automatic theme sync on, a
+ * beacon goes out every 20 s while the app is open; the Devices page and meet mode beacon every 3 s.
+ */
+
+/** A device paired with this one. [secret] proves every later request. */
+@Serializable
+data class PairedDevice(
+    val id: String,
+    val name: String,
+    val platform: String,
+    val secret: String,
+    val host: String = "",
+    val port: Int = 0,
+    val lastSeen: Long = 0,
+)
+
+/** A LastStats seen on the network right now. [user] is set only when its owner turned meet mode on. */
+data class NearbyDevice(
+    val id: String,
+    val name: String,
+    val platform: String,
+    val host: String,
+    val port: Int,
+    val user: String,
+    val meet: Boolean,
+    val seenAt: Long,
+)
+
+/** What can be sent between paired devices. */
+enum class LinkKind(val id: String) {
+    Theme("theme"),
+    Settings("settings"),
+    Account("account"),
+    History("history"),
+    Open("open"),
+    ;
+
+    companion object {
+        fun of(id: String): LinkKind? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** Something the person must answer on this device: a pairing, or data sent / asked by a paired device. */
+sealed class LinkAsk {
+    abstract val from: String
+    internal abstract val answer: CompletableDeferred<Boolean>
+
+    fun reply(yes: Boolean) {
+        answer.complete(yes)
+    }
+
+    class Pair(override val from: String, val platform: String, val code: String, override val answer: CompletableDeferred<Boolean>) : LinkAsk()
+    class Receive(override val from: String, val kind: LinkKind, override val answer: CompletableDeferred<Boolean>) : LinkAsk()
+    class Give(override val from: String, val kind: LinkKind, override val answer: CompletableDeferred<Boolean>) : LinkAsk()
+}
+
+@Serializable
+internal data class Beacon(
+    val app: String = APP,
+    val v: Int = 1,
+    val id: String,
+    val name: String,
+    val platform: String,
+    val port: Int,
+    val user: String = "",
+    val meet: Boolean = false,
+)
+
+@Serializable
+internal data class LinkMsg(
+    val t: String,
+    val id: String = "",
+    val name: String = "",
+    val platform: String = "",
+    val secret: String = "",
+    val code: String = "",
+    val token: String = "",
+    val kind: String = "",
+    val data: String = "",
+    val port: Int = 0,
+    val ok: Boolean = false,
+    val error: String = "",
+)
+
+private const val APP = "laststats"
+private const val PORT = 47621
+private const val MAX_LINE = 64 * 1024 * 1024
+private const val PEER_TTL_MS = 12_000L
+
+object DeviceLink {
+    private val deviceIdPref = StringPref("dl_device_id")
+    private val deviceNamePref = StringPref("dl_device_name")
+    private val pairedPref = StringPref("dl_paired")
+    /** Sends the theme to the paired devices as soon as it changes, and applies theirs. */
+    val autoThemePref = BoolPref("dl_auto_theme", true)
+    /** Meet mode: the owner's Last.fm name is announced to people around. Never kept on between launches. */
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val settings get() = AppContainer.instance.settings
+
+    private val _paired = MutableStateFlow<List<PairedDevice>>(emptyList())
+    val paired: StateFlow<List<PairedDevice>> = _paired.asStateFlow()
+
+    private val _nearby = MutableStateFlow<List<NearbyDevice>>(emptyList())
+    /** LastStats on the same network (paired or not), freshest first. */
+    val nearby: StateFlow<List<NearbyDevice>> = _nearby.asStateFlow()
+
+    private val _people = MutableStateFlow<List<String>>(emptyList())
+    /** Last.fm names of people around in meet mode (Wi-Fi and Bluetooth). */
+    val people: StateFlow<List<String>> = _people.asStateFlow()
+
+    private val _ask = MutableStateFlow<LinkAsk?>(null)
+    /** The question waiting for the person, shown by [com.sanobld.laststats.ui.screens.settings.DeviceLinkHost]. */
+    val ask: StateFlow<LinkAsk?> = _ask.asStateFlow()
+
+    private val _running = MutableStateFlow(false)
+    val running: StateFlow<Boolean> = _running.asStateFlow()
+
+    private val _meet = MutableStateFlow(false)
+    val meet: StateFlow<Boolean> = _meet.asStateFlow()
+
+    /** Short messages for the person ("Theme received from Pixel"), shown as toasts by the host. */
+    val notices = MutableStateFlow<String?>(null)
+
+    /** Token of the QR code shown on this device: scanning it pairs without a question. Changes every time. */
+    private val _qrToken = MutableStateFlow("")
+    val qrToken: StateFlow<String> = _qrToken.asStateFlow()
+
+    private var selector: SelectorManager? = null
+    private var server: ServerSocket? = null
+    private var udp: BoundDatagramSocket? = null
+    private var serverPort = 0
+    private var engine: Job? = null
+    private val holders = MutableStateFlow<Set<String>>(emptySet())
+    private var lastThemeSig = ""
+    private var installed = false
+
+    val deviceId: String
+        get() = settings.get(deviceIdPref).ifEmpty {
+            randomHex(16).also { settings.put(deviceIdPref, it) }
+        }
+
+    val deviceName: String
+        get() = settings.get(deviceNamePref).ifEmpty { DeviceLinkPlatform.defaultName() }
+
+    fun rename(name: String) = settings.put(deviceNamePref, name.trim().take(40))
+
+    /** Called once at start-up: keeps the light link running while the app is open and devices are paired. */
+    fun install() {
+        if (installed) return
+        installed = true
+        _paired.value = readPaired()
+        lastThemeSig = BackupService.themeSignature()
+        scope.launch {
+            combine(AppVisibility.visible, holders, _paired, settings.flow(autoThemePref)) { visible, h, p, auto ->
+                visible && (h.isNotEmpty() || (p.isNotEmpty() && auto))
+            }.distinctUntilChanged().collectLatest { on -> if (on) startEngine() else stopEngine() }
+        }
+        // Theme changed here: send it to the paired devices that are around
+        scope.launch {
+            // Only while the app is open, with a paired device and the option on: nothing runs in the background
+            combine(AppVisibility.visible, _paired, settings.flow(autoThemePref)) { visible, p, auto ->
+                visible && auto && p.isNotEmpty()
+            }.distinctUntilChanged().collectLatest { on ->
+                if (!on) return@collectLatest
+                while (isActive) {
+                    delay(3_000)
+                    val sig = BackupService.themeSignature()
+                    if (sig != lastThemeSig) {
+                        lastThemeSig = sig
+                        pushThemeToAll()
+                    }
+                }
+            }
+        }
+    }
+
+    /** Keeps the link on (fast beacons) while [reason] holds it: the Devices page, the setup "link" screen. */
+    fun hold(reason: String) = holders.update { it + reason }
+
+    fun release(reason: String) = holders.update { it - reason }
+
+    fun setMeet(on: Boolean) {
+        _meet.value = on
+        if (on) hold("meet") else release("meet")
+        if (on) {
+            val user = settings.get(Prefs.username)
+            if (user.isNotEmpty()) {
+                DeviceLinkPlatform.radio?.start(user) { found -> addPerson(found) }
+            }
+        } else {
+            DeviceLinkPlatform.radio?.stop()
+            _people.value = emptyList()
+        }
+    }
+
+    // ── Engine ───────────────────────────────────────────────────────────────
+
+    private suspend fun startEngine() {
+        if (engine?.isActive == true) return
+        val sel = SelectorManager(Dispatchers.IO)
+        selector = sel
+        try {
+            val srv = aSocket(sel).tcp().bind(InetSocketAddress("0.0.0.0", 0))
+            server = srv
+            serverPort = (srv.localAddress as? InetSocketAddress)?.port ?: 0
+            val sock = try {
+                aSocket(sel).udp().bind(InetSocketAddress("0.0.0.0", PORT)) {
+                    broadcast = true
+                    reuseAddress = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null // Another app holds the port, or broadcasts are not allowed: QR codes still work
+            }
+            udp = sock
+            _running.value = true
+            val release = DeviceLinkPlatform.acquireMulticast()
+            engine = scope.launch {
+                try {
+                    launch { acceptLoop(srv) }
+                    if (sock != null) {
+                        launch { receiveLoop(sock) }
+                        launch { beaconLoop(sock) }
+                    }
+                    launch { expireLoop() }
+                    kotlinx.coroutines.awaitCancellation()
+                } finally {
+                    release()
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            stopEngine()
+        }
+    }
+
+    private fun stopEngine() {
+        engine?.cancel()
+        engine = null
+        runCatching { server?.close() }
+        runCatching { udp?.close() }
+        runCatching { selector?.close() }
+        server = null
+        udp = null
+        selector = null
+        serverPort = 0
+        _running.value = false
+        _nearby.value = emptyList()
+    }
+
+    private suspend fun beaconLoop(sock: BoundDatagramSocket) {
+        while (currentCoroutineContextActive()) {
+            val fast = holders.value.isNotEmpty()
+            val b = Beacon(
+                id = deviceId, name = deviceName, platform = PlatformCaps.name, port = serverPort,
+                user = if (_meet.value) settings.get(Prefs.username) else "", meet = _meet.value,
+            )
+            val text = json.encodeToString(Beacon.serializer(), b)
+            try {
+                sock.send(Datagram(buildPacket { writeText(text) }, InetSocketAddress("255.255.255.255", PORT)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // No network right now: try again on the next beat.
+            }
+            delay(if (fast) 3_000 else 20_000)
+        }
+    }
+
+    private suspend fun receiveLoop(sock: BoundDatagramSocket) {
+        while (currentCoroutineContextActive()) {
+            val d = try {
+                sock.receive()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                delay(500); continue
+            }
+            val text = runCatching { d.packet.readText() }.getOrNull() ?: continue
+            val b = runCatching { json.decodeFromString(Beacon.serializer(), text) }.getOrNull() ?: continue
+            if (b.app != APP || b.id == deviceId || b.port <= 0) continue
+            val host = (d.address as? InetSocketAddress)?.hostname ?: continue
+            val now = Clock.System.now().toEpochMilliseconds()
+            val dev = NearbyDevice(b.id, b.name.take(40), b.platform, host, b.port, b.user.take(30), b.meet, now)
+            _nearby.update { list -> (listOf(dev) + list.filterNot { it.id == b.id }) }
+            if (b.meet && b.user.isNotEmpty()) addPerson(b.user)
+            // A paired device came back: remember where it is, and give it our theme if it changed meanwhile
+            val known = _paired.value.firstOrNull { it.id == b.id }
+            if (known != null) {
+                val moved = known.host != host || known.port != b.port
+                updatePaired(known.copy(host = host, port = b.port, name = b.name.take(40), lastSeen = now))
+                if (moved && settings.get(autoThemePref)) scope.launch { push(known.copy(host = host, port = b.port), LinkKind.Theme, quiet = true) }
+            }
+        }
+    }
+
+    private suspend fun expireLoop() {
+        while (currentCoroutineContextActive()) {
+            delay(3_000)
+            val now = Clock.System.now().toEpochMilliseconds()
+            _nearby.update { list -> list.filter { now - it.seenAt < PEER_TTL_MS } }
+        }
+    }
+
+    private fun addPerson(user: String) {
+        val me = settings.get(Prefs.username)
+        if (user.isBlank() || user.equals(me, ignoreCase = true)) return
+        _people.update { list -> if (list.any { it.equals(user, true) }) list else list + user }
+    }
+
+    // ── Server side ──────────────────────────────────────────────────────────
+
+    private suspend fun acceptLoop(srv: ServerSocket) {
+        while (currentCoroutineContextActive()) {
+            val socket = try {
+                srv.accept()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                break
+            }
+            scope.launch {
+                socket.use { s ->
+                    val input = s.openReadChannel()
+                    val output = s.openWriteChannel(autoFlush = true)
+                    val line = withTimeoutOrNull(30_000) { input.readUTF8Line(MAX_LINE) } ?: return@use
+                    val msg = runCatching { json.decodeFromString(LinkMsg.serializer(), line) }.getOrNull()
+                    val reply = if (msg == null) LinkMsg("err", error = "bad") else handle(msg)
+                    output.writeStringUtf8(json.encodeToString(LinkMsg.serializer(), reply) + "\n")
+                    output.flushAndClose()
+                }
+            }
+        }
+    }
+
+    private suspend fun handle(m: LinkMsg): LinkMsg {
+        val me = LinkMsg("ok", id = deviceId, name = deviceName, platform = PlatformCaps.name, ok = true)
+        when (m.t) {
+            "hello" -> return me
+            "pair" -> {
+                if (m.id.isEmpty() || m.secret.length < 16) return LinkMsg("err", error = "bad")
+                // The QR code of this device was scanned: no question. Otherwise the person checks the code.
+                val byQr = m.token.isNotEmpty() && m.token == _qrToken.value
+                val yes = byQr || askPerson(LinkAsk.Pair(m.name.ifEmpty { "?" }, m.platform, m.code, CompletableDeferred()))
+                if (!yes) return LinkMsg("err", error = "refused")
+                if (byQr) _qrToken.value = randomHex(8)
+                updatePaired(PairedDevice(m.id, m.name.take(40), m.platform, m.secret, lastSeen = now()))
+                notices.value = com.sanobld.laststats.core.tx("dev_paired_with", mapOf("name" to m.name))
+                return me
+            }
+        }
+        val dev = _paired.value.firstOrNull { it.id == m.id && it.secret == m.secret }
+            ?: return LinkMsg("err", error = "unknown")
+        val kind = LinkKind.of(m.kind) ?: return LinkMsg("err", error = "bad")
+        return when (m.t) {
+            "push" -> {
+                // The look, and a page to open, come in freely from a paired device. The rest is asked.
+                val quiet = kind == LinkKind.Theme || kind == LinkKind.Open
+                if (!quiet && !askPerson(LinkAsk.Receive(dev.name, kind, CompletableDeferred()))) return LinkMsg("err", error = "refused")
+                receive(dev, kind, m.data)
+                me
+            }
+            "pull" -> {
+                val quiet = kind == LinkKind.Theme
+                if (!quiet && !askPerson(LinkAsk.Give(dev.name, kind, CompletableDeferred()))) return LinkMsg("err", error = "refused")
+                me.copy(kind = kind.id, data = build(kind))
+            }
+            "forget" -> {
+                removePaired(dev.id)
+                me
+            }
+            else -> LinkMsg("err", error = "bad")
+        }
+    }
+
+    private suspend fun askPerson(q: LinkAsk): Boolean {
+        // One question at a time; a second request waits for the first answer
+        while (_ask.value != null) delay(300)
+        _ask.value = q
+        return try {
+            withTimeoutOrNull(90_000) { q.answer.await() } ?: false
+        } finally {
+            if (_ask.value === q) _ask.value = null
+        }
+    }
+
+    private suspend fun build(kind: LinkKind): String = when (kind) {
+        LinkKind.Theme -> BackupService.buildThemeJson()
+        LinkKind.Settings -> BackupService.buildBackupJson(BackupOptions(includeApiKey = false, includeSecretKey = false))
+        LinkKind.Account -> BackupService.buildBackupJson(BackupOptions())
+        LinkKind.History -> BackupService.buildBackupJson(
+            BackupOptions(
+                includeApiKey = false, includeSecretKey = false, includeFolders = false, includeThemes = false,
+                includeLibrary = false, includeDashboard = false, includeNotifications = false, includeProfiles = false,
+                includeScrobbles = true,
+            ),
+        )
+        LinkKind.Open -> ""
+    }
+
+    private suspend fun receive(dev: PairedDevice, kind: LinkKind, data: String) {
+        when (kind) {
+            LinkKind.Theme -> {
+                BackupService.applyBackupJson(data, restoreApiKey = false, restoreSecretKey = false)
+                lastThemeSig = BackupService.themeSignature()
+                notices.value = com.sanobld.laststats.core.tx("dev_got_theme", mapOf("name" to dev.name))
+            }
+            LinkKind.Settings -> {
+                BackupService.applyBackupJson(data, restoreApiKey = false, restoreSecretKey = false)
+                lastThemeSig = BackupService.themeSignature()
+                notices.value = com.sanobld.laststats.core.tx("dev_got_settings", mapOf("name" to dev.name))
+            }
+            LinkKind.Account -> {
+                BackupService.applyBackupJson(data, restoreApiKey = true, restoreSecretKey = true)
+                lastThemeSig = BackupService.themeSignature()
+                notices.value = com.sanobld.laststats.core.tx("dev_got_account", mapOf("name" to dev.name))
+            }
+            LinkKind.History -> {
+                BackupService.applyBackupJson(data, restoreApiKey = false, restoreSecretKey = false, restoreScrobbles = true)
+                notices.value = com.sanobld.laststats.core.tx("dev_got_history", mapOf("name" to dev.name))
+            }
+            LinkKind.Open -> {
+                val parts = data.split('\u001F')
+                if (parts.size == 3) {
+                    kotlinx.coroutines.withContext(Dispatchers.Main) {
+                        com.sanobld.laststats.ui.navigation.DetailLauncher.open(parts[0], parts[1], parts[2])
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Client side ──────────────────────────────────────────────────────────
+
+    private suspend fun call(host: String, port: Int, msg: LinkMsg, timeoutMs: Long = 120_000): LinkMsg? {
+        val sel = selector ?: SelectorManager(Dispatchers.IO)
+        val own = sel !== selector
+        return try {
+            withTimeout(timeoutMs) {
+                aSocket(sel).tcp().connect(InetSocketAddress(host, port)).use { s ->
+                    val output = s.openWriteChannel(autoFlush = true)
+                    val input = s.openReadChannel()
+                    output.writeStringUtf8(json.encodeToString(LinkMsg.serializer(), msg) + "\n")
+                    val line = input.readUTF8Line(MAX_LINE) ?: return@use null
+                    json.decodeFromString(LinkMsg.serializer(), line)
+                }
+            }
+        } catch (e: CancellationException) {
+            if (e is kotlinx.coroutines.TimeoutCancellationException) null else throw e
+        } catch (_: Throwable) {
+            null
+        } finally {
+            if (own) runCatching { sel.close() }
+        }
+    }
+
+    /** Result of an action on another device, for the page to show. */
+    enum class Result { Ok, Refused, Unreachable }
+
+    /**
+     * Pairs with [host]:[port]. [token] comes from a scanned QR code (no question on the other side);
+     * otherwise [code] is shown here and the other device asks its owner to check it.
+     */
+    suspend fun pair(host: String, port: Int, token: String = "", code: String = ""): Result {
+        val secret = randomHex(24)
+        val r = call(
+            host, port,
+            LinkMsg("pair", id = deviceId, name = deviceName, platform = PlatformCaps.name, secret = secret, code = code, token = token),
+        ) ?: return Result.Unreachable
+        if (!r.ok || r.id.isEmpty()) return Result.Refused
+        updatePaired(PairedDevice(r.id, r.name.take(40), r.platform, secret, host, port, now()))
+        return Result.Ok
+    }
+
+    /** Where a paired device was last seen: its live beacon first, then the saved address. */
+    private fun addressOf(dev: PairedDevice): Pair<String, Int>? {
+        val live = _nearby.value.firstOrNull { it.id == dev.id }
+        if (live != null) return live.host to live.port
+        return if (dev.host.isNotEmpty() && dev.port > 0) dev.host to dev.port else null
+    }
+
+    fun isOnline(dev: PairedDevice): Boolean = _nearby.value.any { it.id == dev.id }
+
+    suspend fun push(dev: PairedDevice, kind: LinkKind, quiet: Boolean = false, data: String? = null): Result {
+        val (host, port) = addressOf(dev) ?: return Result.Unreachable
+        val payload = data ?: build(kind)
+        val r = call(host, port, LinkMsg("push", id = deviceId, secret = dev.secret, kind = kind.id, data = payload))
+            ?: return Result.Unreachable
+        if (!quiet && r.ok) notices.value = com.sanobld.laststats.core.tx("dev_sent", mapOf("name" to dev.name))
+        return if (r.ok) Result.Ok else Result.Refused
+    }
+
+    suspend fun pull(dev: PairedDevice, kind: LinkKind): Result {
+        val (host, port) = addressOf(dev) ?: return Result.Unreachable
+        val r = call(host, port, LinkMsg("pull", id = deviceId, secret = dev.secret, kind = kind.id))
+            ?: return Result.Unreachable
+        if (!r.ok) return Result.Refused
+        receive(dev, kind, r.data)
+        return Result.Ok
+    }
+
+    /** Opens an artist, album or track page on [dev]. */
+    suspend fun openOn(dev: PairedDevice, type: String, name: String, artist: String): Result =
+        push(dev, LinkKind.Open, data = listOf(type, name, artist).joinToString("\u001F"))
+
+    suspend fun forget(dev: PairedDevice) {
+        addressOf(dev)?.let { (h, p) -> call(h, p, LinkMsg("forget", id = deviceId, secret = dev.secret, kind = "theme"), 5_000) }
+        removePaired(dev.id)
+    }
+
+    private suspend fun pushThemeToAll() {
+        for (dev in _paired.value) if (isOnline(dev)) push(dev, LinkKind.Theme, quiet = true)
+    }
+
+    // ── QR code ──────────────────────────────────────────────────────────────
+
+    /** Text of the QR code that lets another device pair with this one, or null when there is no network. */
+    suspend fun qrPayload(): String? {
+        val ip = localIp() ?: return null
+        if (serverPort <= 0) return null
+        if (_qrToken.value.isEmpty()) _qrToken.value = randomHex(8)
+        return "laststats://link?h=$ip&p=$serverPort&k=${_qrToken.value}&n=${encode(deviceName)}"
+    }
+
+    class QrTarget(val host: String, val port: Int, val token: String, val name: String)
+
+    fun parseQr(raw: String): QrTarget? {
+        if (!raw.startsWith("laststats://link?")) return null
+        val q = raw.substringAfter('?').split('&').associate { it.substringBefore('=') to it.substringAfter('=', "") }
+        val h = q["h"].orEmpty()
+        val p = q["p"]?.toIntOrNull() ?: return null
+        val k = q["k"].orEmpty()
+        if (h.isEmpty() || k.isEmpty()) return null
+        return QrTarget(h, p, k, decode(q["n"].orEmpty()))
+    }
+
+    /** The address of this device on the local network: the route a datagram would take (nothing is sent). */
+    suspend fun localIp(): String? {
+        val sel = selector ?: return null
+        return try {
+            aSocket(sel).udp().connect(InetSocketAddress("8.8.8.8", 53)).use { s ->
+                (s.localAddress as? InetSocketAddress)?.hostname?.takeIf { it != "0.0.0.0" && !it.startsWith("127.") }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    // ── Storage ──────────────────────────────────────────────────────────────
+
+    private fun readPaired(): List<PairedDevice> = runCatching {
+        json.decodeFromString(ListSerializer(PairedDevice.serializer()), settings.get(pairedPref).ifEmpty { "[]" })
+    }.getOrDefault(emptyList())
+
+    private fun writePaired(list: List<PairedDevice>) {
+        _paired.value = list
+        settings.put(pairedPref, json.encodeToString(ListSerializer(PairedDevice.serializer()), list))
+    }
+
+    private fun updatePaired(dev: PairedDevice) {
+        val list = _paired.value
+        val i = list.indexOfFirst { it.id == dev.id }
+        writePaired(if (i < 0) list + dev else list.toMutableList().also { it[i] = dev })
+    }
+
+    private fun removePaired(id: String) = writePaired(_paired.value.filterNot { it.id == id })
+
+    fun newCode(): String = Random.nextInt(0, 1_000_000).toString().padStart(6, '0')
+
+    private fun now() = Clock.System.now().toEpochMilliseconds()
+
+    private fun randomHex(bytes: Int): String = Random.nextBytes(bytes).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+
+    private fun encode(s: String): String = buildString {
+        for (b in s.encodeToByteArray()) {
+            val c = b.toInt() and 0xFF
+            if (c.toChar().isLetterOrDigit() && c < 128) append(c.toChar()) else append('%').append(c.toString(16).padStart(2, '0').uppercase())
+        }
+    }
+
+    private fun decode(s: String): String {
+        val out = ArrayList<Byte>()
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            if (c == '%' && i + 2 < s.length) {
+                out.add(s.substring(i + 1, i + 3).toInt(16).toByte()); i += 3
+            } else {
+                out.addAll(c.toString().encodeToByteArray().toList()); i++
+            }
+        }
+        return out.toByteArray().decodeToString()
+    }
+
+    private suspend fun currentCoroutineContextActive(): Boolean = kotlinx.coroutines.currentCoroutineContext().isActive
+}
+
+/** Platform parts of the device link. */
+expect object DeviceLinkPlatform {
+    /** A readable name for this device ("Pixel 8", "MacBook"...). */
+    fun defaultName(): String
+
+    /** Lets broadcasts in (Android drops them otherwise). Returns the release. */
+    fun acquireMulticast(): () -> Unit
+
+    /** Bluetooth "meet" radio, or null when this platform has none. */
+    val radio: NearbyRadio?
+}
+
+/** Finds people around over Bluetooth Low Energy while meet mode is on. */
+interface NearbyRadio {
+    /** Announces [username] and reports every name heard. */
+    fun start(username: String, onFound: (String) -> Unit)
+
+    fun stop()
+}
+
+/** Asks for the Bluetooth permissions of meet mode (Android). The callback gets true when the radio can run. */
+@androidx.compose.runtime.Composable
+expect fun rememberRadioPermission(): ((Boolean) -> Unit) -> Unit

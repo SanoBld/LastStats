@@ -28,6 +28,13 @@ import com.sanobld.laststats.ui.components.settingsRowContainerColor
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
@@ -129,6 +136,7 @@ object SettingsPages {
             "about" -> nav.push("settings_about") { AboutPage(it) }
             "faq" -> nav.push("settings_faq") { FaqPage(it) }
             "connections" -> nav.push("settings_connections") { ConnectionsPage(it, username) }
+            "devices" -> nav.push("settings_devices") { DevicesPage(it) }
         }
     }
 }
@@ -158,7 +166,18 @@ private class CardData(
     val subtitle: () -> String,
     val keywords: List<String>,
     val updateBadge: Boolean = false,
+    /** Section of the settings home (Metrolist groups its pages: interface, playback, storage, about...). */
+    val group: SettingsGroup = SettingsGroup.Interface,
 )
+
+/** Sections of the settings home, in order, as Metrolist's root groups. */
+private enum class SettingsGroup(val titleKey: String) {
+    Account("set_grp_account"),
+    Interface("set_grp_interface"),
+    Alerts("set_grp_alerts"),
+    Data("set_grp_data"),
+    About("set_grp_about"),
+}
 
 private fun quickToggles(): List<QuickToggle> = listOf(
     QuickToggle(SettingsKeywords.toggleOled, Icons.Rounded.Contrast, "qs_t1_t", "qs_t1_s", Prefs.oledMode),
@@ -180,22 +199,23 @@ private fun quickLinks(): List<QuickLink> = listOf(
 )
 
 private fun buildCards(localeCode: String): List<CardData> = buildList {
+    add(CardData("connections", Icons.Rounded.Link, { it.secondaryContainer }, { it.onSecondaryContainer }, { tx("conn_btn_t") }, { if (DataSource.lb) tx("conn_btn_s").replace("Last.fm", "ListenBrainz") else tx("conn_btn_s") }, SettingsKeywords.account, group = SettingsGroup.Account))
+    add(CardData("devices", Icons.Rounded.Devices, { it.secondaryContainer }, { it.onSecondaryContainer }, { tx("dev_title") }, { tx("dev_card_sub") }, listOf("device", "appareil", "sync", "nearby", "proximité", "pair", "qr", "wifi", "bluetooth"), group = SettingsGroup.Account))
     add(CardData("appearance", Icons.Rounded.Palette, { it.primaryContainer }, { it.onPrimaryContainer }, { L.settingsAppearance }, { L.settingsCardAppearanceSub }, SettingsKeywords.appearance))
     add(CardData("dashboard", Icons.Rounded.Dashboard, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsDashboardSection }, { L.settingsCardDashboardSub }, SettingsKeywords.dashboard))
     add(CardData("startup", Icons.Rounded.RocketLaunch, { it.tertiaryContainer }, { it.onTertiaryContainer }, { L.settingsStartupPage }, { L.settingsCardStartupSub }, SettingsKeywords.startup))
-    add(CardData("notifications", Icons.Rounded.Notifications, { lerp(it.primaryContainer, it.tertiaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.settingsNotifications }, { L.settingsCardNotificationsSub }, SettingsKeywords.notifications))
-    add(CardData("sync", Icons.Rounded.Sync, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsSync }, { L.settingsCardSyncSub }, SettingsKeywords.sync))
-    if (isMobileApp) {
-        add(CardData("battery", Icons.Rounded.BatterySaver, { it.tertiaryContainer }, { it.onTertiaryContainer }, { tx("ui_battery_saver") }, { tx("ui_save_battery_fewer_eff") }, SettingsKeywords.battery))
-    }
     add(CardData("language", Icons.Rounded.Translate, { lerp(it.primaryContainer, it.secondaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.settingsLanguage }, { supportedLocaleFor(localeCode).nativeName }, SettingsKeywords.language))
-    add(CardData("account", Icons.Rounded.Person, { it.primaryContainer }, { it.onPrimaryContainer }, { L.settingsAccount }, { L.settingsCardAccountSub }, SettingsKeywords.account))
-    add(CardData("cache", Icons.Rounded.Storage, { lerp(it.primaryContainer, it.tertiaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.settingsCache }, { L.settingsCardCacheSub }, SettingsKeywords.cache))
-    add(CardData("api", Icons.Rounded.Hub, { lerp(it.secondaryContainer, it.primaryContainer, 0.5f) }, { it.onSecondaryContainer }, { L.apiTitle }, { L.apiCardSub }, SettingsKeywords.api))
-    add(CardData("backup", Icons.Rounded.Backup, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsBackup }, { L.settingsCardBackupSub }, SettingsKeywords.backup))
-    add(CardData("updates", Icons.Rounded.SystemUpdate, { it.tertiaryContainer }, { it.onTertiaryContainer }, { L.settingsUpdates }, { L.settingsCardUpdatesSub }, SettingsKeywords.updates, updateBadge = true))
-    add(CardData("faq", Icons.Rounded.HelpOutline, { lerp(it.secondaryContainer, it.tertiaryContainer, 0.5f) }, { it.onSecondaryContainer }, { L.settingsFaq }, { L.settingsCardFaqSub }, SettingsKeywords.faq))
-    add(CardData("about", Icons.Rounded.Info, { lerp(it.tertiaryContainer, it.surface, 0.4f) }, { it.onTertiaryContainer }, { L.settingsAbout }, { L.settingsCardAboutSub }, SettingsKeywords.about))
+    add(CardData("notifications", Icons.Rounded.Notifications, { lerp(it.primaryContainer, it.tertiaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.settingsNotifications }, { L.settingsCardNotificationsSub }, SettingsKeywords.notifications, group = SettingsGroup.Alerts))
+    add(CardData("sync", Icons.Rounded.Sync, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsSync }, { L.settingsCardSyncSub }, SettingsKeywords.sync, group = SettingsGroup.Alerts))
+    if (isMobileApp) {
+        add(CardData("battery", Icons.Rounded.BatterySaver, { it.tertiaryContainer }, { it.onTertiaryContainer }, { tx("ui_battery_saver") }, { tx("ui_save_battery_fewer_eff") }, SettingsKeywords.battery, group = SettingsGroup.Alerts))
+    }
+    add(CardData("cache", Icons.Rounded.Storage, { lerp(it.primaryContainer, it.tertiaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.settingsCache }, { L.settingsCardCacheSub }, SettingsKeywords.cache, group = SettingsGroup.Data))
+    add(CardData("backup", Icons.Rounded.Backup, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsBackup }, { L.settingsCardBackupSub }, SettingsKeywords.backup, group = SettingsGroup.Data))
+    add(CardData("api", Icons.Rounded.Hub, { lerp(it.secondaryContainer, it.primaryContainer, 0.5f) }, { it.onSecondaryContainer }, { L.apiTitle }, { L.apiCardSub }, SettingsKeywords.api, group = SettingsGroup.Data))
+    add(CardData("updates", Icons.Rounded.SystemUpdate, { it.tertiaryContainer }, { it.onTertiaryContainer }, { L.settingsUpdates }, { L.settingsCardUpdatesSub }, SettingsKeywords.updates, updateBadge = true, group = SettingsGroup.About))
+    add(CardData("faq", Icons.Rounded.HelpOutline, { lerp(it.secondaryContainer, it.tertiaryContainer, 0.5f) }, { it.onSecondaryContainer }, { L.settingsFaq }, { L.settingsCardFaqSub }, SettingsKeywords.faq, group = SettingsGroup.About))
+    add(CardData("about", Icons.Rounded.Info, { lerp(it.tertiaryContainer, it.surface, 0.4f) }, { it.onTertiaryContainer }, { L.settingsAbout }, { L.settingsCardAboutSub }, SettingsKeywords.about, group = SettingsGroup.About))
 }
 
 /** The settings tab. */
@@ -263,80 +283,28 @@ fun SettingsPage(onBack: (() -> Unit)? = null) {
     // Every text of every settings page (index built at compile time), so a new setting is found too
     val deep = remember(q, localeCode) { deepSearch(q) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
-        val wide = maxWidth >= 720.dp
-        // Phone: one column of connected (segmented) rows, as Tomato's settings. Wide: cards grid.
-        val columns = if (!wide) 1 else if (maxWidth >= 1200.dp) 4 else 3
-        val gap = if (wide) 16.dp else 12.dp
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
+    // Metrolist's settings home: a large collapsing title, the search field, then the pages in titled
+    // groups of connected rows (plain icon, title, summary, chevron). Wide screens keep one centred column.
+    com.sanobld.laststats.ui.components.PageScaffold(title = L.settingsTitle, onBack = onBack) { pad ->
+        val groups = filtered.groupBy { it.group }
+        LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current),
-            horizontalArrangement = Arrangement.spacedBy(gap),
-            verticalArrangement = Arrangement.spacedBy(if (wide) gap else 2.dp),
+            contentPadding = PaddingValues(
+                top = pad.calculateTopPadding() + 4.dp,
+                bottom = 24.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current + pad.calculateBottomPadding(),
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item(key = "head", span = { GridItemSpan(maxLineSpan) }) {
-                Column {
-                    if (onBack != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            com.sanobld.laststats.ui.components.M3BackButton(onBack)
-                            Spacer(Modifier.width(12.dp))
-                            Text(L.settingsTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.primary)
-                        }
-                    } else {
-                        Text(L.settingsTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.primary)
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    M3PressCard(color = scheme.primaryContainer, radius = 28.dp, padding = 16.dp, onClick = {
-                        haptic(M3Haptic.Light)
-                        SettingsPages.open(nav, "account", username)
-                    }) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            // Picture in its own Material You shape (it was squeezed inside a cookie)
-                            if (avatar != null) {
-                                M3NetImage(url = avatar.orEmpty(), size = 56.dp, seed = username)
-                            } else {
-                                M3CookieBadge(color = scheme.primary, size = 56.dp) {
-                                    Text(
-                                        if (username.isNotEmpty()) username.first().uppercase() else "?",
-                                        fontSize = 22.sp, color = scheme.onPrimary, fontWeight = FontWeight.ExtraBold,
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(username, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(L.settingsConnectedProfile, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                            }
-                            Icon(Icons.Rounded.ChevronRight, null, tint = scheme.primary)
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    M3PressCard(color = scheme.secondaryContainer, radius = 28.dp, padding = 16.dp, onClick = {
-                        haptic(M3Haptic.Light)
-                        SettingsPages.open(nav, "connections", username)
-                    }) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Link, null, tint = scheme.onSecondaryContainer)
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(tx("conn_btn_t"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                Text(
-                                    if (DataSource.lb) tx("conn_btn_s").replace("Last.fm", "ListenBrainz") else tx("conn_btn_s"),
-                                    style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
-                                )
-                            }
-                            Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSecondaryContainer)
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
+            item(key = "search") {
+                Column(Modifier.settingsColumn()) {
                     M3SearchField(
                         hint = tx("ui_search_settings"),
                         onChanged = { query = it },
                         padding = PaddingValues(0.dp),
                     )
-                    Spacer(Modifier.height(16.dp))
                     if (q.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
                         QuickResults(
                             q = q,
                             widgetTint = widgetTint,
@@ -353,20 +321,38 @@ fun SettingsPage(onBack: (() -> Unit)? = null) {
                         )
                     }
                     if (deep.isNotEmpty()) {
-                        DeepResults(deep, cards) { page -> haptic(M3Haptic.Light); SettingsPages.open(nav, page, username) }
                         Spacer(Modifier.height(12.dp))
+                        DeepResults(deep, cards) { page -> haptic(M3Haptic.Light); SettingsPages.open(nav, page, username) }
                     }
                     val info = updateInfo
                     if (info != null) {
-                        UpdateBanner(info.version) { haptic(M3Haptic.Light); SettingsPages.open(nav, "updates", username) }
                         Spacer(Modifier.height(16.dp))
+                        UpdateBanner(info.version) { haptic(M3Haptic.Light); SettingsPages.open(nav, "updates", username) }
                     }
-                    RestartNotice()
-                    Spacer(Modifier.height(4.dp))
+                }
+            }
+            // The profile leads the account group, as Metrolist's account card
+            if (q.isEmpty()) {
+                item(key = "group_account") {
+                    SettingsRootGroup(tx(SettingsGroup.Account.titleKey)) {
+                        val rows = groups[SettingsGroup.Account].orEmpty()
+                        ProfileRow(
+                            username = username,
+                            avatar = avatar,
+                            first = true,
+                            last = rows.isEmpty(),
+                            onClick = { haptic(M3Haptic.Light); SettingsPages.open(nav, "account", username) },
+                        )
+                        rows.forEachIndexed { i, c ->
+                            SettingsNavigationRow(c, first = false, last = i == rows.lastIndex, badge = false) {
+                                haptic(M3Haptic.Light); SettingsPages.open(nav, c.id, username)
+                            }
+                        }
+                    }
                 }
             }
             if (filtered.isEmpty() && deep.isEmpty()) {
-                item(key = "none", span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "none") {
                     Text(
                         tx("ui_no_settings_found"),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
@@ -375,30 +361,26 @@ fun SettingsPage(onBack: (() -> Unit)? = null) {
                         color = scheme.onSurfaceVariant,
                     )
                 }
-            } else {
-                itemsIndexed(filtered, key = { _, it -> it.id }) { i, c ->
-                    if (wide) {
-                        CategoryCard(
-                            data = c,
-                            compact = false,
-                            badge = c.updateBadge && updateInfo != null,
-                            onClick = { haptic(M3Haptic.Light); SettingsPages.open(nav, c.id, username) },
-                        )
-                    } else {
-                        CategoryRow(
-                            data = c,
-                            index = i,
-                            count = filtered.size,
-                            badge = c.updateBadge && updateInfo != null,
-                            onClick = { haptic(M3Haptic.Light); SettingsPages.open(nav, c.id, username) },
-                        )
+            }
+            for (g in SettingsGroup.entries) {
+                if (g == SettingsGroup.Account && q.isEmpty()) continue
+                val rows = groups[g].orEmpty()
+                if (rows.isEmpty()) continue
+                item(key = "group_${g.name}") {
+                    SettingsRootGroup(tx(g.titleKey)) {
+                        rows.forEachIndexed { i, c ->
+                            SettingsNavigationRow(c, first = i == 0, last = i == rows.lastIndex, badge = c.updateBadge && updateInfo != null) {
+                                haptic(M3Haptic.Light); SettingsPages.open(nav, c.id, username)
+                            }
+                        }
                     }
                 }
             }
-            item(key = "foot", span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
-                    Spacer(Modifier.height(10.dp))
+            item(key = "restart") {
+                Box(Modifier.settingsColumn()) { RestartNotice() }
+            }
+            item(key = "foot") {
+                Column(Modifier.settingsColumn(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         UpdateService.displayVersion?.let { "LastStats $it" } ?: "LastStats (dev)",
                         style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
@@ -414,6 +396,28 @@ fun SettingsPage(onBack: (() -> Unit)? = null) {
                 }
             }
         }
+    }
+}
+
+/** Readable width on big screens, 16 dp from the edges on phones (Metrolist's settings padding). */
+private fun Modifier.settingsColumn(): Modifier = this.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 16.dp)
+
+/** A titled group of the settings home. From Metrolist's SettingsRootGroup. */
+@Composable
+private fun SettingsRootGroup(title: String, rows: @Composable () -> Unit) {
+    Column(Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 12.dp)
+                .semantics { heading() },
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) { rows() }
     }
 }
 
@@ -521,89 +525,84 @@ private fun QuickToggleTile(icon: ImageVector, title: String, subtitle: String, 
     }
 }
 
-/** One settings category as a connected list row (Material 3 Expressive segmented list item). */
+/**
+ * One page of the settings home: Metrolist's SettingsNavigationRow (plain icon, title, summary, chevron),
+ * a row of a connected group whose corners round fully while pressed. Adapted from Metrolist (C) 2026 Metrolist Project, GPL-3.0.
+ */
 @Composable
-private fun CategoryRow(data: CardData, index: Int, count: Int, badge: Boolean, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    var pressed by remember { mutableStateOf(false) }
-    val shape = com.sanobld.laststats.ui.components.segmentedGroupShape(
-        isFirst = index == 0, isLast = index == count - 1, pressed = pressed, outer = 26.dp, inner = 6.dp,
-    )
-    Row(
-        Modifier.fillMaxWidth()
-            .clip(shape)
-            .background(scheme.settingsRowContainerColor(pressed))
-            .observePress { pressed = it }
-            .m3Clickable(onClick, shape = shape)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        M3CookieBadge(color = data.bg(scheme), size = 44.dp) {
-            Icon(data.icon, null, tint = data.fg(scheme), modifier = Modifier.size(24.dp))
+private fun SettingsNavigationRow(data: CardData, first: Boolean, last: Boolean, badge: Boolean, onClick: () -> Unit) {
+    NavigationRowFrame(first, last, onClick) {
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            Icon(data.icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(data.title(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-            Text(
-                data.subtitle(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
-            )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(data.title(), style = MaterialTheme.typography.bodyLarge)
+            Text(data.subtitle(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (badge) {
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(10.dp).clip(CircleShape).background(scheme.tertiary))
+            Box(Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(12.dp))
+        Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The profile at the top of the account group, with its picture (Metrolist's account hero row). */
+@Composable
+private fun ProfileRow(username: String, avatar: String?, first: Boolean, last: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    NavigationRowFrame(first, last, onClick, minHeight = 88.dp) {
+        if (avatar != null) {
+            M3NetImage(url = avatar, size = 48.dp, seed = username)
+        } else {
+            M3CookieBadge(color = scheme.primary, size = 48.dp) {
+                Text(
+                    if (username.isNotEmpty()) username.first().uppercase() else "?",
+                    fontSize = 20.sp, color = scheme.onPrimary, fontWeight = FontWeight.ExtraBold,
+                )
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                username.ifEmpty { L.settingsAccount }, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(L.settingsConnectedProfile, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
         Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun CategoryCard(data: CardData, compact: Boolean, badge: Boolean, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val iconBox = if (compact) 44.dp else 56.dp
-    val glyph = if (compact) 24.dp else 28.dp
-    val pad = if (compact) 16.dp else 20.dp
-    val badgeSize = if (compact) 18.dp else 20.dp
-    M3PressCard(
-        modifier = Modifier.fillMaxWidth().aspectRatio(if (compact) 1.1f else 1.35f),
-        color = scheme.surfaceContainerHigh,
-        radius = 28.dp,
-        padding = pad,
-        onClick = onClick,
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize()) {
-                M3CookieBadge(color = data.bg(scheme), size = iconBox) {
-                    Icon(data.icon, null, tint = data.fg(scheme), modifier = Modifier.size(glyph))
-                }
-                Spacer(Modifier.weight(1f))
-                Text(
-                    data.title(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    data.subtitle(), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, lineHeight = 16.sp,
-                )
-            }
-            if (badge) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).size(badgeSize).clip(CircleShape).background(scheme.tertiary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("!", color = scheme.onTertiary, fontSize = if (compact) 11.sp else 12.sp, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-            Icon(
-                Icons.AutoMirrored.Rounded.ArrowForwardIos, null,
-                tint = scheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.align(Alignment.BottomEnd).size(if (compact) 14.dp else 17.dp),
-            )
-        }
-    }
+private fun NavigationRowFrame(
+    first: Boolean,
+    last: Boolean,
+    onClick: () -> Unit,
+    minHeight: androidx.compose.ui.unit.Dp = 72.dp,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val shape = com.sanobld.laststats.ui.components.segmentedGroupShape(first, last, pressed)
+    val container by androidx.compose.animation.animateColorAsState(
+        if (pressed) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
+        label = "settingsRootRow",
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = minHeight)
+            .clip(shape)
+            .background(container)
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }
 
 @Composable

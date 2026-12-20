@@ -33,7 +33,7 @@ import com.sanobld.laststats.core.tx
 @Composable
 fun PageScaffold(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     /** Small bar for pages with tabs right under it (the large bar left a big empty band). */
@@ -57,7 +57,7 @@ fun PageScaffold(
                         )
                     },
                     navigationIcon = {
-                        M3BackButton(onBack)
+                        if (onBack != null) M3BackButton(onBack)
                     },
                     actions = actions,
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -70,7 +70,7 @@ fun PageScaffold(
                 LargeFlexibleTopAppBar(
                     title = { FitTitle(title) },
                     navigationIcon = {
-                        M3BackButton(onBack)
+                        if (onBack != null) M3BackButton(onBack)
                     },
                     actions = actions,
                     colors = TopAppBarDefaults.topAppBarColors(

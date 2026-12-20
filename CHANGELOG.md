@@ -42,6 +42,10 @@
 - **Spotify import:** add your Spotify streaming history, even the years before Last.fm or ListenBrainz, and choose which service wins when two have the same play
 - **More about every album, song and artist:** release date, label, genre, tempo, and where the artist comes from
 - **Hour-by-hour widget:** your week as a day × hour map on the home screen
+- **Devices:** link your phone and computer on the same Wi-Fi (or with a QR code), keep the same theme on both, send settings, history or your account, and sign in a new device without typing anything
+- **Meet people around:** at a concert or a stadium, see the Last.fm names of people nearby with the page open (Bluetooth and Wi-Fi) and add them as friends
+- **Wrapped redone:** poster colours that change on every slide, alternating light and dark, with soft moving light, also on the shared pictures
+- **Settings redone** in Metrolist's style: grouped sections, profile at the top, cleaner rows
 
 ### Improvements
 - Faster start and lighter on memory, especially on modest phones and computers
@@ -57,6 +61,10 @@
 - Charts and Rankings open on the latest year
 - Your own tags show first on item pages; a long press on a popular tag adds it to yours
 - Release notes in the app open on their first lines, without cutting a word in half
+- Pressed buttons grow and push their neighbours aside (Material 3 Expressive button groups), play button included
+- Carousels keep a margin on both sides instead of touching the screen edges
+- Chart cards are calmer: plain surfaces and larger titles
+- macOS and Linux: updates install from the app (disk image, .deb or .rpm) instead of opening the browser
 
 ### Fixes
 - Charts: "Your musical genres" now follows the year you pick (it always showed all time)

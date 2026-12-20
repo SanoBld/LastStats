@@ -235,13 +235,15 @@ fun LinksRow(model: DetailModel, leading: (@Composable () -> Unit)? = null) {
     if (state.platformLinkEnabled("ytmusic")) defs.add(LinkDef("YT Music", "ytmusic", Icons.Rounded.MusicVideo, "https://music.youtube.com/search?q=$enc"))
     defs.add(LinkDef("Web", "web", Icons.Rounded.Language, "https://www.google.com/search?q=${encodeUrl("$q music")}"))
     // Smaller link buttons, so the player under them stays on screen
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    // The pressed link widens, the others give way (Material 3 Expressive button group)
+    com.sanobld.laststats.ui.components.M3PressRow(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp),
+        spacing = 10.dp,
+    ) {
         if (leading != null) {
-            leading()
-            Spacer(Modifier.width(10.dp))
+            androidx.compose.foundation.layout.Box(Modifier.ownWidth(), propagateMinConstraints = true) { leading() }
         }
         for ((i, d) in defs.withIndex()) {
-            if (i > 0) Spacer(Modifier.width(10.dp))
             val corners = when (i % 3) {
                 0 -> M3Corners.all(22.dp)
                 1 -> M3Corners(30.dp, 10.dp, 30.dp, 10.dp)
