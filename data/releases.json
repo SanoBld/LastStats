@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19T23:45:49Z",
+  "updated": "2026-12-20T00:09:23Z",
   "stars": 8,
   "releases": [
     {
@@ -13,7 +13,7 @@
         {
           "name": "app-arm64-v8a-release.apk",
           "size": 43960481,
-          "download_count": 9,
+          "download_count": 10,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/app-arm64-v8a-release.apk"
         },
         {
@@ -109,7 +109,7 @@
         {
           "name": "LastStats-Setup.exe",
           "size": 114401637,
-          "download_count": 4,
+          "download_count": 5,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats-Setup.exe"
         },
         {
@@ -133,7 +133,7 @@
         {
           "name": "LastStats.ipa",
           "size": 28762302,
-          "download_count": 73,
+          "download_count": 74,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.ipa"
         }
       ]
