@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-20T21:11:51Z",
+  "updated": "2026-12-20T21:16:03Z",
   "commits": [
+    {
+      "sha": "d72068bbdb56f5c8b18553605fac50dd2a96d22e",
+      "message": "Add YearRecapMetroSlides.kt for annual recap slides with Metrolist design",
+      "date": "2026-12-20T21:15:28Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/d72068bbdb56f5c8b18553605fac50dd2a96d22e",
+      "tags": []
+    },
     {
       "sha": "ef08bdfbb324bac423155bd6fb6ee65549287c3a",
       "message": "feat: Add M3PressRow component for expressive button group behavior\n\n- Implemented M3PressRow to allow buttons to expand when pressed, providing a dynamic user experience.\n- Introduced PressSlot for managing button widths and interactions.\n\nfeat: Create YearRecapPoster for dynamic color schemes in recap slides\n\n- Developed YrPalette and yrPosterScheme to manage color transitions for slides.\n- Added YrPosterBackdrop for animated backgrounds that blend colors during transitions.\n\nfeat: Implement DevicesPage for managing device connections and settings\n\n- Created UI for displaying paired devices, nearby devices, and settings related to device linking.\n- Added functionality for renaming devices, showing QR codes, and scanning for connections.\n\nfeat: Add platform-specific implementations for DeviceLinkPlatform\n\n- Implemented desktop and iOS specific logic for device linking, including default device naming and permission handling.\n- Ensured compatibility with Bluetooth and multicast features where applicable.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/de3d489928606d03cd3ee812086054b2d1fa4beb",
-      "tags": []
-    },
-    {
-      "sha": "28e84749fb0674fdb9449b7f3ffd53c7c9122b36",
-      "message": "feat: ajout de l'option \"Style des couleurs\" dans les paramètres d'apparence, prise en charge de plusieurs styles de couleurs et sauvegarde des préférences",
-      "date": "2026-10-11T19:20:43Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/28e84749fb0674fdb9449b7f3ffd53c7c9122b36",
       "tags": []
     }
   ]
