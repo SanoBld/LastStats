@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20T18:29:02Z",
+  "updated": "2026-12-20T21:11:48Z",
   "stars": 8,
   "releases": [
     {
@@ -133,7 +133,7 @@
         {
           "name": "LastStats.ipa",
           "size": 28762302,
-          "download_count": 80,
+          "download_count": 82,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.ipa"
         }
       ]
@@ -321,7 +321,7 @@
         {
           "name": "LastStats-ios.ipa",
           "size": 25891187,
-          "download_count": 86,
+          "download_count": 87,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/LastStats-ios.ipa"
         },
         {
