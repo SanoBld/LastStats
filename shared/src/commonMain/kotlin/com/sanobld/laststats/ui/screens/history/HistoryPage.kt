@@ -248,12 +248,11 @@ private fun TrackCard(t: DayTrack, showTime: Boolean, showAlbumLine: Boolean) {
     val img by rememberResolvedImage("tracks", t.name, t.artist, t.image)
     val shape = RoundedCornerShape(28.dp)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).clip(shape).background(rowCardColor())
-            .m3Clickable(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).m3Clickable(
                 onClick = { haptic(M3Haptic.Light); DetailLauncher.open("tracks", t.name, t.artist) },
                 onLongClick = { showTrackMenu(name = t.name, artist = t.artist) },
                 shape = shape,
-            )
+            ).clip(shape).background(rowCardColor())
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

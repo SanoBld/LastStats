@@ -250,8 +250,7 @@ private fun HitRow(
     val s = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(if (plain) 16.dp else 22.dp)
     val mod = Modifier.fillMaxWidth().then(if (plain) Modifier else Modifier.padding(vertical = 3.dp)).clip(shape)
-        .then(if (plain) Modifier else Modifier.background(cardColor()))
-        .m3Clickable(onClick = { onOpen(hit) }, shape = shape)
+        .then(if (plain) Modifier else Modifier.m3Clickable(onClick = { onOpen(hit) }, shape = shape).background(cardColor()))
         .padding(horizontal = 8.dp, vertical = if (plain) 4.dp else 6.dp)
     Row(mod, verticalAlignment = Alignment.CenterVertically) {
         if (rank.isNotEmpty()) {

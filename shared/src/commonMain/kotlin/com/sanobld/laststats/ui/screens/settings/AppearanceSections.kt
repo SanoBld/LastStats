@@ -266,9 +266,9 @@ internal fun AppearanceCoverSections() {
                             Box(
                                 Modifier
                                     .size(size)
+                                    .m3Clickable(onClick = { settings.put(Prefs.imageShape, "shape:$i") })
                                     .clip(resolveImageShape("shape:$i", i))
-                                    .background(if (on) scheme.primary else scheme.secondaryContainer)
-                                    .m3Clickable(onClick = { settings.put(Prefs.imageShape, "shape:$i") }),
+                                    .background(if (on) scheme.primary else scheme.secondaryContainer),
                             )
                         }
                     }

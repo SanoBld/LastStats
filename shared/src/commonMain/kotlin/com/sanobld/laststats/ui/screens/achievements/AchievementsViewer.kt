@@ -257,7 +257,7 @@ private fun Color.luminanceBelowHalf(): Boolean =
 @Composable
 private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
-        Modifier.size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).m3Clickable(onClick = onClick, shape = CircleShape),
+        Modifier.size(36.dp).m3Clickable(onClick = onClick, shape = CircleShape).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
         contentAlignment = Alignment.Center,
     ) { content() }
 }

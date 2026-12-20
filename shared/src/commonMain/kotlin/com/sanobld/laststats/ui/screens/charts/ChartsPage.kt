@@ -283,21 +283,21 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(L.chartsTitle, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = s.primary)
             // "You against you": two years of your own listening side by side
-            FilledTonalIconButton(onClick = { nav.push("self_compare") { com.sanobld.laststats.ui.screens.compare.SelfComparePage(it) } }) {
+            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 8.dp) {
+            FilledTonalIconButton(onClick = { nav.push("self_compare") { com.sanobld.laststats.ui.screens.compare.SelfComparePage(it) } }, modifier = Modifier.ownWidth()) {
                 Icon(Icons.Rounded.CompareArrows, tx("vs_title"))
             }
-            Spacer(Modifier.width(8.dp))
             // Filters: hide charts, pin favourites on top; the badge counts the hidden ones
-            FilledTonalIconButton(onClick = { filtersOpen = true }) {
+            FilledTonalIconButton(onClick = { filtersOpen = true }, modifier = Modifier.ownWidth()) {
                 androidx.compose.material3.BadgedBox(badge = {
                     if (hidden.isNotEmpty()) androidx.compose.material3.Badge { Text("${hidden.size}") }
                 }) {
                     Icon(Icons.Rounded.Tune, tx("ch_filter_title"))
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            FilledTonalIconButton(onClick = { pickExport = true }, enabled = kinds.isNotEmpty()) {
+            FilledTonalIconButton(onClick = { pickExport = true }, enabled = kinds.isNotEmpty(), modifier = Modifier.ownWidth()) {
                 Icon(Icons.Rounded.IosShare, tx("ui_export_a_chart"))
+            }
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -387,8 +387,7 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (k in row) {
                             Column(
-                                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(s.surfaceContainerHigh)
-                                    .m3Clickable(onClick = { pickExport = false; exporting = k.id }, shape = RoundedCornerShape(24.dp))
+                                Modifier.weight(1f).fillMaxHeight().m3Clickable(onClick = { pickExport = false; exporting = k.id }, shape = RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(s.surfaceContainerHigh)
                                     .padding(14.dp),
                             ) {
                                 Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(s.secondaryContainer), contentAlignment = Alignment.Center) {

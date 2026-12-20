@@ -388,9 +388,8 @@ fun SourceSwitchDialog(count: Int, toLb: Boolean, onResult: (com.sanobld.laststa
                     )
                     val danger = choice == com.sanobld.laststats.data.repository.SwitchChoice.Fresh
                     Row(
-                        Modifier.fillMaxWidth().padding(bottom = 2.dp).clip(shape)
+                        Modifier.fillMaxWidth().padding(bottom = 2.dp).m3Clickable({ onResult(choice) }, shape = shape).clip(shape)
                             .background(if (danger) s.errorContainer else s.surfaceContainerHighest)
-                            .m3Clickable({ onResult(choice) }, shape = shape)
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

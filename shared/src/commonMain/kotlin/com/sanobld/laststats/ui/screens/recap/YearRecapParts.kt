@@ -146,7 +146,7 @@ internal fun yrFmt(n: Int): String = fmtFull(n)
 private val EaseOutCubic = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)
 private val EaseOutBack = CubicBezierEasing(0.175f, 0.885f, 0.32f, 1.275f)
 
-private fun typeIcon(type: String) = when (type) {
+internal fun typeIcon(type: String) = when (type) {
     "artists" -> Icons.Rounded.Person
     "albums" -> Icons.Rounded.Album
     else -> Icons.Rounded.MusicNote

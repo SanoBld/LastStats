@@ -2466,6 +2466,13 @@
     "tx_dev_setup_s": "Dein Handy oder Computer nutzt LastStats schon: übernimm sein Konto",
     "tx_dev_setup_scan": "Auf dem angemeldeten Gerät: Einstellungen › Geräte › Meinen QR-Code zeigen. Dann hier scannen.",
     "tx_dev_setup_show": "Auf dem angemeldeten Gerät: Einstellungen › Geräte › QR-Code scannen, diesen scannen und dann „Konto und Einstellungen“ an dieses Gerät senden.",
-    "tx_dev_setup_wait": "Auf {name} bestätigen…"
+    "tx_dev_setup_wait": "Auf {name} bestätigen…",
+    "tx_yrm_scrobbles": "{n} Scrobbles",
+    "tx_yrm_artists": "{n} Künstler",
+    "tx_yrm_tracks": "{n} Titel",
+    "tx_yrm_days": "{n} Tage",
+    "tx_yrm_active": "{n} von {t} Tagen",
+    "tx_yrm_best_month": "Stärkster Monat",
+    "tx_yrm_peak_hour": "Stoßzeit"
   }
 }

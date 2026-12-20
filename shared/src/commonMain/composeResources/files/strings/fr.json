@@ -2466,6 +2466,13 @@
     "tx_dev_setup_s": "Votre téléphone ou ordinateur utilise déjà LastStats : récupérez son compte",
     "tx_dev_setup_scan": "Sur l'appareil déjà connecté : Paramètres › Appareils › Afficher mon QR code. Puis scannez-le ici.",
     "tx_dev_setup_show": "Sur l'appareil déjà connecté : Paramètres › Appareils › Scanner un QR code, scannez celui-ci, puis envoyez « Compte et réglages » vers cet appareil.",
-    "tx_dev_setup_wait": "Acceptez sur {name}…"
+    "tx_dev_setup_wait": "Acceptez sur {name}…",
+    "tx_yrm_scrobbles": "{n} scrobbles",
+    "tx_yrm_artists": "{n} artistes",
+    "tx_yrm_tracks": "{n} titres",
+    "tx_yrm_days": "{n} jours",
+    "tx_yrm_active": "{n} jours sur {t}",
+    "tx_yrm_best_month": "Mois le plus chargé",
+    "tx_yrm_peak_hour": "Heure de pointe"
   }
 }

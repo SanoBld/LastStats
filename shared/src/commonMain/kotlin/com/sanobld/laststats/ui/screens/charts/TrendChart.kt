@@ -136,11 +136,13 @@ fun TrendChart(monthly: Map<String, Int>) {
             )
             if (raw.size > 3) {
                 Spacer(Modifier.width(8.dp))
-                FilledTonalIconButton(onClick = { zoomTo(raw.size, zoom / 1.6f, 0.5f) }, enabled = zoom > 1f) {
+                com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 4.dp) {
+                FilledTonalIconButton(onClick = { zoomTo(raw.size, zoom / 1.6f, 0.5f) }, enabled = zoom > 1f, modifier = Modifier.ownWidth()) {
                     Icon(Icons.Rounded.ZoomOut, null)
                 }
-                FilledTonalIconButton(onClick = { zoomTo(raw.size, zoom * 1.6f, 0.5f) }, enabled = zoom < maxZoom(raw.size)) {
+                FilledTonalIconButton(onClick = { zoomTo(raw.size, zoom * 1.6f, 0.5f) }, enabled = zoom < maxZoom(raw.size), modifier = Modifier.ownWidth()) {
                     Icon(Icons.Rounded.ZoomIn, null)
+                }
                 }
             }
         }

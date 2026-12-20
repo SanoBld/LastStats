@@ -166,11 +166,13 @@ fun PriorityPage(nav: NavController) {
                                         "${i + 1}", fontWeight = FontWeight.Black, color = scheme.onPrimaryContainer,
                                         modifier = Modifier.clip(RoundedCornerShape(50)).background(scheme.primaryContainer).padding(horizontal = 10.dp, vertical = 4.dp),
                                     )
-                                    IconButton(onClick = { order.add(i - 1, order.removeAt(i)) }, enabled = i > 0 && !OrderJob.running) {
+                                    com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 0.dp) {
+                                    IconButton(onClick = { order.add(i - 1, order.removeAt(i)) }, enabled = i > 0 && !OrderJob.running, modifier = Modifier.ownWidth()) {
                                         Icon(Icons.Rounded.ArrowUpward, tx("prio_up"))
                                     }
-                                    IconButton(onClick = { order.add(i + 1, order.removeAt(i)) }, enabled = i < order.lastIndex && !OrderJob.running) {
+                                    IconButton(onClick = { order.add(i + 1, order.removeAt(i)) }, enabled = i < order.lastIndex && !OrderJob.running, modifier = Modifier.ownWidth()) {
                                         Icon(Icons.Rounded.ArrowDownward, tx("prio_down"))
+                                    }
                                     }
                                 }
                             },

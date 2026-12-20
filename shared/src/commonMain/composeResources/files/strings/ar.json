@@ -2461,6 +2461,13 @@
     "tx_dev_setup_s": "هاتفك أو حاسوبك يستخدم LastStats بالفعل: انقل حسابه",
     "tx_dev_setup_scan": "على الجهاز المسجَّل دخوله: الإعدادات › الأجهزة › عرض رمز QR الخاص بي. ثم امسحه هنا.",
     "tx_dev_setup_show": "على الجهاز المسجَّل دخوله: الإعدادات › الأجهزة › مسح رمز QR، امسح هذا، ثم أرسل «الحساب والإعدادات» إلى هذا الجهاز.",
-    "tx_dev_setup_wait": "اقبل على {name}…"
+    "tx_dev_setup_wait": "اقبل على {name}…",
+    "tx_yrm_scrobbles": "{n} استماع",
+    "tx_yrm_artists": "{n} فنانين",
+    "tx_yrm_tracks": "{n} مقاطع",
+    "tx_yrm_days": "{n} أيام",
+    "tx_yrm_active": "{n} من {t} يومًا",
+    "tx_yrm_best_month": "الشهر الأكثر نشاطًا",
+    "tx_yrm_peak_hour": "ساعة الذروة"
   }
 }

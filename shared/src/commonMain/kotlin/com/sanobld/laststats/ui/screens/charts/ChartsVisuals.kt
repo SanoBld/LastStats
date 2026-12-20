@@ -260,9 +260,9 @@ fun WeekChart(data: Map<Int, Int>) {
             val rowBg by animateColorAsState(if (isSel) s.surfaceContainerHighest.copy(alpha = 0.7f) else Color.Transparent, tween(200), label = "weekRow")
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 2.dp).selPop(isSel, 1.02f)
+                    .m3Clickable(onClick = { haptic(M3Haptic.Selection); sel = if (isSel) null else d }, shape = RoundedCornerShape(20.dp))
                     .clip(RoundedCornerShape(20.dp))
                     .background(rowBg)
-                    .m3Clickable(onClick = { haptic(M3Haptic.Selection); sel = if (isSel) null else d }, shape = RoundedCornerShape(20.dp))
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

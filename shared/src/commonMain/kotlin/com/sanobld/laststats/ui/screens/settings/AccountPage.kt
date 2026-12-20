@@ -302,10 +302,10 @@ fun AccountPage(nav: NavController, username: String, keysOnly: Boolean = false)
                             },
                             subtitle = if (accounts.size <= 1) null else if (isAct) L.acctActive else L.acctTapSwitchToActivate,
                             trailing = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (!isAct) FilledTonalButton(onClick = { switchTo(idx) }) { Text(L.acctSwitch) }
+                                com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 0.dp) {
+                                    if (!isAct) FilledTonalButton(onClick = { switchTo(idx) }, modifier = Modifier.ownWidth()) { Text(L.acctSwitch) }
                                     if (accounts.size > 1) {
-                                        IconButton(onClick = { removeIndex = idx }) {
+                                        IconButton(onClick = { removeIndex = idx }, modifier = Modifier.ownWidth()) {
                                             Icon(Icons.Rounded.RemoveCircleOutline, L.acctRemoveAction, tint = scheme.error, modifier = Modifier.size(20.dp))
                                         }
                                     }
@@ -511,13 +511,13 @@ private fun KeyRow(
             )
         },
         trailing = if (!copyable) null else ({
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 0.dp) {
                 if (copyFirst) {
-                    IconButton(onClick = { onCopy(value) }) { Icon(Icons.Rounded.ContentCopy, null, modifier = Modifier.size(20.dp)) }
-                    IconButton(onClick = onToggle) { Icon(if (hidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff, null) }
+                    IconButton(onClick = { onCopy(value) }, modifier = Modifier.ownWidth()) { Icon(Icons.Rounded.ContentCopy, null, modifier = Modifier.size(20.dp)) }
+                    IconButton(onClick = onToggle, modifier = Modifier.ownWidth()) { Icon(if (hidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff, null) }
                 } else {
-                    IconButton(onClick = onToggle) { Icon(if (hidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff, null, modifier = Modifier.size(20.dp)) }
-                    IconButton(onClick = { onCopy(value) }) { Icon(Icons.Rounded.ContentCopy, null, modifier = Modifier.size(20.dp)) }
+                    IconButton(onClick = onToggle, modifier = Modifier.ownWidth()) { Icon(if (hidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff, null, modifier = Modifier.size(20.dp)) }
+                    IconButton(onClick = { onCopy(value) }, modifier = Modifier.ownWidth()) { Icon(Icons.Rounded.ContentCopy, null, modifier = Modifier.size(20.dp)) }
                 }
             }
         }),

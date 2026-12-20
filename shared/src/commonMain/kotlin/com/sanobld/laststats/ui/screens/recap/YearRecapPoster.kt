@@ -40,6 +40,11 @@ internal data class YrPalette(
     val ink: Color,
     val fill: Color,
     val glow: Color,
+    val sticker: Color = fill,
+    val onSticker: Color = background,
+    val pill: Color = ink,
+    val onPill: Color = background,
+    val vinyl: Color = ink,
 )
 
 /**
@@ -72,11 +77,12 @@ internal fun yrPalette(c: ColorScheme, index: Int): YrPalette {
             accent = if (inverted) c.tertiaryFixedDim else c.primaryFixedDim
         }
     }
+    // Same roles as Metrolist's WrappedPalette(background, ink, fill, sticker, onSticker, pill, onPill, vinyl, glow)
     return when {
-        pureBlack || inverted -> YrPalette(if (pureBlack) Color.Black else deep, light, accent, accent)
+        pureBlack || inverted -> YrPalette(if (pureBlack) Color.Black else deep, light, accent, accent, accent, deep, light, deep, accent)
         // Dark theme: the light posters move to the theme's dark containers instead of glowing pastel grounds
-        darkTheme && container.luminance() < 0.5f -> YrPalette(container, onContainer, accent, accent)
-        else -> YrPalette(light, deep, deep, accent)
+        darkTheme && container.luminance() < 0.5f -> YrPalette(container, onContainer, accent, accent, accent, deep, onContainer, container, deep)
+        else -> YrPalette(light, deep, deep, accent, deep, accent, deep, light, deep)
     }
 }
 
@@ -163,8 +169,15 @@ internal fun YrPosterBackdrop(palettes: List<YrPalette>, position: () -> Float, 
 /** Slide content in the poster colours of slide [index]. */
 @Composable
 internal fun YrPosterScheme(base: ColorScheme, index: Int, content: @Composable () -> Unit) {
-    val sc = remember(base, index) { yrPosterScheme(base, yrPalette(base, index)) }
+    val p = remember(base, index) { yrPalette(base, index) }
+    val sc = remember(base, index) { yrPosterScheme(base, p) }
     MaterialTheme(colorScheme = sc, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides sc.onSurface) { content() }
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides sc.onSurface,
+            LocalYrPoster provides p,
+        ) { content() }
     }
 }
+
+/** Poster colours of the slide being drawn; null over a picture (the slide then uses its own scheme). */
+internal val LocalYrPoster = androidx.compose.runtime.staticCompositionLocalOf<YrPalette?> { null }

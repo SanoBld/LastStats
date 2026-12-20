@@ -147,8 +147,7 @@ private fun AssignSheet(req: AssignRequest, onClose: () -> Unit) {
             for (f in folders) {
                 val checked = (assign[key] ?: emptyList()).contains(f.id)
                 Row(
-                    Modifier.padding(bottom = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(s.surfaceContainerHigh)
-                        .m3Clickable({ store.toggleItemInFolder(key, f.id, item) }, shape = RoundedCornerShape(24.dp))
+                    Modifier.padding(bottom = 6.dp).fillMaxWidth().m3Clickable({ store.toggleItemInFolder(key, f.id, item) }, shape = RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(s.surfaceContainerHigh)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -246,7 +245,7 @@ private fun EditorSheet(req: EditorRequest, onClose: () -> Unit) {
                     ) { Text(e, fontSize = 18.sp) }
                 }
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(s.surfaceContainerHighest).m3Clickable({ customDialog = true }, shape = CircleShape),
+                    Modifier.size(40.dp).m3Clickable({ customDialog = true }, shape = CircleShape).clip(CircleShape).background(s.surfaceContainerHighest),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.Add, null, tint = s.onSurfaceVariant) }
             }
@@ -256,7 +255,7 @@ private fun EditorSheet(req: EditorRequest, onClose: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (c in FavoritesFoldersStore.COLORS) {
                     Box(
-                        Modifier.size(36.dp).clip(CircleShape).background(Color(c)).m3Clickable({ color = c }, shape = CircleShape),
+                        Modifier.size(36.dp).m3Clickable({ color = c }, shape = CircleShape).clip(CircleShape).background(Color(c)),
                         contentAlignment = Alignment.Center,
                     ) { if (c == color) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
                 }

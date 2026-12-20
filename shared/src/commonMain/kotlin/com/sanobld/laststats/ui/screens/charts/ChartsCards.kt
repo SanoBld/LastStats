@@ -107,8 +107,7 @@ private fun YearPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val s = MaterialTheme.colorScheme
     val bg by animateColorAsState(if (selected) s.primary else s.surfaceContainerHigh, tween(220))
     Box(
-        Modifier.width(72.dp).height(36.dp).clip(RoundedCornerShape(24.dp)).background(bg)
-            .m3Clickable(onClick = onClick, shape = RoundedCornerShape(24.dp)),
+        Modifier.width(72.dp).height(36.dp).m3Clickable(onClick = onClick, shape = RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(bg),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = if (selected) s.onPrimary else s.onSurfaceVariant)

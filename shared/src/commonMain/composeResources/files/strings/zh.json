@@ -2453,6 +2453,13 @@
     "tx_dev_setup_s": "你的手机或电脑已在使用 LastStats：把它的账号带过来",
     "tx_dev_setup_scan": "在已登录的设备上：设置 › 设备 › 显示我的二维码，然后在这里扫描。",
     "tx_dev_setup_show": "在已登录的设备上：设置 › 设备 › 扫描二维码，扫描此码，然后将“账号和设置”发送到此设备。",
-    "tx_dev_setup_wait": "请在 {name} 上接受…"
+    "tx_dev_setup_wait": "请在 {name} 上接受…",
+    "tx_yrm_scrobbles": "{n} 次收听",
+    "tx_yrm_artists": "{n} 位艺人",
+    "tx_yrm_tracks": "{n} 首曲目",
+    "tx_yrm_days": "{n} 天",
+    "tx_yrm_active": "{t} 天中的 {n} 天",
+    "tx_yrm_best_month": "最忙碌的月份",
+    "tx_yrm_peak_hour": "高峰时段"
   }
 }

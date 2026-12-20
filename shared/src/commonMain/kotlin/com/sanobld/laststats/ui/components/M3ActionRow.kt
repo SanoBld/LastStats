@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -165,6 +166,7 @@ fun M3PillButton(
         Modifier
             .fillMaxWidth()
             .then(modifier)
+            .widthIn(min = 132.dp)
             .height(56.dp)
             .graphicsLayer {
                 scaleX = scale
@@ -222,7 +224,7 @@ fun M3PillButton(
                     .background(fg.copy(alpha = 0.2f)),
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             M3Switcher(if (busy) null else icon, durationMs = 250) { ic ->
                 if (ic == null) {
                     // Expressive loading shape (morphs between Material shapes)
@@ -261,8 +263,11 @@ fun M3ActionRow(
     pill: (@Composable () -> Unit)? = null,
 ) {
     if (circle == null && pill == null) return
-    M3PressRow(modifier.fillMaxWidth(), spacing = 8.dp, expandedRatio = 0.3f, minGrowth = 16.dp) {
+    // As wide as the two buttons want (the pill is no longer stretched over the whole width): still wider than
+    // the round button, and the pressed one grows further while the other gives way
+    // Centred, like Metrolist's play / shuffle pair
+    M3PressRow(modifier.fillMaxWidth(), spacing = 8.dp, expandedRatio = 0.25f, minGrowth = 24.dp, fill = false) {
         if (circle != null) Box(Modifier.ownWidth(), propagateMinConstraints = true) { circle() }
-        if (pill != null) Box(Modifier.weight(1f), propagateMinConstraints = true) { pill() }
+        if (pill != null) Box(Modifier.ownWidth(), propagateMinConstraints = true) { pill() }
     }
 }

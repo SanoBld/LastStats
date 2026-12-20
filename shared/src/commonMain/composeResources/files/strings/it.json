@@ -2466,6 +2466,13 @@
     "tx_dev_setup_s": "Il tuo telefono o computer usa già LastStats: porta qui il suo account",
     "tx_dev_setup_scan": "Sul dispositivo con accesso: Impostazioni › Dispositivi › Mostra il mio codice QR. Poi scansionalo qui.",
     "tx_dev_setup_show": "Sul dispositivo con accesso: Impostazioni › Dispositivi › Scansiona un codice QR, scansiona questo, poi invia «Account e impostazioni» a questo dispositivo.",
-    "tx_dev_setup_wait": "Accetta su {name}…"
+    "tx_dev_setup_wait": "Accetta su {name}…",
+    "tx_yrm_scrobbles": "{n} scrobble",
+    "tx_yrm_artists": "{n} artisti",
+    "tx_yrm_tracks": "{n} brani",
+    "tx_yrm_days": "{n} giorni",
+    "tx_yrm_active": "{n} giorni su {t}",
+    "tx_yrm_best_month": "Mese più intenso",
+    "tx_yrm_peak_hour": "Ora di punta"
   }
 }

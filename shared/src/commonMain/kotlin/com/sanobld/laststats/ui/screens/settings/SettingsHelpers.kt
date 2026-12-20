@@ -647,14 +647,16 @@ private fun ReorderSheet(
                     Icon(iconOf(id), null, tint = scheme.primary)
                     Spacer(Modifier.width(16.dp))
                     Text(labelOf(id), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    IconButton(enabled = index > 0, onClick = {
+                    com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 0.dp) {
+                    IconButton(enabled = index > 0, modifier = Modifier.ownWidth(), onClick = {
                         haptic(M3Haptic.Selection)
                         val x = items.removeAt(index); items.add(index - 1, x)
                     }) { Icon(Icons.Rounded.ArrowUpward, null) }
-                    IconButton(enabled = index < items.size - 1, onClick = {
+                    IconButton(enabled = index < items.size - 1, modifier = Modifier.ownWidth(), onClick = {
                         haptic(M3Haptic.Selection)
                         val x = items.removeAt(index); items.add(index + 1, x)
                     }) { Icon(Icons.Rounded.ArrowDownward, null) }
+                    }
                 }
             }
             Spacer(Modifier.height(24.dp))

@@ -570,9 +570,9 @@ fun ItemTile(
     // Solid tonal row (the see-through one let the page picture show behind the text)
     Row(
         Modifier.padding(bottom = 8.dp).fillMaxWidth()
+            .m3Clickable(onClick, shape = RoundedCornerShape(24.dp))
             .clip(RoundedCornerShape(24.dp)).background(s.surfaceContainer)
             .then(com.sanobld.laststats.ui.components.oledEdge(s.surfaceContainer, RoundedCornerShape(24.dp)))
-            .m3Clickable(onClick, shape = RoundedCornerShape(24.dp))
             .padding(start = 10.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

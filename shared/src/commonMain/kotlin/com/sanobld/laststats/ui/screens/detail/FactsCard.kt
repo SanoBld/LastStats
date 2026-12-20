@@ -87,9 +87,10 @@ internal fun FactsCard(facts: List<Fact>) {
 private fun FactTile(f: Fact, modifier: Modifier) {
     val s = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(20.dp)
-    val base = modifier.clip(shape).background(s.surface.copy(alpha = 0.72f))
+    val click = f.onClick
+    val base = (if (click != null) modifier.m3Clickable(onClick = click, shape = shape) else modifier).clip(shape).background(s.surface.copy(alpha = 0.72f))
     Row(
-        (if (f.onClick != null) base.m3Clickable(onClick = f.onClick, shape = shape) else base).padding(horizontal = 12.dp, vertical = 11.dp),
+        base.padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(34.dp).background(s.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {

@@ -2453,6 +2453,13 @@
     "tx_dev_setup_s": "スマホやパソコンで LastStats を使用中なら、そのアカウントを引き継げます",
     "tx_dev_setup_scan": "サインイン済みのデバイスで：設定 › デバイス › QR コードを表示。それをここでスキャンしてください。",
     "tx_dev_setup_show": "サインイン済みのデバイスで：設定 › デバイス › QR コードをスキャンでこれを読み取り、このデバイスに「アカウントと設定」を送信してください。",
-    "tx_dev_setup_wait": "{name} で承認してください…"
+    "tx_dev_setup_wait": "{name} で承認してください…",
+    "tx_yrm_scrobbles": "{n} スクロブル",
+    "tx_yrm_artists": "{n} アーティスト",
+    "tx_yrm_tracks": "{n} 曲",
+    "tx_yrm_days": "{n} 日",
+    "tx_yrm_active": "{t} 日中 {n} 日",
+    "tx_yrm_best_month": "最も聴いた月",
+    "tx_yrm_peak_hour": "ピーク時間"
   }
 }

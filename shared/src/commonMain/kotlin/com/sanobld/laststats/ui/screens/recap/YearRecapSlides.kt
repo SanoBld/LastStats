@@ -213,21 +213,13 @@ internal fun buildYearSlides(
     val introSong = if (d.tracksAll.size > 5) uniqT(d.tracksAll[2 + Random(year + 1).nextInt(min(20, d.tracksAll.size - 2))]) else null
     cur = introSong
     add {
-        YrSlide {
-            YrYearTiles("$year", s)
-            Spacer(Modifier.height(36.dp))
-            YrBlurTitle(
-                ytx("yr_open_h", mapOf("year" to "$year")),
-                TextStyle(color = s.onPrimaryContainer, fontSize = 30.sp, fontWeight = FontWeight.Black, lineHeight = 34.sp, textAlign = TextAlign.Center),
-                delayMs = 900,
-            )
-            Spacer(Modifier.height(14.dp))
-            YrReveal(2000) {
-                Text(tx("yr_open_s"), textAlign = TextAlign.Center, color = s.primary, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        YrMetroSlide {
+            YrMetroCover(d, year)
+            YrReveal(1200) {
+                Text(tx("yr_open_s"), color = yrPoster().ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             }
             if (!LocalYrInstant.current) {
-                Spacer(Modifier.height(48.dp))
-                YrReveal(2600) { YrSwipeHint(yrSoft(s), tx("yr_swipe_hint")) }
+                YrReveal(1800) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { YrSwipeHint(yrPoster().ink.copy(alpha = 0.7f), tx("yr_swipe_hint")) } }
             }
         }
     }
@@ -243,68 +235,11 @@ internal fun buildYearSlides(
     }
     cur = introSong
     add {
-        YrSlide {
-            Label(s, ytx("yr_total_h", mapOf("year" to "$year")))
-            Spacer(Modifier.height(18.dp))
-            val cookie = MaterialShapes.Cookie12
-            YrSuspense(
-                waitMs = 2000,
-                before = { t ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Spacer(Modifier.height(56.dp))
-                        Box(
-                            Modifier.graphicsLayer {
-                                rotationZ = kotlin.math.sin(t * 70f) * 1.7f * t
-                                val k = 0.92f + 0.1f * t
-                                scaleX = k
-                                scaleY = k
-                            },
-                        ) {
-                            PulseBlob(250.dp, s.primaryContainer, cookie) {
-                                Text(
-                                    yrScramble(d.total, t), color = s.primary.copy(alpha = 0.45f + 0.5f * t),
-                                    fontSize = 56.sp, fontWeight = FontWeight.Black, lineHeight = 56.sp, maxLines = 1,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(78.dp))
-                    }
-                },
-                after = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.height(46.dp), contentAlignment = Alignment.Center) {
-                            YrBlurTitle(tx("yr_tier_$tier"), TextStyle(color = s.primary, fontSize = 34.sp, fontWeight = FontWeight.Black, lineHeight = 36.sp))
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        PulseBlob(250.dp, s.primaryContainer, cookie) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                YrCountUp(d.total, TextStyle(color = s.primary, fontSize = 56.sp, fontWeight = FontWeight.Black, lineHeight = 56.sp), durationMs = 650)
-                                Spacer(Modifier.height(4.dp))
-                                Text(tx("yr_scrobbles"), color = yrSoft(s), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
-                        Spacer(Modifier.height(14.dp))
-                        Box(Modifier.height(64.dp), contentAlignment = Alignment.TopCenter) {
-                            YrReveal(700) {
-                    val raw = ytx("yr_hours", mapOf("h" to yrFmt(hours)))
-                    val m = Regex("\\s*[\\(（]([^\\)）]*)[\\)）]").find(raw)
-                    val main = if (m == null) raw else raw.replaceFirst(m.value, "")
-                    YrReveal(0) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(main, textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 14.sp)
-                            if (m != null) {
-                                Text(
-                                    m.groupValues[1], textAlign = TextAlign.Center, color = yrSoft(s).copy(alpha = 0.6f),
-                                    fontSize = 10.sp, fontStyle = FontStyle.Italic,
-                                )
-                            }
-                        }
-                    }
-                            }
-                        }
-                    }
-                },
-            )
+        YrMetroSlide {
+            val raw = ytx("yr_hours", mapOf("h" to yrFmt(hours)))
+            val m = Regex("\\s*[\\(（]([^\\)）]*)[\\)）]").find(raw)
+            YrSticker(ytx("yr_total_h", mapOf("year" to "$year")), delayMillis = 60)
+            YrMetroTotal(d, tx("yr_tier_$tier"), if (m == null) raw else raw.replaceFirst(m.value, ""))
         }
     }
 
@@ -510,40 +445,9 @@ internal fun buildYearSlides(
     val bestMonth = d.monthly.indexOf(maxM)
     cur = d.monthTrack?.let { PvReq.of("tracks", it) } ?: uniqT(d.busiestTrack)
     add {
-        YrSlide {
-            Label(s, ytx("yr_months_h"))
-            Spacer(Modifier.height(22.dp))
-            Row(Modifier.fillMaxWidth().height(170.dp), verticalAlignment = Alignment.Bottom) {
-                for (i in 0 until 12) {
-                    val f = if (maxM == 0) 0f else d.monthly[i].toFloat() / maxM
-                    Column(Modifier.weight(1f).padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                            AnimatedBar(
-                                f.coerceIn(0.02f, 1f), 500 + i * 80, 6,
-                                if (i == bestMonth) s.primary else s.primary.copy(alpha = 0.35f),
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            if (i < months.size) months[i].take(1) else "",
-                            color = yrSoft(s), fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(22.dp))
-            Text(
-                ytx("yr_best_month", mapOf("m" to monthFull(bestMonth), "n" to yrFmt(maxM))),
-                textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
-            )
+        YrMetroSlide {
             val bd = d.busiestDay
-            if (bd != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    ytx("yr_best_day", mapOf("d" to dayLabel(bd), "n" to yrFmt(d.busiestDayCount))),
-                    textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 14.sp,
-                )
-            }
+            YrMetroMonths(d, months, monthFull(bestMonth), bd?.let { "${dayLabel(it)} · " + tx("yrm_scrobbles", mapOf("n" to yrFmt(d.busiestDayCount))) })
             d.monthTrack?.let { CtxTrack(s, tx("yr_ctx_month", mapOf("m" to monthFull(bestMonth))), it) }
         }
     }
@@ -562,34 +466,8 @@ internal fun buildYearSlides(
     val maxW = d.weekday.fold(0) { m, v -> if (v > m) v else m }
     val favDay = d.weekday.indexOf(maxW)
     add {
-        YrSlide {
-            Label(s, ytx("yr_when_h"))
-            Spacer(Modifier.height(14.dp))
-            YrBlurTitle(
-                ytx("yr_p_${persona.first}"),
-                TextStyle(color = s.primary, fontSize = 28.sp, fontWeight = FontWeight.Black),
-                delayMs = 150,
-            )
-            Spacer(Modifier.height(22.dp))
-            Row(Modifier.fillMaxWidth().height(110.dp), verticalAlignment = Alignment.Bottom) {
-                for (h in 0 until 24) {
-                    val f = if (maxH == 0) 0f else d.hourly[h].toFloat() / maxH
-                    Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 1.dp), contentAlignment = Alignment.BottomCenter) {
-                        Box(
-                            Modifier.fillMaxWidth().fillMaxHeight(f.coerceIn(0.03f, 1f)).clip(RoundedCornerShape(3.dp))
-                                .background(if (h == peakHour) s.primary else s.primary.copy(alpha = 0.35f)),
-                        )
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                for (t in listOf("0h", "6h", "12h", "18h", "23h")) Text(t, color = yrSoft(s), fontSize = 10.sp)
-            }
-            Spacer(Modifier.height(22.dp))
-            Text(
-                ytx("yr_peak", mapOf("h" to "$peakHour", "d" to if (favDay in weekdays.indices) weekdays[favDay] else "")),
-                textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
-            )
+        YrMetroSlide {
+            YrMetroHours(d, ytx("yr_p_${persona.first}"), if (favDay in weekdays.indices) weekdays[favDay] else "")
             d.peakTrack?.let { CtxTrack(s, tx("yr_ctx_peak"), it) }
         }
     }
@@ -597,21 +475,7 @@ internal fun buildYearSlides(
     // 7. Consistency
     cur = uniqT(if (d.tracksAll.size > 8) d.tracksAll[4 + Random(year + 7).nextInt(min(25, d.tracksAll.size - 4))] else null)
     add {
-        YrSlide {
-            Label(s, ytx("yr_streak_h"))
-            Spacer(Modifier.height(22.dp))
-            YrCountUp(d.longestStreak, TextStyle(color = s.primary, fontSize = 72.sp, fontWeight = FontWeight.Black, lineHeight = 72.sp), delayMs = 300, durationMs = 1400)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                tx("yr_streak", mapOf("n" to "${d.longestStreak}")),
-                textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
-            )
-            Spacer(Modifier.height(18.dp))
-            Text(
-                ytx("yr_active", mapOf("n" to "${d.activeDays}", "t" to "${d.daysInRange}")),
-                textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 14.sp,
-            )
-        }
+        YrMetroSlide { YrMetroStreak(d, year, ::dayLabel) }
     }
 
     // 7a. Streak song and the biggest single day song
@@ -632,10 +496,11 @@ internal fun buildYearSlides(
         cur = d.artistTrack?.let { PvReq.of("tracks", it) }
             ?: PvReq.of("artists", d.artistsWide.firstOrNull { firstName == null || it.name != firstName } ?: d.artistsWide.first())
         add {
-            YrSlide {
-                Label(s, ytx("yr_share_h"))
-                Spacer(Modifier.height(16.dp))
-                ShareDonut(d.artistsWide, { it.name }, { it.count.toLong() })
+            YrMetroSlide {
+                YrMetroMix(
+                    d.artistsWide, ytx("yr_share_h"), tx("yrm_artists", mapOf("n" to yrFmt(d.uniqueArtists))),
+                    listOfNotNull(d.artistsWide.firstOrNull()?.name, tx("yrm_tracks", mapOf("n" to yrFmt(d.uniqueTracks)))),
+                )
                 val at = d.artistTrack
                 if (at != null && firstName != null) CtxTrack(s, tx("yr_ctx_artist", mapOf("a" to firstName)), at)
             }
@@ -650,29 +515,12 @@ internal fun buildYearSlides(
         val pct = (top.count * 100.0 / g.tags.sumOf { it.count }.coerceAtLeast(1L)).let { kotlin.math.round(it).toInt() }
         val topName = top.name.replaceFirstChar { it.titlecase() }
         add {
-            YrSlide {
-                Label(s, ytx("yr_genres_h"))
-                Spacer(Modifier.height(12.dp))
-                YrBlurTitle(
-                    topName,
-                    TextStyle(color = s.primary, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center),
-                    delayMs = 150,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    ytx("yr_genres_s", mapOf("p" to "$pct")),
-                    textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(14.dp))
-                Box(Modifier.widthIn(max = 300.dp).fillMaxWidth()) {
-                    com.sanobld.laststats.ui.screens.charts.GenreChart(g.tags)
+            YrMetroSlide {
+                YrMetroChart(YrPattern.STRIPES, ytx("yr_genres_h"), topName, listOf(ytx("yr_genres_s", mapOf("p" to "$pct")))) {
+                    Box(Modifier.widthIn(max = 300.dp).fillMaxWidth()) { com.sanobld.laststats.ui.screens.charts.GenreChart(g.tags) }
                 }
                 if (g.leadArtist.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        boldMarks(ytx("yr_genres_lead", mapOf("a" to g.leadArtist, "g" to topName)), s.primary),
-                        textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 14.sp,
-                    )
+                    Text(boldMarks(ytx("yr_genres_lead", mapOf("a" to g.leadArtist, "g" to topName)), yrPoster().fill), color = yrPoster().ink, fontSize = 15.sp)
                 }
             }
         }
@@ -681,23 +529,15 @@ internal fun buildYearSlides(
     // 8. Discoveries
     cur = d.discTrack?.let { PvReq.of("tracks", it) } ?: uniqT(d.randomTrack)
     add {
-        YrSlide {
-            Label(s, tx("yr_disc_h"))
-            Spacer(Modifier.height(22.dp))
+        YrMetroSlide {
             val na = d.newArtists
+            val pills = listOf(tx("yrm_artists", mapOf("n" to yrFmt(d.uniqueArtists))), tx("yrm_tracks", mapOf("n" to yrFmt(d.uniqueTracks))))
             if (na != null) {
-                YrCountUp(na, TextStyle(color = s.primary, fontSize = 72.sp, fontWeight = FontWeight.Black, lineHeight = 72.sp), delayMs = 300, durationMs = 1400)
-                Spacer(Modifier.height(6.dp))
-                Text(ytx("yr_new"), textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(18.dp))
+                YrMetroDisc(na, tx("yr_disc_h"), ytx("yr_new"), pills)
+            } else {
+                YrSticker(tx("yr_disc_h"))
+                YrHeadline(ytx("yr_unique", mapOf("a" to yrFmt(d.uniqueArtists), "t" to yrFmt(d.uniqueTracks))), Modifier.fillMaxWidth(), maxFontSize = 48.sp, maxLines = 4)
             }
-            Text(
-                ytx("yr_unique", mapOf("a" to yrFmt(d.uniqueArtists), "t" to yrFmt(d.uniqueTracks))),
-                textAlign = TextAlign.Center,
-                color = if (na != null) yrSoft(s) else s.onPrimaryContainer,
-                fontSize = if (na != null) 14.sp else 20.sp,
-                fontWeight = if (na != null) FontWeight.SemiBold else FontWeight.ExtraBold,
-            )
             d.discTrack?.let { CtxTrack(s, ytx("yr_ctx_disc"), it) }
         }
     }
@@ -814,8 +654,9 @@ private fun StatusHeart(s: ColorScheme, size: androidx.compose.ui.unit.Dp) {
 }
 
 @Composable
-private fun Label(s: ColorScheme, t: String) {
-    Text(t.uppercase(), textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+private fun Label(@Suppress("UNUSED_PARAMETER") s: ColorScheme, t: String) {
+    // Metrolist's tilted sticker instead of a small caps line
+    YrSticker(t)
 }
 
 /** Bar that grows to [fraction] of the height of its box. */

@@ -354,10 +354,10 @@ fun AppearancePage(nav: NavController) {
                             Box(
                                 Modifier
                                     .size(28.dp)
+                                    .m3Clickable(onClick = { dialog = "dark" }, enabled = !autoAccent)
                                     .clip(CircleShape)
                                     .background(darkAccentColor)
-                                    .border(1.dp, scheme.outlineVariant, CircleShape)
-                                    .m3Clickable(onClick = { dialog = "dark" }, enabled = !autoAccent),
+                                    .border(1.dp, scheme.outlineVariant, CircleShape),
                             )
                         }
                         Spacer(Modifier.height(4.dp))

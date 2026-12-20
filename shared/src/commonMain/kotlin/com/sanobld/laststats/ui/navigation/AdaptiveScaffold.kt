@@ -481,13 +481,13 @@ private fun SideRail(
                     Modifier
                         .fillMaxWidth()
                         .height(52.dp)
-                        .clip(CircleShape)
-                        .background(container)
                         .m3Clickable(
                             onClick = { onSelected(tab.ordinal) },
                             shape = CircleShape,
                             role = Role.Tab,
-                        ),
+                        )
+                        .clip(CircleShape)
+                        .background(container),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

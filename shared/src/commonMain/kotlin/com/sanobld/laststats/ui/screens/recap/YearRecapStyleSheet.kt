@@ -220,9 +220,7 @@ internal fun YearRecapStyleSheet(backup: YrStyleBackup, onDismiss: () -> Unit) {
                     val c = Color(0xFF000000L.toInt() or hex.substring(1).toLong(16).toInt())
                     val on = !coverColours && accent.equals(hex, true)
                     Box(
-                        Modifier.size(40.dp).clip(CircleShape).background(c)
-                            .border(BorderStroke(3.dp, if (on) sc.onSurface else Color.Transparent), CircleShape)
-                            .m3Clickable(onClick = {
+                        Modifier.size(40.dp).m3Clickable(onClick = {
                                 backup.save()
                                 settings.put(Prefs.useDynamicColor, false)
                                 settings.put(Prefs.useNowPlayingColor, false)
@@ -230,7 +228,8 @@ internal fun YearRecapStyleSheet(backup: YrStyleBackup, onDismiss: () -> Unit) {
                                 settings.put(Prefs.useDayNightAccent, false)
                                 settings.put(Prefs.yearCoverColours, false)
                                 settings.put(Prefs.accent, hex)
-                            }),
+                            }).clip(CircleShape).background(c)
+                            .border(BorderStroke(3.dp, if (on) sc.onSurface else Color.Transparent), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) { if (on) Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = Color.White) }
                 }
@@ -258,9 +257,8 @@ internal fun YearRecapStyleSheet(backup: YrStyleBackup, onDismiss: () -> Unit) {
                 for ((n, m) in modes.withIndex()) {
                     val on = shape == m
                     Box(
-                        Modifier.size(48.dp).clip(if (m == "mix") CircleShape else resolveImageShape(m, 0))
-                            .background(if (on) sc.primary else sc.secondaryContainer)
-                            .m3Clickable(onClick = { backup.save(); settings.put(Prefs.imageShape, m) }),
+                        Modifier.size(48.dp).m3Clickable(onClick = { backup.save(); settings.put(Prefs.imageShape, m) }).clip(if (m == "mix") CircleShape else resolveImageShape(m, 0))
+                            .background(if (on) sc.primary else sc.secondaryContainer),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (m == "mix") Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(22.dp), tint = if (on) sc.onPrimary else sc.onSecondaryContainer)
@@ -275,9 +273,8 @@ internal fun YearRecapStyleSheet(backup: YrStyleBackup, onDismiss: () -> Unit) {
                 for (o in FontCatalog.options) {
                     val on = font == o.key
                     Box(
-                        Modifier.clip(RoundedCornerShape(16.dp))
+                        Modifier.m3Clickable(onClick = { backup.save(); settings.put(Prefs.appFont, o.key) }).clip(RoundedCornerShape(16.dp))
                             .background(if (on) sc.primaryContainer else sc.surfaceContainerHighest)
-                            .m3Clickable(onClick = { backup.save(); settings.put(Prefs.appFont, o.key) })
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                     ) {
                         Text(

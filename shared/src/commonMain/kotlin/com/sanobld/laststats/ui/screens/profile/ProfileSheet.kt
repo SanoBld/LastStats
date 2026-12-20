@@ -535,8 +535,8 @@ private fun NowPlayingCard(t: Track) {
     val s = MaterialTheme.colorScheme
     Row(
         Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp)).background(s.tertiaryContainer)
             .m3Clickable({ DetailLauncher.open("tracks", t.name, t.artist) }, shape = RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(28.dp)).background(s.tertiaryContainer)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

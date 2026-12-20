@@ -327,8 +327,8 @@ internal fun YrDisc(cover: String, playing: Boolean, progress: Float, ring: Colo
     }
         // Clear play / pause badge on the corner, always shown and never cut
         Box(
-            Modifier.align(Alignment.BottomEnd).size(24.dp).clip(CircleShape).background(s.surface).padding(2.dp)
-                .clip(CircleShape).background(s.primary).m3Clickable(onTap, shape = CircleShape),
+            Modifier.align(Alignment.BottomEnd).size(24.dp).m3Clickable(onTap, shape = CircleShape).clip(CircleShape).background(s.surface).padding(2.dp)
+                .clip(CircleShape).background(s.primary),
             contentAlignment = Alignment.Center,
         ) {
             Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = s.onPrimary, modifier = Modifier.size(14.dp))
@@ -433,21 +433,19 @@ internal fun YrAsk(
         label = "yrAsk",
     ) { q ->
         if (q) {
-            YrSlide {
-                YrReveal(pop = true) {
-                    PulseBlob(120.dp, s.primaryContainer, shape) {
-                        Icon(icon, null, tint = s.onPrimaryContainer, modifier = Modifier.size(50.dp))
+            // Metrolist poster: the question's shape over a turning pattern, then the question as a headline
+            YrMetroSlide {
+                val poster = yrPoster()
+                YrStage(YrPattern.RAYS) { side ->
+                    YrReveal(pop = true) {
+                        PulseBlob(side * 0.5f, poster.sticker, shape) {
+                            Icon(icon, null, tint = poster.onSticker, modifier = Modifier.size(side * 0.2f))
+                        }
                     }
                 }
-                Spacer(Modifier.height(32.dp))
-                YrBlurTitle(
-                    title,
-                    TextStyle(color = s.onPrimaryContainer, fontSize = 30.sp, fontWeight = FontWeight.Black, lineHeight = 34.sp, textAlign = TextAlign.Center),
-                    delayMs = 250,
-                )
-                Spacer(Modifier.height(16.dp))
-                YrReveal(1000) {
-                    Text(sub, textAlign = TextAlign.Center, color = s.primary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 24.sp)
+                YrHeadline(title, Modifier.fillMaxWidth().yrEntrance(1), maxFontSize = 56.sp, maxLines = 3)
+                YrReveal(900) {
+                    Text(sub, color = poster.ink, style = yrLabelStyle())
                 }
             }
         } else {

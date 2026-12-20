@@ -297,7 +297,8 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
     // Highest slide reached, so a slide seen once does not play its animations again
     var visited by remember { mutableStateOf(0) }
 
-    var bgMode by remember { mutableStateOf(YrBg.from(settings.get(Prefs.yearBg), YrBg.Full)) }
+    // Metrolist's Wrapped look by default: poster colours and patterns, no picture behind (the ⋮ menu brings it back)
+    var bgMode by remember { mutableStateOf(YrBg.from(settings.get(Prefs.yearBg), YrBg.None)) }
     var heroBg by remember { mutableStateOf(YrBg.from(settings.get(Prefs.yearHeroBg).ifEmpty { settings.get(Prefs.yearBg) }, YrBg.Full)) }
     // What goes behind each share card is chosen per card (summary, profile, top artists...)
     var sumBg by remember { mutableStateOf(parseSumBg(settings.get(Prefs.yearSumBg))) }
@@ -827,7 +828,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                                     ) { i ->
                                         // Slides start their animations only once reached
                                         val reached = i <= visited || i == pagerState.targetPage
-                                        Box(
+                                        BoxWithConstraints(
                                             Modifier.fillMaxSize().graphicsLayer {
                                                 val off = ((pagerState.currentPage - i) + pagerState.currentPageOffsetFraction).let { kotlin.math.abs(it) }.coerceIn(0f, 1f)
                                                 alpha = 1f - 0.6f * off
@@ -843,7 +844,10 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                                                 val sd = slides.getOrNull(i)
                                                 // The last slide never shows a picture behind it (see bgReq)
                                                 val onImg = sd?.bg != null && i < count - 1 && (if (sd.hero) heroBg else bgMode) == YrBg.Full
-                                                CompositionLocalProvider(LocalYrIndex provides i, LocalYrPlay provides playHere) {
+                                                // Metrolist's stage: what is left once the texts have their room, 220 to 440 dp
+                                                val stage = (maxHeight - 380.dp).coerceIn(200.dp, 420.dp)
+                                                val spin = remember(i) { { i - pagerState.currentPage - pagerState.currentPageOffsetFraction } }
+                                                CompositionLocalProvider(LocalYrIndex provides i, LocalYrPlay provides playHere, LocalYrStage provides stage, LocalYrSpin provides spin) {
                                                     if (onImg) YrSlideScheme(base, true) { sd?.content?.invoke() }
                                                     else YrPosterScheme(base, i) { sd?.content?.invoke() }
                                                 }
@@ -1073,8 +1077,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.SummaryBlock(
                 topEnd = if (last && top) outer else inner, bottomEnd = if (last && bottom) outer else inner,
             )
             Box(
-                Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(shape).background(c)
-                    .m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Selection); onSumBg(kind, v) }, shape = shape)
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Selection); onSumBg(kind, v) }, shape = shape).clip(shape).background(c)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1082,15 +1085,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.SummaryBlock(
             }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Medium); onShare(kind) }, enabled = !sharing, modifier = Modifier.height(52.dp)) {
+    Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.Center) {
+    com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 10.dp) {
+        Button(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Medium); onShare(kind) }, enabled = !sharing, modifier = Modifier.ownWidth().height(52.dp)) {
             if (sharing) M3Spinner(Modifier.size(18.dp), color = base.onPrimary)
             else Icon(Icons.Rounded.IosShare, null)
             Spacer(Modifier.width(8.dp))
             Text(L.commonShare, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.width(10.dp))
-        FilledTonalIconButton(onClick = onStyle, modifier = Modifier.size(52.dp)) { Icon(Icons.Rounded.Palette, tx("yr_style")) }
+        FilledTonalIconButton(onClick = onStyle, modifier = Modifier.ownWidth().size(52.dp)) { Icon(Icons.Rounded.Palette, tx("yr_style")) }
+    }
     }
 }
 
@@ -1251,8 +1255,7 @@ private fun YrYearPicker(s: ColorScheme, years: List<Int>, onPick: (Int) -> Unit
                     YrReveal(300 + i * 70, pop = true, modifier = Modifier.weight(1f)) {
                         val clip = remember(i) { shapes[i % shapes.size].toShape() }
                         Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(bgs[i % 3])
-                                .m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onPick(y) })
+                            Modifier.fillMaxWidth().m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onPick(y) }).clip(RoundedCornerShape(28.dp)).background(bgs[i % 3])
                                 .padding(vertical = 18.dp, horizontal = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {

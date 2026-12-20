@@ -133,12 +133,14 @@ fun FavoritesPage(nav: NavController) {
             if (selected.isNotEmpty()) {
                 Row(Modifier.padding(start = 16.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(tx("sel_count", mapOf("n" to "${selected.size}")), Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                    IconButton(onClick = {
+                    com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 0.dp) {
+                    IconButton(modifier = Modifier.ownWidth(), onClick = {
                         val list = tracks.filter { selected.contains(lovedKey(it.artist, it.name)) }
                         selected.clear()
                         list.forEach { remove(it) }
                     }) { Icon(Icons.Rounded.HeartBroken, tx("sel_remove")) }
-                    IconButton(onClick = { selected.clear() }) { Icon(Icons.Rounded.Close, tx("sel_cancel")) }
+                    IconButton(onClick = { selected.clear() }, modifier = Modifier.ownWidth()) { Icon(Icons.Rounded.Close, tx("sel_cancel")) }
+                    }
                 }
             }
             Row(Modifier.padding(horizontal = 16.dp)) {

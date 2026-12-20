@@ -102,11 +102,10 @@ fun FoldersGridPage(nav: NavController) {
                         val count = assign.values.count { f.id in it }
                         val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 12.dp, bottomEnd = 28.dp, bottomStart = 12.dp)
                         Column(
-                            Modifier.m3MenuAnchor(anchor).clip(shape).background(Color(f.colorValue).copy(alpha = 0.18f))
-                                .m3Clickable(
+                            Modifier.m3MenuAnchor(anchor).m3Clickable(
                                     { nav.push("folder:${f.id}") { FolderDetailPage(f.id, it) } },
                                     onLongClick = { openFolderMenu(f.id, anchor) }, shape = shape,
-                                )
+                                ).clip(shape).background(Color(f.colorValue).copy(alpha = 0.18f))
                                 .padding(16.dp).fillMaxWidth(),
                         ) {
                             M3CookieBadge(Color(f.colorValue).copy(alpha = 0.4f), size = 52.dp) { Text(f.emoji, fontSize = 26.sp) }

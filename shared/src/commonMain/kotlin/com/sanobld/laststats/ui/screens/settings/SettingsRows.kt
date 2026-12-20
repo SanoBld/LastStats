@@ -646,7 +646,9 @@ fun PickSortSheet(
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f),
                             )
+                            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 0.dp) {
                             IconButton(
+                                modifier = Modifier.ownWidth(),
                                 enabled = index > 0,
                                 onClick = {
                                     haptic(M3Haptic.Selection)
@@ -655,6 +657,7 @@ fun PickSortSheet(
                                 },
                             ) { Icon(Icons.Rounded.ArrowUpward, null) }
                             IconButton(
+                                modifier = Modifier.ownWidth(),
                                 enabled = index < enabled.size - 1,
                                 onClick = {
                                     haptic(M3Haptic.Selection)
@@ -662,6 +665,7 @@ fun PickSortSheet(
                                     enabled.add(index + 1, x)
                                 },
                             ) { Icon(Icons.Rounded.ArrowDownward, null) }
+                            }
                         }
                     }
                 }

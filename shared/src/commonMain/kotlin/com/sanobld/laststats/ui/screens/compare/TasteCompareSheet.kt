@@ -565,8 +565,7 @@ private fun TopMatchCard(m: SharedMatch, me: String, them: String) {
     var open by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(28.dp)
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(shape).background(s.primaryContainer)
-            .m3Clickable(onClick = { open = true }).padding(14.dp),
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().m3Clickable(onClick = { open = true }).clip(shape).background(s.primaryContainer).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         M3ShapedBox(Modifier.size(96.dp), seed = m.name) { M3NetImage(pic, 96.dp, seed = m.name) }

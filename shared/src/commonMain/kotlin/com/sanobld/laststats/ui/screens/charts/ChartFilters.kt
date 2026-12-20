@@ -135,8 +135,10 @@ internal fun FilterSummary(hiddenCount: Int, light: Boolean, onShowAll: () -> Un
                 tx("ch_hidden_n", mapOf("n" to "$hiddenCount")), Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = s.onSecondaryContainer,
             )
-            androidx.compose.material3.TextButton(onClick = onEdit) { Text(tx("ch_edit"), fontWeight = FontWeight.Bold) }
-            androidx.compose.material3.TextButton(onClick = onShowAll) { Text(tx("ch_show_all"), fontWeight = FontWeight.Bold) }
+            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 0.dp) {
+                androidx.compose.material3.TextButton(onClick = onEdit, modifier = Modifier.ownWidth()) { Text(tx("ch_edit"), fontWeight = FontWeight.Bold) }
+                androidx.compose.material3.TextButton(onClick = onShowAll, modifier = Modifier.ownWidth()) { Text(tx("ch_show_all"), fontWeight = FontWeight.Bold) }
+            }
         }
     }
     if (light) {
@@ -187,12 +189,12 @@ internal fun ChartFiltersSheet(
                 tx("ch_filter_sub"), Modifier.padding(start = 4.dp, top = 4.dp, bottom = 8.dp),
                 style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.FilledTonalButton(onClick = { save(emptySet(), p) }, enabled = h.isNotEmpty()) {
+            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 8.dp) {
+                androidx.compose.material3.FilledTonalButton(onClick = { save(emptySet(), p) }, enabled = h.isNotEmpty(), modifier = Modifier.ownWidth()) {
                     Text(tx("ch_show_all"), fontWeight = FontWeight.Bold)
                 }
                 if (p.isNotEmpty()) {
-                    androidx.compose.material3.OutlinedButton(onClick = { save(h, emptySet()) }) {
+                    androidx.compose.material3.OutlinedButton(onClick = { save(h, emptySet()) }, modifier = Modifier.ownWidth()) {
                         Text(tx("ch_unpin_all"), fontWeight = FontWeight.Bold)
                     }
                 }

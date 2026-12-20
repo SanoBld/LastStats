@@ -151,8 +151,7 @@ fun ProfileViewerPage(username: String, displayName: String, image: String, scro
                             bottomStart = if (i == options.lastIndex) 20.dp else 6.dp, bottomEnd = if (i == options.lastIndex) 20.dp else 6.dp,
                         )
                         Row(
-                            Modifier.fillMaxWidth().padding(bottom = 3.dp).clip(shape).background(s.surfaceContainerHigh)
-                                .m3Clickable(onClick = { askQr = false; share = link }).padding(horizontal = 16.dp, vertical = 14.dp),
+                            Modifier.fillMaxWidth().padding(bottom = 3.dp).m3Clickable(onClick = { askQr = false; share = link }).clip(shape).background(s.surfaceContainerHigh).padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             when {

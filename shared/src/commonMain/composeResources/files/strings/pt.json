@@ -2466,6 +2466,13 @@
     "tx_dev_setup_s": "O teu telemóvel ou computador já usa LastStats: traz a conta dele",
     "tx_dev_setup_scan": "No dispositivo com sessão iniciada: Definições › Dispositivos › Mostrar o meu código QR. Depois lê-o aqui.",
     "tx_dev_setup_show": "No dispositivo com sessão iniciada: Definições › Dispositivos › Ler um código QR, lê este e envia «Conta e definições» para este dispositivo.",
-    "tx_dev_setup_wait": "Aceita em {name}…"
+    "tx_dev_setup_wait": "Aceita em {name}…",
+    "tx_yrm_scrobbles": "{n} scrobbles",
+    "tx_yrm_artists": "{n} artistas",
+    "tx_yrm_tracks": "{n} faixas",
+    "tx_yrm_days": "{n} dias",
+    "tx_yrm_active": "{n} de {t} dias",
+    "tx_yrm_best_month": "Mês mais intenso",
+    "tx_yrm_peak_hour": "Hora de ponta"
   }
 }

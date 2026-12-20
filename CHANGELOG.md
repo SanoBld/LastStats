@@ -44,7 +44,8 @@
 - **Hour-by-hour widget:** your week as a day × hour map on the home screen
 - **Devices:** link your phone and computer on the same Wi-Fi (or with a QR code), keep the same theme on both, send settings, history or your account, and sign in a new device without typing anything
 - **Meet people around:** at a concert or a stadium, see the Last.fm names of people nearby with the page open (Bluetooth and Wi-Fi) and add them as friends
-- **Wrapped redone:** poster colours that change on every slide, alternating light and dark, with soft moving light, also on the shared pictures
+- **Wrapped redone like Metrolist:** a poster per slide with its own colours and animated patterns (rays, dial, grooves, rings, waves), shaped artworks, stickers and pills, also on the shared pictures
+- **New profile menu:** your profile, Wrapped, achievements and settings in one Metrolist-style card
 - **Settings redone** in Metrolist's style: grouped sections, profile at the top, cleaner rows
 
 ### Improvements
@@ -61,7 +62,9 @@
 - Charts and Rankings open on the latest year
 - Your own tags show first on item pages; a long press on a popular tag adds it to yours
 - Release notes in the app open on their first lines, without cutting a word in half
-- Pressed buttons grow and push their neighbours aside (Material 3 Expressive button groups), play button included
+- Everything you press grows a little (buttons, cards, posters), and button pairs give room to the pressed one (Material 3 Expressive)
+- The "Listen to a preview" button is narrower and widens when pressed
+- Bolder, cleaner titles like Metrolist
 - Carousels keep a margin on both sides instead of touching the screen edges
 - Chart cards are calmer: plain surfaces and larger titles
 - macOS and Linux: updates install from the app (disk image, .deb or .rpm) instead of opening the browser

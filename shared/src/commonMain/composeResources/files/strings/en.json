@@ -2466,6 +2466,13 @@
     "tx_dev_setup_s": "Your phone or computer already uses LastStats: bring its account over",
     "tx_dev_setup_scan": "On the device already signed in: Settings › Devices › Show my QR code. Then scan it here.",
     "tx_dev_setup_show": "On the device already signed in: Settings › Devices › Scan a QR code, scan this one, then send \"Account and settings\" to this device.",
-    "tx_dev_setup_wait": "Accept on {name}…"
+    "tx_dev_setup_wait": "Accept on {name}…",
+    "tx_yrm_scrobbles": "{n} scrobbles",
+    "tx_yrm_artists": "{n} artists",
+    "tx_yrm_tracks": "{n} tracks",
+    "tx_yrm_days": "{n} days",
+    "tx_yrm_active": "{n} of {t} days",
+    "tx_yrm_best_month": "Busiest month",
+    "tx_yrm_peak_hour": "Peak hour"
   }
 }

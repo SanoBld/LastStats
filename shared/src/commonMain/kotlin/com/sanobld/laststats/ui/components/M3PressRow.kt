@@ -92,6 +92,8 @@ fun M3PressRow(
     spacing: Dp = 8.dp,
     expandedRatio: Float = 0.15f,
     minGrowth: Dp = 12.dp,
+    /** False: the row is as wide as its children want (not the whole width), and the pressed child widens outwards. */
+    fill: Boolean = true,
     content: @Composable M3PressRowScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -130,7 +132,8 @@ fun M3PressRow(
         state.ensure(n)
         if (n == 0) return@Layout layout(0, 0) {}
         val gap = spacing.roundToPx()
-        val total = if (constraints.hasBoundedWidth) constraints.maxWidth else measurables.sumOf { it.maxIntrinsicWidth(constraints.maxHeight) } + gap * (n - 1)
+        val total = if (fill && constraints.hasBoundedWidth) constraints.maxWidth
+            else (measurables.sumOf { it.maxIntrinsicWidth(constraints.maxHeight) } + gap * (n - 1)).coerceAtMost(constraints.maxWidth)
         val slots = measurables.map { (it.parentData as? PressSlot) ?: PressSlot(1f, fixed = false) }
         // 1. Resting widths: own width for fixed children, the rest shared by weight
         val base = FloatArray(n)
@@ -152,6 +155,11 @@ fun M3PressRow(
                 val t = state.anims[p].value
                 if (t <= 0.001f && t >= -0.001f) continue
                 val grow = maxOf(base[p] * expandedRatio, min) * t
+                if (!fill) {
+                    // Hugging row: the pressed child widens outwards, its neighbours keep their size
+                    widths[p] += grow
+                    continue
+                }
                 val othersSum = (0 until n).filter { it != p }.sumOf { base[it].toDouble() }.toFloat()
                 if (othersSum <= 0f) continue
                 val take = grow.coerceAtMost(othersSum * 0.5f)
@@ -161,7 +169,15 @@ fun M3PressRow(
         }
         // 3. Whole pixels that add up exactly to the row
         val px = IntArray(n) { widths[it].roundToInt().coerceAtLeast(0) }
-        val drift = (total - gap * (n - 1)) - px.sum()
+        if (!fill) {
+            // Growing outwards, but never past the room the parent gives
+            val over = px.sum() + gap * (n - 1) - constraints.maxWidth
+            if (over > 0) {
+                val last = (n - 1 downTo 0).firstOrNull { !slots[it].fixed } ?: (n - 1)
+                px[last] = (px[last] - over).coerceAtLeast(0)
+            }
+        }
+        val drift = if (fill) (total - gap * (n - 1)) - px.sum() else 0
         if (drift != 0 && fixedSum < total) {
             val last = (n - 1 downTo 0).firstOrNull { !slots[it].fixed } ?: (n - 1)
             px[last] = (px[last] + drift).coerceAtLeast(0)
@@ -170,10 +186,10 @@ fun M3PressRow(
             m.measure(Constraints(minWidth = px[i], maxWidth = px[i], minHeight = 0, maxHeight = constraints.maxHeight))
         }
         val height = (placeables.maxOfOrNull { it.height } ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight)
-        val width = total.coerceIn(constraints.minWidth, constraints.maxWidth)
+        val width = (if (fill) total else px.sum() + gap * (n - 1)).coerceIn(constraints.minWidth, constraints.maxWidth)
         val lefts = IntArray(n)
         val rights = IntArray(n)
-        var x = 0
+        var x = if (fill) 0 else ((width - (px.sum() + gap * (n - 1))) / 2).coerceAtLeast(0)
         for (i in 0 until n) {
             val left = if (rtl) width - x - px[i] else x
             lefts[i] = left

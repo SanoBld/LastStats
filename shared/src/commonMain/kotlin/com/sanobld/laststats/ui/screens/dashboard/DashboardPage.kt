@@ -532,8 +532,8 @@ private fun Header(state: DashboardState, bigName: String, realName: String, sho
         if (bell) {
             // Bell with a real M3 badge sitting on its corner
             Box(
-                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 12.dp).size(44.dp).clip(CircleShape)
-                    .background(scheme.primaryContainer.copy(alpha = 0.85f)).m3Clickable(onClick = onBell, shape = CircleShape),
+                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 12.dp).size(44.dp).m3Clickable(onClick = onBell, shape = CircleShape).clip(CircleShape)
+                    .background(scheme.primaryContainer.copy(alpha = 0.85f)),
                 contentAlignment = Alignment.Center,
             ) {
                 androidx.compose.material3.BadgedBox(
@@ -720,10 +720,9 @@ private fun RecentRow(
         Modifier.fillMaxWidth()
             .then(
                 if (group == null) Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                else Modifier.padding(horizontal = 16.dp, vertical = 1.dp).clip(shape)
+                else Modifier.padding(horizontal = 16.dp, vertical = 1.dp).m3Clickable(onClick = onClick, onLongClick = { showTrackMenu(name = name, artist = artist) }, shape = shape).clip(shape)
                     .background(if (playing) scheme.primaryContainer else scheme.surfaceContainer),
             )
-            .m3Clickable(onClick = onClick, onLongClick = { showTrackMenu(name = name, artist = artist) }, shape = shape)
             .padding(horizontal = if (group == null) 8.dp else 12.dp, vertical = if (group == null) 4.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

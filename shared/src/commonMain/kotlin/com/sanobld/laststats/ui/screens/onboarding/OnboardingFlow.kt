@@ -555,12 +555,12 @@ private fun OnbChoice(
         Modifier
             .fillMaxWidth()
             .padding(bottom = 2.dp)
-            .clip(RoundedCornerShape(if (selected) 28.dp else 20.dp))
-            .background(if (selected) scheme.primary else scheme.surfaceContainerLow)
             .m3Clickable(onClick = {
                 haptic(M3Haptic.Selection)
                 onClick()
             })
+            .clip(RoundedCornerShape(if (selected) 28.dp else 20.dp))
+            .background(if (selected) scheme.primary else scheme.surfaceContainerLow)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -589,11 +589,11 @@ private fun Segmented(options: List<Triple<String, ImageVector, String>>, select
             Row(
                 Modifier
                     .weight(1f)
-                    .background(if (on) scheme.secondaryContainer else Color.Transparent)
                     .m3Clickable(onClick = {
                         haptic(M3Haptic.Selection)
                         onSelect(value)
                     })
+                    .background(if (on) scheme.secondaryContainer else Color.Transparent)
                     .padding(vertical = 12.dp, horizontal = 6.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
@@ -955,16 +955,16 @@ private fun StyleStep() {
                     Box(
                         Modifier
                             .size(40.dp)
-                            .clip(CircleShape)
-                            .background(color)
-                            .border(if (selected) 3.dp else 0.dp, scheme.onSurface, CircleShape)
                             .m3Clickable(onClick = {
                                 haptic(M3Haptic.Selection)
                                 settings.putAll {
                                     Prefs.accent.write(it, key)
                                     Prefs.useDynamicColor.write(it, false)
                                 }
-                            }),
+                            })
+                            .clip(CircleShape)
+                            .background(color)
+                            .border(if (selected) 3.dp else 0.dp, scheme.onSurface, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
@@ -996,12 +996,12 @@ private fun StyleStep() {
             Box(
                 Modifier
                     .size(if (isMix) 56.dp else 48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (isMix) scheme.primary else scheme.secondaryContainer)
                     .m3Clickable(onClick = {
                         haptic(M3Haptic.Selection)
                         settings.put(Prefs.imageShape, "mix")
-                    }),
+                    })
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (isMix) scheme.primary else scheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -1014,12 +1014,12 @@ private fun StyleStep() {
                 Box(
                     Modifier
                         .size(if (selected) 56.dp else 48.dp)
-                        .clip(ImageShape(i))
-                        .background(if (selected) scheme.primary else scheme.secondaryContainer)
                         .m3Clickable(onClick = {
                             haptic(M3Haptic.Selection)
                             settings.put(Prefs.imageShape, "shape:$i")
-                        }),
+                        })
+                        .clip(ImageShape(i))
+                        .background(if (selected) scheme.primary else scheme.secondaryContainer),
                 )
             }
         }
@@ -1508,9 +1508,9 @@ private fun FavoritesStep() {
                 for (name in favs) {
                     Row(
                         Modifier
+                            .m3Clickable(onClick = { toggle(name) })
                             .clip(RoundedCornerShape(16.dp))
                             .border(1.dp, scheme.outlineVariant, RoundedCornerShape(16.dp))
-                            .m3Clickable(onClick = { toggle(name) })
                             .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1576,12 +1576,12 @@ private fun UserTile(user: Friend, selected: Boolean, service: LastFmService?, o
         Modifier
             .fillMaxWidth()
             .padding(bottom = 6.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerLow)
             .m3Clickable(onClick = {
                 haptic(M3Haptic.Selection)
                 onToggle()
             })
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerLow)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

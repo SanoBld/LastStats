@@ -189,8 +189,7 @@ private fun PickerRow(label: String, years: List<Int>, selected: Int, color: Col
                 val sel = y == selected
                 Text(
                     "$y",
-                    Modifier.clip(RoundedCornerShape(20.dp)).background(if (sel) color else s.surfaceContainerHighest)
-                        .m3Clickable(onClick = { onPick(y) }, shape = RoundedCornerShape(20.dp))
+                    Modifier.m3Clickable(onClick = { onPick(y) }, shape = RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(if (sel) color else s.surfaceContainerHighest)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     color = if (sel) on else s.onSurface, fontWeight = if (sel) FontWeight.Black else FontWeight.SemiBold,
                 )
@@ -283,9 +282,8 @@ private fun TopColumn(title: String, list: List<ArtistPlays>, other: List<Artist
             val kept = a.name.lowercase() in otherNames
             val pic by rememberResolvedImage("artists", a.name, "")
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                Modifier.fillMaxWidth().m3Clickable(onClick = { DetailLauncher.open("artists", a.name, "") }, shape = RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
                     .background(if (i == 0) accent.copy(alpha = 0.16f) else Color.Transparent)
-                    .m3Clickable(onClick = { DetailLauncher.open("artists", a.name, "") }, shape = RoundedCornerShape(18.dp))
                     .padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

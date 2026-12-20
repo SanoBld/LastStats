@@ -152,9 +152,9 @@ private fun CameraScanner(nav: NavController, onProfile: (String) -> Unit) {
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(start = 12.dp, top = 8.dp)
                 .size(36.dp)
+                .m3Clickable(onClick = { nav.pop() })
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.55f))
-                .m3Clickable(onClick = { nav.pop() }),
+                .background(Color.Black.copy(alpha = 0.55f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.Close, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))

@@ -382,9 +382,8 @@ internal fun TagStreamCard(stream: RecapTagStream, header: Boolean = true) {
             for ((j, tag) in stream.tags.withIndex()) {
                 val on = sel == j
                 Row(
-                    Modifier.selPop(on, 1.06f).clip(RoundedCornerShape(20.dp))
+                    Modifier.selPop(on, 1.06f).m3Clickable(onClick = { sel = if (on) null else j }, shape = RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp))
                         .background(if (on) s.primaryContainer else s.surfaceContainerHighest)
-                        .m3Clickable(onClick = { sel = if (on) null else j }, shape = RoundedCornerShape(20.dp))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
