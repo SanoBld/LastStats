@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-21T14:29:18Z",
+  "updated": "2026-12-21T16:17:22Z",
   "commits": [
+    {
+      "sha": "ab792c0101c66924866343394f365fa5e895291c",
+      "message": "feat: Enhance PageScaffold and UI components with action count and improved layouts\n\n- Added actionCount parameter to PageScaffold for better button grouping with back button.\n- Updated LeftButtons to accommodate actionCount, adjusting layout spacing.\n- Modified M3Refresh to handle non-mobile platforms by bypassing pull-to-refresh.\n- Enhanced TasteComparePage to conditionally display actions based on result state.\n- Improved DashboardExtras with responsive header background handling for wide screens.\n- Refactored NewsPage actions into a cohesive Material 3 Expressive group.\n- Integrated heroScrollMotion for smoother scrolling effects in DetailPage and ProfilePage.\n- Updated DevicesPage to streamline device addition and management with new dialogs.\n- Enhanced SettingsPage and WidgetGalleryPage with improved action handling and UI responsiveness.\n- Introduced new HeroMotion component for parallax scrolling effects on poster pages.",
+      "date": "2026-12-21T16:16:42Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/ab792c0101c66924866343394f365fa5e895291c",
+      "tags": []
+    },
     {
       "sha": "83a12c1032239381f11561cf520f821a6a0b7f2c",
       "message": "feat: Améliorer l'affichage des motifs dans les diapositives et ajuster la disposition des éléments",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/da0f4241e0316bbc0ec8ffe1910d938648b2ff3c",
-      "tags": []
-    },
-    {
-      "sha": "cbdd055dad800d0431ffc02095a91f71d25d17a2",
-      "message": "feat: amélioration du déploiement et de la gestion du README avec mise en cache et récupération des données",
-      "date": "2026-10-12T11:07:49Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/cbdd055dad800d0431ffc02095a91f71d25d17a2",
       "tags": []
     }
   ]
