@@ -45,7 +45,8 @@
 - **Devices:** link your phone and computer on the same Wi-Fi (or with a QR code), keep the same theme on both, send settings, history or your account, and sign in a new device without typing anything
 - **Meet people around:** at a concert or a stadium, see the Last.fm names of people nearby with the page open (Bluetooth and Wi-Fi) and add them as friends
 - **Wrapped redone like Metrolist:** a poster per slide with its own colours and animated patterns (rays, dial, grooves, rings, waves), shaped artworks, stickers and pills, also on the shared pictures
-- **New profile menu:** your profile, Wrapped, achievements and settings in one Metrolist-style card
+- **Profile menu restyled:** the same card of shortcuts, now in Metrolist's look
+- **Devices can be turned off** in Settings › Devices
 - **Settings redone** in Metrolist's style: grouped sections, profile at the top, cleaner rows
 
 ### Improvements
@@ -62,14 +63,18 @@
 - Charts and Rankings open on the latest year
 - Your own tags show first on item pages; a long press on a popular tag adds it to yours
 - Release notes in the app open on their first lines, without cutting a word in half
-- Everything you press grows a little (buttons, cards, posters), and button pairs give room to the pressed one (Material 3 Expressive)
-- The "Listen to a preview" button is narrower and widens when pressed
-- Bolder, cleaner titles like Metrolist
+- Buttons side by side give room to the one you press, and the others only give way a little (Material 3 Expressive)
+- A bigger heart next to "Listen to a preview", and the buttons on the artwork are larger
+- The artwork beats with the preview, like the play button
+- Tapping outside a search field closes the keyboard
 - Carousels keep a margin on both sides instead of touching the screen edges
 - Chart cards are calmer: plain surfaces and larger titles
 - macOS and Linux: updates install from the app (disk image, .deb or .rpm) instead of opening the browser
 
 ### Fixes
+- Search no longer crashes after a few letters
+- Devices: the QR code no longer says there is no local network on a working Wi-Fi, and it is black on white so every camera reads it
+- A very large Spotify export shows a message instead of closing the app
 - Charts: "Your musical genres" now follows the year you pick (it always showed all time)
 - Tags you add or remove are saved and shown correctly
 - Spotify login works again, and explains why Google, Facebook or Apple sign-in cannot be used inside an app

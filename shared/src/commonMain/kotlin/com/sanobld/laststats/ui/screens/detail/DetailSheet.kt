@@ -363,25 +363,25 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
             ) {
                 Text(
                     name,
-                    Modifier.align(Alignment.CenterStart).padding(start = if (twoButtons) 120.dp else 72.dp, end = 16.dp),
+                    Modifier.align(Alignment.CenterStart).padding(start = if (twoButtons) 132.dp else 80.dp, end = 16.dp),
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                     color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Row(Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp)) {
+        // Connected buttons that widen when pressed; there is room on their right, so the others barely move
+        com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
             M3TonalButton(
-                onClick = { nav.pop() }, width = 44.dp, height = 44.dp,
-                radius = if (hasImage && model.motionChecked && model.motionUrl != null) M3Corners(22.dp, 6.dp, 6.dp, 22.dp) else M3Corners.all(22.dp),
+                onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                radius = if (hasImage && model.motionChecked && model.motionUrl != null) M3Corners(24.dp, 8.dp, 8.dp, 24.dp) else M3Corners.all(24.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, tx("svc_back"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(22.dp))
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, tx("svc_back"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(24.dp))
             }
             if (hasImage && model.motionUrl != null) {
-                Spacer(Modifier.size(3.dp))
                 M3TonalButton(
-                    onClick = { model.showMotion = !model.showMotion }, width = 44.dp, height = 44.dp,
-                    radius = M3Corners(6.dp, 22.dp, 22.dp, 6.dp),
+                    onClick = { model.showMotion = !model.showMotion }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                    radius = M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
                     padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
                 ) {
                     Icon(
@@ -434,12 +434,17 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             // Soft pulsing glow behind the card, only while the preview plays.
             val glow by androidx.compose.animation.core.animateFloatAsState(if (playing) 1f else 0f, androidx.compose.animation.core.tween(300), label = "glow")
             val pulse = com.sanobld.laststats.ui.theme.rememberLoop(2800, enabled = playing)
+            // The card follows the beat of the preview like the play button (a smaller boom), only while it plays.
+            // No vibration here: the play button already does it.
+            val (cardBeat, _) = com.sanobld.laststats.ui.components.rememberBeatPulse(
+                if (playing) model.previewPulse else null, { model.previewPositionSec }, haptics = false,
+            )
             if (glow > 0.01f) {
                 // Radial light instead of a blur effect (the blur crashed some phones while playing)
                 Box(
                     Modifier.size(w * 1.25f, h * 1.25f).graphicsLayer {
                         val k = 1f - kotlin.math.abs(pulse.value * 2f - 1f)
-                        val sc = 0.85f + 0.15f * k
+                        val sc = 0.85f + 0.15f * k + 0.12f * cardBeat.beat
                         scaleX = sc
                         scaleY = sc
                         alpha = glow
@@ -447,7 +452,15 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                 )
             }
             // Taps on the card do not reach the background (which closes the page).
-            Box(Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}) {
+            Box(
+                Modifier
+                    .graphicsLayer {
+                        val k = 1f + 0.045f * cardBeat.beat
+                        scaleX = k
+                        scaleY = k
+                    }
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            ) {
                 Tilt3DCard(
                     front = {
                         Box(Modifier.fillMaxSize()) {
@@ -495,29 +508,26 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             }
         }
         val hasVideo = model.motionUrl != null
-        Row(Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp).align(Alignment.TopStart)) {
+        com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp).align(Alignment.TopStart), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
             M3TonalButton(
-                onClick = { nav.pop() }, width = 44.dp, height = 44.dp, radius = M3Corners(22.dp, 6.dp, 6.dp, 22.dp),
+                onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(), radius = M3Corners(24.dp, 8.dp, 8.dp, 24.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
-            ) { Icon(Icons.Rounded.Close, tx("svc_back"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(22.dp)) }
-            Spacer(Modifier.size(3.dp))
+            ) { Icon(Icons.Rounded.Close, tx("svc_back"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(24.dp)) }
             M3TonalButton(
-                onClick = { if (!sharing) sharing = true }, width = 44.dp, height = 44.dp,
-                radius = M3Corners.all(6.dp),
+                onClick = { if (!sharing) sharing = true }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                radius = M3Corners.all(8.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
-            ) { Icon(Icons.Rounded.Share, null, tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(21.dp)) }
-            Spacer(Modifier.size(3.dp))
+            ) { Icon(Icons.Rounded.Share, null, tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(23.dp)) }
             // Sources and play tier (as in the original app's viewer).
             M3TonalButton(
-                onClick = { infoOpen = true }, width = 44.dp, height = 44.dp,
-                radius = if (hasVideo) M3Corners.all(6.dp) else M3Corners(6.dp, 22.dp, 22.dp, 6.dp),
+                onClick = { infoOpen = true }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                radius = if (hasVideo) M3Corners.all(8.dp) else M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
-            ) { Icon(Icons.Rounded.Info, tx("src_title"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(21.dp)) }
+            ) { Icon(Icons.Rounded.Info, tx("src_title"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(23.dp)) }
             if (hasVideo) {
-                Spacer(Modifier.size(3.dp))
                 M3TonalButton(
-                    onClick = { model.showMotion = !model.showMotion }, width = 44.dp, height = 44.dp,
-                    radius = M3Corners(6.dp, 22.dp, 22.dp, 6.dp),
+                    onClick = { model.showMotion = !model.showMotion }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                    radius = M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
                     padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
                 ) {
                     Icon(

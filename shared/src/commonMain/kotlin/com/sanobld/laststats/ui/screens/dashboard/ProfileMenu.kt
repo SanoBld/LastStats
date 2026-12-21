@@ -1,8 +1,8 @@
 /*
- * The menu of the profile picture, as Metrolist's AccountMenu (AccountMenu.kt, AccountMenuContainer.kt,
- * PopupMotion.kt): a 28 dp card on surfaceContainerLow that grows from the picture over a scrim, a hero row
- * with the picture in a 9-sided cookie that turns into place, then connected groups of rows with primary icons
- * that rise in one after the other, and the version at the bottom.
+ * The menu of the profile picture. LastStats' layout (a centred card: the profile, then a grid of shortcut
+ * tiles) drawn with Metrolist's AccountMenu style (AccountMenu.kt, AccountMenuContainer.kt, PopupMotion.kt):
+ * a 28 dp card on surfaceContainerLow over a 32 % scrim with its popup motion, the picture in a 9-sided cookie
+ * that turns into place, connected tiles with primary icons that rise in one after the other, the version below.
  * Metrolist Project (C) 2026, GPL-3.0. Adapted for LastStats: its own shortcuts, level and scrobbles.
  */
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
@@ -131,21 +131,17 @@ internal fun ProfileMenu(state: DashboardState, username: String, unread: Int, o
         }
     }
 
-    val groups = listOf(
-        buildList {
-            add(MenuRow("news", Icons.Rounded.Notifications, L.newsWhatsNew, badge = if (showBadge) unread else 0))
-            add(MenuRow("recap", Icons.Rounded.AutoStories, L.dashRecap))
-            add(MenuRow("year_recap", Icons.Rounded.Celebration, tx("yr_title")))
-            if (achievements) add(MenuRow("achievements", Icons.Outlined.EmojiEvents, L.achvTitle))
-        },
-        listOf(
-            MenuRow("qrscan", Icons.Rounded.QrCodeScanner, tx("ui_scan_a_profile")),
-            MenuRow("connections", Icons.Rounded.Link, tx("conn_btn_t")),
-            MenuRow("refresh", Icons.Rounded.Refresh, L.dashRefresh),
-            MenuRow("reset", Icons.Outlined.DeleteSweep, L.dashResetCache, danger = true),
-        ),
-        listOf(MenuRow("settings", Icons.Rounded.Settings, L.navSettings)),
-    )
+    val tiles = buildList {
+        add(MenuRow("news", Icons.Rounded.Notifications, L.newsWhatsNew, badge = if (showBadge) unread else 0))
+        add(MenuRow("recap", Icons.Rounded.AutoStories, L.dashRecap))
+        add(MenuRow("year_recap", Icons.Rounded.Celebration, tx("yr_title")))
+        if (achievements) add(MenuRow("achievements", Icons.Outlined.EmojiEvents, L.achvTitle))
+        add(MenuRow("qrscan", Icons.Rounded.QrCodeScanner, tx("ui_scan_a_profile")))
+        add(MenuRow("connections", Icons.Rounded.Link, tx("conn_btn_t")))
+        add(MenuRow("refresh", Icons.Rounded.Refresh, L.dashRefresh))
+        add(MenuRow("reset", Icons.Outlined.DeleteSweep, L.dashResetCache, danger = true))
+    }
+    val rows = tiles.chunked(3)
 
     Popup(popupPositionProvider = FullWindow, onDismissRequest = { close(onDismiss) }, properties = PopupProperties(focusable = true)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -156,21 +152,18 @@ internal fun ProfileMenu(state: DashboardState, username: String, unread: Int, o
                     .drawBehind { drawRect(scrim.copy(alpha = 0.32f * alpha.value)) }
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close(onDismiss) },
             )
-            val menuWidth = (maxWidth - 16.dp).coerceAtMost(360.dp)
+            val menuWidth = (maxWidth - 40.dp).coerceAtMost(380.dp)
             val shape = RoundedCornerShape(28.dp)
             Box(
                 Modifier
-                    .align(Alignment.TopEnd)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = 60.dp, end = 8.dp)
+                    .align(Alignment.Center)
                     .width(menuWidth)
-                    .heightIn(max = (maxHeight - 80.dp).coerceIn(240.dp, 780.dp))
+                    .heightIn(max = (maxHeight - 64.dp).coerceIn(240.dp, 780.dp))
                     .graphicsLayer {
                         this.alpha = alpha.value.coerceIn(0f, 1f)
                         scaleX = scale.value
                         scaleY = scale.value
-                        // Grows from the picture, at the top end
-                        transformOrigin = TransformOrigin(1f, 0f)
+                        transformOrigin = TransformOrigin.Center
                     }
                     .shadow(6.dp, shape)
                     .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
@@ -183,20 +176,30 @@ internal fun ProfileMenu(state: DashboardState, username: String, unread: Int, o
                     MenuGroup(Modifier.entrance(0)) {
                         ProfileHero(state, username, achievements, onClick = { close { onPick("my_profile") } }, onMore = { close { onPick("profile") } })
                     }
-                    groups.forEachIndexed { g, rows ->
-                        MenuGroup(Modifier.entrance(g + 2)) {
-                            rows.forEachIndexed { i, r ->
-                                MenuNavRow(r, first = i == 0, last = i == rows.lastIndex) { close { onPick(r.id) } }
+                    // Shortcuts three by three, connected like Metrolist's groups (round outer corners, tight inner ones)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        rows.forEachIndexed { r, row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                row.forEachIndexed { c, t ->
+                                    MenuTileView(
+                                        t,
+                                        Modifier.weight(1f).entrance(2 + r * 3 + c),
+                                        top = r == 0, bottom = r == rows.lastIndex || rows[r + 1].size <= c, start = c == 0, end = c == row.lastIndex,
+                                    ) { close { onPick(t.id) } }
+                                }
+                                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
+                    MenuGroup(Modifier.entrance(3 + tiles.size)) {
+                        MenuNavRow(MenuRow("settings", Icons.Rounded.Settings, L.navSettings), first = true, last = true) { close { onPick("settings") } }
+                    }
                     Column(
-                        Modifier.fillMaxWidth().entrance(groups.size + 2).padding(top = 4.dp, bottom = 6.dp),
+                        Modifier.fillMaxWidth().entrance(4 + tiles.size).padding(bottom = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text("LastStats ${UpdateService.currentVersion}", Modifier.padding(12.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
-                        Text("GPL-3.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        Text("LastStats ${UpdateService.currentVersion}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -258,7 +261,7 @@ private fun ProfileHero(state: DashboardState, username: String, achievements: B
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(64.dp).graphicsLayer {
+                Modifier.size(72.dp).graphicsLayer {
                     val v = reveal.value
                     val k = (0.6f + 0.4f * v) * pressScale
                     scaleX = k
@@ -268,7 +271,7 @@ private fun ProfileHero(state: DashboardState, username: String, achievements: B
                 contentAlignment = Alignment.Center,
             ) {
                 if (avatar.isNotEmpty()) {
-                    Box(Modifier.size(56.dp).clip(cookie)) { M3NetImage(url = avatar, size = 56.dp, seed = name) }
+                    Box(Modifier.size(64.dp).clip(cookie)) { M3NetImage(url = avatar, size = 64.dp, seed = name) }
                 } else {
                     Icon(Icons.Rounded.Person, null, tint = sc.onPrimary, modifier = Modifier.size(32.dp))
                 }
@@ -276,9 +279,22 @@ private fun ProfileHero(state: DashboardState, username: String, achievements: B
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(nick.ifEmpty { name }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = sc.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val realName = user?.realName.orEmpty()
+                val sub = when {
+                    nick.isNotEmpty() && nick != name -> "@$name"
+                    realName.isNotEmpty() && realName != nick.ifEmpty { name } -> realName
+                    else -> ""
+                }
+                if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = sc.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val country = user?.country.orEmpty().takeIf { it.isNotEmpty() && it != "None" }
                 Text(
-                    (if (nick.isNotEmpty() && nick != name) "@$name · " else "") + "${fmtFull(total)} scrobbles",
-                    style = MaterialTheme.typography.bodyMedium, color = sc.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    listOfNotNull("${fmtFull(total)} scrobbles", country).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = sc.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                val reg = user?.registeredAt ?: 0L
+                if (reg > 0) Text(
+                    L.memberSince(com.sanobld.laststats.core.fmtDateDmy(reg * 1000)),
+                    style = MaterialTheme.typography.bodySmall, color = sc.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             Box(
@@ -330,6 +346,48 @@ private fun MenuNavRow(row: MenuRow, first: Boolean, last: Boolean, onClick: () 
                 if (row.badge > 9) "9+" else "${row.badge}",
                 Modifier.clip(RoundedCornerShape(12.dp)).background(sc.primary).padding(horizontal = 8.dp, vertical = 2.dp),
                 color = sc.onPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+/** A shortcut tile of the grid: a connected Metrolist tile, its primary icon over the label, rounder while pressed. */
+@Composable
+private fun MenuTileView(t: MenuRow, modifier: Modifier, top: Boolean, bottom: Boolean, start: Boolean, end: Boolean, onClick: () -> Unit) {
+    val sc = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val big = 24.dp
+    val small = 6.dp
+    val spec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
+    fun corner(outer: Boolean) = if (pressed || outer) big else small
+    val ts by androidx.compose.animation.core.animateDpAsState(corner(top && start), spec, label = "ts")
+    val te by androidx.compose.animation.core.animateDpAsState(corner(top && end), spec, label = "te")
+    val bs by androidx.compose.animation.core.animateDpAsState(corner(bottom && start), spec, label = "bs")
+    val be by androidx.compose.animation.core.animateDpAsState(corner(bottom && end), spec, label = "be")
+    val shape = RoundedCornerShape(topStart = ts, topEnd = te, bottomStart = bs, bottomEnd = be)
+    val container by animateColorAsState(if (pressed) sc.surfaceContainerHighest else sc.surfaceContainer, label = "tile")
+    val tint = if (t.danger) sc.error else sc.primary
+    Box(
+        modifier.heightIn(min = 92.dp).clip(shape).background(container)
+            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box {
+                Icon(t.icon, null, tint = tint, modifier = Modifier.size(28.dp))
+                if (t.badge > 0) {
+                    Text(
+                        if (t.badge > 9) "9+" else "${t.badge}",
+                        Modifier.align(Alignment.TopEnd).padding(start = 24.dp).clip(RoundedCornerShape(12.dp)).background(sc.primary).padding(horizontal = 5.dp),
+                        color = sc.onPrimary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Text(
+                t.label, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelMedium, color = if (t.danger) sc.error else sc.onSurface,
             )
         }
     }

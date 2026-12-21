@@ -2473,6 +2473,9 @@
     "tx_yrm_days": "{n} giorni",
     "tx_yrm_active": "{n} giorni su {t}",
     "tx_yrm_best_month": "Mese più intenso",
-    "tx_yrm_peak_hour": "Ora di punta"
+    "tx_yrm_peak_hour": "Ora di punta",
+    "tx_dev_enable": "Collega i miei dispositivi",
+    "tx_dev_enable_s": "Se disattivata, questo dispositivo non compare più sul Wi-Fi e non riceve nulla",
+    "tx_dev_off": "Disattivata"
   }
 }

@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.search
 
+import com.sanobld.laststats.ui.theme.leaveOnOutsideTouch
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.rounded.Headphones
@@ -178,7 +179,7 @@ private fun SearchBar(state: SearchState, vm: SearchViewModel, focus: FocusReque
                 cursorBrush = SolidColor(s.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { vm.submit(state.query); focusManager.clearFocus() }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).leaveOnOutsideTouch(),
             )
         }
         if (state.searching) {
@@ -299,7 +300,7 @@ private fun Results(state: SearchState, vm: SearchViewModel, onOpen: (SearchHit)
                     item(key = "best") { BestCard(state, order.first(), vm, onOpen) }
                     if (state.local.isNotEmpty()) {
                         item(key = "lib_title") { SectionTitle(tx("sr_in_library")) }
-                        itemsIndexed(state.local, key = { _, it -> "lib_${it.key}" }) { i, h ->
+                        itemsIndexed(state.local.distinctBy { it.key }, key = { _, it -> "lib_${it.key}" }) { i, h ->
                             com.sanobld.laststats.ui.theme.M3Reveal(delayMs = (i * 30).coerceAtMost(150)) { HitRow(h, onOpen = onOpen) }
                         }
                     }
@@ -314,7 +315,7 @@ private fun Results(state: SearchState, vm: SearchViewModel, onOpen: (SearchHit)
                                 },
                             )
                         }
-                        itemsIndexed(state.all[c].orEmpty(), key = { _, it -> "r_${it.key}" }) { i, h ->
+                        itemsIndexed(state.all[c].orEmpty().distinctBy { it.key }, key = { _, it -> "r_${it.key}" }) { i, h ->
                             com.sanobld.laststats.ui.theme.M3Reveal(delayMs = (i * 30).coerceAtMost(240)) {
                                 HitRow(h, fav = h.name in state.favProfiles, onFav = { vm.toggleFav(h.name) }, onOpen = onOpen)
                             }
@@ -329,8 +330,9 @@ private fun Results(state: SearchState, vm: SearchViewModel, onOpen: (SearchHit)
                         .distinctUntilChanged().collect { if (it) vm.loadMore() }
                 }
                 LazyColumn(Modifier.fillMaxSize(), ls, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
-                    items(state.results.size, key = { "m_${state.results[it].key}" }) { i ->
-                        val h = state.results[i]
+                    val rows = state.results.distinctBy { it.key }
+                    items(rows.size, key = { "m_${rows[it].key}" }) { i ->
+                        val h = rows[i]
                         com.sanobld.laststats.ui.theme.M3Reveal(delayMs = if (i < 10) i * 30 else 0) { HitRow(
                             h, rank = if (h.cat == SearchTab.PROFILES) "" else "${i + 1}", showListeners = h.cat == SearchTab.ARTISTS,
                             fav = h.name in state.favProfiles, onFav = { vm.toggleFav(h.name) }, onOpen = onOpen,
@@ -473,7 +475,7 @@ private fun Home(state: SearchState, vm: SearchViewModel, q: String, onOpen: (Se
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
         if (state.local.isNotEmpty()) {
             item(key = "lib_title") { SectionTitle(tx("sr_in_library")) }
-            items(state.local, key = { "lib_${it.key}" }) { h ->
+            items(state.local.distinctBy { it.key }, key = { "lib_${it.key}" }) { h ->
                 Box(Modifier.animateItem()) { HitRow(h, onOpen = onOpen) }
             }
         }

@@ -14,28 +14,34 @@ import org.jetbrains.compose.resources.Font
 private fun TextStyle.with(family: FontFamily): TextStyle = copy(fontFamily = family)
 
 /**
- * Title families cut from the variable Google Sans Flex, at the weights Metrolist's typography uses
- * (Bold display and headline styles), plus the heavy cuts of the Wrapped posters.
+ * Expressive families cut from the variable Google Sans Flex (same axes as Tomato):
+ * [display] wide, black and slightly rounded for big titles and numbers, [headline] a bit
+ * narrower for page and section titles.
  */
 class ExpressiveFonts(val display: FontFamily, val headline: FontFamily)
 
 @Composable
 fun rememberExpressiveFonts(): ExpressiveFonts {
-    // Metrolist's titles: plain Google Sans at its normal width, Bold, with the heavier cuts the Wrapped posters ask
-    // for (ExtraBold, Black). Each weight is its own instance of the variable font, so none is a fake bold.
-    @Composable fun cut(w: Int) = Font(
+    // Declared at the weight they draw, so a Bold or Black request never adds a fake bold on top.
+    val display = Font(
         Res.font.google_sans_flex,
-        FontWeight(w),
-        variationSettings = FontVariation.Settings(FontVariation.weight(w), FontVariation.width(100f)),
+        FontWeight.Black,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(900),
+            FontVariation.width(112.5f),
+            FontVariation.Setting("ROND", 35f),
+        ),
     )
-    val bold = cut(700)
-    val extra = cut(800)
-    val black = cut(900)
-    val medium = cut(500)
-    return remember(bold, extra, black, medium) {
-        val family = FontFamily(medium, bold, extra, black)
-        ExpressiveFonts(family, family)
-    }
+    val headline = Font(
+        Res.font.google_sans_flex,
+        FontWeight.ExtraBold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(780),
+            FontVariation.width(106f),
+            FontVariation.Setting("ROND", 60f),
+        ),
+    )
+    return remember(display, headline) { ExpressiveFonts(FontFamily(display), FontFamily(headline)) }
 }
 
 /**

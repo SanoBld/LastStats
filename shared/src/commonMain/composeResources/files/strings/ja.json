@@ -2460,6 +2460,9 @@
     "tx_yrm_days": "{n} 日",
     "tx_yrm_active": "{t} 日中 {n} 日",
     "tx_yrm_best_month": "最も聴いた月",
-    "tx_yrm_peak_hour": "ピーク時間"
+    "tx_yrm_peak_hour": "ピーク時間",
+    "tx_dev_enable": "デバイス間の接続",
+    "tx_dev_enable_s": "オフにすると、このデバイスはWi-Fi上に表示されず、何も受信しません",
+    "tx_dev_off": "オフ"
   }
 }

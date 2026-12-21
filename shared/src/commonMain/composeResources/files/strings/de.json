@@ -2473,6 +2473,9 @@
     "tx_yrm_days": "{n} Tage",
     "tx_yrm_active": "{n} von {t} Tagen",
     "tx_yrm_best_month": "Stärkster Monat",
-    "tx_yrm_peak_hour": "Stoßzeit"
+    "tx_yrm_peak_hour": "Stoßzeit",
+    "tx_dev_enable": "Geräte verbinden",
+    "tx_dev_enable_s": "Aus: Dieses Gerät ist im WLAN nicht mehr sichtbar und empfängt nichts",
+    "tx_dev_off": "Ausgeschaltet"
   }
 }

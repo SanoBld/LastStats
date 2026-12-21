@@ -53,7 +53,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.sanobld.laststats.core.M3Haptic
 import com.sanobld.laststats.core.rememberHaptics
 import com.sanobld.laststats.ui.theme.LocalReducedMotion
@@ -172,8 +171,7 @@ fun M3MorphSurface(
     val shape = animateM3Shape(if (isDown) pressed else rest)
     // In an M3PressRow the block widens when pressed instead of shrinking
     val inRow = LocalInPressRow.current
-    // Pressed: grows over its neighbours (Metrolist), unless an M3PressRow already widens it
-    val grow by animateFloatAsState(if (isDown && !inRow && pressedScale < 1f) 1f else 0f, motionSpatial(), label = "grow")
+    val scale by animateFloatAsState(if (isDown && !inRow) pressedScale else restScale, motionSpatial(), label = "scale")
     val bg by animateColorAsState(color, motionEffects<Color>(colorMs), label = "bg")
     val tap = if (onClick != null) {
         Modifier.m3Tap(
@@ -189,11 +187,9 @@ fun M3MorphSurface(
     }
     Box(
         modifier
-            .zIndex(if (grow > 0f) 1f else 0f)
             .graphicsLayer {
-                val k = restScale * (1f + com.sanobld.laststats.ui.theme.pressGrowth(size.width, size.height, 10.dp.toPx()) * grow)
-                scaleX = k
-                scaleY = k
+                scaleX = scale
+                scaleY = scale
             }
             .then(if (height != null) Modifier.height(height) else Modifier)
             .then(tap)

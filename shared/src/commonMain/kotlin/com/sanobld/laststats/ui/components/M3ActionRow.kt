@@ -48,7 +48,7 @@ import com.sanobld.laststats.ui.theme.M3Switcher
 import com.sanobld.laststats.ui.theme.m3Clickable
 import com.sanobld.laststats.core.rememberHaptics
 
-/** Round cookie button (56 dp), for example the heart. Off is a circle, on is a vivid cookie. */
+/** Round cookie button (76 × 56 dp pill), for example the heart. Off is a circle, on is a vivid cookie. */
 @Composable
 fun M3CircleButton(
     icon: ImageVector,
@@ -82,7 +82,7 @@ fun M3CircleButton(
     val stadium = RoundedCornerShape(percent = 50)
     Box(
         modifier
-            .width(56.dp)
+            .width(76.dp)
             .height(56.dp)
             .alpha(if (onTap == null) 0.6f else 1f)
             .semantics {
@@ -112,7 +112,7 @@ fun M3CircleButton(
             if (ic == null) {
                 M3Spinner(Modifier.size(20.dp), color = fg)
             } else {
-                Icon(ic, null, tint = fg, modifier = Modifier.size(26.dp))
+                Icon(ic, null, tint = fg, modifier = Modifier.size(30.dp))
             }
         }
     }
@@ -263,11 +263,10 @@ fun M3ActionRow(
     pill: (@Composable () -> Unit)? = null,
 ) {
     if (circle == null && pill == null) return
-    // As wide as the two buttons want (the pill is no longer stretched over the whole width): still wider than
-    // the round button, and the pressed one grows further while the other gives way
-    // Centred, like Metrolist's play / shuffle pair
-    M3PressRow(modifier.fillMaxWidth(), spacing = 8.dp, expandedRatio = 0.25f, minGrowth = 24.dp, fill = false) {
+    // The pill takes the whole width; the round button keeps its size. The pressed one widens, the other
+    // gives a little room (never squashed), like Metrolist's play / shuffle pair
+    M3PressRow(modifier.fillMaxWidth(), spacing = 8.dp, expandedRatio = 0.12f, minGrowth = 18.dp, maxShrink = 0.25f) {
         if (circle != null) Box(Modifier.ownWidth(), propagateMinConstraints = true) { circle() }
-        if (pill != null) Box(Modifier.ownWidth(), propagateMinConstraints = true) { pill() }
+        if (pill != null) Box(Modifier.weight(1f), propagateMinConstraints = true) { pill() }
     }
 }

@@ -137,7 +137,7 @@ fun UpdateHistoryPage(nav: NavController) {
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(shown, key = { it.version }) { r ->
+                            items(shown.distinctBy { it.version }, key = { it.version }) { r ->
                                 val isLatest = shown.firstOrNull() === r && query.isEmpty() && filter == "all"
                                 ReleaseCard(
                                     r = r,

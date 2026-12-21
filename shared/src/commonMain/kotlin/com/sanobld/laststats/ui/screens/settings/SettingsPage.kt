@@ -281,16 +281,36 @@ fun SettingsPage(onBack: (() -> Unit)? = null) {
         SettingsLogic.matches(q, listOf(c.title(), c.subtitle()) + c.keywords)
     }
     // Every text of every settings page (index built at compile time), so a new setting is found too
-    val deep = remember(q, localeCode) { deepSearch(q) }
+    // Pages this device doesn't have (battery saver on a computer) are left out
+    val deep = remember(q, localeCode) { deepSearch(q).filter { h -> h.route == "connections" || cards.any { it.id == h.route } } }
 
     // Metrolist's settings home: a large collapsing title, the search field, then the pages in titled
     // groups of connected rows (plain icon, title, summary, chevron). Wide screens keep one centred column.
-    com.sanobld.laststats.ui.components.PageScaffold(title = L.settingsTitle, onBack = onBack) { pad ->
+    // The app's own settings title (back button + bold title in the accent colour), as before
+    Box(Modifier.fillMaxSize().statusBarsPadding()) {
+        val pad = PaddingValues(0.dp)
         val groups = filtered.groupBy { it.group }
+        // The field stays out of the list: a focused text field inside a lazy list whose items change
+        // under it as you type is fragile on Android (keyboard + bring-into-view), and it stays in reach
+        Column(Modifier.fillMaxSize().padding(top = pad.calculateTopPadding() + 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.settingsColumn().padding(top = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                com.sanobld.laststats.ui.components.M3BackButton(onBack)
+                Spacer(Modifier.width(12.dp))
+            }
+            Text(L.settingsTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.primary)
+        }
+        Box(Modifier.settingsColumn()) {
+            M3SearchField(
+                hint = tx("ui_search_settings"),
+                onChanged = { query = it },
+                padding = PaddingValues(0.dp),
+            )
+        }
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(
-                top = pad.calculateTopPadding() + 4.dp,
+                top = 12.dp,
                 bottom = 24.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current + pad.calculateBottomPadding(),
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -298,13 +318,7 @@ fun SettingsPage(onBack: (() -> Unit)? = null) {
         ) {
             item(key = "search") {
                 Column(Modifier.settingsColumn()) {
-                    M3SearchField(
-                        hint = tx("ui_search_settings"),
-                        onChanged = { query = it },
-                        padding = PaddingValues(0.dp),
-                    )
                     if (q.isNotEmpty()) {
-                        Spacer(Modifier.height(12.dp))
                         QuickResults(
                             q = q,
                             widgetTint = widgetTint,
@@ -395,6 +409,7 @@ fun SettingsPage(onBack: (() -> Unit)? = null) {
                     }
                 }
             }
+        }
         }
     }
 }

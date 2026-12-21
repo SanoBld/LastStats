@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.components
 
+import com.sanobld.laststats.ui.theme.leaveOnOutsideTouch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -159,7 +160,7 @@ fun M3SearchField(
             text = it
             onChanged(it)
         },
-        modifier = modifier.fillMaxWidth().padding(padding),
+        modifier = modifier.fillMaxWidth().padding(padding).then(Modifier.leaveOnOutsideTouch()),
         singleLine = true,
         placeholder = { Text(hint) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },

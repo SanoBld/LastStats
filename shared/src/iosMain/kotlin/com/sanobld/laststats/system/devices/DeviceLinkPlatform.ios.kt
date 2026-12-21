@@ -10,6 +10,9 @@ actual object DeviceLinkPlatform {
 
     // Not yet: iOS needs CoreBluetooth and the multicast entitlement. QR codes and direct links work.
     actual val radio: NearbyRadio? = null
+
+    // The route trick of DeviceLink.localIp() answers on iOS
+    actual fun lanAddress(): String? = null
 }
 
 @Composable

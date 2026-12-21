@@ -94,6 +94,8 @@ fun M3PressRow(
     minGrowth: Dp = 12.dp,
     /** False: the row is as wide as its children want (not the whole width), and the pressed child widens outwards. */
     fill: Boolean = true,
+    /** The most a neighbour gives way, as a share of its width (Metrolist: a little, never squashed). */
+    maxShrink: Float = 0.18f,
     content: @Composable M3PressRowScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -147,7 +149,9 @@ fun M3PressRow(
         for (i in 0 until n) if (!slots[i].fixed) {
             base[i] = if (weightSum > 0f) free * slots[i].weight / weightSum else 0f
         }
-        // 2. The pressed child grows, the others give room in proportion to their width (never below half)
+        // 2. The pressed child grows. Its neighbours give a little room (never more than [maxShrink] of their width,
+        //    so they don't get squashed); in a row that hugs its content the rest of the growth goes outwards
+        //    (there is room around), in a full row the pressed child only takes what its neighbours can give.
         val widths = base.copyOf()
         if (n > 1) {
             val min = minGrowth.toPx()
@@ -155,16 +159,11 @@ fun M3PressRow(
                 val t = state.anims[p].value
                 if (t <= 0.001f && t >= -0.001f) continue
                 val grow = maxOf(base[p] * expandedRatio, min) * t
-                if (!fill) {
-                    // Hugging row: the pressed child widens outwards, its neighbours keep their size
-                    widths[p] += grow
-                    continue
-                }
                 val othersSum = (0 until n).filter { it != p }.sumOf { base[it].toDouble() }.toFloat()
-                if (othersSum <= 0f) continue
-                val take = grow.coerceAtMost(othersSum * 0.5f)
-                widths[p] += take
-                for (o in 0 until n) if (o != p) widths[o] -= take * base[o] / othersSum
+                val canGive = othersSum * maxShrink * kotlin.math.abs(t).coerceAtMost(1f)
+                val take = if (fill) grow.coerceAtMost(canGive) else (grow * 0.5f).coerceAtMost(canGive)
+                widths[p] += if (fill) take else grow
+                if (othersSum > 0f) for (o in 0 until n) if (o != p) widths[o] -= take * base[o] / othersSum
             }
         }
         // 3. Whole pixels that add up exactly to the row

@@ -154,6 +154,9 @@ object DeviceLink {
     private val pairedPref = StringPref("dl_paired")
     /** Sends the theme to the paired devices as soon as it changes, and applies theirs. */
     val autoThemePref = BoolPref("dl_auto_theme", true)
+
+    /** The whole feature: off, nothing listens, nothing is sent and the device is not visible. */
+    val enabledPref = BoolPref("dl_enabled", true)
     /** Meet mode: the owner's Last.fm name is announced to people around. Never kept on between launches. */
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -213,15 +216,19 @@ object DeviceLink {
         _paired.value = readPaired()
         lastThemeSig = BackupService.themeSignature()
         scope.launch {
-            combine(AppVisibility.visible, holders, _paired, settings.flow(autoThemePref)) { visible, h, p, auto ->
-                visible && (h.isNotEmpty() || (p.isNotEmpty() && auto))
+            combine(AppVisibility.visible, holders, _paired, settings.flow(autoThemePref), settings.flow(enabledPref)) { visible, h, p, auto, enabled ->
+                enabled && visible && (h.isNotEmpty() || (p.isNotEmpty() && auto))
             }.distinctUntilChanged().collectLatest { on -> if (on) startEngine() else stopEngine() }
+        }
+        // Turned off: the meet radio stops too
+        scope.launch {
+            settings.flow(enabledPref).distinctUntilChanged().collect { if (!it && _meet.value) setMeet(false) }
         }
         // Theme changed here: send it to the paired devices that are around
         scope.launch {
             // Only while the app is open, with a paired device and the option on: nothing runs in the background
-            combine(AppVisibility.visible, _paired, settings.flow(autoThemePref)) { visible, p, auto ->
-                visible && auto && p.isNotEmpty()
+            combine(AppVisibility.visible, _paired, settings.flow(autoThemePref), settings.flow(enabledPref)) { visible, p, auto, enabled ->
+                enabled && visible && auto && p.isNotEmpty()
             }.distinctUntilChanged().collectLatest { on ->
                 if (!on) return@collectLatest
                 while (isActive) {
@@ -600,6 +607,9 @@ object DeviceLink {
 
     /** The address of this device on the local network: the route a datagram would take (nothing is sent). */
     suspend fun localIp(): String? {
+        // The address of the Wi-Fi / Ethernet card first: the "route to the internet" trick below fails on some
+        // phones (no route without mobile data, IPv6 only, VPN), which showed "no local network" on a working Wi-Fi
+        DeviceLinkPlatform.lanAddress()?.let { return it }
         val sel = selector ?: return null
         return try {
             aSocket(sel).udp().connect(InetSocketAddress("8.8.8.8", 53)).use { s ->
@@ -671,6 +681,9 @@ expect object DeviceLinkPlatform {
 
     /** Bluetooth "meet" radio, or null when this platform has none. */
     val radio: NearbyRadio?
+
+    /** This device's IPv4 address on the local network (Wi-Fi or Ethernet), or null when it can't tell. */
+    fun lanAddress(): String?
 }
 
 /** Finds people around over Bluetooth Low Energy while meet mode is on. */

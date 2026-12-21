@@ -11,6 +11,7 @@ import com.sanobld.laststats.core.LocaleManager
 import com.sanobld.laststats.ui.components.M3OverlayHost
 import com.sanobld.laststats.ui.navigation.AppNavigation
 import com.sanobld.laststats.ui.theme.LastStatsTheme
+import com.sanobld.laststats.ui.theme.dismissFocusOnOutsideTouch
 
 /**
  * Root of the app on every platform (phone, tablet, desktop, iPhone).
@@ -25,7 +26,8 @@ fun App(frame: @Composable (content: @Composable () -> Unit) -> Unit = { it() })
     key(language) {
         LastStatsTheme {
             frame {
-                Box(Modifier.fillMaxSize()) {
+                // A touch outside the field being typed in leaves it (the keyboard doesn't come back by itself)
+                Box(Modifier.fillMaxSize().dismissFocusOnOutsideTouch()) {
                     AppNavigation()
                     // Bubble menu, confetti, snackbar and update sheet float above every page
                     M3OverlayHost()

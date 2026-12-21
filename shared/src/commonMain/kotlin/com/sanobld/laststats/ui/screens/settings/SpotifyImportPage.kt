@@ -111,7 +111,8 @@ fun SpotifyImportPage(nav: NavController) {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
+                // Also a very big export on a phone short of memory: a message instead of a crash
                 error = tx("spi_error")
             }
             busy = false

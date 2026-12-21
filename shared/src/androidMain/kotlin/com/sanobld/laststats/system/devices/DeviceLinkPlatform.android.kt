@@ -40,6 +40,18 @@ actual object DeviceLinkPlatform {
     }
 
     actual val radio: NearbyRadio? = BleRadio
+
+    actual fun lanAddress(): String? = runCatching {
+        // Private IPv4 of an interface that is up (192.168.x, 10.x, 172.16-31.x), Wi-Fi / Ethernet before the others
+        val cards = java.net.NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+            .filter { it.isUp && !it.isLoopback && !it.isVirtual && !it.isPointToPoint }
+            .sortedBy { n -> val nm = n.name.lowercase(); if (nm.startsWith("wlan") || nm.startsWith("en") || nm.startsWith("eth") || nm.startsWith("wl")) 0 else 1 }
+        cards.asSequence()
+            .flatMap { it.inetAddresses.toList().asSequence() }
+            .filterIsInstance<java.net.Inet4Address>()
+            .firstOrNull { it.isSiteLocalAddress }
+            ?.hostAddress
+    }.getOrNull()
 }
 
 /** Bluetooth Low Energy meet radio: a service UUID in the advert, "LS" + the Last.fm name in the scan response. */

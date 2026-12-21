@@ -108,6 +108,7 @@ fun DevicesPage(nav: NavController) {
     val running by DeviceLink.running.collectAsState()
     val meet by DeviceLink.meet.collectAsState()
     val autoTheme by settings.collectAsState(DeviceLink.autoThemePref)
+    val enabled by settings.collectAsState(DeviceLink.enabledPref)
     val username by settings.collectAsState(com.sanobld.laststats.data.local.Prefs.username)
     var renaming by remember { mutableStateOf(false) }
     var showQr by remember { mutableStateOf(false) }
@@ -122,8 +123,19 @@ fun DevicesPage(nav: NavController) {
             iconOn = Icons.Rounded.WifiTethering,
             iconOff = Icons.Rounded.Devices,
             title = DeviceLink.deviceName,
-            subtitle = if (running) tx("dev_visible") else tx("dev_offline"),
+            subtitle = if (!enabled) tx("dev_off") else if (running) tx("dev_visible") else tx("dev_offline"),
         )
+
+        // The whole feature can be turned off: nothing listens on the Wi-Fi then
+        SettingsSection(tx("dev_title"), footer = tx("dev_enable_s")) {
+            row {
+                SettingSwitchRow(
+                    Icons.Rounded.Devices, tx("dev_enable"), enabled,
+                    { settings.put(DeviceLink.enabledPref, it) },
+                )
+            }
+        }
+        if (!enabled) return@SettingsPageFrame
 
         SettingsSection(tx("dev_this")) {
             row {
@@ -386,11 +398,12 @@ private fun QrDialog(onDismiss: () -> Unit) {
                 Spacer(Modifier.height(16.dp))
                 val p = payload
                 Box(
-                    Modifier.size(236.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainerHighest).padding(18.dp),
+                    // Black on white whatever the theme: many scanners can't read a light-on-dark code
+                    Modifier.size(236.dp).clip(RoundedCornerShape(28.dp)).background(if (payload != null) androidx.compose.ui.graphics.Color.White else scheme.surfaceContainerHighest).padding(18.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     when {
-                        p != null -> QrCode(p, scheme.onSurface, Modifier.size(200.dp))
+                        p != null -> QrCode(p, androidx.compose.ui.graphics.Color.Black, Modifier.size(200.dp))
                         failed -> Text(tx("dev_no_network"), textAlign = TextAlign.Center)
                         else -> M3LoadingIndicator(size = 48.dp, color = scheme.primary)
                     }
@@ -549,11 +562,11 @@ fun SetupLinkDialog(onDismiss: () -> Unit, onSignedIn: () -> Unit) {
                     }
                     val scheme = MaterialTheme.colorScheme
                     Box(
-                        Modifier.size(220.dp).clip(RoundedCornerShape(28.dp)).background(scheme.surfaceContainerHighest).padding(16.dp),
+                        Modifier.size(220.dp).clip(RoundedCornerShape(28.dp)).background(if (payload != null) androidx.compose.ui.graphics.Color.White else scheme.surfaceContainerHighest).padding(16.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         val p = payload
-                        if (p != null) QrCode(p, scheme.onSurface, Modifier.size(188.dp)) else M3LoadingIndicator(size = 44.dp, color = scheme.primary)
+                        if (p != null) QrCode(p, androidx.compose.ui.graphics.Color.Black, Modifier.size(188.dp)) else M3LoadingIndicator(size = 44.dp, color = scheme.primary)
                     }
                 }
                 code?.let {

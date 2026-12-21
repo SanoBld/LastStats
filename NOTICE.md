@@ -25,8 +25,8 @@ versions are under GPL-3.0.
   The settings home (grouped sections, `SettingsNavigationRow`), the carousel edge margins, the Wrapped poster
   palettes and drifting backdrop (`YearRecapPoster.kt`, from `WrappedPalette` / `WrappedBackdrop`) are adapted from it.
   The Wrapped poster patterns, stickers, pills, shaped artworks and chapters (`YearRecapMetro.kt`,
-  `YearRecapMetroSlides.kt`, from `WrappedVisuals` / `WrappedScreen`), the profile menu (`ProfileMenu.kt`, from
-  `AccountMenu`) and the typography scale are adapted from it.
+  `YearRecapMetroSlides.kt`, from `WrappedVisuals` / `WrappedScreen`) and the look of the profile menu (`ProfileMenu.kt`, from
+  `AccountMenu`) are adapted from it.
 - [Tomato](https://github.com/nsh07/tomato) — Copyright (C) 2026 Nishant Mishra, GPL-3.0.
   The floating tab bar, the segmented settings rows and the expressive title font settings follow it.
 - LastStats (Flutter version) — Copyright (C) 2026 Sano Bld, GPL-3.0. The year recap, its music pulse

@@ -35,20 +35,13 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 
 /** How strong the "pressed" fill is. It fills the exact shape of the widget. */
 const val PRESS_ALPHA = 0.12f
 
-/** Kept for callers: a pressed tappable now grows (see [pressGrowth]). */
+/** Scale of a tappable while pressed (1 = no bounce). */
 const val BOUNCE_SCALE = 0.97f
-
-/** How much a pressed element grows: [px] more on its smaller side, at most 8 %, at least 2 %. */
-fun pressGrowth(width: Float, height: Float, px: Float): Float {
-    val side = minOf(width, height).coerceAtLeast(1f)
-    return (px / side).coerceIn(0.02f, 0.08f)
-}
 
 /** Default corner of a tappable that gets no shape. */
 val PressRadius = 16.dp
@@ -129,23 +122,17 @@ fun Modifier.m3Clickable(
     val reduced = LocalReducedMotion.current
     // In an M3PressRow the button widens when pressed instead of shrinking
     val canBounce = bounce && enabled && !com.sanobld.laststats.ui.components.LocalInPressRow.current
-    // Metrolist / M3 Expressive: what is pressed takes more room (it grows over its neighbours, by about
-    // 10 dp whatever its size), instead of shrinking away from the finger
-    val grow by animateFloatAsState(
-        targetValue = if (pressed && canBounce && !reduced) 1f else 0f,
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && canBounce && !reduced) bounceScale else 1f,
         animationSpec = M3Motion.spatialFast(),
-        label = "grow",
+        label = "bounce",
     )
     val indication = androidx.compose.material3.ripple()
     val bounds = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
     this
-        .zIndex(if (grow > 0f) 1f else 0f)
         .graphicsLayer {
-            if (grow > 0f) {
-                val g = pressGrowth(size.width, size.height, 10.dp.toPx())
-                scaleX = 1f + g * grow
-                scaleY = 1f + g * grow
-            }
+            scaleX = scale
+            scaleY = scale
         }
         .clip(shape)
         .then(if (captureOrigin) Modifier.onGloballyPositioned { bounds[0] = it.boundsInRoot() } else Modifier)

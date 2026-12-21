@@ -2473,6 +2473,9 @@
     "tx_yrm_days": "{n} дн.",
     "tx_yrm_active": "{n} из {t} дней",
     "tx_yrm_best_month": "Самый активный месяц",
-    "tx_yrm_peak_hour": "Час пик"
+    "tx_yrm_peak_hour": "Час пик",
+    "tx_dev_enable": "Связь между устройствами",
+    "tx_dev_enable_s": "Если выключено, устройство не видно в Wi-Fi и ничего не получает",
+    "tx_dev_off": "Выключено"
   }
 }

@@ -2473,6 +2473,9 @@
     "tx_yrm_days": "{n} days",
     "tx_yrm_active": "{n} of {t} days",
     "tx_yrm_best_month": "Busiest month",
-    "tx_yrm_peak_hour": "Peak hour"
+    "tx_yrm_peak_hour": "Peak hour",
+    "tx_dev_enable": "Link my devices",
+    "tx_dev_enable_s": "When off, this device no longer shows up on the Wi-Fi and receives nothing",
+    "tx_dev_off": "Turned off"
   }
 }

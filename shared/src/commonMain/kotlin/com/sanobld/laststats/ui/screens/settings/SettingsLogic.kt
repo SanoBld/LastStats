@@ -43,12 +43,15 @@ object SettingsLogic {
         val q = fold(query.trim())
         if (q.length < 2) return false
         val t = fold(text)
-        return q.split(Regex("\\s+")).all { t.contains(it) }
+        return q.split(spacesRx).all { t.contains(it) }
     }
 
     /** A string of the app as shown in a search result: placeholders and line breaks out. */
     fun cleanLabel(s: String): String =
-        s.replace(Regex("\\{[^}]*}"), "").replace(Regex("\\s+"), " ").trim().trim(':', '·', '-', ' ')
+        s.replace(placeholderRx, "").replace(spacesRx, " ").trim().trim(':', '·', '-', ' ')
+
+    private val placeholderRx = Regex("\\{[^}]*}")
+    private val spacesRx = Regex("\\s+")
 
     /** Drops unknown ids and adds the missing ones at the end. */
     fun migrateSectionOrder(saved: List<String>?): List<String> {

@@ -2468,6 +2468,9 @@
     "tx_yrm_days": "{n} أيام",
     "tx_yrm_active": "{n} من {t} يومًا",
     "tx_yrm_best_month": "الشهر الأكثر نشاطًا",
-    "tx_yrm_peak_hour": "ساعة الذروة"
+    "tx_yrm_peak_hour": "ساعة الذروة",
+    "tx_dev_enable": "ربط أجهزتي",
+    "tx_dev_enable_s": "عند الإيقاف، لا يظهر هذا الجهاز على شبكة Wi-Fi ولا يستقبل شيئًا",
+    "tx_dev_off": "متوقف"
   }
 }

@@ -2460,6 +2460,9 @@
     "tx_yrm_days": "{n} 天",
     "tx_yrm_active": "{t} 天中的 {n} 天",
     "tx_yrm_best_month": "最忙碌的月份",
-    "tx_yrm_peak_hour": "高峰时段"
+    "tx_yrm_peak_hour": "高峰时段",
+    "tx_dev_enable": "设备互联",
+    "tx_dev_enable_s": "关闭后，此设备不再出现在 Wi-Fi 上，也不接收任何内容",
+    "tx_dev_off": "已关闭"
   }
 }

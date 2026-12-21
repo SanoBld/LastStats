@@ -99,6 +99,8 @@ class SearchViewModel(
             .filter { tab == SearchTab.ALL || it.cat == tab }
             .filter { SearchEngine.match(it.name, q) >= 50 || (it.artist.isNotEmpty() && SearchEngine.match("${it.artist} ${it.name}", q) >= 50) }
             .sortedByDescending { SearchEngine.relevance(it, q) }
+            // Merged sources (Last.fm, ListenBrainz, Spotify import) can list the same item twice: one key per row
+            .distinctBy { it.key }
             .take(5).toList()
     }
 
