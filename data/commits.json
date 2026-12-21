@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-21T11:55:18Z",
+  "updated": "2026-12-21T12:15:23Z",
   "commits": [
+    {
+      "sha": "ab9c42091c697fe6a9bc76e201799a5c29497656",
+      "message": "feat: Enhance Wrapped experience and UI consistency\n\n- Wrapped: every slide now fits on one screen, eliminating scrolling and adopting Metrolist's sticker and big title style.\n- Wrapped: stickers, pills, and charts now inherit colors from the full-screen background picture.\n- Introduced rounded bars in Wrapped charts for a softer visual appeal.\n- Unified page button layout: buttons are now consistently placed on the left next to Back, maintaining equal distance from the edge across all pages.\n- Buttons grouped together for a cohesive look (Charts, zoom, filters, Wrapped share).\n- Improved M3AppBar and M3PageHeader for better button alignment and spacing.\n- Added m3GroupShape function for connected button styling.\n- Adjusted button sizes and shapes in various screens for a more uniform appearance.\n- Implemented YrImageScheme for slides to match colors with the background artwork.\n- Refined YearRecap components for better visual integration with the overall theme.",
+      "date": "2026-12-21T12:14:47Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/ab9c42091c697fe6a9bc76e201799a5c29497656",
+      "tags": []
+    },
     {
       "sha": "fff1e03ce10e0a08df1ad511a7805356cbe4769a",
       "message": "Refactor dialog buttons and loading indicators across settings and recap screens\n\n- Introduced M3DialogButtons component for consistent dialog button styling in AccountPage, ApiPage, BackupPage, CachePage, ConnectionsPage, DevicesPage, MergePage, NotificationsPage, PriorityPage, SettingsHelpers, and SpotifyImportPage.\n- Replaced existing button implementations with M3DialogButtons for improved UI consistency and maintainability.\n- Added M3BusyCard component to display loading states in BackupPage, MergePage, NotificationsPage, and SpotifyImportPage, enhancing user feedback during long operations.\n- Implemented yrScrollGuard modifier in YearRecapParts to manage swipe gestures and scrolling behavior in YrSlide and YrHeroSlide.\n- Enhanced color contrast handling in YearRecapPoster for better accessibility.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/bdafcd096f0c89d892355df58fba4ac108495d38",
-      "tags": []
-    },
-    {
-      "sha": "5b6b4a87dcbf4ced738a0ac109eaab9398698b6c",
-      "message": "feat: ajout d'un sélecteur de couleur avec options de mémorisation et aléatoire",
-      "date": "2026-10-12T11:00:02Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/5b6b4a87dcbf4ced738a0ac109eaab9398698b6c",
       "tags": []
     }
   ]
