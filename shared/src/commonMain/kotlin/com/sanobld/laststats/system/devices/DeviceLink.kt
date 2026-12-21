@@ -159,7 +159,12 @@ object DeviceLink {
     val enabledPref = BoolPref("dl_enabled", true)
     /** Meet mode: the owner's Last.fm name is announced to people around. Never kept on between launches. */
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // An error in the link (a socket closed under a loop, a device that answers nonsense) must never close the app:
+    // it is written to the crash log and the link carries on
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO +
+            kotlinx.coroutines.CoroutineExceptionHandler { _, e -> com.sanobld.laststats.data.local.CrashLogStore.logErrorBlocking(e, "devices") },
+    )
     private val settings get() = AppContainer.instance.settings
 
     private val _paired = MutableStateFlow<List<PairedDevice>>(emptyList())

@@ -2476,6 +2476,10 @@
     "tx_yrm_peak_hour": "Heure de pointe",
     "tx_dev_enable": "Connexion entre appareils",
     "tx_dev_enable_s": "Désactivée, cet appareil n'apparaît plus sur le Wi-Fi et ne reçoit plus rien",
-    "tx_dev_off": "Désactivée"
+    "tx_dev_off": "Désactivée",
+    "tx_crash_title": "LastStats s'est fermée la dernière fois",
+    "tx_crash_body": "Voici l'erreur. Copie-la et envoie-la pour qu'elle soit corrigée.",
+    "tx_crash_copy": "Copier",
+    "tx_crash_continue": "Ouvrir l'appli"
   }
 }

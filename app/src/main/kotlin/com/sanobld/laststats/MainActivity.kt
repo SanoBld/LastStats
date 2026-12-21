@@ -68,8 +68,15 @@ class MainActivity : AppCompatActivity() {
         AndroidPlatform.activity = this
         ActivityBridge.activity = this
         com.sanobld.laststats.system.icon.applySplashTheme(this, iconKey)
-        setContent { App() }
-        if (savedInstanceState == null) handleIntent(intent)
+        // A crash last time: show it (with a Copy button) before the app opens, so it can be sent
+        if (savedInstanceState == null) {
+            CrashReport.showIfAny(this) {
+                setContent { App() }
+                handleIntent(intent)
+            }
+        } else {
+            setContent { App() }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

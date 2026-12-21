@@ -2476,6 +2476,10 @@
     "tx_yrm_peak_hour": "Hora punta",
     "tx_dev_enable": "Conectar mis dispositivos",
     "tx_dev_enable_s": "Desactivada, este dispositivo ya no aparece en el Wi-Fi ni recibe nada",
-    "tx_dev_off": "Desactivada"
+    "tx_dev_off": "Desactivada",
+    "tx_crash_title": "LastStats se cerró la última vez",
+    "tx_crash_body": "Este es el error. Cópialo y envíalo para que se corrija.",
+    "tx_crash_copy": "Copiar",
+    "tx_crash_continue": "Abrir la app"
   }
 }

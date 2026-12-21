@@ -2476,6 +2476,10 @@
     "tx_yrm_peak_hour": "Stoßzeit",
     "tx_dev_enable": "Geräte verbinden",
     "tx_dev_enable_s": "Aus: Dieses Gerät ist im WLAN nicht mehr sichtbar und empfängt nichts",
-    "tx_dev_off": "Ausgeschaltet"
+    "tx_dev_off": "Ausgeschaltet",
+    "tx_crash_title": "LastStats wurde letztes Mal beendet",
+    "tx_crash_body": "Hier ist der Fehler. Kopiere ihn und sende ihn, damit er behoben wird.",
+    "tx_crash_copy": "Kopieren",
+    "tx_crash_continue": "App öffnen"
   }
 }

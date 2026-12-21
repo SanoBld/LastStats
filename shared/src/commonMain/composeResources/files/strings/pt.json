@@ -2476,6 +2476,10 @@
     "tx_yrm_peak_hour": "Hora de ponta",
     "tx_dev_enable": "Ligar os meus dispositivos",
     "tx_dev_enable_s": "Desligada, este dispositivo deixa de aparecer no Wi-Fi e não recebe nada",
-    "tx_dev_off": "Desligada"
+    "tx_dev_off": "Desligada",
+    "tx_crash_title": "O LastStats fechou da última vez",
+    "tx_crash_body": "Aqui está o erro. Copia-o e envia-o para ser corrigido.",
+    "tx_crash_copy": "Copiar",
+    "tx_crash_continue": "Abrir a app"
   }
 }

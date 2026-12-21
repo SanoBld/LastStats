@@ -72,6 +72,8 @@
 - macOS and Linux: updates install from the app (disk image, .deb or .rpm) instead of opening the browser
 
 ### Fixes
+- Android: if the app closes on an error, the next launch shows that error with a Copy button
+- Devices: an error in the link between devices can no longer close the app
 - Search no longer crashes after a few letters
 - Devices: the QR code no longer says there is no local network on a working Wi-Fi, and it is black on white so every camera reads it
 - A very large Spotify export shows a message instead of closing the app

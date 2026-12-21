@@ -2471,6 +2471,10 @@
     "tx_yrm_peak_hour": "ساعة الذروة",
     "tx_dev_enable": "ربط أجهزتي",
     "tx_dev_enable_s": "عند الإيقاف، لا يظهر هذا الجهاز على شبكة Wi-Fi ولا يستقبل شيئًا",
-    "tx_dev_off": "متوقف"
+    "tx_dev_off": "متوقف",
+    "tx_crash_title": "أُغلق LastStats في المرة الأخيرة",
+    "tx_crash_body": "هذا هو الخطأ. انسخه وأرسله لإصلاحه.",
+    "tx_crash_copy": "نسخ",
+    "tx_crash_continue": "افتح التطبيق"
   }
 }

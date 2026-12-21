@@ -2476,6 +2476,10 @@
     "tx_yrm_peak_hour": "Peak hour",
     "tx_dev_enable": "Link my devices",
     "tx_dev_enable_s": "When off, this device no longer shows up on the Wi-Fi and receives nothing",
-    "tx_dev_off": "Turned off"
+    "tx_dev_off": "Turned off",
+    "tx_crash_title": "LastStats closed last time",
+    "tx_crash_body": "Here is the error. Copy it and send it so it can be fixed.",
+    "tx_crash_copy": "Copy",
+    "tx_crash_continue": "Open the app"
   }
 }
