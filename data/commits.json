@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-21T12:23:44Z",
+  "updated": "2026-12-21T13:03:15Z",
   "commits": [
+    {
+      "sha": "83a12c1032239381f11561cf520f821a6a0b7f2c",
+      "message": "feat: Améliorer l'affichage des motifs dans les diapositives et ajuster la disposition des éléments",
+      "date": "2026-12-21T13:02:40Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/83a12c1032239381f11561cf520f821a6a0b7f2c",
+      "tags": []
+    },
     {
       "sha": "ab9c42091c697fe6a9bc76e201799a5c29497656",
       "message": "feat: Enhance Wrapped experience and UI consistency\n\n- Wrapped: every slide now fits on one screen, eliminating scrolling and adopting Metrolist's sticker and big title style.\n- Wrapped: stickers, pills, and charts now inherit colors from the full-screen background picture.\n- Introduced rounded bars in Wrapped charts for a softer visual appeal.\n- Unified page button layout: buttons are now consistently placed on the left next to Back, maintaining equal distance from the edge across all pages.\n- Buttons grouped together for a cohesive look (Charts, zoom, filters, Wrapped share).\n- Improved M3AppBar and M3PageHeader for better button alignment and spacing.\n- Added m3GroupShape function for connected button styling.\n- Adjusted button sizes and shapes in various screens for a more uniform appearance.\n- Implemented YrImageScheme for slides to match colors with the background artwork.\n- Refined YearRecap components for better visual integration with the overall theme.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/cbdd055dad800d0431ffc02095a91f71d25d17a2",
-      "tags": []
-    },
-    {
-      "sha": "bdafcd096f0c89d892355df58fba4ac108495d38",
-      "message": "feat: ajout de la prise en charge des modes de couleur mono et multicolore avec interface utilisateur",
-      "date": "2026-10-12T11:02:45Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/bdafcd096f0c89d892355df58fba4ac108495d38",
       "tags": []
     }
   ]
