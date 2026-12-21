@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-21T16:27:18Z",
+  "updated": "2026-12-21T16:31:02Z",
   "commits": [
+    {
+      "sha": "138b87b22f1c1ecf85dd4bd205659d38a4807897",
+      "message": "fix: Ajuster le mouvement parallax de l'image principale pour un défilement plus fluide",
+      "date": "2026-12-21T16:30:27Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/138b87b22f1c1ecf85dd4bd205659d38a4807897",
+      "tags": []
+    },
     {
       "sha": "ab792c0101c66924866343394f365fa5e895291c",
       "message": "feat: Enhance PageScaffold and UI components with action count and improved layouts\n\n- Added actionCount parameter to PageScaffold for better button grouping with back button.\n- Updated LeftButtons to accommodate actionCount, adjusting layout spacing.\n- Modified M3Refresh to handle non-mobile platforms by bypassing pull-to-refresh.\n- Enhanced TasteComparePage to conditionally display actions based on result state.\n- Improved DashboardExtras with responsive header background handling for wide screens.\n- Refactored NewsPage actions into a cohesive Material 3 Expressive group.\n- Integrated heroScrollMotion for smoother scrolling effects in DetailPage and ProfilePage.\n- Updated DevicesPage to streamline device addition and management with new dialogs.\n- Enhanced SettingsPage and WidgetGalleryPage with improved action handling and UI responsiveness.\n- Introduced new HeroMotion component for parallax scrolling effects on poster pages.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/44b781382fcf36d3e0e49ecd1efc7142c05a7094",
-      "tags": []
-    },
-    {
-      "sha": "da0f4241e0316bbc0ec8ffe1910d938648b2ff3c",
-      "message": "feat: mise à jour des traductions pour \"aléatoire\" dans plusieurs langues et amélioration de la gestion des couleurs aléatoires",
-      "date": "2026-10-12T11:10:01Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/da0f4241e0316bbc0ec8ffe1910d938648b2ff3c",
       "tags": []
     }
   ]
