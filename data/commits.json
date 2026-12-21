@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-21T09:18:46Z",
+  "updated": "2026-12-21T10:19:05Z",
   "commits": [
+    {
+      "sha": "3229e1d5fe3c7a264792f1573b7cf327ef77e572",
+      "message": "feat: Implement crash reporting dialog to display errors on app launch",
+      "date": "2026-12-21T10:18:35Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/3229e1d5fe3c7a264792f1573b7cf327ef77e572",
+      "tags": []
+    },
     {
       "sha": "28f1a1589619a860a8cae103f64c49cd7c139e48",
       "message": "Refactor UI components and improve functionality across various screens\n\n- Updated DetailSheet.kt to enhance button sizes and paddings for better UI consistency.\n- Implemented M3PressRow for button interactions in DetailSheet and DetailViewerPage.\n- Improved search functionality in SearchPage.kt by ensuring distinct results and adding leaveOnOutsideTouch behavior.\n- Enhanced SearchViewModel.kt to filter out duplicate items based on keys.\n- Updated AboutPage.kt to correct the description of the Metrolist library.\n- Added device management features in DevicesPage.kt, including enabling/disabling device linking.\n- Improved QR code display logic in DevicesPage.kt to ensure better readability.\n- Enhanced SettingsLogic.kt for better string matching and cleaning.\n- Updated SettingsPage.kt to improve layout and search functionality.\n- Improved SpotifyImportPage.kt error handling to prevent crashes on memory issues.\n- Updated UpdateHistoryPage.kt to ensure distinct version items are displayed.\n- Refactored Interaction.kt to simplify button press animations.\n- Updated Type.kt to enhance font handling for better visual consistency.\n- Added LAN address retrieval functionality in DeviceLinkPlatform for desktop.\n- Implemented placeholder for LAN address retrieval in DeviceLinkPlatform for iOS.\n- Introduced FocusDismiss.kt to manage focus behavior on text fields and dismiss keyboard on outside touch.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/01f9a5e598d5ff8dbf116bdb2fe01ee9665a5cb2",
-      "tags": []
-    },
-    {
-      "sha": "fad7b586299922f43446be8be597b24dfd2972a3",
-      "message": "feat: ajout de la prise en charge de la répartition week-end vs semaine dans les graphiques",
-      "date": "2026-10-11T21:24:23Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/fad7b586299922f43446be8be597b24dfd2972a3",
       "tags": []
     }
   ]
