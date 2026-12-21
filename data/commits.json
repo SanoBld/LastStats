@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-21T10:25:55Z",
+  "updated": "2026-12-21T10:50:17Z",
   "commits": [
+    {
+      "sha": "f05467c7729d1aae94d21893d590300142e7487e",
+      "message": "fix: Escape \"}\" in regex to prevent app crash on Android",
+      "date": "2026-12-21T10:49:42Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/f05467c7729d1aae94d21893d590300142e7487e",
+      "tags": []
+    },
     {
       "sha": "3229e1d5fe3c7a264792f1573b7cf327ef77e572",
       "message": "feat: Implement crash reporting dialog to display errors on app launch",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/bea08c7e26785db68575110cb22fd9d2184ae5d4",
-      "tags": []
-    },
-    {
-      "sha": "01f9a5e598d5ff8dbf116bdb2fe01ee9665a5cb2",
-      "message": "feat: amélioration de l'affichage des statistiques avec un nouveau design et animations pour les barres de progression",
-      "date": "2026-10-12T10:44:33Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/01f9a5e598d5ff8dbf116bdb2fe01ee9665a5cb2",
       "tags": []
     }
   ]
