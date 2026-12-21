@@ -120,7 +120,7 @@ fun ProfileViewerPage(username: String, displayName: String, image: String, scro
             }
         }
         com.sanobld.laststats.ui.components.M3PressRow(
-            Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp).align(Alignment.TopStart), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp,
+            Modifier.statusBarsPadding().padding(top = 8.dp, start = 16.dp).align(Alignment.TopStart), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp,
         ) {
             M3TonalButton(
                 onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(), radius = M3Corners(24.dp, 8.dp, 8.dp, 24.dp),

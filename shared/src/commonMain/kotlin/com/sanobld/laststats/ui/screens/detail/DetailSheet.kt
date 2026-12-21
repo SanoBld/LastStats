@@ -370,7 +370,7 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
             }
         }
         // Connected buttons that widen when pressed; there is room on their right, so the others barely move
-        com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
+        com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 16.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
             M3TonalButton(
                 onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
                 radius = if (hasImage && model.motionChecked && model.motionUrl != null) M3Corners(24.dp, 8.dp, 8.dp, 24.dp) else M3Corners.all(24.dp),
@@ -508,7 +508,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             }
         }
         val hasVideo = model.motionUrl != null
-        com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp).align(Alignment.TopStart), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
+        com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 16.dp).align(Alignment.TopStart), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
             M3TonalButton(
                 onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(), radius = M3Corners(24.dp, 8.dp, 8.dp, 24.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,

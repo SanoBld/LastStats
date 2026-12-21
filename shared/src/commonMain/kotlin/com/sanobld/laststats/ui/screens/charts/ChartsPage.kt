@@ -283,19 +283,20 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(L.chartsTitle, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = s.primary)
             // "You against you": two years of your own listening side by side
-            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 8.dp) {
-            FilledTonalIconButton(onClick = { nav.push("self_compare") { com.sanobld.laststats.ui.screens.compare.SelfComparePage(it) } }, modifier = Modifier.ownWidth()) {
+            // Glued in one Material 3 Expressive group: round outside, small corners between
+            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
+            FilledTonalIconButton(onClick = { nav.push("self_compare") { com.sanobld.laststats.ui.screens.compare.SelfComparePage(it) } }, modifier = Modifier.ownWidth().size(52.dp, 44.dp), shape = com.sanobld.laststats.ui.components.m3GroupShape(0, 3)) {
                 Icon(Icons.Rounded.CompareArrows, tx("vs_title"))
             }
             // Filters: hide charts, pin favourites on top; the badge counts the hidden ones
-            FilledTonalIconButton(onClick = { filtersOpen = true }, modifier = Modifier.ownWidth()) {
+            FilledTonalIconButton(onClick = { filtersOpen = true }, modifier = Modifier.ownWidth().size(52.dp, 44.dp), shape = com.sanobld.laststats.ui.components.m3GroupShape(1, 3)) {
                 androidx.compose.material3.BadgedBox(badge = {
                     if (hidden.isNotEmpty()) androidx.compose.material3.Badge { Text("${hidden.size}") }
                 }) {
                     Icon(Icons.Rounded.Tune, tx("ch_filter_title"))
                 }
             }
-            FilledTonalIconButton(onClick = { pickExport = true }, enabled = kinds.isNotEmpty(), modifier = Modifier.ownWidth()) {
+            FilledTonalIconButton(onClick = { pickExport = true }, enabled = kinds.isNotEmpty(), modifier = Modifier.ownWidth().size(52.dp, 44.dp), shape = com.sanobld.laststats.ui.components.m3GroupShape(2, 3)) {
                 Icon(Icons.Rounded.IosShare, tx("ui_export_a_chart"))
             }
             }

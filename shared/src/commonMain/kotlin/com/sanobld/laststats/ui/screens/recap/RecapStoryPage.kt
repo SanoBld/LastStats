@@ -22,6 +22,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -189,12 +190,22 @@ fun RecapStoryPage(initialPeriod: Int, nav: NavController) {
         )
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             // Close and share, then the period as an M3 Expressive button group (the selected one grows)
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalIconButton(onClick = { nav.pop() }) { Icon(Icons.Rounded.Close, null) }
-                Spacer(Modifier.weight(1f))
-                FilledTonalIconButton(onClick = { sharing = true }, enabled = d != null && d.count > 0 && !sharing) {
-                    if (sharing) M3Spinner(Modifier.size(20.dp), color = scheme.onSurface)
-                    else Icon(Icons.Rounded.IosShare, L.commonShare)
+            // Close and share glued together on the left (Material 3 Expressive group), 16 dp from the edge
+            com.sanobld.laststats.ui.components.M3PressRow(
+                Modifier.padding(start = 16.dp, top = 8.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp,
+            ) {
+                com.sanobld.laststats.ui.components.M3TonalButton(
+                    onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                    radius = com.sanobld.laststats.ui.components.M3Corners(24.dp, 8.dp, 8.dp, 24.dp),
+                    padding = PaddingValues(0.dp), color = scheme.secondaryContainer,
+                ) { Icon(Icons.Rounded.Close, null, tint = scheme.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(24.dp)) }
+                com.sanobld.laststats.ui.components.M3TonalButton(
+                    onClick = { if (d != null && d.count > 0 && !sharing) sharing = true }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                    radius = com.sanobld.laststats.ui.components.M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
+                    padding = PaddingValues(0.dp), color = scheme.secondaryContainer,
+                ) {
+                    if (sharing) M3Spinner(Modifier.align(Alignment.Center).size(20.dp), color = scheme.onSecondaryContainer)
+                    else Icon(Icons.Rounded.IosShare, L.commonShare, tint = scheme.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(23.dp))
                 }
             }
             com.sanobld.laststats.ui.components.M3TabSwitch(

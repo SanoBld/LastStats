@@ -146,7 +146,7 @@ fun TasteComparePage(target: String, nav: NavController) {
             val r = result
             if (r != null && !r.isSelf) {
                 AppTooltip(tx("cmp_share")) {
-                    com.sanobld.laststats.ui.components.M3BarAction(Icons.Rounded.Share, tx("cmp_share"), onClick = { sharing = true }, modifier = Modifier.padding(end = 8.dp))
+                    com.sanobld.laststats.ui.components.M3BarAction(Icons.Rounded.Share, tx("cmp_share"), onClick = { sharing = true })
                 }
             }
         },

@@ -119,18 +119,18 @@ internal fun YrPalette.readable(): YrPalette {
  * any picture (before, the tiles took the theme's light ground and white text disappeared on them).
  */
 internal fun yrImagePalette(c: ColorScheme): YrPalette {
-    val deep = lerp(c.primary, Color.Black, 0.82f)
-    val bright = lerp(c.primary, Color.White, 0.55f)
+    // [c] is the dark scheme made from the picture's own colour: tiles, stickers and pills take its tones
+    val deep = lerp(c.primaryContainer, Color.Black, 0.45f)
     return YrPalette(
         background = deep,
         ink = Color.White,
-        fill = bright,
-        glow = bright,
-        sticker = bright,
-        onSticker = deep,
-        pill = Color.White,
-        onPill = deep,
-        vinyl = Color.White,
+        fill = c.primary,
+        glow = c.tertiary,
+        sticker = c.primary,
+        onSticker = c.onPrimary,
+        pill = c.primaryFixed,
+        onPill = c.onPrimaryFixed,
+        vinyl = c.primaryFixedDim,
     ).readable()
 }
 

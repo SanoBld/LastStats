@@ -195,6 +195,29 @@ internal fun YrSlideScheme(base: ColorScheme, onImage: Boolean, content: @Compos
     }
 }
 
+/**
+ * A slide over its picture, in the colours of that picture: the dark scheme of its main colour (as the
+ * posters with "Colours from the artwork"), so stickers, pills and charts match what is behind them.
+ */
+@Composable
+internal fun YrImageScheme(base: ColorScheme, req: PvReq?, content: @Composable () -> Unit) {
+    val harmony by AppContainer.instance.settings.collectAsState(Prefs.colorHarmony)
+    val seed by produceState<Color?>(null, req) {
+        value = if (req == null) null else try {
+            com.sanobld.laststats.ui.theme.ArtworkColor.seedOf(yrResolveUrl(req.type, req.name, req.artist))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    val sc = remember(base, seed, harmony) {
+        val sd = seed
+        if (sd == null) base else com.sanobld.laststats.ui.theme.buildAppScheme(sd, true, harmony, fromImage = true)
+    }
+    YrSlideScheme(sc, true, content)
+}
+
 /** Story style recap of a whole year: totals, tops, months, hours, streaks, discoveries, friends and a card to share. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -856,7 +879,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                                                 val stage = (maxHeight - 380.dp).coerceIn(200.dp, 420.dp)
                                                 val spin = remember(i) { { i - pagerState.currentPage - pagerState.currentPageOffsetFraction } }
                                                 CompositionLocalProvider(LocalYrIndex provides i, LocalYrPlay provides playHere, LocalYrStage provides stage, LocalYrSpin provides spin) {
-                                                    if (onImg) YrSlideScheme(base, true) { sd?.content?.invoke() }
+                                                    if (onImg) YrImageScheme(base, sd?.bg) { sd?.content?.invoke() }
                                                     else YrPosterScheme(base, i) { sd?.content?.invoke() }
                                                 }
                                             }
@@ -920,7 +943,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 heroCover = j is ShareJob.Slide && cover != null && slideMode == YrBg.Full,
                 slideContent = if (j is ShareJob.Slide) def?.content?.let { c ->
                     val onImg = cover != null && slideMode == YrBg.Full
-                    @Composable { if (onImg) YrSlideScheme(base, true) { c() } else YrPosterScheme(base, idx) { c() } }
+                    @Composable { if (onImg) YrImageScheme(base, cover) { c() } else YrPosterScheme(base, idx) { c() } }
                 } else null,
                 fileName = if (j is ShareJob.Slide) "laststats_year_${me}_${year}_${idx + 1}.png" else "laststats_year_${me}_${year}_$kind.png",
                 onDone = { job = null },
@@ -1096,14 +1119,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.SummaryBlock(
         }
     }
     Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.Center) {
-    com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 10.dp) {
-        Button(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Medium); onShare(kind) }, enabled = !sharing, modifier = Modifier.ownWidth().height(52.dp)) {
+    com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp) {
+        Button(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Medium); onShare(kind) }, enabled = !sharing, modifier = Modifier.ownWidth().height(52.dp), shape = com.sanobld.laststats.ui.components.m3GroupShape(0, 2)) {
             if (sharing) M3Spinner(Modifier.size(18.dp), color = base.onPrimary)
             else Icon(Icons.Rounded.IosShare, null)
             Spacer(Modifier.width(8.dp))
             Text(L.commonShare, fontWeight = FontWeight.Bold)
         }
-        FilledTonalIconButton(onClick = onStyle, modifier = Modifier.ownWidth().size(52.dp)) { Icon(Icons.Rounded.Palette, tx("yr_style")) }
+        FilledTonalIconButton(onClick = onStyle, modifier = Modifier.ownWidth().size(60.dp, 52.dp), shape = com.sanobld.laststats.ui.components.m3GroupShape(1, 2)) { Icon(Icons.Rounded.Palette, tx("yr_style")) }
     }
     }
 }

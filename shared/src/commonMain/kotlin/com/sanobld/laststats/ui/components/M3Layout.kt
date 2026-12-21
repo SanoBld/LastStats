@@ -66,10 +66,12 @@ fun M3AppBar(
             .background(m3TopBarColor(scheme))
             .statusBarsPadding()
             .height(if (hasSub) 76.dp else 68.dp)
-            .padding(start = 12.dp, end = 8.dp),
+            .padding(start = 12.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Back and the page's own buttons side by side on the left (same place on every page)
         M3BackButton(onBack)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 4.dp)) { actions() }
         Spacer(Modifier.width(12.dp))
         if (leading != null) {
             leading()
@@ -82,6 +84,7 @@ fun M3AppBar(
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
+                color = scheme.primary,
             )
             if (hasSub) {
                 Text(
@@ -93,7 +96,6 @@ fun M3AppBar(
                 )
             }
         }
-        actions()
     }
 }
 
@@ -111,10 +113,12 @@ fun M3PageHeader(
     Row(
         modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 8.dp),
+            .padding(start = 12.dp, top = 12.dp, end = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Back and the page's own buttons side by side on the left (same place on every page)
         M3BackButton(onBack)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 4.dp)) { actions() }
         Spacer(Modifier.width(12.dp))
         if (leading != null) {
             leading()
@@ -127,6 +131,7 @@ fun M3PageHeader(
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
+                color = scheme.primary,
             )
             if (!subtitle.isNullOrEmpty()) {
                 Text(
@@ -138,7 +143,6 @@ fun M3PageHeader(
                 )
             }
         }
-        actions()
     }
 }
 

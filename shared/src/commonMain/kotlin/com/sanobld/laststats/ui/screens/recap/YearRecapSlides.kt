@@ -825,19 +825,22 @@ private fun listShape(type: String, i: Int): Int {
 }
 
 @Composable
-private fun HeroLabel(t: String, fg: Color) {
-    Text(
-        t.uppercase(), textAlign = TextAlign.Center, color = fg.copy(alpha = 0.88f), fontSize = 14.sp,
-        fontWeight = FontWeight.ExtraBold, letterSpacing = 2.2.sp, style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(fg))),
-    )
+private fun HeroLabel(t: String, @Suppress("UNUSED_PARAMETER") fg: Color) {
+    // Metrolist's tilted sticker, like the other chapters
+    YrSticker(t)
 }
 
+/** Text colour of a hero slide: the poster's ink (white over a picture), so it reads on what is behind. */
 @Composable
-private fun HeroName(t: String, fg: Color) {
+private fun heroInk(): Color = yrPoster().ink
+
+@Composable
+private fun HeroName(t: String, @Suppress("UNUSED_PARAMETER") fgIn: Color) {
+    val fg = heroInk()
     YrReveal(350) {
         val size = heroFont(t)
         Text(
-            t, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis, color = fg,
+            t, textAlign = TextAlign.Start, maxLines = 4, overflow = TextOverflow.Ellipsis, color = fg,
             fontSize = size.sp, fontWeight = FontWeight.Black, lineHeight = (size * 1.05f).sp,
             style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(fg))),
         )
@@ -845,19 +848,22 @@ private fun HeroName(t: String, fg: Color) {
 }
 
 @Composable
-private fun HeroArtist(t: String, fg: Color) {
+private fun HeroArtist(t: String, @Suppress("UNUSED_PARAMETER") fgIn: Color) {
     if (t.isEmpty()) return
+    val fg = heroInk()
     Spacer(Modifier.height(8.dp))
     YrReveal(650) {
         Text(
-            t, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, color = fg.copy(alpha = 0.92f),
+            t, textAlign = TextAlign.Start, maxLines = 2, overflow = TextOverflow.Ellipsis, color = fg.copy(alpha = 0.92f),
             fontSize = 20.sp, fontWeight = FontWeight.Bold, style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(fg))),
         )
     }
 }
 
 @Composable
-private fun TrackSlide(label: String, r: RankedEntry, bigN: Int, sub: String, fg: Color) {
+private fun TrackSlide(label: String, r: RankedEntry, bigN: Int, sub: String, @Suppress("UNUSED_PARAMETER") fgIn: Color) {
+    val fg = heroInk()
+    val big = yrPoster().fill
     YrHeroSlide(
         center = {
             HeroLabel(label, fg)
@@ -865,17 +871,17 @@ private fun TrackSlide(label: String, r: RankedEntry, bigN: Int, sub: String, fg
             HeroName(r.name, fg)
             HeroArtist(r.artist, fg)
             Spacer(Modifier.height(18.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 YrCountUp(
-                    bigN, TextStyle(color = fg, fontSize = 56.sp, fontWeight = FontWeight.Black, lineHeight = 56.sp, shadow = hardShadow(fg)),
+                    bigN, TextStyle(color = big, fontSize = 64.sp, fontWeight = FontWeight.Black, lineHeight = 64.sp, shadow = hardShadow(fg)),
                     delayMs = 300, durationMs = 1400,
                 )
-                Text("×", color = fg, fontSize = 56.sp, fontWeight = FontWeight.Black, lineHeight = 56.sp, style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(fg))))
+                Text("×", color = big, fontSize = 56.sp, fontWeight = FontWeight.Black, lineHeight = 56.sp, style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(fg))))
             }
             Spacer(Modifier.height(8.dp))
             YrReveal(900) {
                 Text(
-                    sub, textAlign = TextAlign.Center, color = fg.copy(alpha = 0.9f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                    sub, textAlign = TextAlign.Start, color = fg.copy(alpha = 0.9f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                     style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(fg))),
                 )
             }
@@ -884,7 +890,8 @@ private fun TrackSlide(label: String, r: RankedEntry, bigN: Int, sub: String, fg
 }
 
 @Composable
-private fun TopSlide(items: List<RankedEntry>, type: String, label: String, s: ColorScheme, fg: Color) {
+private fun TopSlide(items: List<RankedEntry>, type: String, label: String, s: ColorScheme, @Suppress("UNUSED_PARAMETER") fgIn: Color) {
+    val fg = heroInk()
     val first = items.first()
     val rest = items.drop(1).take(4)
     val list: @Composable () -> Unit = { RankList(rest, type, 2, 1300, fg) }

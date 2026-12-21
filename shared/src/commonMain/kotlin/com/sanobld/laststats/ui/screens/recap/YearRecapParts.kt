@@ -287,52 +287,45 @@ internal fun YrSlide(content: @Composable ColumnScope.() -> Unit) {
             if (blurOn && v < 1f) softBlur(6.dp.toPx() * (1f - v))
         },
     ) {
-        val minH = (maxHeight - 40.dp).coerceAtLeast(0.dp)
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .yrScrollGuard()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 28.dp, top = 12.dp, end = 28.dp, bottom = 28.dp)
-                .heightIn(min = minH),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            content = content,
-        )
+        // Everything on one screen: a slide never scrolls (a scroll fought with the swipe to the next slide),
+        // it is made a little smaller instead when the screen is short
+        YrFit(Modifier.fillMaxSize().padding(start = 28.dp, top = 12.dp, end = 28.dp, bottom = 28.dp)) {
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = content,
+            )
+        }
     }
 }
 
 /**
- * Keeps a swipe that scrolled the slide's text on this slide: the story only moves on with a new swipe
- * started once the text is at its end. Before, reaching the bottom of a long slide carried on to the next one.
+ * Lays [content] out at its natural height, centred; when it is taller than the room it has, it is scaled
+ * down (from the top centre) until it fits, so nothing needs a scroll.
  */
 @Composable
-internal fun Modifier.yrScrollGuard(): Modifier {
-    val guard = remember {
-        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
-            // This gesture moved the text
-            var held = false
-
-            override fun onPostScroll(
-                consumed: androidx.compose.ui.geometry.Offset,
-                available: androidx.compose.ui.geometry.Offset,
-                source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
-            ): androidx.compose.ui.geometry.Offset {
-                if (consumed.y != 0f) held = true
-                return if (held) available else androidx.compose.ui.geometry.Offset.Zero
-            }
-
-            override suspend fun onPostFling(
-                consumed: androidx.compose.ui.unit.Velocity,
-                available: androidx.compose.ui.unit.Velocity,
-            ): androidx.compose.ui.unit.Velocity {
-                val h = held
-                held = false
-                return if (h) available else androidx.compose.ui.unit.Velocity.Zero
+internal fun YrFit(modifier: Modifier = Modifier, minScale: Float = 0.55f, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, modifier) { measurables, c ->
+        val w = c.maxWidth
+        val h = c.maxHeight
+        val ps = measurables.map { it.measure(androidx.compose.ui.unit.Constraints(maxWidth = w)) }
+        val natural = ps.maxOfOrNull { it.height } ?: 0
+        val s = if (h == androidx.compose.ui.unit.Constraints.Infinity || natural <= h || natural == 0) 1f
+        else (h.toFloat() / natural).coerceAtLeast(minScale)
+        layout(w, if (h == androidx.compose.ui.unit.Constraints.Infinity) natural else h) {
+            val room = if (h == androidx.compose.ui.unit.Constraints.Infinity) natural else h
+            for (pl in ps) {
+                val shownH = pl.height * s
+                val y = ((room - shownH) / 2f).coerceAtLeast(0f).toInt()
+                pl.placeWithLayer((w - pl.width) / 2, y) {
+                    scaleX = s
+                    scaleY = s
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                }
             }
         }
     }
-    return this.then(Modifier.nestedScroll(guard))
 }
 
 /** Content of a #1 slide (the page draws the cover behind it): the name big in the middle, a list at the bottom. */
@@ -342,7 +335,7 @@ internal fun YrHeroSlide(center: @Composable ColumnScope.() -> Unit, bottom: (@C
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.Start,
         ) {
             center()
             if (bottom != null) {
@@ -354,11 +347,10 @@ internal fun YrHeroSlide(center: @Composable ColumnScope.() -> Unit, bottom: (@C
     }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Column(
-                Modifier.fillMaxWidth().yrScrollGuard().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                content = center,
-            )
+            YrFit(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 8.dp)) {
+                // Start aligned, like Metrolist's chapters
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(2.dp), content = center)
+            }
         }
         Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 78.dp)) {
             if (bottom != null) bottom()

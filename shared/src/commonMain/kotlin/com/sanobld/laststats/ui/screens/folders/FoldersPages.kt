@@ -175,7 +175,7 @@ fun FolderDetailPage(folderId: String, nav: NavController) {
             leading = { Text(folder.emoji, fontSize = 24.sp) },
             actions = {
                 // Material 3 Expressive group: the pressed button widens, the other gives way
-                com.sanobld.laststats.ui.components.M3PressRow(Modifier.padding(end = 8.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
+                com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
                     androidx.compose.material3.FilledTonalIconButton(
                         onClick = { FolderSheets.editor = EditorRequest(folderId) }, modifier = Modifier.ownWidth(),
                         shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),

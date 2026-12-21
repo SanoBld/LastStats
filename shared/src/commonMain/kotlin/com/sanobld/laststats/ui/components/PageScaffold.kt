@@ -1,6 +1,8 @@
 package com.sanobld.laststats.ui.components
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -56,10 +58,7 @@ fun PageScaffold(
                             modifier = Modifier.semantics { heading() },
                         )
                     },
-                    navigationIcon = {
-                        if (onBack != null) M3BackButton(onBack)
-                    },
-                    actions = actions,
+                    navigationIcon = { LeftButtons(onBack, actions) },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = scheme.surface,
                         scrolledContainerColor = scheme.surfaceContainer,
@@ -69,10 +68,7 @@ fun PageScaffold(
             } else {
                 LargeFlexibleTopAppBar(
                     title = { FitTitle(title) },
-                    navigationIcon = {
-                        if (onBack != null) M3BackButton(onBack)
-                    },
-                    actions = actions,
+                    navigationIcon = { LeftButtons(onBack, actions) },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = scheme.surface,
                         scrolledContainerColor = scheme.surfaceContainer,
@@ -84,6 +80,22 @@ fun PageScaffold(
         },
         content = content,
     )
+}
+
+/**
+ * Back and the page's own buttons together on the left, 16 dp from the edge like every other page
+ * (before, the actions sat alone on the right).
+ */
+@Composable
+private fun LeftButtons(onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.padding(start = 8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+    ) {
+        if (onBack != null) M3BackButton(onBack)
+        actions()
+    }
 }
 
 /**

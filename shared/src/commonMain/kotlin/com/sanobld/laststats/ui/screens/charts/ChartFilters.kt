@@ -189,12 +189,13 @@ internal fun ChartFiltersSheet(
                 tx("ch_filter_sub"), Modifier.padding(start = 4.dp, top = 4.dp, bottom = 8.dp),
                 style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant,
             )
-            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 8.dp) {
-                androidx.compose.material3.FilledTonalButton(onClick = { save(emptySet(), p) }, enabled = h.isNotEmpty(), modifier = Modifier.ownWidth()) {
+            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp) {
+                val n = if (p.isNotEmpty()) 2 else 1
+                androidx.compose.material3.FilledTonalButton(onClick = { save(emptySet(), p) }, enabled = h.isNotEmpty(), modifier = Modifier.ownWidth(), shape = com.sanobld.laststats.ui.components.m3GroupShape(0, n)) {
                     Text(tx("ch_show_all"), fontWeight = FontWeight.Bold)
                 }
                 if (p.isNotEmpty()) {
-                    androidx.compose.material3.OutlinedButton(onClick = { save(h, emptySet()) }, modifier = Modifier.ownWidth()) {
+                    androidx.compose.material3.FilledTonalButton(onClick = { save(h, emptySet()) }, modifier = Modifier.ownWidth(), shape = com.sanobld.laststats.ui.components.m3GroupShape(1, 2)) {
                         Text(tx("ch_unpin_all"), fontWeight = FontWeight.Bold)
                     }
                 }

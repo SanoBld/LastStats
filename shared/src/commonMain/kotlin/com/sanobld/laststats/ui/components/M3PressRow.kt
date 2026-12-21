@@ -202,3 +202,15 @@ fun M3PressRow(
         }
     }
 }
+
+/**
+ * Shape of button [i] of [n] glued together (Material 3 Expressive connected button group): fully round on the
+ * outside, small corners where two buttons meet.
+ */
+fun m3GroupShape(i: Int, n: Int, inner: Dp = 8.dp): androidx.compose.ui.graphics.Shape {
+    val full = androidx.compose.foundation.shape.CornerSize(50)
+    val small = androidx.compose.foundation.shape.CornerSize(inner)
+    val start = if (i == 0) full else small
+    val end = if (i == n - 1) full else small
+    return androidx.compose.foundation.shape.RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
+}

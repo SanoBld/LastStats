@@ -129,7 +129,14 @@ internal fun YrMetroMonths(d: YearRecapData, monthLetters: List<String>, bestMon
                                 scaleY = grow.value.coerceAtLeast(0f)
                                 transformOrigin = TransformOrigin(0.5f, 1f)
                             }
-                            .drawBehind { drawRect(palette.ink.copy(alpha = if (i == best) 1f else 0.4f)) },
+                            .drawBehind {
+                                // Rounded bars: pill top, softer foot (Material 3 Expressive charts)
+                                val r = (size.width / 2f).coerceAtMost(size.height / 2f)
+                                drawRoundRect(
+                                    palette.ink.copy(alpha = if (i == best) 1f else 0.4f),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+                                )
+                            },
                     )
                 }
             }
@@ -203,7 +210,14 @@ internal fun YrMetroHours(d: YearRecapData, persona: String, weekday: String) {
                                 scaleY = grow.value.coerceAtLeast(0f)
                                 transformOrigin = TransformOrigin(0.5f, 1f)
                             }
-                            .drawBehind { drawRect(palette.ink.copy(alpha = if (hour == peak) 1f else 0.4f)) },
+                            .drawBehind {
+                                // Rounded bars: pill top, softer foot (Material 3 Expressive charts)
+                                val r = (size.width / 2f).coerceAtMost(size.height / 2f)
+                                drawRoundRect(
+                                    palette.ink.copy(alpha = if (hour == peak) 1f else 0.4f),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+                                )
+                            },
                     )
                 }
             }

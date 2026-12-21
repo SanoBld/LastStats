@@ -405,7 +405,7 @@ fun ProfilePage(username: String, nav: NavController) {
         val showStar = info != null && !username.equals(me, ignoreCase = true)
         // Material 3 Expressive button group, as on the other posters: the pressed button widens
         com.sanobld.laststats.ui.components.M3PressRow(
-            Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp,
+            Modifier.statusBarsPadding().padding(top = 8.dp, start = 16.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp,
         ) {
             M3TonalButton(
                 onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),

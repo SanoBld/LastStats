@@ -76,6 +76,11 @@
 - Profile menu: a ninth shortcut, your profile card with its QR code
 - Friend pages, music compatibility, folders and the Wrapped friends slide get the pressed-button effect too
 - Wrapped: colours fade from one slide to the next, also with battery saver
+- Wrapped: every slide fits on one screen (no more scrolling inside a slide), and the remaining slides take Metrolist's sticker and big title style
+- Wrapped: over a full screen picture, stickers, pills and charts take the colours of that picture
+- Rounded bars in the Wrapped charts
+- Page buttons sit together on the left next to Back, the same distance from the edge on every page
+- Buttons side by side are glued in one group (Charts, zoom, filters, Wrapped share)
 
 ### Fixes
 - Android: if the app closes on an error, the next launch shows that error with a Copy button
@@ -83,7 +88,7 @@
 - Search no longer crashes after a few letters
 - Android: the app no longer closes right after loading
 - Wrapped: no more white text on white pills and charts over a full screen picture, and accent colours stay readable on every poster
-- Wrapped: scrolling a long slide to its end no longer jumps to the next slide
+- Wrapped: a long slide no longer jumps to the next one, and swiping works on every slide
 - Devices: the QR code no longer says there is no local network on a working Wi-Fi, and it is black on white so every camera reads it
 - A very large Spotify export shows a message instead of closing the app
 - Charts: "Your musical genres" now follows the year you pick (it always showed all time)
