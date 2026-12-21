@@ -186,8 +186,12 @@ private fun onImageScheme(b: ColorScheme): ColorScheme = b.copy(
 @Composable
 internal fun YrSlideScheme(base: ColorScheme, onImage: Boolean, content: @Composable () -> Unit) {
     val sc = if (onImage) onImageScheme(base) else base
+    val poster = remember(base, onImage) { if (onImage) yrImagePalette(base) else null }
     MaterialTheme(colorScheme = sc, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
-        CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides sc.onSurface) { content() }
+        CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides sc.onSurface,
+            LocalYrPoster provides poster,
+        ) { content() }
     }
 }
 
@@ -520,7 +524,13 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         val onImg = bgFull || bgBand
         // Metrolist Wrapped posters: each slide has its own palette, alternating light and dark
         val posterOn = ready && started
-        val topFg = if (onImg) Color.White else if (posterOn) yrPalette(base, page).ink else base.onSurface
+        // Colours of the bar fade from one slide to the next instead of jumping
+        val topFg by androidx.compose.animation.animateColorAsState(
+            if (onImg) Color.White else if (posterOn) yrPalette(base, page).ink else base.onSurface, tween(450), label = "topFg",
+        )
+        val shapeInk by androidx.compose.animation.animateColorAsState(
+            if (bgFull && started) Color.White else if (posterOn) yrPalette(base, page).ink else base.primary, tween(450), label = "shapeInk",
+        )
         val slidesNow = rememberUpdatedState(slides)
 
         // Real loading before the story: every picture and every song is downloaded first
@@ -631,10 +641,8 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         CompositionLocalProvider(LocalYrPulse provides pulse) {
             YrShapeField(
                 layout = if (ready && started) page else -1,
-                colors = if (bgFull && started) {
-                    listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.06f))
-                } else if (posterOn) {
-                    val ink = yrPalette(base, page).ink
+                colors = if ((bgFull && started) || posterOn) {
+                    val ink = shapeInk
                     listOf(ink.copy(alpha = 0.10f), ink.copy(alpha = 0.07f), ink.copy(alpha = 0.12f), ink.copy(alpha = 0.06f))
                 } else {
                     listOf(
@@ -873,13 +881,15 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 title = { Text(tx("yr_skip_t")) },
                 text = { Text(if (loading) tx("yr_skip_body_friends") else tx("yr_skip_body")) },
                 confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = {
-                        askSkip = false
-                        if (loading) skipFriends = true else fetched = true
-                    }) { Text(tx("yr_skip_go")) }
-                },
-                dismissButton = {
-                    androidx.compose.material3.TextButton(onClick = { askSkip = false }) { Text(tx("yr_skip_wait")) }
+                    com.sanobld.laststats.ui.components.M3DialogButtons(
+                        dismissLabel = tx("yr_skip_wait"),
+                        onDismiss = { askSkip = false },
+                        confirmLabel = tx("yr_skip_go"),
+                        onConfirm = {
+                            askSkip = false
+                            if (loading) skipFriends = true else fetched = true
+                        },
+                    )
                 },
             )
         }

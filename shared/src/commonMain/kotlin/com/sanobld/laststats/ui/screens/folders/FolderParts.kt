@@ -299,12 +299,16 @@ private fun EditorSheet(req: EditorRequest, onClose: () -> Unit) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (typed.isNotBlank()) emoji = typed.trim()
-                    customDialog = false
-                }) { Text(L.favFolderSave) }
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = L.commonCancel,
+                    onDismiss = { customDialog = false },
+                    confirmLabel = L.favFolderSave,
+                    onConfirm = {
+                        if (typed.isNotBlank()) emoji = typed.trim()
+                        customDialog = false
+                    },
+                )
             },
-            dismissButton = { TextButton(onClick = { customDialog = false }) { Text(L.commonCancel) } },
         )
     }
     if (confirmDelete && existing != null) {
@@ -312,13 +316,18 @@ private fun EditorSheet(req: EditorRequest, onClose: () -> Unit) {
             onDismissRequest = { confirmDelete = false },
             text = { Text(L.favFolderDeleteConfirm) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    store.deleteFolder(existing.id)
-                    close()
-                }) { Text(L.favFolderDelete, color = s.error) }
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = L.commonCancel,
+                    onDismiss = { confirmDelete = false },
+                    confirmLabel = L.favFolderDelete,
+                    onConfirm = {
+                        confirmDelete = false
+                        store.deleteFolder(existing.id)
+                        close()
+                    },
+                    destructive = true,
+                )
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(L.commonCancel) } },
         )
     }
 }

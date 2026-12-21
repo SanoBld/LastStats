@@ -395,7 +395,7 @@ fun ProfilePage(username: String, nav: NavController) {
             ) {
                 Text(
                     info?.displayName ?: username,
-                    Modifier.align(Alignment.CenterStart).padding(start = if (twoButtons) 120.dp else 72.dp, end = 16.dp),
+                    Modifier.align(Alignment.CenterStart).padding(start = if (twoButtons) 136.dp else 76.dp, end = 16.dp),
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                     color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
@@ -403,16 +403,18 @@ fun ProfilePage(username: String, nav: NavController) {
         }
         // Back and favourite star glued in one Material You group, top left (as in the original app)
         val showStar = info != null && !username.equals(me, ignoreCase = true)
-        Row(Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp)) {
+        // Material 3 Expressive button group, as on the other posters: the pressed button widens
+        com.sanobld.laststats.ui.components.M3PressRow(
+            Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp,
+        ) {
             M3TonalButton(
-                onClick = { nav.pop() }, width = 44.dp, height = 44.dp,
-                radius = if (showStar) M3Corners(22.dp, 6.dp, 6.dp, 22.dp) else M3Corners.all(22.dp),
+                onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                radius = if (showStar) M3Corners(24.dp, 8.dp, 8.dp, 24.dp) else M3Corners.all(24.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, tx("svc_back"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(22.dp))
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, tx("svc_back"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(24.dp))
             }
             if (showStar) {
-                Spacer(Modifier.width(3.dp))
                 val buzz = com.sanobld.laststats.core.rememberHaptics()
                 M3TonalButton(
                     onClick = {
@@ -420,13 +422,13 @@ fun ProfilePage(username: String, nav: NavController) {
                         starred = !starred
                         FriendsRepository.setFavorite(username, starred)
                     },
-                    width = 44.dp, height = 44.dp, radius = M3Corners(6.dp, 22.dp, 22.dp, 6.dp),
+                    width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(), radius = M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
                     padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
                 ) {
                     Icon(
                         if (starred) Icons.Rounded.Star else Icons.Rounded.StarBorder, null,
                         tint = if (starred) s.primary else s.onSecondaryContainer,
-                        modifier = Modifier.align(Alignment.Center).size(22.dp),
+                        modifier = Modifier.align(Alignment.Center).size(24.dp),
                     )
                 }
             }

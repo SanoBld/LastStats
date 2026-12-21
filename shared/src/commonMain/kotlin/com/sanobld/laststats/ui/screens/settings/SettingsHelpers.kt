@@ -513,8 +513,14 @@ fun ColorPickerDialog(initial: Color, onApply: (Color) -> Unit, onDismiss: () ->
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onApply(color) }) { Text(L.commonApply) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(L.commonCancel) } },
+        confirmButton = {
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = L.commonCancel,
+                onDismiss = onDismiss,
+                confirmLabel = L.commonApply,
+                onConfirm = { onApply(color) },
+            )
+        },
     )
 }
 

@@ -2480,6 +2480,10 @@
     "tx_crash_title": "LastStats закрылась в прошлый раз",
     "tx_crash_body": "Вот ошибка. Скопируйте и отправьте её, чтобы её исправили.",
     "tx_crash_copy": "Копировать",
-    "tx_crash_continue": "Открыть приложение"
+    "tx_crash_continue": "Открыть приложение",
+    "tx_spi_importing": "Импорт прослушиваний Spotify…",
+    "tx_menu_share_profile": "Моя карточка профиля",
+    "tx_bk_busy_export": "Создание резервной копии…",
+    "tx_bk_busy_import": "Восстановление резервной копии…"
   }
 }

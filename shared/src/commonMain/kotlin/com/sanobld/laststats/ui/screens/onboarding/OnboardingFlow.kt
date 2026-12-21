@@ -1273,13 +1273,15 @@ private fun NotificationsStep() {
             title = { Text(tx("onb_notif_ask_t")) },
             text = { Text(tx("onb_notif_ask_s")) },
             confirmButton = {
-                androidx.compose.material3.TextButton({
-                    askPermission = false
-                    allow()
-                }) { Text(tx("onb_notif_allow")) }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton({ askPermission = false }) { Text(tx("merge_later")) }
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = tx("merge_later"),
+                    onDismiss = { askPermission = false },
+                    confirmLabel = tx("onb_notif_allow"),
+                    onConfirm = {
+                        askPermission = false
+                        allow()
+                    },
+                )
             },
         )
     }

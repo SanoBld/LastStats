@@ -364,8 +364,14 @@ internal fun TimeDialog(hour: Int, minute: Int, onDismiss: () -> Unit, onPicked:
     AlertDialog(
         onDismissRequest = onDismiss,
         text = { TimePicker(state = state) },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(L.commonCancel) } },
-        confirmButton = { TextButton(onClick = { onPicked(state.hour, state.minute) }) { Text(L.commonApply) } },
+        confirmButton = {
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = L.commonCancel,
+                onDismiss = onDismiss,
+                confirmLabel = L.commonApply,
+                onConfirm = { onPicked(state.hour, state.minute) },
+            )
+        },
     )
 }
 

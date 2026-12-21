@@ -29,7 +29,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -181,8 +180,7 @@ fun PriorityPage(nav: NavController) {
                 }
             }
             if (OrderJob.running) {
-                Text(tx("prio_running"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                LinearWavyProgressIndicator(progress = { OrderJob.step }, modifier = Modifier.fillMaxWidth())
+                com.sanobld.laststats.ui.components.M3BusyCard(tx("prio_running"), progress = OrderJob.step)
                 androidx.compose.material3.OutlinedButton(onClick = { nav.pop() }, modifier = Modifier.fillMaxWidth()) {
                     Text(tx("merge_background"))
                 }
@@ -223,17 +221,21 @@ fun PriorityPage(nav: NavController) {
                 )
             },
             confirmButton = {
-                TextButton({
-                    ask = false
-                    // Sources not in use keep their place after the ones in use
-                    val full = order.toList() + saved.filter { it !in order }
-                    val previous = saved
-                    ServiceOrder.save(settings, full)
-                    saved = ServiceOrder.order(settings)
-                    OrderJob.start(previous)
-                }) { Text(tx("prio_apply")) }
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = com.sanobld.laststats.core.L.commonCancel,
+                    onDismiss = { ask = false },
+                    confirmLabel = tx("prio_apply"),
+                    onConfirm = {
+                        ask = false
+                        // Sources not in use keep their place after the ones in use
+                        val full = order.toList() + saved.filter { it !in order }
+                        val previous = saved
+                        ServiceOrder.save(settings, full)
+                        saved = ServiceOrder.order(settings)
+                        OrderJob.start(previous)
+                    },
+                )
             },
-            dismissButton = { TextButton({ ask = false }) { Text(com.sanobld.laststats.core.L.commonCancel) } },
         )
     }
 }

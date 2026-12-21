@@ -294,22 +294,26 @@ fun ApiPage(nav: NavController) {
             onDismissRequest = { resetDialog = false },
             title = { Text(L.apiReset) },
             text = { Text(L.apiResetBody) },
-            dismissButton = { TextButton(onClick = { resetDialog = false }) { Text(L.commonCancel) } },
             confirmButton = {
-                Button(onClick = {
-                    resetDialog = false
-                    scope.launch {
-                        ApiUsage.reset()
-                        stats = (ApiRegistry.all + ApiRegistry.cdn).map { ApiUsage.stat(it) }.filter { s ->
-                            when {
-                                DataSource.lb && s.def.id == "lastfm" -> s.total > 0
-                                !DataSource.lb && s.def.id == "listenbrainz" -> s.total > 0
-                                else -> true
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = L.commonCancel,
+                    onDismiss = { resetDialog = false },
+                    confirmLabel = L.apiReset,
+                    onConfirm = {
+                        resetDialog = false
+                        scope.launch {
+                            ApiUsage.reset()
+                            stats = (ApiRegistry.all + ApiRegistry.cdn).map { ApiUsage.stat(it) }.filter { s ->
+                                when {
+                                    DataSource.lb && s.def.id == "lastfm" -> s.total > 0
+                                    !DataSource.lb && s.def.id == "listenbrainz" -> s.total > 0
+                                    else -> true
+                                }
                             }
+                            M3Overlay.toast(L.apiResetDone)
                         }
-                        M3Overlay.toast(L.apiResetDone)
-                    }
-                }) { Text(L.apiReset) }
+                    },
+                )
             },
         )
     }

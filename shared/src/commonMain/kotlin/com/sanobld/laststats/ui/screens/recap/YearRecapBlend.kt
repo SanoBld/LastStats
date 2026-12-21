@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PeopleAlt
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -264,7 +265,7 @@ internal fun compare(friend: String, image: String, mine: List<Scrobble>, theirs
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun YrBlendSlide(
-    s: ColorScheme,
+    @Suppress("UNUSED_PARAMETER") appScheme: ColorScheme,
     state: YrBlendState,
     year: Int,
     myImage: String,
@@ -272,6 +273,8 @@ internal fun YrBlendSlide(
     service: LastFmService,
     mine: () -> List<Scrobble>,
 ) {
+    // The slide's own poster colours (not the app's): the texts keep their contrast on every poster
+    val s = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val skipIntro = LocalYrInstant.current || com.sanobld.laststats.ui.theme.LocalReducedMotion.current
     val phase = when {
@@ -364,26 +367,25 @@ private fun BlendPicker(s: ColorScheme, year: Int, candidates: List<Pair<String,
             val room = (cols * rows - if (newBubble) 1 else 0).coerceAtLeast(0)
             val shown = matches.take(room)
             val loop = com.sanobld.laststats.ui.theme.rememberLoop(4200)
-            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
-                modifier = Modifier.fillMaxSize(),
-                userScrollEnabled = false,
-                verticalArrangement = Arrangement.Center,
-            ) {
+            // Rows of Material 3 Expressive button groups: the friend under the finger widens, the others give way
+            val cells = buildList<@Composable () -> Unit> {
                 if (newBubble) {
-                    item(key = "typed") {
-                        BlendBubble(
-                            s, typed.trim(), "", shapeIndex = 7, phase = 0, loop = { loop.value }, fresh = true,
-                            modifier = Modifier.animateItem(),
-                        ) { pick(typed.trim(), "") }
+                    add {
+                        BlendBubble(s, typed.trim(), "", shapeIndex = 7, phase = 0, loop = { loop.value }, fresh = true) { pick(typed.trim(), "") }
                     }
                 }
                 shown.forEachIndexed { i, (name, img) ->
-                    item(key = "f:" + name.lowercase()) {
-                        BlendBubble(
-                            s, name, img, shapeIndex = i, phase = i, loop = { loop.value },
-                            modifier = Modifier.animateItem(),
-                        ) { pick(name, img) }
+                    add { BlendBubble(s, name, img, shapeIndex = i, phase = i, loop = { loop.value }) { pick(name, img) } }
+                }
+            }
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                cells.chunked(cols).forEach { row ->
+                    com.sanobld.laststats.ui.components.M3PressRow(
+                        Modifier.fillMaxWidth(), spacing = 4.dp, expandedRatio = 0.35f, minGrowth = 24.dp, maxShrink = 0.2f,
+                    ) {
+                        row.forEach { cell -> Box(Modifier.weight(1f)) { cell() } }
+                        // Short last row: empty slots keep the bubbles in their columns
+                        repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -438,40 +440,53 @@ private fun BlendBubble(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val size = 72.dp
-        Box(
-            Modifier
-                .graphicsLayer {
-                    val a = (loop() + phase * 0.17f) * 2f * kotlin.math.PI.toFloat()
-                    translationY = kotlin.math.sin(a) * 3.dp.toPx()
-                    rotationZ = kotlin.math.sin(a + 1f) * 2f
-                }
-                .size(size)
-                .m3Clickable(onClick = onClick, shape = RoundedCornerShape(36.dp), bounceScale = 0.9f),
-            contentAlignment = Alignment.Center,
-        ) {
-            com.sanobld.laststats.ui.components.M3ShapedBox(shapeIndex = shapeIndex, size = size) {
-                if (fresh) {
-                    Box(Modifier.size(size).background(s.tertiaryContainer), contentAlignment = Alignment.Center) {
-                        Text(
-                            name.take(1).uppercase().ifEmpty { "?" },
-                            color = s.onTertiaryContainer, fontSize = 30.sp, fontWeight = FontWeight.Black,
-                        )
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            // Width at rest of this slot: the picture follows the slot when the row makes room for it
+            val restBox = remember { arrayOf(maxWidth) }
+            if (maxWidth > restBox[0] + 40.dp || maxWidth < restBox[0] - 40.dp) restBox[0] = maxWidth
+            val w = (size + (maxWidth - restBox[0])).coerceIn(52.dp, maxWidth)
+            // Stretched, the picture becomes a pill (a Material shape can't widen without looking squashed)
+            val wide = w > size + 4.dp
+            Box(
+                Modifier
+                    .graphicsLayer {
+                        val a = (loop() + phase * 0.17f) * 2f * kotlin.math.PI.toFloat()
+                        translationY = kotlin.math.sin(a) * 3.dp.toPx()
+                        rotationZ = if (wide) 0f else kotlin.math.sin(a + 1f) * 2f
                     }
-                } else {
-                    com.sanobld.laststats.ui.screens.detail.FillImage(image, 216, Modifier.size(size)) {
-                        Box(Modifier.size(size).background(s.primaryContainer), contentAlignment = Alignment.Center) {
+                    .size(w, size)
+                    .m3Clickable(onClick = onClick, shape = RoundedCornerShape(36.dp), bounce = false),
+                contentAlignment = Alignment.Center,
+            ) {
+                val pic: @Composable () -> Unit = {
+                    if (fresh) {
+                        Box(Modifier.fillMaxSize().background(s.tertiaryContainer), contentAlignment = Alignment.Center) {
                             Text(
                                 name.take(1).uppercase().ifEmpty { "?" },
-                                color = s.onPrimaryContainer, fontSize = 30.sp, fontWeight = FontWeight.Black,
+                                color = s.onTertiaryContainer, fontSize = 30.sp, fontWeight = FontWeight.Black,
                             )
                         }
+                    } else {
+                        com.sanobld.laststats.ui.screens.detail.FillImage(image, 216, Modifier.fillMaxSize()) {
+                            Box(Modifier.fillMaxSize().background(s.primaryContainer), contentAlignment = Alignment.Center) {
+                                Text(
+                                    name.take(1).uppercase().ifEmpty { "?" },
+                                    color = s.onPrimaryContainer, fontSize = 30.sp, fontWeight = FontWeight.Black,
+                                )
+                            }
+                        }
                     }
+                }
+                if (wide) {
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(36.dp))) { pic() }
+                } else {
+                    com.sanobld.laststats.ui.components.M3ShapedBox(Modifier.fillMaxSize(), shapeIndex = shapeIndex) { pic() }
                 }
             }
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            name, color = if (fresh) s.tertiary else s.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            name, color = if (fresh) s.tertiary else s.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 4.dp),
         )

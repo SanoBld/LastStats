@@ -392,6 +392,16 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
                     "connections" -> nav.push("connections") { n -> ConnectionsPage(n, uname) }
                     "refresh" -> menuScope.launch { onRefresh() }
                     "reset" -> showReset = true
+                    "share_profile" -> {
+                        val u = state.user
+                        val avatar = u?.image?.real.orEmpty()
+                        nav.push("profileViewer:$uname") {
+                            com.sanobld.laststats.ui.theme.ArtworkThemed(avatar) {
+                                com.sanobld.laststats.ui.screens.profile.ProfileViewerPage(uname, u?.displayName ?: uname, avatar, u?.playCount ?: 0L, it)
+                            }
+                        }
+                    }
+                    "devices" -> nav.push("settings_devices") { com.sanobld.laststats.ui.screens.settings.DevicesPage(it) }
                     "settings" -> nav.openSettings()
                     "my_profile", "profile" -> ProfileLauncher.open(uname)
                 }

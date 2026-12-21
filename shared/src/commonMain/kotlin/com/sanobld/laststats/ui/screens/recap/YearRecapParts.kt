@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.MusicNote
@@ -290,6 +291,7 @@ internal fun YrSlide(content: @Composable ColumnScope.() -> Unit) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .yrScrollGuard()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 28.dp, top = 12.dp, end = 28.dp, bottom = 28.dp)
                 .heightIn(min = minH),
@@ -298,6 +300,39 @@ internal fun YrSlide(content: @Composable ColumnScope.() -> Unit) {
             content = content,
         )
     }
+}
+
+/**
+ * Keeps a swipe that scrolled the slide's text on this slide: the story only moves on with a new swipe
+ * started once the text is at its end. Before, reaching the bottom of a long slide carried on to the next one.
+ */
+@Composable
+internal fun Modifier.yrScrollGuard(): Modifier {
+    val guard = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            // This gesture moved the text
+            var held = false
+
+            override fun onPostScroll(
+                consumed: androidx.compose.ui.geometry.Offset,
+                available: androidx.compose.ui.geometry.Offset,
+                source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+            ): androidx.compose.ui.geometry.Offset {
+                if (consumed.y != 0f) held = true
+                return if (held) available else androidx.compose.ui.geometry.Offset.Zero
+            }
+
+            override suspend fun onPostFling(
+                consumed: androidx.compose.ui.unit.Velocity,
+                available: androidx.compose.ui.unit.Velocity,
+            ): androidx.compose.ui.unit.Velocity {
+                val h = held
+                held = false
+                return if (h) available else androidx.compose.ui.unit.Velocity.Zero
+            }
+        }
+    }
+    return this.then(Modifier.nestedScroll(guard))
 }
 
 /** Content of a #1 slide (the page draws the cover behind it): the name big in the middle, a list at the bottom. */
@@ -320,7 +355,7 @@ internal fun YrHeroSlide(center: @Composable ColumnScope.() -> Unit, bottom: (@C
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().yrScrollGuard().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 content = center,
             )

@@ -36,8 +36,14 @@ fun FriendLinkPromptHost() {
         onDismissRequest = { FriendsRepository.suggestions = FriendsRepository.suggestions.drop(1) },
         title = { Text(tx("fl_same_t")) },
         text = { Text(tx("fl_same_s", mapOf("name" to p.main, "main" to mainName(), "other" to otherName()))) },
-        confirmButton = { TextButton({ FriendsRepository.link(p.main, p.other) }) { Text(tx("fl_same_yes")) } },
-        dismissButton = { TextButton({ FriendsRepository.refuse(p) }) { Text(tx("fl_same_no")) } },
+        confirmButton = {
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = tx("fl_same_no"),
+                onDismiss = { FriendsRepository.refuse(p) },
+                confirmLabel = tx("fl_same_yes"),
+                onConfirm = { FriendsRepository.link(p.main, p.other) },
+            )
+        },
     )
 }
 
@@ -77,14 +83,17 @@ fun FriendLinkDialog(username: String, onDone: () -> Unit) {
             }
         },
         confirmButton = {
-            if (current != null) {
-                TextButton({ FriendsRepository.unlink(username); onDone() }) { Text(tx("fl_unlink")) }
-            } else {
-                TextButton({ if (typed.isNotEmpty()) FriendsRepository.link(username, typed); onDone() }, enabled = typed.isNotEmpty()) {
-                    Text(tx("fl_link_ok"))
-                }
-            }
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = L.commonCancel,
+                onDismiss = onDone,
+                confirmLabel = if (current != null) tx("fl_unlink") else tx("fl_link_ok"),
+                onConfirm = {
+                    if (current != null) FriendsRepository.unlink(username)
+                    else if (typed.isNotEmpty()) FriendsRepository.link(username, typed)
+                    onDone()
+                },
+                confirmEnabled = current != null || typed.isNotEmpty(),
+            )
         },
-        dismissButton = { TextButton(onDone) { Text(L.commonCancel) } },
     )
 }

@@ -119,16 +119,17 @@ fun ProfileViewerPage(username: String, displayName: String, image: String, scro
                 )
             }
         }
-        Row(Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp).align(Alignment.TopStart)) {
+        com.sanobld.laststats.ui.components.M3PressRow(
+            Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp).align(Alignment.TopStart), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp,
+        ) {
             M3TonalButton(
-                onClick = { nav.pop() }, width = 44.dp, height = 44.dp, radius = M3Corners(22.dp, 6.dp, 6.dp, 22.dp),
+                onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(), radius = M3Corners(24.dp, 8.dp, 8.dp, 24.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
-            ) { Icon(Icons.Rounded.Close, tx("svc_back"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(22.dp)) }
-            Spacer(Modifier.size(3.dp))
+            ) { Icon(Icons.Rounded.Close, tx("svc_back"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(24.dp)) }
             M3TonalButton(
-                onClick = { if (share == null) askQr = true }, width = 44.dp, height = 44.dp, radius = M3Corners(6.dp, 22.dp, 22.dp, 6.dp),
+                onClick = { if (share == null) askQr = true }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(), radius = M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
-            ) { Icon(Icons.Rounded.Share, null, tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(21.dp)) }
+            ) { Icon(Icons.Rounded.Share, null, tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(23.dp)) }
         }
     }
     if (askQr) {

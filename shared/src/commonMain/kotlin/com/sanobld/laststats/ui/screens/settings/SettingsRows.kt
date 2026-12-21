@@ -397,13 +397,17 @@ fun SettingTextRow(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    open = false
-                    val r = text.trim()
-                    if (r != value) onChanged(r)
-                }) { Text(L.commonSave) }
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = L.commonCancel,
+                    onDismiss = { open = false },
+                    confirmLabel = L.commonSave,
+                    onConfirm = {
+                        open = false
+                        val r = text.trim()
+                        if (r != value) onChanged(r)
+                    },
+                )
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text(L.commonCancel) } },
         )
     }
 }

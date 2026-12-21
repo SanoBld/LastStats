@@ -80,8 +80,14 @@ internal fun ConfirmDialog(title: String, body: String, confirmLabel: String, on
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(body) },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(L.commonCancel) } },
-        confirmButton = { FilledTonalButton(onClick = { onConfirm() }) { Text(confirmLabel) } },
+        confirmButton = {
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = L.commonCancel,
+                onDismiss = onDismiss,
+                confirmLabel = confirmLabel,
+                onConfirm = { onConfirm() },
+            )
+        },
     )
 }
 

@@ -250,8 +250,15 @@ fun DevicesPage(nav: NavController) {
             onDismissRequest = { renaming = false },
             title = { Text(tx("dev_name")) },
             text = { OutlinedTextField(name, { name = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
-            confirmButton = { TextButton({ DeviceLink.rename(name); renaming = false }, enabled = name.isNotBlank()) { Text(tx("dev_ok")) } },
-            dismissButton = { TextButton({ renaming = false }) { Text(com.sanobld.laststats.core.L.commonCancel) } },
+            confirmButton = {
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = com.sanobld.laststats.core.L.commonCancel,
+                    onDismiss = { renaming = false },
+                    confirmLabel = tx("dev_ok"),
+                    onConfirm = { DeviceLink.rename(name); renaming = false },
+                    confirmEnabled = name.isNotBlank(),
+                )
+            },
         )
     }
 
@@ -354,13 +361,13 @@ private fun PairedSheet(d: PairedDevice, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onDismiss) { Text(tx("dev_ok")) } },
-        dismissButton = {
-            TextButton({ scope.launch { DeviceLink.forget(d) }; onDismiss() }) {
-                Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(tx("dev_forget"))
-            }
+        confirmButton = {
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = tx("dev_forget"),
+                onDismiss = { scope.launch { DeviceLink.forget(d) }; onDismiss() },
+                confirmLabel = tx("dev_ok"),
+                onConfirm = onDismiss,
+            )
         },
     )
 }
@@ -480,8 +487,14 @@ fun DeviceLinkHost() {
                 }
             }
         },
-        confirmButton = { TextButton({ q.reply(true) }) { Text(tx("dev_accept")) } },
-        dismissButton = { TextButton({ q.reply(false) }) { Text(tx("dev_refuse")) } },
+        confirmButton = {
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = tx("dev_refuse"),
+                onDismiss = { q.reply(false) },
+                confirmLabel = tx("dev_accept"),
+                onConfirm = { q.reply(true) },
+            )
+        },
     )
 }
 

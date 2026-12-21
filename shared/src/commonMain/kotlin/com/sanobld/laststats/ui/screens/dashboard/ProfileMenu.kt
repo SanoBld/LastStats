@@ -41,6 +41,8 @@ import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
@@ -139,6 +141,10 @@ internal fun ProfileMenu(state: DashboardState, username: String, unread: Int, o
         add(MenuRow("qrscan", Icons.Rounded.QrCodeScanner, tx("ui_scan_a_profile")))
         add(MenuRow("connections", Icons.Rounded.Link, tx("conn_btn_t")))
         add(MenuRow("refresh", Icons.Rounded.Refresh, L.dashRefresh))
+        // Your profile card with its QR code, to share it or let a friend scan it
+        add(MenuRow("share_profile", Icons.Rounded.QrCode2, tx("menu_share_profile")))
+        // Without achievements, your devices fill the ninth place: the grid stays full (3 x 3)
+        if (!achievements) add(MenuRow("devices", Icons.Rounded.Devices, tx("dev_title")))
         add(MenuRow("reset", Icons.Outlined.DeleteSweep, L.dashResetCache, danger = true))
     }
     val rows = tiles.chunked(3)

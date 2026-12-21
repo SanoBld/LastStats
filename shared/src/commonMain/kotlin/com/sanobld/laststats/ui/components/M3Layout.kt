@@ -216,11 +216,33 @@ fun M3EmptyState(
 @Composable
 fun M3BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptic = com.sanobld.laststats.core.rememberHaptics()
-    FilledTonalIconButton(
-        onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onClick() },
-        modifier = modifier,
-        shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
-    ) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tx("svc_back"))
+    // In a one-button group: the button widens when pressed (Material 3 Expressive), its corners morph
+    M3PressRow(modifier, fill = false, expandedRatio = 0.35f, minGrowth = 14.dp) {
+        FilledTonalIconButton(
+            onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onClick() },
+            modifier = Modifier.ownWidth(),
+            shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tx("svc_back"))
+        }
+    }
+}
+
+/**
+ * A top bar action in the same style as [M3BackButton]: tonal, widens when pressed, corners morph.
+ * Several of them side by side can share one group with [M3BarActions].
+ */
+@Composable
+fun M3BarAction(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String?, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val haptic = com.sanobld.laststats.core.rememberHaptics()
+    M3PressRow(modifier, fill = false, expandedRatio = 0.35f, minGrowth = 14.dp) {
+        FilledTonalIconButton(
+            onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onClick() },
+            enabled = enabled,
+            modifier = Modifier.ownWidth(),
+            shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+        ) {
+            Icon(icon, contentDescription = description)
+        }
     }
 }

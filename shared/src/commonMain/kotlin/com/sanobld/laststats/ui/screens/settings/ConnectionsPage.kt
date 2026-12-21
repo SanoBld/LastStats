@@ -207,21 +207,25 @@ fun ConnectionsPage(nav: NavController, username: String) {
                 title = { Text(tx("conn_other_off_t", mapOf("other" to if (otherLb) "ListenBrainz" else "Last.fm"))) },
                 text = { Text(tx("conn_other_off_s")) },
                 confirmButton = {
-                    androidx.compose.material3.TextButton({
-                        askOff = false
-                        // Forgets the second account only; the main one and the saved history stay
-                        if (otherLb) {
-                            settings.remove(Prefs.lbUsername)
-                            settings.remove(Prefs.lbToken)
-                        } else {
-                            settings.remove(Prefs.mergeLfmUser)
-                        }
-                        DataSource.setMerge(settings, false)
-                        both = false
-                        M3Overlay.toast(tx("conn_other_off_done"))
-                    }) { Text(tx("conn_disconnect")) }
+                    com.sanobld.laststats.ui.components.M3DialogButtons(
+                        dismissLabel = L.commonCancel,
+                        onDismiss = { askOff = false },
+                        confirmLabel = tx("conn_disconnect"),
+                        onConfirm = {
+                            askOff = false
+                            // Forgets the second account only; the main one and the saved history stay
+                            if (otherLb) {
+                                settings.remove(Prefs.lbUsername)
+                                settings.remove(Prefs.lbToken)
+                            } else {
+                                settings.remove(Prefs.mergeLfmUser)
+                            }
+                            DataSource.setMerge(settings, false)
+                            both = false
+                            M3Overlay.toast(tx("conn_other_off_done"))
+                        },
+                    )
                 },
-                dismissButton = { androidx.compose.material3.TextButton({ askOff = false }) { Text(L.commonCancel) } },
             )
         }
 

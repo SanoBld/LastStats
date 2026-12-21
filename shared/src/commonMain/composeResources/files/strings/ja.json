@@ -2467,6 +2467,10 @@
     "tx_crash_title": "前回 LastStats が終了しました",
     "tx_crash_body": "エラー内容です。コピーして送ってください。",
     "tx_crash_copy": "コピー",
-    "tx_crash_continue": "アプリを開く"
+    "tx_crash_continue": "アプリを開く",
+    "tx_spi_importing": "Spotify の再生をインポート中…",
+    "tx_menu_share_profile": "プロフィールカード",
+    "tx_bk_busy_export": "バックアップを作成中…",
+    "tx_bk_busy_import": "バックアップを復元中…"
   }
 }

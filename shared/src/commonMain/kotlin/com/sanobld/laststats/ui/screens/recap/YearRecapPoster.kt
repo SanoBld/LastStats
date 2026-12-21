@@ -30,7 +30,6 @@ import com.sanobld.laststats.ui.theme.LocalReducedMotion
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Poster colours. Fixed roles keep the same tones in light and dark themes, so every slide stays loud. */
@@ -78,12 +77,61 @@ internal fun yrPalette(c: ColorScheme, index: Int): YrPalette {
         }
     }
     // Same roles as Metrolist's WrappedPalette(background, ink, fill, sticker, onSticker, pill, onPill, vinyl, glow)
-    return when {
+    val raw = when {
         pureBlack || inverted -> YrPalette(if (pureBlack) Color.Black else deep, light, accent, accent, accent, deep, light, deep, accent)
         // Dark theme: the light posters move to the theme's dark containers instead of glowing pastel grounds
         darkTheme && container.luminance() < 0.5f -> YrPalette(container, onContainer, accent, accent, accent, deep, onContainer, container, deep)
         else -> YrPalette(light, deep, deep, accent, deep, accent, deep, light, deep)
     }
+    return raw.readable()
+}
+
+/** WCAG contrast ratio of two colours (1 to 21). */
+internal fun yrContrast(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+}
+
+/** [c] pushed towards [to] until it reads on [bg] (some themes give accents too close to the ground). */
+internal fun yrReadable(c: Color, bg: Color, to: Color, min: Float): Color {
+    if (yrContrast(c, bg) >= min) return c
+    for (i in 1..10) {
+        val x = lerp(c, to, i / 10f)
+        if (yrContrast(x, bg) >= min) return x
+    }
+    return to
+}
+
+/** Every text colour of the palette made readable on what it sits on. */
+internal fun YrPalette.readable(): YrPalette {
+    val far = if (background.luminance() > 0.5f) Color.Black else Color.White
+    val ink2 = yrReadable(ink, background, far, 7f)
+    val fill2 = yrReadable(fill, background, ink2, 3.5f)
+    val sticker2 = yrReadable(sticker, background, ink2, 1.6f)
+    val onSticker2 = yrReadable(onSticker, sticker2, if (sticker2.luminance() > 0.5f) Color.Black else Color.White, 4.5f)
+    val onPill2 = yrReadable(onPill, pill, if (pill.luminance() > 0.5f) Color.Black else Color.White, 4.5f)
+    return copy(ink = ink2, fill = fill2, sticker = sticker2, onSticker = onSticker2, onPill = onPill2)
+}
+
+/**
+ * Palette of a slide shown over its picture: white text, dark tinted tiles and pills that stay readable on
+ * any picture (before, the tiles took the theme's light ground and white text disappeared on them).
+ */
+internal fun yrImagePalette(c: ColorScheme): YrPalette {
+    val deep = lerp(c.primary, Color.Black, 0.82f)
+    val bright = lerp(c.primary, Color.White, 0.55f)
+    return YrPalette(
+        background = deep,
+        ink = Color.White,
+        fill = bright,
+        glow = bright,
+        sticker = bright,
+        onSticker = deep,
+        pill = Color.White,
+        onPill = deep,
+        vinyl = Color.White,
+    ).readable()
 }
 
 /**
@@ -141,7 +189,8 @@ internal fun YrPosterBackdrop(palettes: List<YrPalette>, position: () -> Float, 
     }
     Canvas(modifier) {
         val raw = position().coerceIn(0f, palettes.lastIndex.toFloat())
-        val progress = if (still) raw.roundToInt().toFloat() else raw
+        // The colours always follow the swipe (a fade, never a jump), even when the light pools stand still
+        val progress = raw
         val index = floor(progress).toInt()
         val next = (index + 1).coerceAtMost(palettes.lastIndex)
         val fraction = progress - index

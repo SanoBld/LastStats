@@ -228,6 +228,10 @@ fun BackupPage(nav: NavController, part: String = "main") {
     }
 
     SettingsPageFrame(nav, if (part == "crash") L.settingsCrashLog else L.settingsBackup) {
+        // Saving or restoring: a wavy Material circle at the top of the page, where it is seen
+        androidx.compose.animation.AnimatedVisibility(part == "main" && (exporting || importing)) {
+            com.sanobld.laststats.ui.components.M3BusyCard(if (exporting) tx("bk_busy_export") else tx("bk_busy_import"))
+        }
         if (part == "main") SettingsStatusCard(
             on = autoOn,
             iconOn = Icons.Rounded.CloudDone,
@@ -495,8 +499,14 @@ fun BackupPage(nav: NavController, part: String = "main") {
                     if (p.hasScrobbles) CheckRow(L.backupIncludeScrobblesLabel, scr) { scr = it }
                 }
             },
-            dismissButton = { TextButton(onClick = { ask.answer.complete(null) }) { Text(L.commonCancel) } },
-            confirmButton = { Button(onClick = { ask.answer.complete(RestoreChoice(api, secret, scr)) }) { Text(L.commonApply) } },
+            confirmButton = {
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = L.commonCancel,
+                    onDismiss = { ask.answer.complete(null) },
+                    confirmLabel = L.commonApply,
+                    onConfirm = { ask.answer.complete(RestoreChoice(api, secret, scr)) },
+                )
+            },
         )
     }
 
@@ -520,11 +530,12 @@ fun BackupPage(nav: NavController, part: String = "main") {
         AlertDialog(
             onDismissRequest = { clearLogDialog = false },
             title = { Text(L.backupCrashLogClearConfirm) },
-            dismissButton = { TextButton(onClick = { clearLogDialog = false }) { Text(L.commonCancel) } },
             confirmButton = {
-                Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
-                    onClick = {
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = L.commonCancel,
+                    onDismiss = { clearLogDialog = false },
+                    confirmLabel = L.backupCrashLogClear,
+                    onConfirm = {
                         clearLogDialog = false
                         scope.launch {
                             CrashLogStore.clear()
@@ -532,7 +543,8 @@ fun BackupPage(nav: NavController, part: String = "main") {
                             M3Overlay.toast(L.backupCrashLogCleared)
                         }
                     },
-                ) { Text(L.backupCrashLogClear) }
+                    destructive = true,
+                )
             },
         )
     }

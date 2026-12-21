@@ -2475,6 +2475,10 @@
     "tx_crash_title": "أُغلق LastStats في المرة الأخيرة",
     "tx_crash_body": "هذا هو الخطأ. انسخه وأرسله لإصلاحه.",
     "tx_crash_copy": "نسخ",
-    "tx_crash_continue": "افتح التطبيق"
+    "tx_crash_continue": "افتح التطبيق",
+    "tx_spi_importing": "جارٍ استيراد استماعات Spotify…",
+    "tx_menu_share_profile": "بطاقة ملفي",
+    "tx_bk_busy_export": "جارٍ إنشاء النسخة الاحتياطية…",
+    "tx_bk_busy_import": "جارٍ استعادة النسخة الاحتياطية…"
   }
 }

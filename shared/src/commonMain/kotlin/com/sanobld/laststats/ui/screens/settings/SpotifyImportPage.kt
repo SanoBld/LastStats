@@ -26,7 +26,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -77,6 +76,8 @@ fun SpotifyImportPage(nav: NavController) {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val progress by ScrobblesRepository.progress.collectAsState()
     var busy by remember { mutableStateOf(false) }
+    // Share of the import done (null while the file is read: no known end)
+    var step by remember { mutableStateOf<Float?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var plan by remember { mutableStateOf<ImportPlan?>(null) }
     val picked = remember { mutableStateMapOf<Int, Boolean>() }
@@ -89,6 +90,7 @@ fun SpotifyImportPage(nav: NavController) {
 
     fun pick() {
         error = null
+        step = null
         busy = true
         scope.launch {
             try {
@@ -121,6 +123,13 @@ fun SpotifyImportPage(nav: NavController) {
 
     SettingsPageFrame(nav, tx("spi_title")) {
         Column(Modifier.fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Work in progress first, where it is seen: a wavy Material circle with the share done
+            androidx.compose.animation.AnimatedVisibility(busy) {
+                com.sanobld.laststats.ui.components.M3BusyCard(
+                    title = if (step == null) tx("spi_reading") else tx("spi_importing"),
+                    progress = step,
+                )
+            }
             Text(tx("spi_intro"), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
 
             SettingsSection(tx("spi_how")) {
@@ -145,10 +154,7 @@ fun SpotifyImportPage(nav: NavController) {
 
             val current = plan
             when {
-                busy -> {
-                    Text(tx("spi_reading"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
+                busy -> {}
                 current == null -> {
                     error?.let { Text(it, color = scheme.error, style = MaterialTheme.typography.bodyMedium) }
                     Button(onClick = { pick() }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
@@ -158,10 +164,11 @@ fun SpotifyImportPage(nav: NavController) {
                     }
                 }
                 else -> ImportResult(current, picked, onCancel = { plan = null }) {
+                    step = 0f
                     busy = true
                     scope.launch {
                         try {
-                            val done = SpotifyImport.apply(current, picked.filterValues { it }.keys)
+                            val done = SpotifyImport.apply(current, picked.filterValues { it }.keys) { step = it }
                             if (done.waiting > 0) {
                                 M3Overlay.toast(tx("spi_done_waiting", mapOf("n" to fmtCompact(done.added), "w" to fmtCompact(done.waiting))))
                                 // The years still to download get their plays with the download: start it now
@@ -215,24 +222,29 @@ fun SpotifyImportPage(nav: NavController) {
             title = { Text(tx("spi_remove")) },
             text = { Text(tx("spi_remove_q")) },
             confirmButton = {
-                TextButton({
-                    askRemove = false
-                    busy = true
-                    scope.launch {
-                        try {
-                            SpotifyImport.removeAll()
-                            imported = 0
-                            M3Overlay.toast(tx("spi_removed"))
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            error = tx("spi_error")
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = L.commonCancel,
+                    onDismiss = { askRemove = false },
+                    confirmLabel = tx("spi_remove"),
+                    onConfirm = {
+                        askRemove = false
+                        busy = true
+                        scope.launch {
+                            try {
+                                SpotifyImport.removeAll()
+                                imported = 0
+                                M3Overlay.toast(tx("spi_removed"))
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                error = tx("spi_error")
+                            }
+                            busy = false
                         }
-                        busy = false
-                    }
-                }) { Text(tx("spi_remove")) }
+                    },
+                    destructive = true,
+                )
             },
-            dismissButton = { TextButton({ askRemove = false }) { Text(L.commonCancel) } },
         )
     }
 }

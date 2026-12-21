@@ -70,11 +70,20 @@
 - Carousels keep a margin on both sides instead of touching the screen edges
 - Chart cards are calmer: plain surfaces and larger titles
 - macOS and Linux: updates install from the app (disk image, .deb or .rpm) instead of opening the browser
+- Yes / no dialogs: the two answers are glued in one Material button group that reacts to the press
+- Long tasks (Spotify import, backups, merging, source order) show a wavy progress circle with the share done
+- Page titles in the colour of your theme, like Settings
+- Profile menu: a ninth shortcut, your profile card with its QR code
+- Friend pages, music compatibility, folders and the Wrapped friends slide get the pressed-button effect too
+- Wrapped: colours fade from one slide to the next, also with battery saver
 
 ### Fixes
 - Android: if the app closes on an error, the next launch shows that error with a Copy button
 - Devices: an error in the link between devices can no longer close the app
 - Search no longer crashes after a few letters
+- Android: the app no longer closes right after loading
+- Wrapped: no more white text on white pills and charts over a full screen picture, and accent colours stay readable on every poster
+- Wrapped: scrolling a long slide to its end no longer jumps to the next slide
 - Devices: the QR code no longer says there is no local network on a working Wi-Fi, and it is black on white so every camera reads it
 - A very large Spotify export shows a message instead of closing the app
 - Charts: "Your musical genres" now follows the year you pick (it always showed all time)

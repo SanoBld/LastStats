@@ -393,8 +393,15 @@ private fun TagNameDialog(title: String, confirm: String, initial: String, onDis
                 keyboardActions = KeyboardActions(onDone = { if (valid) onConfirm(text) }),
             )
         },
-        confirmButton = { TextButton(onClick = { onConfirm(text) }, enabled = valid) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tx("tag_dialog_cancel")) } },
+        confirmButton = {
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = tx("tag_dialog_cancel"),
+                onDismiss = onDismiss,
+                confirmLabel = confirm,
+                onConfirm = { onConfirm(text) },
+                confirmEnabled = valid,
+            )
+        },
     )
 }
 

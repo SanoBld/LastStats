@@ -403,11 +403,12 @@ fun AccountPage(nav: NavController, username: String, keysOnly: Boolean = false)
                 onDismissRequest = { removeIndex = null },
                 title = { Text(L.acctRemoveTitle) },
                 text = { Text(L.acctRemoveBody(acc.username)) },
-                dismissButton = { FilledTonalButton(onClick = { removeIndex = null }) { Text(L.commonCancel) } },
                 confirmButton = {
-                    Button(
-                        colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
-                        onClick = {
+                    com.sanobld.laststats.ui.components.M3DialogButtons(
+                        dismissLabel = L.commonCancel,
+                        onDismiss = { removeIndex = null },
+                        confirmLabel = L.acctRemoveAction,
+                        onConfirm = {
                             removeIndex = null
                             scope.launchSafely {
                                 val wasActive = ri == activeIndex
@@ -417,7 +418,8 @@ fun AccountPage(nav: NavController, username: String, keysOnly: Boolean = false)
                                 reload()
                             }
                         },
-                    ) { Text(L.acctRemoveAction) }
+                        destructive = true,
+                    )
                 },
             )
         } else {
@@ -430,15 +432,17 @@ fun AccountPage(nav: NavController, username: String, keysOnly: Boolean = false)
             onDismissRequest = { logoutDialog = false },
             title = { Text(L.settingsLogoutTitle) },
             text = { Text(L.acctLogoutAllBody) },
-            dismissButton = { FilledTonalButton(onClick = { logoutDialog = false }) { Text(L.commonCancel) } },
             confirmButton = {
-                Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
-                    onClick = {
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = L.commonCancel,
+                    onDismiss = { logoutDialog = false },
+                    confirmLabel = L.settingsLogoutConfirm,
+                    onConfirm = {
                         logoutDialog = false
                         scope.launchSafely { logoutAll(settings) }
                     },
-                ) { Text(L.settingsLogoutConfirm) }
+                    destructive = true,
+                )
             },
         )
     }
@@ -464,8 +468,14 @@ fun AccountPage(nav: NavController, username: String, keysOnly: Boolean = false)
             onDismissRequest = { favConfirm?.complete(false) },
             title = { Text(L.favConnectDialogTitle) },
             text = { Text(L.favConnectDialogBody) },
-            confirmButton = { Button(onClick = { favConfirm?.complete(true) }) { Text(L.favConnectDialogConfirm) } },
-            dismissButton = { TextButton(onClick = { favConfirm?.complete(false) }) { Text(L.commonCancel) } },
+            confirmButton = {
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = L.commonCancel,
+                    onDismiss = { favConfirm?.complete(false) },
+                    confirmLabel = L.favConnectDialogConfirm,
+                    onConfirm = { favConfirm?.complete(true) },
+                )
+            },
         )
     }
 }
@@ -767,11 +777,16 @@ private fun ChangeKeyDialog(
                 }
             }
         },
-        dismissButton = { FilledTonalButton(onClick = onDismiss, enabled = !checking) { Text(L.commonCancel) } },
         confirmButton = {
-            Button(onClick = { submit() }, enabled = !checking) {
-                if (checking) Box(Modifier.size(18.dp)) { M3Spinner() } else Text(tx("key_change_apply"))
-            }
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = L.commonCancel,
+                onDismiss = onDismiss,
+                dismissEnabled = !checking,
+                confirmLabel = tx("key_change_apply"),
+                onConfirm = { submit() },
+                confirmEnabled = !checking,
+                busy = checking,
+            )
         },
     )
 }

@@ -2480,6 +2480,10 @@
     "tx_crash_title": "LastStats se cerró la última vez",
     "tx_crash_body": "Este es el error. Cópialo y envíalo para que se corrija.",
     "tx_crash_copy": "Copiar",
-    "tx_crash_continue": "Abrir la app"
+    "tx_crash_continue": "Abrir la app",
+    "tx_spi_importing": "Importando tus escuchas de Spotify…",
+    "tx_menu_share_profile": "Mi tarjeta de perfil",
+    "tx_bk_busy_export": "Creando la copia de seguridad…",
+    "tx_bk_busy_import": "Restaurando la copia de seguridad…"
   }
 }

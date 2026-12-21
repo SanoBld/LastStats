@@ -497,8 +497,14 @@ internal fun ResetCacheDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(L.dashResetCache) },
         text = { Text(L.dashResetCacheConfirm) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(L.commonApply) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(L.commonCancel) } },
+        confirmButton = {
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = L.commonCancel,
+                onDismiss = onDismiss,
+                confirmLabel = L.commonApply,
+                onConfirm = onConfirm,
+            )
+        },
     )
 }
 

@@ -63,7 +63,7 @@ fun PageScaffold(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = scheme.surface,
                         scrolledContainerColor = scheme.surfaceContainer,
-                        titleContentColor = scheme.onSurface,
+                        titleContentColor = scheme.primary,
                     ),
                 )
             } else {
@@ -76,7 +76,7 @@ fun PageScaffold(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = scheme.surface,
                         scrolledContainerColor = scheme.surfaceContainer,
-                        titleContentColor = scheme.onSurface,
+                        titleContentColor = scheme.primary,
                     ),
                     scrollBehavior = scrollBehavior,
                 )

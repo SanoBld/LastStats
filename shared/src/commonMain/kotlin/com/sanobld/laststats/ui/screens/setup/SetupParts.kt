@@ -351,8 +351,14 @@ fun ConnectFavoritesDialog(onResult: (Boolean) -> Unit) {
         onDismissRequest = { onResult(false) },
         title = { Text(L.favConnectDialogTitle) },
         text = { Text(L.favConnectDialogBody) },
-        confirmButton = { Button(onClick = { onResult(true) }) { Text(L.favConnectDialogConfirm) } },
-        dismissButton = { TextButton(onClick = { onResult(false) }) { Text(L.commonCancel) } },
+        confirmButton = {
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = L.commonCancel,
+                onDismiss = { onResult(false) },
+                confirmLabel = L.favConnectDialogConfirm,
+                onConfirm = { onResult(true) },
+            )
+        },
     )
 }
 

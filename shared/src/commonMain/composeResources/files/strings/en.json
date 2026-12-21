@@ -2480,6 +2480,10 @@
     "tx_crash_title": "LastStats closed last time",
     "tx_crash_body": "Here is the error. Copy it and send it so it can be fixed.",
     "tx_crash_copy": "Copy",
-    "tx_crash_continue": "Open the app"
+    "tx_crash_continue": "Open the app",
+    "tx_spi_importing": "Importing your Spotify plays…",
+    "tx_menu_share_profile": "My profile card",
+    "tx_bk_busy_export": "Creating the backup…",
+    "tx_bk_busy_import": "Restoring the backup…"
   }
 }

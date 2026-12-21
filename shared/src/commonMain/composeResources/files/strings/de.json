@@ -2480,6 +2480,10 @@
     "tx_crash_title": "LastStats wurde letztes Mal beendet",
     "tx_crash_body": "Hier ist der Fehler. Kopiere ihn und sende ihn, damit er behoben wird.",
     "tx_crash_copy": "Kopieren",
-    "tx_crash_continue": "App öffnen"
+    "tx_crash_continue": "App öffnen",
+    "tx_spi_importing": "Spotify-Wiedergaben werden importiert …",
+    "tx_menu_share_profile": "Meine Profilkarte",
+    "tx_bk_busy_export": "Sicherung wird erstellt …",
+    "tx_bk_busy_import": "Sicherung wird wiederhergestellt …"
   }
 }

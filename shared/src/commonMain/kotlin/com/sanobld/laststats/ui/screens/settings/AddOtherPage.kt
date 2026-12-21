@@ -94,12 +94,16 @@ fun OtherServicePromptHost(nav: NavController) {
         title = { Text(tx("merge_add_other", mapOf("other" to other))) },
         text = { Text(tx("merge_add_other_s")) },
         confirmButton = {
-            TextButton({
-                OtherServicePrompt.pending = false
-                nav.push("settings_add_other") { AddOtherPage(it) }
-            }) { Text(tx("merge_connect")) }
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = tx("merge_later"),
+                onDismiss = { OtherServicePrompt.pending = false },
+                confirmLabel = tx("merge_connect"),
+                onConfirm = {
+                    OtherServicePrompt.pending = false
+                    nav.push("settings_add_other") { AddOtherPage(it) }
+                },
+            )
         },
-        dismissButton = { TextButton({ OtherServicePrompt.pending = false }) { Text(tx("merge_later")) } },
     )
 }
 
@@ -179,13 +183,17 @@ fun AddOtherPage(nav: NavController) {
             title = { Text(tx("merge_ask_t")) },
             text = { Text(tx("merge_ask_s", mapOf("other" to other))) },
             confirmButton = {
-                TextButton({
-                    askMerge = false
-                    nav.pop()
-                    nav.push("settings_merge") { MergePage(it) }
-                }) { Text(tx("merge_ask_yes")) }
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = tx("merge_ask_no"),
+                    onDismiss = { askMerge = false; nav.pop() },
+                    confirmLabel = tx("merge_ask_yes"),
+                    onConfirm = {
+                        askMerge = false
+                        nav.pop()
+                        nav.push("settings_merge") { MergePage(it) }
+                    },
+                )
             },
-            dismissButton = { TextButton({ askMerge = false; nav.pop() }) { Text(tx("merge_ask_no")) } },
         )
     }
 }

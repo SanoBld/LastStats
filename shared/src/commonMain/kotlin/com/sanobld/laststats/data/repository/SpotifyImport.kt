@@ -120,16 +120,21 @@ object SpotifyImport {
      * The whole export of these years is kept, not only the missing plays: if Spotify is later put before
      * the main service (see ServiceOrder), its copy of every play is there to win.
      */
-    suspend fun apply(plan: ImportPlan, picked: Set<Int>): ImportDone {
+    suspend fun apply(plan: ImportPlan, picked: Set<Int>, onProgress: (Float) -> Unit = {}): ImportDone {
         val chosen = plan.years.filter { it.year in picked && it.keep.isNotEmpty() }
         if (chosen.isEmpty()) return ImportDone(0, 0)
+        // Saving the plays counts as one step, then one step per year added to the history
+        val steps = (chosen.size + 1).toFloat()
+        onProgress(0f)
         val done = ImportedPlaysStore.mergeLock.withLock {
             ImportedPlaysStore.add(chosen.flatMap { it.keep })
+            onProgress(1f / steps)
             var added = 0
             var waiting = 0
-            for (y in chosen) {
+            chosen.forEachIndexed { i, y ->
                 // A year can have been downloaded since the plan: it is checked again
                 if (ready(y.year)) added += addKept(y.year) else waiting += y.missing.size
+                onProgress((i + 2) / steps)
             }
             ImportDone(added, waiting)
         }

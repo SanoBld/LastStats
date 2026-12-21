@@ -2467,6 +2467,10 @@
     "tx_crash_title": "LastStats 上次意外关闭",
     "tx_crash_body": "这是错误信息。复制并发送以便修复。",
     "tx_crash_copy": "复制",
-    "tx_crash_continue": "打开应用"
+    "tx_crash_continue": "打开应用",
+    "tx_spi_importing": "正在导入你的 Spotify 播放记录…",
+    "tx_menu_share_profile": "我的资料卡",
+    "tx_bk_busy_export": "正在创建备份…",
+    "tx_bk_busy_import": "正在恢复备份…"
   }
 }
