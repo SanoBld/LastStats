@@ -79,6 +79,7 @@
 - Wrapped: every slide fits on one screen (no more scrolling inside a slide), and the remaining slides take Metrolist's sticker and big title style
 - Wrapped: over a full screen picture, stickers, pills and charts take the colours of that picture
 - Rounded bars in the Wrapped charts
+- Wrapped: the band of moving patterns runs from one screen edge to the other at the same height on every slide, and takes the picture's colour over a picture
 - Page buttons sit together on the left next to Back, the same distance from the edge on every page
 - Buttons side by side are glued in one group (Charts, zoom, filters, Wrapped share)
 

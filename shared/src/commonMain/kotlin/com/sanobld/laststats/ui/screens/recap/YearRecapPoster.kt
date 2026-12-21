@@ -44,6 +44,8 @@ internal data class YrPalette(
     val pill: Color = ink,
     val onPill: Color = background,
     val vinyl: Color = ink,
+    /** Colour of the moving pattern behind the art (the ink, or the picture's colour over a picture). */
+    val pattern: Color = ink,
 )
 
 /**
@@ -131,6 +133,8 @@ internal fun yrImagePalette(c: ColorScheme): YrPalette {
         pill = c.primaryFixed,
         onPill = c.onPrimaryFixed,
         vinyl = c.primaryFixedDim,
+        // Over a picture the pattern takes its colour (white waves fought with the photo)
+        pattern = c.primary,
     ).readable()
 }
 

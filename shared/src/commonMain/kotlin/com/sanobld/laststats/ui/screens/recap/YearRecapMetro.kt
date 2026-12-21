@@ -43,6 +43,12 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -149,17 +155,34 @@ internal fun Modifier.yrPattern(
     bottomBleed: Dp = 64.dp,
 ): Modifier {
     val phase = rememberPhase(pattern.periodMillis, motion)
-    return drawBehind {
+    // How far the screen goes past this element on the left and the right (in its own, maybe scaled, units):
+    // the band of pattern always runs from one edge of the screen to the other, whatever the slide's margins
+    var sides by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    val ink = palette.pattern
+    return onGloballyPositioned { c ->
+        val w = c.size.width
+        if (w > 0) {
+            val b = c.boundsInRoot()
+            val scale = (b.width / w).takeIf { it > 0.01f } ?: 1f
+            val rootW = c.findRootCoordinates().size.width
+            val next = (b.left / scale).coerceAtLeast(0f) to ((rootW - b.right) / scale).coerceAtLeast(0f)
+            if (next != sides) sides = next
+        }
+    }.drawBehind {
         val edge = bleed.toPx()
+        val s = sides
+        // 2 px more on each side so no hairline of ground shows at the screen edge
+        val left = if (s != null) s.first + 2f else edge
+        val right = if (s != null) s.second + 2f else edge
         val bottom = size.height + bottomBleed.toPx()
-        val area = Rect(-edge, -edge, size.width + edge, bottom)
+        val area = Rect(-left, -edge, size.width + right, bottom)
         // The pattern fades out at its top and bottom instead of ending in a hard cut.
         val fade = 40.dp.toPx() / area.height
         val tail = bottomBleed.toPx() / area.height
         drawContext.canvas.saveLayer(area, Paint())
         clipRect(area.left, area.top, area.right, area.bottom) {
             val swipe = if (motion) spin() else 0f
-            drawYrPattern(pattern, palette, phase.value, swipe, edge, bottomBleed.toPx())
+            drawYrPattern(pattern, palette.copy(ink = ink), phase.value, swipe, max(edge, max(left, right)), bottomBleed.toPx())
         }
         drawRect(
             Brush.verticalGradient(

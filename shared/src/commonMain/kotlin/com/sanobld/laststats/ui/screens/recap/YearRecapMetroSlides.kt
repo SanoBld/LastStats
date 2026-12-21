@@ -60,7 +60,7 @@ private val G get() = androidx.compose.material3.MaterialShapes
 /** A Metrolist chapter: start-aligned blocks 20 dp apart, centred on the screen when short. */
 @Composable
 internal fun YrMetroSlide(content: @Composable ColumnScope.() -> Unit) {
-    YrSlide {
+    YrSlide(top = true) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
     }
 }

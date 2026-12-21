@@ -619,7 +619,7 @@ internal fun buildYearSlides(
 
     // 11. Summary and share
     if (d.tracks.isNotEmpty()) cur = PvReq.of("tracks", d.tracks.first())
-    add { YrSlide(summary) }
+    add { YrSlide(content = summary) }
     return out
 }
 

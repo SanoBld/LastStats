@@ -265,7 +265,11 @@ internal fun YrCountUp(
 
 /** One story slide: a centred column that fades in. */
 @Composable
-internal fun YrSlide(content: @Composable ColumnScope.() -> Unit) {
+internal fun YrSlide(
+    /** Starts at the top instead of the middle: the art band of every chapter then sits at the same height. */
+    top: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     if (LocalYrInstant.current) {
         // Shared picture: the slide fills the room of the card, centred (no empty band at the top)
         Column(
@@ -289,7 +293,7 @@ internal fun YrSlide(content: @Composable ColumnScope.() -> Unit) {
     ) {
         // Everything on one screen: a slide never scrolls (a scroll fought with the swipe to the next slide),
         // it is made a little smaller instead when the screen is short
-        YrFit(Modifier.fillMaxSize().padding(start = 28.dp, top = 12.dp, end = 28.dp, bottom = 28.dp)) {
+        YrFit(Modifier.fillMaxSize().padding(start = 28.dp, top = 12.dp, end = 28.dp, bottom = 28.dp), top = top) {
             Column(
                 Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.Center,
@@ -305,7 +309,7 @@ internal fun YrSlide(content: @Composable ColumnScope.() -> Unit) {
  * down (from the top centre) until it fits, so nothing needs a scroll.
  */
 @Composable
-internal fun YrFit(modifier: Modifier = Modifier, minScale: Float = 0.55f, content: @Composable () -> Unit) {
+internal fun YrFit(modifier: Modifier = Modifier, minScale: Float = 0.55f, top: Boolean = false, content: @Composable () -> Unit) {
     androidx.compose.ui.layout.Layout(content, modifier) { measurables, c ->
         val w = c.maxWidth
         val h = c.maxHeight
@@ -317,7 +321,7 @@ internal fun YrFit(modifier: Modifier = Modifier, minScale: Float = 0.55f, conte
             val room = if (h == androidx.compose.ui.unit.Constraints.Infinity) natural else h
             for (pl in ps) {
                 val shownH = pl.height * s
-                val y = ((room - shownH) / 2f).coerceAtLeast(0f).toInt()
+                val y = if (top) 0 else ((room - shownH) / 2f).coerceAtLeast(0f).toInt()
                 pl.placeWithLayer((w - pl.width) / 2, y) {
                     scaleX = s
                     scaleY = s
