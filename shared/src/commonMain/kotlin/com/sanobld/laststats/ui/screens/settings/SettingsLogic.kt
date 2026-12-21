@@ -50,7 +50,8 @@ object SettingsLogic {
     fun cleanLabel(s: String): String =
         s.replace(placeholderRx, "").replace(spacesRx, " ").trim().trim(':', '·', '-', ' ')
 
-    private val placeholderRx = Regex("\\{[^}]*}")
+    // "}" escaped: Android (ICU) rejects a bare "}" where Java accepts it, and that closed the app at start
+    private val placeholderRx = Regex("\\{[^\\}]*\\}")
     private val spacesRx = Regex("\\s+")
 
     /** Drops unknown ids and adds the missing ones at the end. */
