@@ -83,7 +83,7 @@
 - Page buttons sit together on the left next to Back, the same distance from the edge on every page
 - Buttons side by side are glued in one group (Charts, zoom, filters, Wrapped share)
 - Back and the page buttons form one connected group (What's new, folders, widgets, compatibility), with the same gap before the title as Settings
-- Artist, album, song and friend pages: the big picture rises and flattens smoothly as you scroll
+- Artist, album, song and friend pages: the big picture slides up slower than the page as you scroll (parallax)
 - Settings search: the list fades in under the field instead of touching it
 - Wide screens: the dashboard header picture stays sharp and centred instead of stretched
 - Devices: adding one is a button, with a 6-digit code or a QR code; nothing searches in the background anymore
