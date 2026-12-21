@@ -142,6 +142,7 @@ fun TasteComparePage(target: String, nav: NavController) {
     PageScaffold(
         title = tx("ui_music_compatibility"),
         onBack = { nav.pop() },
+        actionCount = if (result != null && result?.isSelf == false) 1 else 0,
         actions = {
             val r = result
             if (r != null && !r.isSelf) {

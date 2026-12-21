@@ -85,8 +85,10 @@ fun WidgetGalleryPage(nav: NavController) {
 
     SettingsPageFrame(
         nav, tx("wg_title"),
+        actionCount = 1,
         actions = {
-            androidx.compose.material3.IconButton(
+            com.sanobld.laststats.ui.components.M3BarAction(
+                Icons.Rounded.Refresh, tx("wg_refresh"), busy = refreshing,
                 onClick = {
                     if (!refreshing) {
                         scope.launch {
@@ -100,7 +102,7 @@ fun WidgetGalleryPage(nav: NavController) {
                         }
                     }
                 },
-            ) { Icon(Icons.Rounded.Refresh, tx("wg_refresh")) }
+            )
         },
     ) {
         SettingsNote(Icons.Rounded.Info, if (host.canPin) tx("wg_note") else tx("wg_note_manual"))

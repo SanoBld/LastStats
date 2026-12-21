@@ -173,18 +173,11 @@ fun FolderDetailPage(folderId: String, nav: NavController) {
         M3AppBar(
             folder.name, onBack = { nav.pop() }, subtitle = folder.description.ifEmpty { null },
             leading = { Text(folder.emoji, fontSize = 24.sp) },
+            actionCount = 2,
             actions = {
-                // Material 3 Expressive group: the pressed button widens, the other gives way
-                com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
-                    androidx.compose.material3.FilledTonalIconButton(
-                        onClick = { FolderSheets.editor = EditorRequest(folderId) }, modifier = Modifier.ownWidth(),
-                        shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-                    ) { Icon(Icons.Rounded.Edit, null) }
-                    androidx.compose.material3.FilledTonalIconButton(
-                        onClick = { nav.push("folder_add:$folderId") { AddTracksToFolderPage(folderId, it) } }, modifier = Modifier.ownWidth(),
-                        shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp),
-                    ) { Icon(Icons.Rounded.Add, null) }
-                }
+                // Glued to the back button: one Material 3 Expressive group
+                com.sanobld.laststats.ui.components.M3BarAction(Icons.Rounded.Edit, null, onClick = { FolderSheets.editor = EditorRequest(folderId) }, index = 1, groupSize = 3)
+                com.sanobld.laststats.ui.components.M3BarAction(Icons.Rounded.Add, null, onClick = { nav.push("folder_add:$folderId") { AddTracksToFolderPage(folderId, it) } }, index = 2, groupSize = 3)
             },
         )
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {

@@ -704,9 +704,11 @@ fun SettingsPageFrame(
     nav: com.sanobld.laststats.ui.navigation.NavController,
     title: String,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+    /** How many buttons [actions] holds (glued to the back button). */
+    actionCount: Int = 0,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    com.sanobld.laststats.ui.components.PageScaffold(title = title, onBack = { nav.pop() }, actions = actions) { pad ->
+    com.sanobld.laststats.ui.components.PageScaffold(title = title, onBack = { nav.pop() }, actions = actions, actionCount = actionCount) { pad ->
         // Whole width scrolls (mouse wheel anywhere), content stays at a readable width on big screens
         androidx.compose.foundation.layout.Box(
             Modifier

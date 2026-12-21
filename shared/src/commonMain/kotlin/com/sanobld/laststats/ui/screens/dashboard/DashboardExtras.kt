@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -301,8 +303,29 @@ internal fun HeaderBackground(url: String, nowPlaying: Track?) {
         when {
             url.isEmpty() -> Box(Modifier.fillMaxSize().background(gradientOf(scheme)))
             k.startsWith("ambient:") -> AmbientHeader(url)
-            else -> Box(Modifier.fillMaxSize().clipToBounds()) {
-                HeaderPicture(url, Modifier.fillMaxSize().then(if (blur > 0.5) Modifier.blur(blur.toFloat().dp) else Modifier))
+            else -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
+                val userBlur = if (blur > 0.5) Modifier.blur(blur.toFloat().dp) else Modifier
+                if (maxWidth > maxHeight * 2.6f) {
+                    // Wide window (computer): a band 4 x wider than tall cut a photo down to a strip of colour.
+                    // The photo is shown whole-ish in the middle, its blurred copy fills the sides.
+                    HeaderPicture(url, Modifier.fillMaxSize().blur(36.dp).graphicsLayer { alpha = 0.75f })
+                    Box(
+                        Modifier.fillMaxHeight().width(minOf(maxWidth, maxHeight * 2.4f)).align(Alignment.Center)
+                            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                // Soft side edges melt into the blurred copy
+                                drawRect(
+                                    Brush.horizontalGradient(0f to Color.Transparent, 0.18f to Color.Black, 0.82f to Color.Black, 1f to Color.Transparent),
+                                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                                )
+                            },
+                    ) {
+                        HeaderPicture(url, Modifier.fillMaxSize().then(userBlur))
+                    }
+                } else {
+                    HeaderPicture(url, Modifier.fillMaxSize().then(userBlur))
+                }
             }
         }
     }

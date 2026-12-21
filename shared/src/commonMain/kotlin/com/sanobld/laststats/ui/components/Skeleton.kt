@@ -443,6 +443,13 @@ fun M3Refresh(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // Computers: a trackpad's or wheel's overscroll at the top showed the loader all the time.
+    // There the profile menu's "Refresh" does it; pull to refresh stays on phones and tablets.
+    val key = remember { com.sanobld.laststats.core.platformKey() }
+    if (!key.startsWith("android") && !key.startsWith("ios")) {
+        Box(modifier) { content() }
+        return
+    }
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
     val state = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()

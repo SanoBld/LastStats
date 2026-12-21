@@ -58,6 +58,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.sanobld.laststats.ui.components.heroScrollMotion
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -241,8 +242,10 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
     BoxWithConstraints(Modifier.fillMaxSize().background(s.surface)) {
         val imgH: Dp = if (maxWidth > 700.dp) 320.dp else maxHeight * 0.44f
         val hasImage = image.isNotEmpty()
+        val scroll = rememberScrollState()
         Box(
             Modifier.fillMaxWidth().height(imgH + 200.dp)
+                .heroScrollMotion(scroll, imgH)
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
@@ -265,7 +268,6 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
 
         // Material 3 top app bar that appears once the picture has scrolled away:
         // the back button no longer floats over the cards, and the title stays visible.
-        val scroll = rememberScrollState()
         val collapseAtPx = with(androidx.compose.ui.platform.LocalDensity.current) { (imgH + 110.dp).toPx() }
         val collapsed by remember(collapseAtPx) { androidx.compose.runtime.derivedStateOf { scroll.value > collapseAtPx } }
         val barK by androidx.compose.animation.core.animateFloatAsState(

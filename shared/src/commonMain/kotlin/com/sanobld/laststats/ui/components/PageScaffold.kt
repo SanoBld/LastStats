@@ -38,6 +38,8 @@ fun PageScaffold(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
+    /** How many buttons [actions] holds: they are glued to the back button in one group. */
+    actionCount: Int = 0,
     /** Small bar for pages with tabs right under it (the large bar left a big empty band). */
     compact: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
@@ -58,7 +60,7 @@ fun PageScaffold(
                             modifier = Modifier.semantics { heading() },
                         )
                     },
-                    navigationIcon = { LeftButtons(onBack, actions) },
+                    navigationIcon = { LeftButtons(onBack, actionCount, actions) },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = scheme.surface,
                         scrolledContainerColor = scheme.surfaceContainer,
@@ -68,7 +70,7 @@ fun PageScaffold(
             } else {
                 LargeFlexibleTopAppBar(
                     title = { FitTitle(title) },
-                    navigationIcon = { LeftButtons(onBack, actions) },
+                    navigationIcon = { LeftButtons(onBack, actionCount, actions) },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = scheme.surface,
                         scrolledContainerColor = scheme.surfaceContainer,
@@ -87,13 +89,14 @@ fun PageScaffold(
  * (before, the actions sat alone on the right).
  */
 @Composable
-private fun LeftButtons(onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit) {
+private fun LeftButtons(onBack: (() -> Unit)?, actionCount: Int, actions: @Composable RowScope.() -> Unit) {
+    // 12 dp before the title, as on the Settings page
     androidx.compose.foundation.layout.Row(
-        Modifier.padding(start = 8.dp),
+        Modifier.padding(start = 8.dp, end = 12.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
     ) {
-        if (onBack != null) M3BackButton(onBack)
+        if (onBack != null) M3BackButton(onBack, groupSize = actionCount + 1)
         actions()
     }
 }

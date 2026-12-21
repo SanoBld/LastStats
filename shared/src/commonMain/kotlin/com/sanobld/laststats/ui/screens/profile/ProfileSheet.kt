@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.sanobld.laststats.ui.components.heroScrollMotion
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -226,8 +227,10 @@ fun ProfilePage(username: String, nav: NavController) {
         // Exactly the hero of the artist, album and track pages
         val imgH: Dp = if (maxWidth > 700.dp) 320.dp else maxHeight * 0.44f
         val hero = banner.ifEmpty { info?.image?.real.orEmpty() }
+        val scroll = rememberScrollState()
         Box(
             Modifier.fillMaxWidth().height(imgH + 200.dp)
+                .heroScrollMotion(scroll, imgH)
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
@@ -245,7 +248,6 @@ fun ProfilePage(username: String, nav: NavController) {
             else GradientFallback(Modifier.fillMaxSize())
         }
 
-        val scroll = rememberScrollState()
         val collapseAtPx = with(androidx.compose.ui.platform.LocalDensity.current) { (imgH + 110.dp).toPx() }
         val collapsed by remember(collapseAtPx) { androidx.compose.runtime.derivedStateOf { scroll.value > collapseAtPx } }
         val barK by androidx.compose.animation.core.animateFloatAsState(

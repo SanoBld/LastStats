@@ -3,6 +3,8 @@ package com.sanobld.laststats.ui.screens.settings
 // settings-search: devices
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +17,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.DevicesOther
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Download
@@ -28,7 +37,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PhoneIphone
-import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Settings
@@ -54,6 +62,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +73,7 @@ import com.sanobld.laststats.data.local.collectAsState
 import com.sanobld.laststats.data.repository.FriendsRepository
 import com.sanobld.laststats.system.devices.DeviceLink
 import com.sanobld.laststats.system.devices.DeviceLinkPlatform
+import com.sanobld.laststats.system.devices.ForgottenDevice
 import com.sanobld.laststats.system.devices.LinkAsk
 import com.sanobld.laststats.system.devices.LinkKind
 import com.sanobld.laststats.system.devices.NearbyDevice
@@ -91,6 +102,8 @@ private fun kindLabel(k: LinkKind): String = when (k) {
     LinkKind.Account -> tx("dev_k_account")
     LinkKind.History -> tx("dev_k_history")
     LinkKind.Open -> tx("dev_k_open")
+    LinkKind.Ring -> tx("dev_k_ring")
+    LinkKind.Text -> tx("dev_k_text")
 }
 
 /** Settings > Devices: this device, the paired ones, those on the same Wi-Fi, and people around (meet mode). */
@@ -111,7 +124,10 @@ fun DevicesPage(nav: NavController) {
     val enabled by settings.collectAsState(DeviceLink.enabledPref)
     val username by settings.collectAsState(com.sanobld.laststats.data.local.Prefs.username)
     var renaming by remember { mutableStateOf(false) }
-    var showQr by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    var entering by remember { mutableStateOf(false) }
+    var forgottenSel by remember { mutableStateOf<ForgottenDevice?>(null) }
+    val forgotten by DeviceLink.forgotten.collectAsState()
     var scanning by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<PairedDevice?>(null) }
     var pairing by remember { mutableStateOf<Pair<NearbyDevice, String>?>(null) }
@@ -164,8 +180,12 @@ fun DevicesPage(nav: NavController) {
                     )
                 }
             }
+            // Nothing searches by itself: adding a device is a button, like Bluetooth
             row {
-                SettingActionRow(Icons.Rounded.QrCode2, tx("dev_show_qr"), subtitle = tx("dev_show_qr_s"), onClick = { showQr = true })
+                SettingActionRow(Icons.Rounded.Add, tx("dev_add"), subtitle = tx("dev_add_s"), onClick = { adding = true })
+            }
+            row {
+                SettingActionRow(Icons.Rounded.Dialpad, tx("dev_enter_code"), subtitle = tx("dev_enter_code_s"), onClick = { entering = true })
             }
             if (QrCamera.supported) {
                 row {
@@ -174,23 +194,18 @@ fun DevicesPage(nav: NavController) {
             }
         }
 
-        val strangers = nearby.filter { n -> paired.none { it.id == n.id } }
-        SettingsSection(tx("dev_around"), footer = tx("dev_around_s")) {
-            if (strangers.isEmpty()) {
-                row {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        M3LoadingIndicator(size = 28.dp, color = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(16.dp))
-                        Text(tx("dev_searching"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Forgotten devices stay listed, like known Wi-Fi networks: they are recognised if they come back
+        if (forgotten.isNotEmpty()) {
+            SettingsSection(tx("dev_forgotten"), footer = tx("dev_forgotten_s")) {
+                for (f in forgotten) {
+                    row {
+                        val near = nearby.any { it.id == f.id }
+                        SettingActionRow(
+                            Icons.Rounded.DevicesOther, f.name,
+                            subtitle = if (near) tx("dev_forgotten_near") else tx("dev_forgotten_row"),
+                            onClick = { forgottenSel = f },
+                        )
                     }
-                }
-            }
-            for (n in strangers) {
-                row {
-                    SettingActionRow(
-                        platformIcon(n.platform), n.name, subtitle = tx("dev_tap_pair"),
-                        onClick = { pairing = n to DeviceLink.newCode() },
-                    )
                 }
             }
         }
@@ -262,7 +277,37 @@ fun DevicesPage(nav: NavController) {
         )
     }
 
-    if (showQr) QrDialog { showQr = false }
+    if (adding) {
+        AddDeviceDialog(
+            onDismiss = { adding = false },
+            onScan = { adding = false; scanning = true },
+            onPick = { n -> adding = false; pairing = n to DeviceLink.newCode() },
+        )
+    }
+
+    if (entering) EnterCodeDialog { entering = false }
+
+    forgottenSel?.let { f ->
+        val near = nearby.firstOrNull { it.id == f.id }
+        AlertDialog(
+            onDismissRequest = { forgottenSel = null },
+            icon = { Icon(platformIcon(f.platform), null) },
+            title = { Text(f.name) },
+            text = { Text(tx("dev_forgotten_s"), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+            confirmButton = {
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = tx("dev_clear"),
+                    onDismiss = { DeviceLink.clearForgotten(f.id); forgottenSel = null },
+                    confirmLabel = tx("dev_reconnect"),
+                    onConfirm = {
+                        forgottenSel = null
+                        // On the Wi-Fi right now: pair straight away with a check code. Otherwise "add a device".
+                        if (near != null) pairing = near to DeviceLink.newCode() else adding = true
+                    },
+                )
+            },
+        )
+    }
 
     if (scanning) {
         ScanDialog(onDismiss = { scanning = false }) { target ->
@@ -329,6 +374,7 @@ private fun CodeView(code: String) {
 private fun PairedSheet(d: PairedDevice, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf<String?>(null) }
+    var writing by remember { mutableStateOf(false) }
     fun run(label: String, block: suspend () -> DeviceLink.Result) {
         if (busy != null) return
         busy = label
@@ -350,6 +396,10 @@ private fun PairedSheet(d: PairedDevice, onDismiss: () -> Unit) {
         title = { Text(d.name) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tx("dev_tools"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                SheetAction(Icons.Rounded.NotificationsActive, tx("dev_ring"), busy == "ring") { run("ring") { DeviceLink.ring(d) } }
+                SheetAction(Icons.Rounded.Link, tx("dev_send_text"), false) { writing = true }
+                Spacer(Modifier.height(8.dp))
                 Text(tx("dev_send"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 for ((k, icon) in listOf(LinkKind.Theme to Icons.Rounded.Palette, LinkKind.Settings to Icons.Rounded.Settings, LinkKind.Account to Icons.Rounded.Badge, LinkKind.History to Icons.Rounded.History)) {
                     SheetAction(icon, kindLabel(k), busy == "s" + k.id) { run("s" + k.id) { DeviceLink.push(d, k) } }
@@ -370,6 +420,173 @@ private fun PairedSheet(d: PairedDevice, onDismiss: () -> Unit) {
             )
         },
     )
+    if (writing) {
+        var text by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { writing = false },
+            icon = { Icon(Icons.Rounded.Link, null) },
+            title = { Text(tx("dev_send_text")) },
+            text = {
+                OutlinedTextField(
+                    text, { text = it.take(4000) }, Modifier.fillMaxWidth(),
+                    placeholder = { Text(tx("dev_send_text_hint")) }, maxLines = 5,
+                )
+            },
+            confirmButton = {
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = com.sanobld.laststats.core.L.commonCancel,
+                    onDismiss = { writing = false },
+                    confirmLabel = tx("dev_send_btn"),
+                    onConfirm = { val s = text; writing = false; run("text") { DeviceLink.sendText(d, s) } },
+                    confirmEnabled = text.isNotBlank(),
+                )
+            },
+        )
+    }
+}
+
+/**
+ * "Add a device": shows a 6-digit code and this device's QR code, and lists the devices that opened the same
+ * screen on the Wi-Fi. Fast beacons only while it is open.
+ */
+@Composable
+internal fun AddDeviceDialog(onDismiss: () -> Unit, onScan: () -> Unit, onPick: (NearbyDevice) -> Unit) {
+    DisposableEffect(Unit) {
+        DeviceLink.openAdding()
+        onDispose { DeviceLink.closeAdding() }
+    }
+    val code by DeviceLink.linkCode.collectAsState()
+    val paired by DeviceLink.paired.collectAsState()
+    val nearby by DeviceLink.nearby.collectAsState()
+    val start = remember { paired.map { it.id }.toSet() }
+    // The other device typed the code or scanned the QR code: done
+    LaunchedEffect(paired) {
+        val added = paired.firstOrNull { it.id !in start } ?: return@LaunchedEffect
+        M3Overlay.toast(tx("dev_paired_with", mapOf("name" to added.name)))
+        onDismiss()
+    }
+    var payload by remember { mutableStateOf<String?>(null) }
+    val token by DeviceLink.qrToken.collectAsState()
+    LaunchedEffect(token) {
+        repeat(20) {
+            payload = DeviceLink.qrPayload()
+            if (payload != null) return@LaunchedEffect
+            kotlinx.coroutines.delay(250)
+        }
+    }
+    val scheme = MaterialTheme.colorScheme
+    val strangers = nearby.filter { n -> n.adding && paired.none { it.id == n.id } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.Add, null) },
+        title = { Text(tx("dev_add")) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(tx("dev_add_code_s"), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(12.dp))
+                if (code.isNotEmpty()) CodeView(code)
+                Spacer(Modifier.height(16.dp))
+                Text(tx("dev_add_qr"), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    Modifier.size(176.dp).clip(RoundedCornerShape(24.dp)).background(if (payload != null) androidx.compose.ui.graphics.Color.White else scheme.surfaceContainerHighest).padding(14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val p = payload
+                    if (p != null) QrCode(p, androidx.compose.ui.graphics.Color.Black, Modifier.size(148.dp)) else M3LoadingIndicator(size = 40.dp, color = scheme.primary)
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(tx("dev_around"), style = MaterialTheme.typography.titleSmall, color = scheme.primary, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(4.dp))
+                if (strangers.isEmpty()) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        M3LoadingIndicator(size = 24.dp, color = scheme.primary)
+                        Spacer(Modifier.width(12.dp))
+                        Text(tx("dev_add_wait"), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    }
+                }
+                for (n in strangers) {
+                    M3LabelButton(
+                        n.name, { onPick(n) }, Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        kind = M3ButtonKind.Tonal, icon = platformIcon(n.platform), height = 44.dp,
+                    )
+                }
+                if (QrCamera.supported) {
+                    Spacer(Modifier.height(8.dp))
+                    M3LabelButton(
+                        tx("dev_scan_qr"), onScan, Modifier.fillMaxWidth(),
+                        kind = M3ButtonKind.Tonal, icon = Icons.Rounded.QrCodeScanner, height = 44.dp,
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onDismiss) { Text(com.sanobld.laststats.core.L.commonCancel) } },
+    )
+}
+
+/** Field for the 6 digits of "add a device". */
+@Composable
+private fun CodeField(value: String, onChange: (String) -> Unit, enabled: Boolean = true) {
+    OutlinedTextField(
+        value, { onChange(it.filter { c -> c.isDigit() }.take(6)) },
+        Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
+        placeholder = { Text("000 000") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center, letterSpacing = 4.sp, fontWeight = FontWeight.Bold),
+    )
+}
+
+/** Types the code shown by "add a device" on the other device, and pairs both. */
+@Composable
+internal fun EnterCodeDialog(onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        icon = { Icon(Icons.Rounded.Dialpad, null) },
+        title = { Text(tx("dev_enter_code")) },
+        text = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tx("dev_enter_code_s"), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(16.dp))
+                CodeField(code, { code = it; error = null }, enabled = !busy)
+                if (busy) {
+                    Spacer(Modifier.height(12.dp))
+                    M3LoadingIndicator(size = 32.dp, color = MaterialTheme.colorScheme.primary)
+                }
+                error?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
+            }
+        },
+        confirmButton = {
+            com.sanobld.laststats.ui.components.M3DialogButtons(
+                dismissLabel = com.sanobld.laststats.core.L.commonCancel,
+                onDismiss = onDismiss,
+                confirmLabel = tx("dev_connect"),
+                confirmEnabled = code.length == 6 && !busy,
+                onConfirm = {
+                    busy = true
+                    scope.launch {
+                        val (r, dev) = DeviceLink.pairWithCode(code)
+                        busy = false
+                        if (r == DeviceLink.Result.Ok && dev != null) {
+                            M3Overlay.toast(tx("dev_paired_with", mapOf("name" to dev.name)))
+                            onDismiss()
+                        } else {
+                            error = if (r == DeviceLink.Result.Unreachable || r == DeviceLink.Result.Refused) tx("dev_code_wrong") else tx("dev_refused")
+                        }
+                    }
+                },
+            )
+        },
+    )
 }
 
 @Composable
@@ -377,47 +594,6 @@ private fun SheetAction(icon: ImageVector, label: String, busy: Boolean, downloa
     M3LabelButton(
         label, onClick, Modifier.fillMaxWidth(), kind = M3ButtonKind.Tonal,
         icon = if (download) Icons.Rounded.Download else icon, loading = busy, height = 44.dp,
-    )
-}
-
-/** This device's QR code: scanning it from another device pairs both, without a question. */
-@Composable
-private fun QrDialog(onDismiss: () -> Unit) {
-    var payload by remember { mutableStateOf<String?>(null) }
-    var failed by remember { mutableStateOf(false) }
-    val token by DeviceLink.qrToken.collectAsState()
-    LaunchedEffect(token) {
-        // The link starts with the page: give it a moment to open its port
-        repeat(20) {
-            payload = DeviceLink.qrPayload()
-            if (payload != null) return@LaunchedEffect
-            kotlinx.coroutines.delay(250)
-        }
-        failed = true
-    }
-    val scheme = MaterialTheme.colorScheme
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tx("dev_show_qr")) },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Text(tx("dev_qr_s"), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(16.dp))
-                val p = payload
-                Box(
-                    // Black on white whatever the theme: many scanners can't read a light-on-dark code
-                    Modifier.size(236.dp).clip(RoundedCornerShape(28.dp)).background(if (payload != null) androidx.compose.ui.graphics.Color.White else scheme.surfaceContainerHighest).padding(18.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    when {
-                        p != null -> QrCode(p, androidx.compose.ui.graphics.Color.Black, Modifier.size(200.dp))
-                        failed -> Text(tx("dev_no_network"), textAlign = TextAlign.Center)
-                        else -> M3LoadingIndicator(size = 48.dp, color = scheme.primary)
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onDismiss) { Text(tx("dev_ok")) } },
     )
 }
 
@@ -458,6 +634,53 @@ fun DeviceLinkHost() {
         val n = notice ?: return@LaunchedEffect
         M3Overlay.toast(n)
         DeviceLink.notices.value = null
+    }
+    val ringFrom by DeviceLink.ringing.collectAsState()
+    val got by DeviceLink.received.collectAsState()
+    ringFrom?.let { from ->
+        // Found with "make it ring": vibrates until the person answers (a minute at most)
+        val buzz = com.sanobld.laststats.core.rememberPlatformHaptics()
+        LaunchedEffect(from) {
+            repeat(60) {
+                buzz(com.sanobld.laststats.core.M3Haptic.Heavy)
+                kotlinx.coroutines.delay(1_000)
+            }
+            DeviceLink.ringing.value = null
+        }
+        AlertDialog(
+            onDismissRequest = { DeviceLink.ringing.value = null },
+            icon = { Icon(Icons.Rounded.NotificationsActive, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary) },
+            title = { Text(tx("dev_ringing_t", mapOf("name" to from)), textAlign = TextAlign.Center) },
+            confirmButton = {
+                M3LabelButton(tx("dev_found"), { DeviceLink.ringing.value = null }, Modifier.fillMaxWidth(), kind = M3ButtonKind.Filled)
+            },
+        )
+        return
+    }
+    got?.let { (from, text) ->
+        val isLink = text.startsWith("http://") || text.startsWith("https://")
+        AlertDialog(
+            onDismissRequest = { DeviceLink.received.value = null },
+            icon = { Icon(if (isLink) Icons.Rounded.Link else Icons.Rounded.Send, null) },
+            title = { Text(tx("dev_got_text", mapOf("name" to from))) },
+            text = {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 12)
+                }
+            },
+            confirmButton = {
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = tx("dev_copy"),
+                    onDismiss = { M3Overlay.copy(text, tx("dev_copied")); DeviceLink.received.value = null },
+                    confirmLabel = if (isLink) tx("dev_open_link") else tx("dev_ok"),
+                    onConfirm = {
+                        if (isLink) M3Overlay.openUrl(text)
+                        DeviceLink.received.value = null
+                    },
+                )
+            },
+        )
+        return
     }
     val q = ask ?: return
     AlertDialog(
@@ -521,6 +744,21 @@ fun SetupLinkDialog(onDismiss: () -> Unit, onSignedIn: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf<String?>(null) }
 
+    // Everything comes over: the account with all its settings, themes and folders, then the listening history
+    suspend fun transferAll(dev: PairedDevice, name: String) {
+        busy = true
+        status = tx("dev_setup_wait", mapOf("name" to name))
+        val p = DeviceLink.pull(dev, LinkKind.Account)
+        if (p != DeviceLink.Result.Ok) {
+            busy = false
+            status = resultText(p, name)
+            return
+        }
+        DeviceLink.pull(dev, LinkKind.History)
+        busy = false
+        status = tx("dev_setup_all", mapOf("name" to name))
+    }
+
     suspend fun fetchAccount(host: String, port: Int, token: String, pairCode: String, name: String) {
         busy = true
         status = tx("dev_setup_wait", mapOf("name" to name))
@@ -532,9 +770,23 @@ fun SetupLinkDialog(onDismiss: () -> Unit, onSignedIn: () -> Unit) {
             return
         }
         val dev = DeviceLink.paired.value.lastOrNull() ?: run { busy = false; return }
-        val p = DeviceLink.pull(dev, LinkKind.Account)
-        busy = false
-        status = if (p == DeviceLink.Result.Ok) tx("dev_got_account", mapOf("name" to name)) else resultText(p, name)
+        transferAll(dev, name)
+    }
+
+    var typed by remember { mutableStateOf("") }
+    fun fetchByCode() {
+        if (busy || typed.length != 6) return
+        busy = true
+        status = tx("dev_add_wait")
+        scope.launch {
+            val (r, dev) = DeviceLink.pairWithCode(typed)
+            if (r != DeviceLink.Result.Ok || dev == null) {
+                busy = false
+                status = tx("dev_code_wrong")
+                return@launch
+            }
+            transferAll(dev, dev.name)
+        }
     }
 
     AlertDialog(
@@ -586,6 +838,16 @@ fun SetupLinkDialog(onDismiss: () -> Unit, onSignedIn: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     CodeView(it)
                 }
+                // Or the 6 digits shown by "add a device" on the device already signed in
+                Spacer(Modifier.height(16.dp))
+                Text(tx("dev_enter_code"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.height(6.dp))
+                CodeField(typed, { typed = it }, enabled = !busy)
+                Spacer(Modifier.height(8.dp))
+                M3LabelButton(
+                    tx("dev_connect"), { fetchByCode() }, Modifier.fillMaxWidth(),
+                    kind = M3ButtonKind.Filled, icon = Icons.Rounded.Dialpad, height = 44.dp, enabled = typed.length == 6 && !busy,
+                )
                 if (nearby.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Text(tx("dev_around"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)

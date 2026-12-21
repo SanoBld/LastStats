@@ -80,6 +80,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -300,7 +302,8 @@ fun SettingsPage(onBack: (() -> Unit)? = null) {
             }
             Text(L.settingsTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.primary)
         }
-        Box(Modifier.settingsColumn()) {
+        // Room under the field, then the list fades in under it instead of being cut flat against it
+        Box(Modifier.settingsColumn().padding(bottom = 6.dp)) {
             M3SearchField(
                 hint = tx("ui_search_settings"),
                 onChanged = { query = it },
@@ -308,7 +311,17 @@ fun SettingsPage(onBack: (() -> Unit)? = null) {
             )
         }
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
+            modifier = Modifier.fillMaxWidth().weight(1f)
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val fade = 20.dp.toPx()
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = fade),
+                        size = androidx.compose.ui.geometry.Size(size.width, fade),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
             contentPadding = PaddingValues(
                 top = 12.dp,
                 bottom = 24.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current + pad.calculateBottomPadding(),

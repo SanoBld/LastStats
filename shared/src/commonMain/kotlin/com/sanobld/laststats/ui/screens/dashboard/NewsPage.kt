@@ -239,41 +239,28 @@ fun NewsPage(
 
     Surface(Modifier.fillMaxSize(), color = scheme.surface) {
         Column(Modifier.fillMaxSize()) {
-            M3AppBar(title = L.newsWhatsNew, onBack = onBack, actions = {
-                // "Read all": a small labelled button, shown while something is unread
-                androidx.compose.animation.AnimatedVisibility(anyUnread) {
-                    androidx.compose.material3.FilledTonalButton(
+            // Back, translate, clear filters and "read all" glued in one Material 3 Expressive group
+            val filters = type != null || range != null
+            val n = 1 + 1 + (if (filters) 1 else 0) + (if (anyUnread) 1 else 0)
+            M3AppBar(title = L.newsWhatsNew, onBack = onBack, actionCount = n - 1, actions = {
+                com.sanobld.laststats.ui.components.M3BarAction(
+                    Icons.Rounded.Translate, if (translate) L.detailShowOriginal else L.detailTranslate,
+                    onClick = { translate = !translate }, index = 1, groupSize = n, selected = translate, busy = translating,
+                )
+                if (filters) {
+                    com.sanobld.laststats.ui.components.M3BarAction(Icons.Rounded.FilterAltOff, L.newsAll, onClick = { type = null; range = null }, index = 2, groupSize = n)
+                }
+                if (anyUnread) {
+                    com.sanobld.laststats.ui.components.M3BarAction(
+                        Icons.Rounded.DoneAll, tx("news_read_all"),
                         onClick = {
-                            haptic(M3Haptic.Light)
                             val ids = loaded.map { it.id }.filter { it.isNotEmpty() }
                             read = read + ids
                             onSeen(ids)
                             com.sanobld.laststats.system.NotificationCenter.markAllRead(ids)
                         },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-                        modifier = Modifier.height(36.dp),
-                    ) {
-                        Icon(Icons.Rounded.DoneAll, null, Modifier.size(18.dp))
-                        androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
-                        Text(tx("news_read_all"), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1)
-                    }
-                }
-                if (translating) {
-                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { M3Spinner(Modifier.size(24.dp)) }
-                } else {
-                    IconButton(
-                        onClick = { translate = !translate },
-                        colors = if (translate) {
-                            IconButtonDefaults.iconButtonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary)
-                        } else {
-                            IconButtonDefaults.iconButtonColors()
-                        },
-                    ) { Icon(Icons.Rounded.Translate, if (translate) L.detailShowOriginal else L.detailTranslate) }
-                }
-                if (type != null || range != null) {
-                    FilledTonalIconButton(onClick = { type = null; range = null }) {
-                        Icon(Icons.Rounded.FilterAltOff, L.newsAll)
-                    }
+                        index = n - 1, groupSize = n,
+                    )
                 }
             })
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)) {

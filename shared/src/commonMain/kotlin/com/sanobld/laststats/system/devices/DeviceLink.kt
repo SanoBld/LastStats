@@ -60,7 +60,8 @@ import kotlin.random.Random
  * owner, so people around (same Wi-Fi, or Bluetooth on Android) can open each other's profile and add it.
  *
  * Battery: nothing runs while the app is hidden. With paired devices and automatic theme sync on, a
- * beacon goes out every 20 s while the app is open; the Devices page and meet mode beacon every 3 s.
+ * beacon goes out every 15 s while the app is open. Only "add a device", the code entry and meet mode
+ * beacon every 3 s, and only while they are open: nothing searches on its own.
  */
 
 /** A device paired with this one. [secret] proves every later request. */
@@ -85,6 +86,17 @@ data class NearbyDevice(
     val user: String,
     val meet: Boolean,
     val seenAt: Long,
+    /** Its owner opened "add a device": it takes a link code. */
+    val adding: Boolean = false,
+)
+
+/** A device that was paired, then forgotten: listed like a known Wi-Fi network, and recognised if it comes back. */
+@Serializable
+data class ForgottenDevice(
+    val id: String,
+    val name: String,
+    val platform: String,
+    val at: Long = 0,
 )
 
 /** What can be sent between paired devices. */
@@ -94,6 +106,10 @@ enum class LinkKind(val id: String) {
     Account("account"),
     History("history"),
     Open("open"),
+    /** Makes the other device ring and vibrate, to find it. */
+    Ring("ring"),
+    /** A link or a piece of text, for the other device's clipboard. */
+    Text("text"),
     ;
 
     companion object {
@@ -125,6 +141,7 @@ internal data class Beacon(
     val port: Int,
     val user: String = "",
     val meet: Boolean = false,
+    val adding: Boolean = false,
 )
 
 @Serializable
@@ -146,12 +163,15 @@ internal data class LinkMsg(
 private const val APP = "laststats"
 private const val PORT = 47621
 private const val MAX_LINE = 64 * 1024 * 1024
-private const val PEER_TTL_MS = 12_000L
+private const val PEER_TTL_MS = 40_000L
+/** After pairing by QR or code, the new device may fetch the account and settings without a second question. */
+private const val TRUST_MS = 180_000L
 
 object DeviceLink {
     private val deviceIdPref = StringPref("dl_device_id")
     private val deviceNamePref = StringPref("dl_device_name")
     private val pairedPref = StringPref("dl_paired")
+    private val forgottenPref = StringPref("dl_forgotten")
     /** Sends the theme to the paired devices as soon as it changes, and applies theirs. */
     val autoThemePref = BoolPref("dl_auto_theme", true)
 
@@ -192,6 +212,21 @@ object DeviceLink {
     val notices = MutableStateFlow<String?>(null)
 
     /** Token of the QR code shown on this device: scanning it pairs without a question. Changes every time. */
+    private val _forgotten = MutableStateFlow<List<ForgottenDevice>>(emptyList())
+    val forgotten: StateFlow<List<ForgottenDevice>> = _forgotten.asStateFlow()
+
+    // The 6-digit code shown by "add a device": typing it on the other device pairs both. Never broadcast.
+    private val _linkCode = MutableStateFlow("")
+    val linkCode: StateFlow<String> = _linkCode.asStateFlow()
+    private var wrongCodes = 0
+    private val trustedUntil = mutableMapOf<String, Long>()
+
+    /** A paired device made this one ring: its name, while the alert shows. */
+    val ringing = MutableStateFlow<String?>(null)
+
+    /** Text or a link sent by a paired device: (from, text). */
+    val received = MutableStateFlow<Pair<String, String>?>(null)
+
     private val _qrToken = MutableStateFlow("")
     val qrToken: StateFlow<String> = _qrToken.asStateFlow()
 
@@ -219,10 +254,12 @@ object DeviceLink {
         if (installed) return
         installed = true
         _paired.value = readPaired()
+        _forgotten.value = readForgotten()
         lastThemeSig = BackupService.themeSignature()
         scope.launch {
-            combine(AppVisibility.visible, holders, _paired, settings.flow(autoThemePref), settings.flow(enabledPref)) { visible, h, p, auto, enabled ->
-                enabled && visible && (h.isNotEmpty() || (p.isNotEmpty() && auto))
+            combine(AppVisibility.visible, holders, _paired, settings.flow(autoThemePref), settings.flow(enabledPref)) { visible, h, p, _, enabled ->
+                // Paired devices stay reachable while the app is open (slow beacons), so actions work from either side
+                enabled && visible && (h.isNotEmpty() || p.isNotEmpty())
             }.distinctUntilChanged().collectLatest { on -> if (on) startEngine() else stopEngine() }
         }
         // Turned off: the meet radio stops too
@@ -252,6 +289,19 @@ object DeviceLink {
     fun hold(reason: String) = holders.update { it + reason }
 
     fun release(reason: String) = holders.update { it - reason }
+
+    /** "Add a device" opens: a fresh link code, and fast beacons so the other device finds this one. */
+    fun openAdding(): String {
+        wrongCodes = 0
+        _linkCode.value = newCode()
+        hold("add")
+        return _linkCode.value
+    }
+
+    fun closeAdding() {
+        _linkCode.value = ""
+        release("add")
+    }
 
     fun setMeet(on: Boolean) {
         _meet.value = on
@@ -326,10 +376,13 @@ object DeviceLink {
 
     private suspend fun beaconLoop(sock: BoundDatagramSocket) {
         while (currentCoroutineContextActive()) {
-            val fast = holders.value.isNotEmpty()
+            // Fast only while something is being looked for: adding a device, a code, meet mode, first setup.
+            // The Devices page alone just keeps the paired list up to date.
+            val fast = holders.value.any { it != "page" }
             val b = Beacon(
                 id = deviceId, name = deviceName, platform = PlatformCaps.name, port = serverPort,
                 user = if (_meet.value) settings.get(Prefs.username) else "", meet = _meet.value,
+                adding = _linkCode.value.isNotEmpty(),
             )
             val text = json.encodeToString(Beacon.serializer(), b)
             try {
@@ -339,7 +392,7 @@ object DeviceLink {
             } catch (_: Throwable) {
                 // No network right now: try again on the next beat.
             }
-            delay(if (fast) 3_000 else 20_000)
+            delay(if (fast) 3_000 else 15_000)
         }
     }
 
@@ -357,7 +410,7 @@ object DeviceLink {
             if (b.app != APP || b.id == deviceId || b.port <= 0) continue
             val host = (d.address as? InetSocketAddress)?.hostname ?: continue
             val now = Clock.System.now().toEpochMilliseconds()
-            val dev = NearbyDevice(b.id, b.name.take(40), b.platform, host, b.port, b.user.take(30), b.meet, now)
+            val dev = NearbyDevice(b.id, b.name.take(40), b.platform, host, b.port, b.user.take(30), b.meet, now, b.adding)
             _nearby.update { list -> (listOf(dev) + list.filterNot { it.id == b.id }) }
             if (b.meet && b.user.isNotEmpty()) addPerson(b.user)
             // A paired device came back: remember where it is, and give it our theme if it changed meanwhile
@@ -415,12 +468,25 @@ object DeviceLink {
             "hello" -> return me
             "pair" -> {
                 if (m.id.isEmpty() || m.secret.length < 16) return LinkMsg("err", error = "bad")
-                // The QR code of this device was scanned: no question. Otherwise the person checks the code.
+                // The QR code of this device was scanned, or the code of "add a device" typed: no question.
+                // Otherwise the person checks the code shown on both screens.
                 val byQr = m.token.isNotEmpty() && m.token == _qrToken.value
-                val yes = byQr || askPerson(LinkAsk.Pair(m.name.ifEmpty { "?" }, m.platform, m.code, CompletableDeferred()))
+                val byCode = m.token.isNotEmpty() && _linkCode.value.isNotEmpty() && m.token == _linkCode.value
+                if (m.token.isNotEmpty() && !byQr && !byCode) {
+                    // A wrong code: after 5 tries the code changes, so it can't be guessed
+                    if (_linkCode.value.isNotEmpty() && ++wrongCodes >= 5) {
+                        wrongCodes = 0
+                        _linkCode.value = newCode()
+                    }
+                    return LinkMsg("err", error = "refused")
+                }
+                val yes = byQr || byCode || askPerson(LinkAsk.Pair(m.name.ifEmpty { "?" }, m.platform, m.code, CompletableDeferred()))
                 if (!yes) return LinkMsg("err", error = "refused")
                 if (byQr) _qrToken.value = randomHex(8)
+                if (byCode) _linkCode.value = newCode()
+                trustedUntil[m.id] = now() + TRUST_MS
                 updatePaired(PairedDevice(m.id, m.name.take(40), m.platform, m.secret, lastSeen = now()))
+                unforget(m.id)
                 notices.value = com.sanobld.laststats.core.tx("dev_paired_with", mapOf("name" to m.name))
                 return me
             }
@@ -431,18 +497,19 @@ object DeviceLink {
         return when (m.t) {
             "push" -> {
                 // The look, and a page to open, come in freely from a paired device. The rest is asked.
-                val quiet = kind == LinkKind.Theme || kind == LinkKind.Open
+                val quiet = kind == LinkKind.Theme || kind == LinkKind.Open || kind == LinkKind.Ring || kind == LinkKind.Text || trusted(dev.id)
                 if (!quiet && !askPerson(LinkAsk.Receive(dev.name, kind, CompletableDeferred()))) return LinkMsg("err", error = "refused")
                 receive(dev, kind, m.data)
                 me
             }
             "pull" -> {
-                val quiet = kind == LinkKind.Theme
+                val quiet = kind == LinkKind.Theme || trusted(dev.id)
                 if (!quiet && !askPerson(LinkAsk.Give(dev.name, kind, CompletableDeferred()))) return LinkMsg("err", error = "refused")
                 me.copy(kind = kind.id, data = build(kind))
             }
             "forget" -> {
                 removePaired(dev.id)
+                addForgotten(dev)
                 me
             }
             else -> LinkMsg("err", error = "bad")
@@ -471,7 +538,7 @@ object DeviceLink {
                 includeScrobbles = true,
             ),
         )
-        LinkKind.Open -> ""
+        LinkKind.Open, LinkKind.Ring, LinkKind.Text -> ""
     }
 
     private suspend fun receive(dev: PairedDevice, kind: LinkKind, data: String) {
@@ -503,6 +570,8 @@ object DeviceLink {
                     }
                 }
             }
+            LinkKind.Ring -> ringing.value = dev.name
+            LinkKind.Text -> if (data.isNotBlank()) received.value = dev.name to data.take(4000)
         }
     }
 
@@ -545,8 +614,39 @@ object DeviceLink {
         ) ?: return Result.Unreachable
         if (!r.ok || r.id.isEmpty()) return Result.Refused
         updatePaired(PairedDevice(r.id, r.name.take(40), r.platform, secret, host, port, now()))
+        unforget(r.id)
         return Result.Ok
     }
+
+    /**
+     * Pairs with the device that shows [code] in "add a device", on the same Wi-Fi. Waits a few seconds for
+     * its beacon. Returns the new device, or null with the reason.
+     */
+    suspend fun pairWithCode(code: String): Pair<Result, PairedDevice?> {
+        val clean = code.filter { it.isDigit() }
+        if (clean.length != 6) return Result.Refused to null
+        hold("code")
+        try {
+            val tried = mutableSetOf<String>()
+            var any = false
+            repeat(24) {
+                val candidates = _nearby.value.filter { it.adding && it.id !in tried }
+                for (n in candidates) {
+                    any = true
+                    tried += n.id
+                    if (pair(n.host, n.port, token = clean) == Result.Ok) {
+                        return Result.Ok to _paired.value.firstOrNull { it.id == n.id }
+                    }
+                }
+                delay(500)
+            }
+            return (if (any) Result.Refused else Result.Unreachable) to null
+        } finally {
+            release("code")
+        }
+    }
+
+    private fun trusted(id: String): Boolean = (trustedUntil[id] ?: 0L) > now()
 
     /** Where a paired device was last seen: its live beacon first, then the saved address. */
     private fun addressOf(dev: PairedDevice): Pair<String, Int>? {
@@ -579,10 +679,20 @@ object DeviceLink {
     suspend fun openOn(dev: PairedDevice, type: String, name: String, artist: String): Result =
         push(dev, LinkKind.Open, data = listOf(type, name, artist).joinToString("\u001F"))
 
+    /** Makes [dev] ring, to find it. */
+    suspend fun ring(dev: PairedDevice): Result = push(dev, LinkKind.Ring, quiet = true, data = "1")
+
+    /** Sends a link or text to [dev]'s clipboard. */
+    suspend fun sendText(dev: PairedDevice, text: String): Result = push(dev, LinkKind.Text, data = text.take(4000))
+
     suspend fun forget(dev: PairedDevice) {
         addressOf(dev)?.let { (h, p) -> call(h, p, LinkMsg("forget", id = deviceId, secret = dev.secret, kind = "theme"), 5_000) }
         removePaired(dev.id)
+        addForgotten(dev)
     }
+
+    /** Removes a forgotten device from the list for good. */
+    fun clearForgotten(id: String) = writeForgotten(_forgotten.value.filterNot { it.id == id })
 
     private suspend fun pushThemeToAll() {
         for (dev in _paired.value) if (isOnline(dev)) push(dev, LinkKind.Theme, quiet = true)
@@ -645,6 +755,22 @@ object DeviceLink {
     }
 
     private fun removePaired(id: String) = writePaired(_paired.value.filterNot { it.id == id })
+
+    private fun readForgotten(): List<ForgottenDevice> = runCatching {
+        json.decodeFromString(ListSerializer(ForgottenDevice.serializer()), settings.get(forgottenPref).ifEmpty { "[]" })
+    }.getOrDefault(emptyList())
+
+    private fun writeForgotten(list: List<ForgottenDevice>) {
+        _forgotten.value = list
+        settings.put(forgottenPref, json.encodeToString(ListSerializer(ForgottenDevice.serializer()), list))
+    }
+
+    private fun addForgotten(dev: PairedDevice) =
+        writeForgotten((listOf(ForgottenDevice(dev.id, dev.name, dev.platform, now())) + _forgotten.value.filterNot { it.id == dev.id }).take(20))
+
+    private fun unforget(id: String) {
+        if (_forgotten.value.any { it.id == id }) writeForgotten(_forgotten.value.filterNot { it.id == id })
+    }
 
     fun newCode(): String = Random.nextInt(0, 1_000_000).toString().padStart(6, '0')
 

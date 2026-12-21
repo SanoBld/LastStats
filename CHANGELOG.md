@@ -82,8 +82,17 @@
 - Wrapped: the band of moving patterns runs from one screen edge to the other at the same height on every slide, and takes the picture's colour over a picture
 - Page buttons sit together on the left next to Back, the same distance from the edge on every page
 - Buttons side by side are glued in one group (Charts, zoom, filters, Wrapped share)
+- Back and the page buttons form one connected group (What's new, folders, widgets, compatibility), with the same gap before the title as Settings
+- Artist, album, song and friend pages: the big picture rises and flattens smoothly as you scroll
+- Settings search: the list fades in under the field instead of touching it
+- Wide screens: the dashboard header picture stays sharp and centred instead of stretched
+- Devices: adding one is a button, with a 6-digit code or a QR code; nothing searches in the background anymore
+- Devices: sign in a new device by typing a code, and the account, settings and history all come over
+- Devices: forgotten devices stay listed, like known Wi-Fi networks, and can be reconnected
+- Devices: make a device ring to find it, and send it a link or text
 
 ### Fixes
+- Computers: scrolling up with a trackpad no longer shows the refresh loader
 - Android: if the app closes on an error, the next launch shows that error with a Copy button
 - Devices: an error in the link between devices can no longer close the app
 - Search no longer crashes after a few letters

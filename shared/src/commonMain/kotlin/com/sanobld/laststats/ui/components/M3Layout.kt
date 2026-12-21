@@ -56,6 +56,8 @@ fun M3AppBar(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    /** How many buttons [actions] holds: they are glued to the back button in one group. */
+    actionCount: Int = 0,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -70,8 +72,8 @@ fun M3AppBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Back and the page's own buttons side by side on the left (same place on every page)
-        M3BackButton(onBack)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 4.dp)) { actions() }
+        M3BackButton(onBack, groupSize = actionCount + 1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(start = 3.dp)) { actions() }
         Spacer(Modifier.width(12.dp))
         if (leading != null) {
             leading()
@@ -107,6 +109,8 @@ fun M3PageHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    /** How many buttons [actions] holds: they are glued to the back button in one group. */
+    actionCount: Int = 0,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -117,8 +121,8 @@ fun M3PageHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Back and the page's own buttons side by side on the left (same place on every page)
-        M3BackButton(onBack)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 4.dp)) { actions() }
+        M3BackButton(onBack, groupSize = actionCount + 1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(start = 3.dp)) { actions() }
         Spacer(Modifier.width(12.dp))
         if (leading != null) {
             leading()
@@ -218,12 +222,20 @@ fun M3EmptyState(
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun M3BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun M3BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, groupSize: Int = 1) {
     val haptic = com.sanobld.laststats.core.rememberHaptics()
-    // In a one-button group: the button widens when pressed (Material 3 Expressive), its corners morph
+    // In a one-button group: the button widens when pressed (Material 3 Expressive), its corners morph.
+    // With buttons after it ([groupSize] > 1), it is the round start of a connected group.
     M3PressRow(modifier, fill = false, expandedRatio = 0.35f, minGrowth = 14.dp) {
-        FilledTonalIconButton(
-            onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onClick() },
+        val click = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onClick() }
+        if (groupSize > 1) FilledTonalIconButton(
+            onClick = click,
+            modifier = Modifier.ownWidth().size(48.dp, 40.dp),
+            shape = m3GroupShape(0, groupSize),
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tx("svc_back"))
+        } else FilledTonalIconButton(
+            onClick = click,
             modifier = Modifier.ownWidth(),
             shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
         ) {
@@ -237,16 +249,32 @@ fun M3BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
  * Several of them side by side can share one group with [M3BarActions].
  */
 @Composable
-fun M3BarAction(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String?, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun M3BarAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    /** Place in the group started by the back button (back is 0) and size of that group. */
+    index: Int = 1,
+    groupSize: Int = 2,
+    /** Switched on (for example "translate"): filled with the primary colour. */
+    selected: Boolean = false,
+    busy: Boolean = false,
+) {
     val haptic = com.sanobld.laststats.core.rememberHaptics()
+    val s = MaterialTheme.colorScheme
     M3PressRow(modifier, fill = false, expandedRatio = 0.35f, minGrowth = 14.dp) {
         FilledTonalIconButton(
-            onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onClick() },
+            // Busy keeps its colour (a greyed button looks broken): the tap is just ignored
+            onClick = { if (!busy) { haptic(com.sanobld.laststats.core.M3Haptic.Light); onClick() } },
             enabled = enabled,
-            modifier = Modifier.ownWidth(),
-            shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+            modifier = Modifier.ownWidth().size(48.dp, 40.dp),
+            shape = m3GroupShape(index, groupSize),
+            colors = if (selected) androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(containerColor = s.primary, contentColor = s.onPrimary)
+            else androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(),
         ) {
-            Icon(icon, contentDescription = description)
+            if (busy) M3Spinner(Modifier.size(20.dp), color = if (selected) s.onPrimary else s.onSecondaryContainer) else Icon(icon, contentDescription = description)
         }
     }
 }
