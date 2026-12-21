@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-21T11:00:06Z",
+  "updated": "2026-12-21T11:47:42Z",
   "commits": [
+    {
+      "sha": "fff1e03ce10e0a08df1ad511a7805356cbe4769a",
+      "message": "Refactor dialog buttons and loading indicators across settings and recap screens\n\n- Introduced M3DialogButtons component for consistent dialog button styling in AccountPage, ApiPage, BackupPage, CachePage, ConnectionsPage, DevicesPage, MergePage, NotificationsPage, PriorityPage, SettingsHelpers, and SpotifyImportPage.\n- Replaced existing button implementations with M3DialogButtons for improved UI consistency and maintainability.\n- Added M3BusyCard component to display loading states in BackupPage, MergePage, NotificationsPage, and SpotifyImportPage, enhancing user feedback during long operations.\n- Implemented yrScrollGuard modifier in YearRecapParts to manage swipe gestures and scrolling behavior in YrSlide and YrHeroSlide.\n- Enhanced color contrast handling in YearRecapPoster for better accessibility.",
+      "date": "2026-12-21T11:47:09Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/fff1e03ce10e0a08df1ad511a7805356cbe4769a",
+      "tags": []
+    },
     {
       "sha": "f05467c7729d1aae94d21893d590300142e7487e",
       "message": "fix: Escape \"}\" in regex to prevent app crash on Android",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/5b6b4a87dcbf4ced738a0ac109eaab9398698b6c",
-      "tags": []
-    },
-    {
-      "sha": "bea08c7e26785db68575110cb22fd9d2184ae5d4",
-      "message": "feat: ajout d'un script pour une palette de couleurs dynamique sur toutes les pages",
-      "date": "2026-10-12T10:56:16Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/bea08c7e26785db68575110cb22fd9d2184ae5d4",
       "tags": []
     }
   ]
