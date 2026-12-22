@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-22T16:44:58Z",
+  "updated": "2026-12-22T16:48:14Z",
   "commits": [
+    {
+      "sha": "93a6ec362821b82f4eaef6aab2cd649ff04d646d",
+      "message": "feat: Mettre à jour le GIF de présentation pour une meilleure illustration",
+      "date": "2026-12-22T16:47:38Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/93a6ec362821b82f4eaef6aab2cd649ff04d646d",
+      "tags": []
+    },
     {
       "sha": "a70298f13c3917734b4d15da72c5c04ae9dd26ed",
       "message": "feat: Ajouter des modèles pour les rapports de bogues et les demandes de fonctionnalités, ainsi qu'un guide de contribution et des informations de sécurité",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/3010699c286bc6f0f3c19d11e216e4e95686d0f4",
-      "tags": []
-    },
-    {
-      "sha": "87f863ac6507a7a7cfd2bf976106cb5c5e63b8de",
-      "message": "feat: ajout de styles pour le bouton de téléchargement sur mobile avec des coins arrondis",
-      "date": "2026-10-13T11:06:55Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/87f863ac6507a7a7cfd2bf976106cb5c5e63b8de",
       "tags": []
     }
   ]
