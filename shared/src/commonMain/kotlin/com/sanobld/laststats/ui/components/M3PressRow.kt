@@ -153,7 +153,8 @@ fun M3PressRow(
         //    so they don't get squashed); in a row that hugs its content the rest of the growth goes outwards
         //    (there is room around), in a full row the pressed child only takes what its neighbours can give.
         val widths = base.copyOf()
-        if (n > 1) {
+        // A lone button in a row that hugs it widens outwards too (back button, page actions)
+        if (n > 1 || !fill) {
             val min = minGrowth.toPx()
             for (p in 0 until n) {
                 val t = state.anims[p].value

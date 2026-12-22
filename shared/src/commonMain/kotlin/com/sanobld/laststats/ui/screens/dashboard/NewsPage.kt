@@ -273,20 +273,30 @@ fun NewsPage(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    M3Chip(L.newsAll, selected = type == null, onSelected = { type = null })
-                    for (t in types) {
-                        M3Chip(typeLabel(t), selected = type == t, onSelected = { type = if (type == t) null else t })
-                    }
-                    val r = range
-                    M3Chip(
-                        if (r == null) L.newsCustomDate
-                        else "${r.first.dayOfMonth}/${r.first.monthNumber} → ${r.second.dayOfMonth}/${r.second.monthNumber}",
-                        selected = r != null,
-                        onSelected = { picking = true },
-                        icon = Icons.Rounded.DateRange,
-                    )
-                }
+                // Same connected filter group as Charts: the pressed one widens and its neighbours make room
+                val r = range
+                val opts = listOf("*") + types + "#date"
+                com.sanobld.laststats.ui.components.M3FilterGroup(
+                    options = opts,
+                    selected = if (r != null) "#date" else (type ?: "*"),
+                    onSelected = { o ->
+                        when (o) {
+                            "*" -> { type = null; range = null }
+                            "#date" -> picking = true
+                            else -> type = if (type == o) null else o
+                        }
+                    },
+                    label = { o ->
+                        when (o) {
+                            "*" -> L.newsAll
+                            "#date" -> if (r == null) L.newsCustomDate
+                                else "${r.first.dayOfMonth}/${r.first.monthNumber} → ${r.second.dayOfMonth}/${r.second.monthNumber}"
+                            else -> typeLabel(o)
+                        }
+                    },
+                    icon = { o -> if (o == "#date") Icons.Rounded.DateRange else null },
+                    contentPadding = PaddingValues(0.dp),
+                )
             }
             Spacer(Modifier.height(8.dp))
             if (filtered.isEmpty() && update == null) {

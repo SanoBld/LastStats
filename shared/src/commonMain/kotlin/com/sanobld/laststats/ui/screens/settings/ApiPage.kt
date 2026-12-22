@@ -407,16 +407,11 @@ private fun ApisTab(
     val errors = stats.sumOf { it.errors }
     val limited = stats.sumOf { it.throttled }
 
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(scheme.primaryContainer)
-            .padding(horizontal = 12.dp, vertical = 20.dp),
-    ) {
-        SummaryCell(L.apiSumToday, today, scheme.onPrimaryContainer, Modifier.weight(1f))
-        SummaryCell(L.apiSumErrors, errors, if (errors > 0) scheme.error else scheme.onPrimaryContainer, Modifier.weight(1f))
-        SummaryCell(L.apiSumLimited, limited, if (limited > 0) scheme.error else scheme.onPrimaryContainer, Modifier.weight(1f))
+    // Three tiles glued together, like the stat cards elsewhere: the first one stands out
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        SummaryCell(L.apiSumToday, today, scheme.primaryContainer, scheme.onPrimaryContainer, com.sanobld.laststats.ui.components.m3GroupShape(0, 3, inner = 8.dp), Modifier.weight(1.3f))
+        SummaryCell(L.apiSumErrors, errors, if (errors > 0) scheme.errorContainer else scheme.surfaceContainerHigh, if (errors > 0) scheme.onErrorContainer else scheme.onSurface, com.sanobld.laststats.ui.components.m3GroupShape(1, 3, inner = 8.dp), Modifier.weight(1f))
+        SummaryCell(L.apiSumLimited, limited, if (limited > 0) scheme.errorContainer else scheme.surfaceContainerHigh, if (limited > 0) scheme.onErrorContainer else scheme.onSurface, com.sanobld.laststats.ui.components.m3GroupShape(2, 3, inner = 8.dp), Modifier.weight(1f))
     }
 
     SettingsSection(L.apiTitle) {
@@ -438,12 +433,15 @@ private fun ApisTab(
         Spacer(Modifier.height(8.dp))
         Text(
             categoryLabel(cat),
-            modifier = Modifier.padding(horizontal = 4.dp),
-            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(start = 16.dp, bottom = 2.dp),
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = scheme.primary,
         )
-        for (s in inCat) ApiTile(s, userKey, backupOn, lastfmStored)
+        // One connected group per category, like the settings sections
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            inCat.forEachIndexed { i, s -> ApiTile(s, userKey, backupOn, lastfmStored, i, inCat.size) }
+        }
     }
 
     Spacer(Modifier.height(12.dp))
@@ -453,26 +451,18 @@ private fun ApisTab(
         Text(tx("api_help"), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
     }
     Spacer(Modifier.height(8.dp))
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        OutlinedButton(onClick = onReset) {
-            Icon(Icons.Rounded.RestartAlt, null)
-            Spacer(Modifier.width(8.dp))
-            Text(L.apiReset)
-        }
-    }
+    com.sanobld.laststats.ui.components.M3LabelButton(
+        L.apiReset, onReset, Modifier.fillMaxWidth(),
+        kind = com.sanobld.laststats.ui.components.M3ButtonKind.Tonal, icon = Icons.Rounded.RestartAlt, height = 52.dp,
+    )
 }
 
 @Composable
-private fun SummaryCell(label: String, value: Int, color: Color, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("$value", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = color)
+private fun SummaryCell(label: String, value: Int, container: Color, content: Color, shape: androidx.compose.ui.graphics.Shape, modifier: Modifier) {
+    Column(modifier.clip(shape).background(container).padding(horizontal = 16.dp, vertical = 18.dp)) {
+        Text("$value", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = content)
         Spacer(Modifier.height(2.dp))
-        Text(
-            label,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
+        Text(label, style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.8f), maxLines = 2)
     }
 }
 
@@ -494,7 +484,7 @@ private fun DetailRow(k: String, v: String, color: Color? = null) {
 }
 
 @Composable
-private fun ApiTile(s: ApiStat, userKey: String, backupOn: Boolean, lastfmStored: Long) {
+private fun ApiTile(s: ApiStat, userKey: String, backupOn: Boolean, lastfmStored: Long, index: Int = 0, count: Int = 1) {
     val scheme = MaterialTheme.colorScheme
     val isLastfm = s.def.id == "lastfm"
     val isLb = s.def.id == "listenbrainz"
@@ -509,7 +499,12 @@ private fun ApiTile(s: ApiStat, userKey: String, backupOn: Boolean, lastfmStored
         ApiStatus.Paused -> L.apiStatusPaused to scheme.error
     }
     val frac = fraction(s)
-    val shape = RoundedCornerShape(24.dp)
+    val big = 24.dp
+    val small = 6.dp
+    val shape = RoundedCornerShape(
+        topStart = if (index == 0) big else small, topEnd = if (index == 0) big else small,
+        bottomStart = if (index == count - 1) big else small, bottomEnd = if (index == count - 1) big else small,
+    )
     val now = nowMillis()
 
     Column(
@@ -527,7 +522,7 @@ private fun ApiTile(s: ApiStat, userKey: String, backupOn: Boolean, lastfmStored
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val asset = logoAsset(s.def.id)
-            Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
                 if (asset == null) {
                     Icon(Icons.Rounded.CloudQueue, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
                 } else {
@@ -538,7 +533,15 @@ private fun ApiTile(s: ApiStat, userKey: String, backupOn: Boolean, lastfmStored
             Column(Modifier.weight(1f)) {
                 Text(s.def.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                Text("${L.apiToday}: ${s.today}  ·  $label", style = MaterialTheme.typography.bodySmall, color = color)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${L.apiToday}: ${s.today}", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    Spacer(Modifier.width(8.dp))
+                    // Status as a small pill in its colour
+                    Text(
+                        label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = color,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
                 if (frac != null) {
                     Spacer(Modifier.height(6.dp))
                     M3LinearProgress(

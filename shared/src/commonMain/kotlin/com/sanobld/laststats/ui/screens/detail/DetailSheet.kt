@@ -330,14 +330,17 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
                     },
                 )
             }
+            if (hasPlay) PreviewLyricsCard(model)
             // Also shown when there is no tag (once loaded) so the first tag can be added
             if (model.tags.isNotEmpty() || model.myTags.isNotEmpty() || !model.loadingInfo) TagsRow(model)
-            if (model.bio.isNotEmpty()) com.sanobld.laststats.ui.theme.M3FadeIn { BioCard(model) }
+            // Artists have it on their "About" page
+            if (type != "artists" && model.bio.isNotEmpty()) com.sanobld.laststats.ui.theme.M3FadeIn { BioCard(model) }
             when (type) {
-                "artists" -> ArtistSections(model)
+                "artists" -> ArtistSections(model, image) { openArtistAbout(model, image, nav) }
                 "albums" -> AlbumSections(model)
                 else -> {
                     TrackExtra(model)
+                    TrackCreditsCard(model)
                     com.sanobld.laststats.ui.theme.M3FadeIn { LyricsCard(model) }
                 }
             }
@@ -862,9 +865,15 @@ internal fun SourcesFooter(model: DetailModel) {
     val rows = buildList {
         addAll(base)
         if (model.lyrics.isNotEmpty()) add(Triple("LRCLIB", "", tx("src_lyrics")))
+        if (model.previewLyrics.isNotEmpty()) add(Triple("Shazam", "", tx("src_lyrics")))
         if (model.bio.isNotEmpty()) add(Triple(if (model.showTranslated) "Last.fm · Google Translate" else "Last.fm", "lastfm", tx("src_bio")))
         if (model.events?.isEmpty == false) add(Triple("MusicBrainz", "musicbrainz", tx("dt_events_t")))
         if (model.origin != null && model.events?.isEmpty != false) add(Triple("MusicBrainz", "musicbrainz", tx("src_origin")))
+        if (model.about.monthlyAudience > 0 || model.about.totalViews > 0) add(Triple("YouTube Music", "ytmusic", tx("src_audience")))
+        if (model.about.fans > 0) add(Triple("Deezer", "deezer", tx("src_audience")))
+        val photoSources = model.about.photos.map { it.source }.distinct()
+        if (photoSources.isNotEmpty()) add(Triple(photoSources.joinToString(" · "), brandAssetOf(photoSources.first()), tx("src_photos")))
+        if (model.credits.hasPeople) add(Triple("MusicBrainz", "musicbrainz", tx("dt_credits")))
         if (model.release?.isEmpty == false) add(Triple("Deezer", "deezer", tx("src_release")))
     }
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp)) {

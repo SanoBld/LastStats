@@ -31,7 +31,7 @@ class ChartFiltersTest {
     @Test
     fun everyChartHasATab() {
         for (c in ChartFilters.charts) assertTrue(ChartTab.of(c.index) != ChartTab.All, "chart ${c.index}")
-        assertEquals(17, ChartFilters.charts.map { it.index }.distinct().size)
+        assertEquals(18, ChartFilters.charts.map { it.index }.distinct().size)
     }
 
     @Test

@@ -230,9 +230,11 @@ object Prefs {
     /** The look of the app saved while the share style is being changed, so a crash cannot leave it changed. */
     val yearStyleBackup = StringPref("ls_year_style_backup")
     val yearBg = StringPref("ls_year_bg")
-    val yearHeroBg = StringPref("ls_year_hero_bg")
     val yearHaptics = BoolPref("ls_year_haptics", true)
     val yearCoverColours = BoolPref("ls_year_cover_colours", true)
+
+    /** The Wrapped goes to the next slide by itself. */
+    val yearAutoPlay = BoolPref("ls_year_auto_play", true)
 
     /** Tab picked on the Charts page ("all", "habits", "tops", "genres", "roots", "calendar"). */
     val chartsTab = StringPref("ls_charts_tab", "all")
@@ -240,6 +242,9 @@ object Prefs {
     /** Charts hidden and charts pinned on top, by section number, comma separated (Charts › Filters). */
     val chartsHidden = StringPref("ls_charts_hidden")
     val chartsPinned = StringPref("ls_charts_pinned")
+
+    /** How the hours of the day are drawn on the Charts page: "bars" or "clock". */
+    val chartsHours = StringPref("ls_charts_hours", "bars")
 
     /** Vibrations on the beats of a 30 s preview (song pages). The "haptic feedback" setting comes first. */
     val previewHaptics = BoolPref("ls_preview_haptics", true)

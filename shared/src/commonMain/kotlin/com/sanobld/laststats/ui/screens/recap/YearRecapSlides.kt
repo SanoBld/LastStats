@@ -82,8 +82,6 @@ internal fun yrHours(total: Int): Int = (total * YR_AVG_TRACK_MINUTES / 60 + 0.5
 
 private val EaseOutCubic = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)
 
-private fun hardShadow(fg: Color): Shadow? = if (fg == Color.White) Shadow(Color(0x99000000), Offset.Zero, 18f) else null
-
 /**
  * Colours of the slide being drawn, read when it is drawn: [YrSlideScheme] gives each slide the colours
  * of what is really behind it (text for a picture, or the plain theme for a slide without one).
@@ -96,15 +94,14 @@ private object YrSlideColors {
 
 /**
  * Builds every slide of the year story.
- * [heroFg] is the text colour of the #1 slides, [summary] the last slide.
+ * [summary] is the last slide.
  */
 internal fun buildYearSlides(
     d: YearRecapData,
     year: Int,
-    heroFg: Color,
     friends: YearFriends?,
     twinTrack: RankedEntry?,
-    summary: @Composable ColumnScope.() -> Unit,
+    summary: @Composable () -> Unit,
     blend: (@Composable () -> Unit)? = null,
     /** True once the friend comparison has a result (only then can its slide be shared). */
     blendReady: () -> Boolean = { false },
@@ -121,11 +118,11 @@ internal fun buildYearSlides(
     }
     val hours = yrHours(d.total)
     var cur: PvReq? = null
-    // Song of the slide before: a sealed pack keeps it playing until its #1 card turns
+    // Song of the slide before, for the slides that let it go on
     var lastPv: PvReq? = null
     var pendingAsk: YrAskDef? = null
     fun add(
-        hero: Boolean = false, interactive: Boolean = false, bg: PvReq? = null, noBg: Boolean = false,
+        interactive: Boolean = false, bg: PvReq? = null, noBg: Boolean = false,
         shareable: () -> Boolean = { true }, content: @Composable () -> Unit,
     ) {
         // A question waiting for this slide: asked first, then the slide's data answers it in place
@@ -134,7 +131,7 @@ internal fun buildYearSlides(
         val body: @Composable () -> Unit = if (ask == null) content else {
             { YrAsk(s, ask.key, ask.title, ask.sub, ask.icon, ask.shape) { content() } }
         }
-        out.add(YrSlideDef(hero, if (noBg) null else bg ?: cur ?: bgFallback, cur, body, interactive, shareable))
+        out.add(YrSlideDef(if (noBg) null else bg ?: cur ?: bgFallback, cur, body, interactive, shareable))
         if (cur != null) lastPv = cur
         cur = null
     }
@@ -164,14 +161,14 @@ internal fun buildYearSlides(
         return if (r == null) null else PvReq.of("tracks", r)
     }
 
-    // Songs of the card packs, chosen first so the other slides do not take them, and never twice
+    // Songs of the top fives, chosen first so the other slides do not take them, and never twice
     // the same song (the top artist's favourite track is often the top track itself).
     val songTaken = HashSet<String>()
     fun songKey(q: PvReq) = "${q.type}|${q.artist}|${q.name}".lowercase()
-    val packSongs = HashMap<String, PvReq>()
+    val topSongs = HashMap<String, PvReq>()
     fun songOf(type: String, r: RankedEntry): PvReq {
         val k = "$type|${r.artist}|${r.name}".lowercase()
-        packSongs[k]?.let { return it }
+        topSongs[k]?.let { return it }
         val req = if (type == "tracks") {
             PvReq.of("tracks", r)
         } else {
@@ -188,7 +185,7 @@ internal fun buildYearSlides(
             }
         }
         songTaken.add(songKey(req))
-        packSongs[k] = req
+        topSongs[k] = req
         if (req.type == "tracks") reserved.add("${req.artist}|${req.name}".lowercase())
         return req
     }
@@ -252,89 +249,59 @@ internal fun buildYearSlides(
         val hm = "${dt.hour.toString().padStart(2, '0')}:${dt.minute.toString().padStart(2, '0')}"
         cur = PvReq.of("tracks", first)
         used.add(kk(first))
-        add(hero = true) {
-            YrHeroSlide(center = {
-                HeroLabel(ytx("yr_first_h", mapOf("year" to "$year")), heroFg)
-                Spacer(Modifier.height(16.dp))
-                HeroName(first.name, heroFg)
-                HeroArtist(first.artist, heroFg)
-                Spacer(Modifier.height(22.dp))
-                YrReveal(1100) {
-                    Row(
-                        Modifier.clip(RoundedCornerShape(24.dp)).background(heroFg.copy(alpha = 0.16f))
-                            .padding(start = 8.dp, top = 8.dp, end = 18.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier.size(32.dp).clip(com.sanobld.laststats.ui.theme.CookieShape(8, 0.1f))
-                                .background(heroFg.copy(alpha = 0.22f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            androidx.compose.material3.Icon(
-                                androidx.compose.material.icons.Icons.Rounded.Event, null,
-                                tint = heroFg, modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            tx("yr_first_s", mapOf("d" to dayLabel(key), "t" to hm)),
-                            color = heroFg, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
-                            style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(heroFg))),
-                        )
-                    }
+        add {
+            YrMetroSlide {
+                YrMetroItem("tracks", first.name, first.artist, YrPattern.DIAL, MaterialShapes.Cookie9, ytx("yr_first_h", mapOf("year" to "$year"))) {
+                    YrPills(listOf(tx("yr_first_s", mapOf("d" to dayLabel(key), "t" to hm))))
                 }
-            })
+            }
         }
     }
 
-    // 2-4. Top artists, tracks and albums: collectible card packs (as in the original app)
+    // 2-4. Top artists, tracks and albums: Metrolist's leader chapters
     fun pct(n: Int): String {
         val p = if (d.total <= 0) 0.0 else n * 100.0 / d.total
         return if (p < 10) "${(p * 10).toInt() / 10.0} %" else "${(p + 0.5).toInt()} %"
     }
-    fun cardStats(type: String, r: RankedEntry): List<Pair<String, String>> {
-        val inf = d.cardInfo[com.sanobld.laststats.data.model.yearCardKey(type, r.artist, r.name)]
-        val first = if (inf == null || inf.first.isEmpty()) "—" else dayLabel(inf.first)
-        val ex = inf?.extra.orEmpty()
-        return listOf(
-            tx("yr_card_plays") to yrFmt(r.count),
-            tx("yr_card_share") to pct(r.count),
-            tx("yr_card_since") to first,
-            if (type == "tracks") tx("yr_card_month") to (ex.toIntOrNull()?.let { monthFull(it) }?.ifEmpty { null } ?: "—")
-            else tx("yr_card_fav") to ex.ifEmpty { "—" },
+    fun leaderPills(type: String, r: RankedEntry): List<String> {
+        val extra = d.cardInfo[com.sanobld.laststats.data.model.yearCardKey(type, r.artist, r.name)]?.extra.orEmpty()
+        val more = if (type == "tracks") {
+            extra.toIntOrNull()?.let { monthFull(it) }?.ifEmpty { null }?.let { "${tx("yr_card_month")} · $it" }
+        } else {
+            extra.ifEmpty { null }?.let { "${tx("yr_card_fav")} · $it" }
+        }
+        return listOfNotNull(
+            r.artist.ifEmpty { null },
+            tx("yr_plays", mapOf("n" to yrFmt(r.count))),
+            tx("yrm_share", mapOf("p" to pct(r.count))),
+            more,
         )
     }
-    fun pack(type: String, items: List<RankedEntry>, titleKey: String, label: String) {
+    fun leaders(type: String, items: List<RankedEntry>, titleKey: String, hint: Boolean = false) {
         if (items.isEmpty()) return
-        val key = "$year:$type"
-        val pick = items.getOrNull(YrPackMemory.picked[key] ?: 0) ?: items.first()
-        // Sealed: the song of the slide before keeps playing; the card's song is the drop
-        cur = if (YrPackMemory.opened[key] == true) songOf(type, pick) else lastPv
-        // Sealed: not its own picture behind (it would tell who is #1) but the one of the slide before,
-        // so the slide is never bare; the song of the slide before goes on too
-        val opened = YrPackMemory.opened[key] == true
-        val before = out.lastOrNull()?.bg
-        add(interactive = true, bg = if (opened) PvReq.of(type, pick) else before, noBg = !opened && before == null) {
+        val five = items.take(5)
+        cur = songOf(type, five.first())
+        add(bg = PvReq.of(type, five.first())) {
             val play = LocalYrPlay.current
-            YrPack(
-                key, year, type, ytx(titleKey), label, items,
-                stats = { cardStats(type, it) },
-                onReveal = { play(songOf(type, items.first())) },
-                onPick = { play(songOf(type, it)) },
-            )
+            YrMetroSlide(maxWidth = 1000.dp) {
+                YrMetroLeaders(
+                    type, five, ytx(titleKey), pills = { leaderPills(type, it) },
+                    hint = if (hint) tx("yr_card_tap") else null,
+                    onPick = { play(songOf(type, it)) },
+                )
+            }
         }
     }
-    // Top artists: "you listened to N artists, your five favourites are inside…"
+    // Top artists: "you listened to N artists, and your five favourites are…"
     if (d.artists.isNotEmpty()) {
-        cur = PvReq.of("artists", d.artists.first())
         teaser(tx("yr_artists_t", mapOf("n" to yrFmt(d.uniqueArtists))), tx("yr_pack_intro"), Icons.Rounded.Person, yrPulseShapes[2])
     }
-    pack("artists", d.artists, "yr_pack_title", tx("yr_top_artists"))
+    leaders("artists", d.artists, "yr_pack_title", hint = true)
 
     // Your #1 artist in the world: public Last.fm stats next to your own plays
     d.artists.firstOrNull()?.let { top ->
         cur = lastPv
-        add(bg = PvReq.of("artists", top)) { YrWorldSlide(s, top, year) }
+        add(bg = PvReq.of("artists", top)) { YrWorldSlide(top, year) }
     }
 
     // Musical status: soul mate, love triangle, explorer or loyal (as in the original app)
@@ -362,83 +329,76 @@ internal fun buildYearSlides(
         teaser(tx("yr_st_t"), tx("yr_st_s"), Icons.Rounded.Favorite, yrPulseShapes[5])
         cur = song
         add {
-            YrSlide {
-                Label(s, ytx("yr_st_h"))
-                Spacer(Modifier.height(22.dp))
-                // Fixed height: the label above does not jump when the verdict lands
-                Box(Modifier.height(380.dp), contentAlignment = Alignment.Center) {
-                YrSuspense(
-                    waitMs = 2300,
-                    confetti = true,
-                    before = { t ->
-                        Box(
-                            Modifier.graphicsLayer {
-                                rotationZ = kotlin.math.sin(t * 60f) * 2.9f * t
-                                val k = 0.9f + 0.15f * t
-                                scaleX = k
-                                scaleY = k
-                            },
-                        ) {
-                            PulseBlob(170.dp, s.primaryContainer, MaterialShapes.Cookie12) {
-                                Text("?", color = s.primary, fontSize = 88.sp, fontWeight = FontWeight.Black, lineHeight = 88.sp)
+            YrMetroSlide {
+                YrStage(YrPattern.RINGS) { side ->
+                    YrSuspense(
+                        waitMs = 2300,
+                        confetti = true,
+                        before = { t ->
+                            Box(
+                                Modifier.graphicsLayer {
+                                    rotationZ = kotlin.math.sin(t * 60f) * 2.9f * t
+                                    val k = 0.9f + 0.15f * t
+                                    scaleX = k
+                                    scaleY = k
+                                },
+                            ) {
+                                PulseBlob(side * 0.5f, yrPoster().sticker, MaterialShapes.Cookie12) {
+                                    Text("?", color = yrPoster().onSticker, fontSize = 88.sp, fontWeight = FontWeight.Black, lineHeight = 88.sp)
+                                }
                             }
-                        }
-                    },
-                    after = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                when (kind) {
-                    "tri" -> Box(Modifier.width(250.dp).height(150.dp), contentAlignment = Alignment.Center) {
-                        YrImg(a1.name, "", "artists", 132.dp, Modifier.align(Alignment.CenterStart).graphicsLayer { rotationZ = -5f }, shapeIndex = 2)
-                        YrImg(a2!!.name, "", "artists", 132.dp, Modifier.align(Alignment.CenterEnd).graphicsLayer { rotationZ = 5f }, shapeIndex = 5)
-                        YrReveal(500, pop = true) { StatusHeart(s, 56.dp) }
-                    }
-                    "soul" -> Box(Modifier.width(190.dp).height(170.dp), contentAlignment = Alignment.Center) {
-                        YrImg(a1.name, "", "artists", 160.dp, shapeIndex = 2)
-                        YrReveal(500, pop = true, modifier = Modifier.align(Alignment.BottomEnd)) { StatusHeart(s, 58.dp) }
-                    }
-                    else -> PulseBlob(170.dp, s.primaryContainer, if (kind == "exp") MaterialShapes.Cookie9 else MaterialShapes.Cookie12) {
-                        androidx.compose.material3.Icon(
-                            if (kind == "exp") androidx.compose.material.icons.Icons.Rounded.Explore
-                            else androidx.compose.material.icons.Icons.Rounded.AllInclusive,
-                            null, tint = s.onPrimaryContainer, modifier = Modifier.size(76.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(26.dp))
-                YrBlurTitle(
-                    tx("yr_st_$kind"),
-                    TextStyle(color = s.primary, fontSize = 34.sp, fontWeight = FontWeight.Black, lineHeight = 37.sp, textAlign = TextAlign.Center),
-                    delayMs = 300,
-                )
-                Spacer(Modifier.height(12.dp))
-                YrReveal(900) {
-                    Text(
-                        boldMarks(desc(), s.primary), textAlign = TextAlign.Center,
-                        color = s.onPrimaryContainer, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 23.sp,
+                        },
+                        after = {
+                            when (kind) {
+                                "tri" -> Box(Modifier.width(side * 0.94f).height(side * 0.62f), contentAlignment = Alignment.Center) {
+                                    YrShapedArtwork("artists", a1.name, "", MaterialShapes.Cookie9, Modifier.align(Alignment.CenterStart).size(side * 0.52f), turnMillis = 20_000, tilt = -5f)
+                                    a2?.let { YrShapedArtwork("artists", it.name, "", MaterialShapes.Sunny, Modifier.align(Alignment.CenterEnd).size(side * 0.52f), delayMillis = 140, turnMillis = 24_000, tilt = 5f) }
+                                    YrReveal(500, pop = true) { StatusHeart(s, side * 0.2f) }
+                                }
+                                "soul" -> Box(Modifier.size(side * 0.66f), contentAlignment = Alignment.Center) {
+                                    YrShapedArtwork("artists", a1.name, "", MaterialShapes.Cookie9, Modifier.fillMaxSize(), turnMillis = 20_000)
+                                    YrReveal(500, pop = true, modifier = Modifier.align(Alignment.BottomEnd)) { StatusHeart(s, side * 0.22f) }
+                                }
+                                else -> PulseBlob(side * 0.56f, yrPoster().sticker, if (kind == "exp") MaterialShapes.Cookie9 else MaterialShapes.Cookie12) {
+                                    androidx.compose.material3.Icon(
+                                        if (kind == "exp") androidx.compose.material.icons.Icons.Rounded.Explore
+                                        else androidx.compose.material.icons.Icons.Rounded.AllInclusive,
+                                        null, tint = yrPoster().onSticker, modifier = Modifier.size(side * 0.26f),
+                                    )
+                                }
+                            }
+                        },
                     )
                 }
-                }
+                YrSticker(ytx("yr_st_h"))
+                YrSuspense(
+                    waitMs = 2300,
+                    before = { Spacer(Modifier.fillMaxWidth().height(1.dp)) },
+                    after = {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            YrHeadline(tx("yr_st_$kind"), Modifier.fillMaxWidth())
+                            Text(boldMarks(desc(), s.primary), Modifier.yrEntrance(4), color = yrPoster().ink, style = MaterialTheme.typography.bodyLarge, fontSize = 18.sp, lineHeight = 25.sp)
+                        }
                     },
                 )
-                }
             }
         }
     }
 
-    // Top tracks and top albums: same cards
-    pack("tracks", d.tracks, "yr_pack_title_t", tx("yr_top_tracks"))
+    // Top tracks and top albums: same chapter
+    leaders("tracks", d.tracks, "yr_pack_title_t")
 
     // Your #1 song next to the whole world (Last.fm public numbers)
     d.tracks.firstOrNull()?.let { top ->
         cur = lastPv
-        add(bg = PvReq.of("tracks", top)) { YrSongWorldSlide(s, top, year) }
+        add(bg = PvReq.of("tracks", top)) { YrSongWorldSlide(top, year) }
     }
     // Hidden gem: the song of your top 15 that the fewest people listen to
     if (d.tracks.size >= 5) {
         cur = lastPv
-        add { YrGemSlide(s, d.tracks.take(15)) }
+        add { YrGemSlide(d.tracks.take(15)) }
     }
-    pack("albums", d.albums, "yr_pack_title_a", tx("yr_top_albums"))
+    leaders("albums", d.albums, "yr_pack_title_a")
 
     // 5. Month by month
     val maxM = d.monthly.fold(0) { m, v -> if (v > m) v else m }
@@ -446,9 +406,21 @@ internal fun buildYearSlides(
     cur = d.monthTrack?.let { PvReq.of("tracks", it) } ?: uniqT(d.busiestTrack)
     add {
         YrMetroSlide {
-            val bd = d.busiestDay
-            YrMetroMonths(d, months, monthFull(bestMonth), bd?.let { "${dayLabel(it)} · " + tx("yrm_scrobbles", mapOf("n" to yrFmt(d.busiestDayCount))) })
+            YrMetroMonths(d, months, monthFull(bestMonth))
             d.monthTrack?.let { CtxTrack(s, tx("yr_ctx_month", mapOf("m" to monthFull(bestMonth))), it) }
+        }
+    }
+
+    // 5b. The biggest day of the year, as a calendar page
+    d.busiestDay?.let { kotlinx.datetime.LocalDate.parse(it) }?.let { best ->
+        cur = d.busiestTrack?.let { PvReq.of("tracks", it) } ?: uniqT(null)
+        add {
+            YrMetroSlide {
+                YrMetroDay(
+                    best.dayOfMonth, monthFull(best.monthNumber - 1), tx("yrm_biggest_day"), dayLabel(best.toString()),
+                    listOfNotNull(tx("yrm_scrobbles", mapOf("n" to yrFmt(d.busiestDayCount))), weekdays.getOrNull(best.dayOfWeek.ordinal)),
+                )
+            }
         }
     }
 
@@ -482,12 +454,12 @@ internal fun buildYearSlides(
     val streakT = d.streakTrack
     if (streakT != null && d.longestStreak > 1) {
         cur = PvReq.of("tracks", streakT)
-        add(hero = true) { TrackSlide(ytx("yr_flame_h"), streakT, streakT.count, ytx("yr_flame_s", mapOf("n" to "${d.longestStreak}")), heroFg) }
+        add { TrackSlide(ytx("yr_flame_h"), streakT, ytx("yr_flame_s", mapOf("n" to "${d.longestStreak}")), YrPattern.STRIPES, MaterialShapes.SoftBurst) }
     }
     val dayT = d.dayRecord
     if (dayT != null && dayT.count >= 2) {
         cur = PvReq.of("tracks", dayT)
-        add(hero = true) { TrackSlide(ytx("yr_day_h"), dayT, dayT.count, tx("yr_day_s", mapOf("d" to d.dayRecordDate)), heroFg) }
+        add { TrackSlide(ytx("yr_day_h"), dayT, tx("yr_day_s", mapOf("d" to d.dayRecordDate)), YrPattern.GROOVES, MaterialShapes.Cookie12) }
     }
 
     // 7b. Where the plays go
@@ -535,8 +507,7 @@ internal fun buildYearSlides(
             if (na != null) {
                 YrMetroDisc(na, tx("yr_disc_h"), ytx("yr_new"), pills)
             } else {
-                YrSticker(tx("yr_disc_h"))
-                YrHeadline(ytx("yr_unique", mapOf("a" to yrFmt(d.uniqueArtists), "t" to yrFmt(d.uniqueTracks))), Modifier.fillMaxWidth(), maxFontSize = 48.sp, maxLines = 4)
+                YrMetroDisc(d.uniqueArtists, tx("yr_disc_h"), ytx("yr_unique", mapOf("a" to yrFmt(d.uniqueArtists), "t" to yrFmt(d.uniqueTracks))), emptyList())
             }
             d.discTrack?.let { CtxTrack(s, ytx("yr_ctx_disc"), it) }
         }
@@ -619,7 +590,7 @@ internal fun buildYearSlides(
 
     // 11. Summary and share
     if (d.tracks.isNotEmpty()) cur = PvReq.of("tracks", d.tracks.first())
-    add { YrSlide(content = summary) }
+    add { YrMetroSlide { summary() } }
     return out
 }
 
@@ -657,36 +628,6 @@ private fun StatusHeart(s: ColorScheme, size: androidx.compose.ui.unit.Dp) {
 private fun Label(@Suppress("UNUSED_PARAMETER") s: ColorScheme, t: String) {
     // Metrolist's tilted sticker instead of a small caps line
     YrSticker(t)
-}
-
-/** Bar that grows to [fraction] of the height of its box. */
-@Composable
-private fun AnimatedBar(fraction: Float, durationMs: Int, radius: Int, color: Color) {
-    val skip = LocalYrInstant.current
-    val p = remember(fraction) { Animatable(if (skip) fraction else 0f) }
-    LaunchedEffect(fraction) {
-        if (p.value != fraction) p.animateTo(fraction, tween(durationMs, easing = EaseOutCubic))
-    }
-    Box(Modifier.fillMaxWidth().fillMaxHeight(p.value.coerceIn(0.02f, 1f)).clip(RoundedCornerShape(radius.dp)).background(color))
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SharedArtists(s: ColorScheme, names: List<String>) {
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        names.forEachIndexed { i, n ->
-            YrReveal(1400 + i * 160) {
-                Text(
-                    n, color = s.onPrimaryContainer, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(s.primaryContainer).padding(horizontal = 12.dp, vertical = 7.dp),
-                )
-            }
-        }
-    }
 }
 
 /** The most played song of a chart, shown under it. */
@@ -807,132 +748,14 @@ private fun FriendBar(s: ColorScheme, r: YearFriendTotal, maxT: Int, delayMs: In
     }
 }
 
-// ── Hero slides: the cover fills the slide, the name is big in the middle ───
-
-private fun heroFont(name: String): Float {
-    val n = name.length
-    return if (n <= 12) 54f else if (n <= 22) 44f else if (n <= 36) 36f else 28f
-}
-
-private fun heroShape(type: String) = if (type == "artists") 2 else if (type == "tracks") 4 else 0
-
-/** Shapes for ranks 2 and below: never the shape of the #1 nor its look-alike. */
-private fun listShape(type: String, i: Int): Int {
-    val hero = heroShape(type)
-    val pool = (0 until 8).filter { k -> k != hero && !((hero == 0 || hero == 4) && (k == 0 || k == 4)) }
-    val off = if (type == "artists") 0 else if (type == "tracks") 2 else 4
-    return pool[((i - 1 + off) % pool.size + pool.size) % pool.size]
-}
-
+/** A song with a number of plays to remember: its art on a pattern, then the count. */
 @Composable
-private fun HeroLabel(t: String, @Suppress("UNUSED_PARAMETER") fg: Color) {
-    // Metrolist's tilted sticker, like the other chapters
-    YrSticker(t)
-}
-
-/** Text colour of a hero slide: the poster's ink (white over a picture), so it reads on what is behind. */
-@Composable
-private fun heroInk(): Color = yrPoster().ink
-
-@Composable
-private fun HeroName(t: String, @Suppress("UNUSED_PARAMETER") fgIn: Color) {
-    val fg = heroInk()
-    YrReveal(350) {
-        val size = heroFont(t)
-        Text(
-            t, textAlign = TextAlign.Start, maxLines = 4, overflow = TextOverflow.Ellipsis, color = fg,
-            fontSize = size.sp, fontWeight = FontWeight.Black, lineHeight = (size * 1.05f).sp,
-            style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(fg))),
-        )
-    }
-}
-
-@Composable
-private fun HeroArtist(t: String, @Suppress("UNUSED_PARAMETER") fgIn: Color) {
-    if (t.isEmpty()) return
-    val fg = heroInk()
-    Spacer(Modifier.height(8.dp))
-    YrReveal(650) {
-        Text(
-            t, textAlign = TextAlign.Start, maxLines = 2, overflow = TextOverflow.Ellipsis, color = fg.copy(alpha = 0.92f),
-            fontSize = 20.sp, fontWeight = FontWeight.Bold, style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(fg))),
-        )
-    }
-}
-
-@Composable
-private fun TrackSlide(label: String, r: RankedEntry, bigN: Int, sub: String, @Suppress("UNUSED_PARAMETER") fgIn: Color) {
-    val fg = heroInk()
-    val big = yrPoster().fill
-    YrHeroSlide(
-        center = {
-            HeroLabel(label, fg)
-            Spacer(Modifier.height(16.dp))
-            HeroName(r.name, fg)
-            HeroArtist(r.artist, fg)
-            Spacer(Modifier.height(18.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                YrCountUp(
-                    bigN, TextStyle(color = big, fontSize = 64.sp, fontWeight = FontWeight.Black, lineHeight = 64.sp, shadow = hardShadow(fg)),
-                    delayMs = 300, durationMs = 1400,
-                )
-                Text("×", color = big, fontSize = 56.sp, fontWeight = FontWeight.Black, lineHeight = 56.sp, style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(fg))))
-            }
-            Spacer(Modifier.height(8.dp))
-            YrReveal(900) {
-                Text(
-                    sub, textAlign = TextAlign.Start, color = fg.copy(alpha = 0.9f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                    style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(shadow = hardShadow(fg))),
-                )
-            }
-        },
-    )
-}
-
-@Composable
-private fun TopSlide(items: List<RankedEntry>, type: String, label: String, s: ColorScheme, @Suppress("UNUSED_PARAMETER") fgIn: Color) {
-    val fg = heroInk()
-    val first = items.first()
-    val rest = items.drop(1).take(4)
-    val list: @Composable () -> Unit = { RankList(rest, type, 2, 1300, fg) }
-    YrHeroSlide(
-        center = {
-            HeroLabel(label, fg)
-            Spacer(Modifier.height(16.dp))
-            HeroName(first.name, fg)
-            HeroArtist(first.artist, fg)
-            Spacer(Modifier.height(10.dp))
-            YrCountUp(
-                first.count, TextStyle(color = fg, fontSize = 22.sp, fontWeight = FontWeight.Black, shadow = hardShadow(fg)),
-                delayMs = 900, durationMs = 1000, fmt = { tx("yr_plays", mapOf("n" to yrFmt(it))) },
-            )
-        },
-        bottom = if (rest.isEmpty()) null else list,
-    )
-}
-
-/** Rows are revealed from the last to the first. */
-@Composable
-private fun RankList(items: List<RankedEntry>, type: String, startAt: Int, baseDelay: Int, fg: Color) {
-    val instant = LocalYrInstant.current
-    val cNum = fg.copy(alpha = 0.78f)
-    val cSub = fg.copy(alpha = 0.78f)
-    Column(Modifier.fillMaxWidth()) {
-        items.forEachIndexed { i, e ->
-            YrReveal(baseDelay + (items.size - 1 - i) * 240, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().padding(vertical = if (instant) 3.dp else 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${startAt + i}", Modifier.width(28.dp), color = cNum, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                    YrImg(e.name, e.artist, type, 46.dp, shapeIndex = listShape(type, i))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = fg, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        if (e.artist.isNotEmpty()) {
-                            Text(e.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, color = cSub, style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(tx("yr_plays", mapOf("n" to yrFmt(e.count))), color = fg, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold)
-                }
+private fun TrackSlide(label: String, r: RankedEntry, sub: String, pattern: YrPattern, shape: androidx.graphics.shapes.RoundedPolygon) {
+    YrMetroSlide {
+        YrMetroItem("tracks", r.name, r.artist, pattern, shape, label, stage = 0.86f) {
+            Column {
+                YrFigure(r.count.toLong(), { "${yrFmt(it.toInt())}×" }, maxFontSize = 88.sp)
+                Text(sub, Modifier.yrEntrance(4), color = yrPoster().ink, style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
@@ -1236,7 +1059,7 @@ internal suspend fun yrPrefetchStats(service: LastFmService, d: YearRecapData) {
 
 /** Public Last.fm numbers of the #1 artist (listeners, plays) and the share of them that is yours. */
 @Composable
-private fun YrWorldSlide(s: ColorScheme, top: RankedEntry, year: Int) {
+private fun YrWorldSlide(top: RankedEntry, year: Int) {
     val service = LocalYrService.current
     val wait = LocalShareWait.current
     val info by androidx.compose.runtime.produceState<com.sanobld.laststats.data.model.Artist?>(YrStats.artists[top.name], top.name, service) {
@@ -1255,34 +1078,19 @@ private fun YrWorldSlide(s: ColorScheme, top: RankedEntry, year: Int) {
             wait?.end()
         }
     }
-    YrSlide {
-        Label(s, tx("yr_world_h", mapOf("name" to top.name)))
-        Spacer(Modifier.height(18.dp))
-        YrReveal(200, pop = true) { YrImg(top.name, "", "artists", 150.dp, shapeIndex = 4) }
-        Spacer(Modifier.height(22.dp))
-        val a = info
-        ShareMissing(a == null || a.listeners <= 0)
-        if (a == null || a.listeners <= 0) {
-            com.sanobld.laststats.ui.components.M3LoadingIndicator(size = 48.dp)
-        } else {
-            YrCountUp(
-                a.listeners.toInt(),
-                TextStyle(color = s.primary, fontSize = 52.sp, fontWeight = FontWeight.Black, lineHeight = 52.sp),
-                durationMs = 1200,
-            )
-            Text(
-                tx("yr_world_listeners_x", mapOf("name" to top.name)), color = s.onPrimaryContainer, fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(14.dp))
-            YrReveal(1100) { YrWorldExplain(s, a.playCount, a.listeners, top.count, year, "yr_world_plays_x") }
+    YrMetroSlide {
+        YrMetroItem("artists", top.name, "", YrPattern.RINGS, MaterialShapes.Clover4, tx("yr_world_h", mapOf("name" to top.name)), named = false) {
+            val a = info
+            ShareMissing(a == null || a.listeners <= 0)
+            if (a == null || a.listeners <= 0) com.sanobld.laststats.ui.components.M3LoadingIndicator(size = 48.dp)
+            else YrWorldNumbers(a.listeners, tx("yr_world_listeners_x", mapOf("name" to top.name)), a.playCount, top.count, year, "yr_world_plays_x")
         }
     }
 }
 
 /** Your #1 song: how many people play it on Last.fm, and how much more you play it than them. */
 @Composable
-private fun YrSongWorldSlide(s: ColorScheme, top: RankedEntry, year: Int) {
+private fun YrSongWorldSlide(top: RankedEntry, year: Int) {
     val service = LocalYrService.current
     val wait = LocalShareWait.current
     val info by androidx.compose.runtime.produceState<com.sanobld.laststats.data.model.Track?>(YrStats.tracks[top.name to top.artist], top.name, top.artist, service) {
@@ -1300,34 +1108,19 @@ private fun YrSongWorldSlide(s: ColorScheme, top: RankedEntry, year: Int) {
             wait?.end()
         }
     }
-    YrSlide {
-        Label(s, ytx("yr_song_world_h"))
-        Spacer(Modifier.height(16.dp))
-        YrReveal(150, pop = true) { YrImg(top.name, top.artist, "tracks", 140.dp, shapeIndex = 2) }
-        Spacer(Modifier.height(10.dp))
-        Text(top.name, color = s.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 2)
-        Text(top.artist, color = yrSoft(s), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Spacer(Modifier.height(18.dp))
-        val t = info
-        ShareMissing(t == null || t.listeners <= 0)
-        if (t == null || t.listeners <= 0) {
-            com.sanobld.laststats.ui.components.M3LoadingIndicator(size = 48.dp)
-        } else {
-            YrCountUp(
-                t.listeners.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                TextStyle(color = s.primary, fontSize = 48.sp, fontWeight = FontWeight.Black, lineHeight = 48.sp),
-                durationMs = 1200,
-            )
-            Text(tx("yr_song_listeners_x"), color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(14.dp))
-            YrReveal(1100) { YrWorldExplain(s, t.playCount, t.listeners, top.count, year, "yr_song_plays_x") }
+    YrMetroSlide {
+        YrMetroItem("tracks", top.name, top.artist, YrPattern.CHEVRONS, MaterialShapes.Cookie9, ytx("yr_song_world_h"), stage = 0.7f) {
+            val t = info
+            ShareMissing(t == null || t.listeners <= 0)
+            if (t == null || t.listeners <= 0) com.sanobld.laststats.ui.components.M3LoadingIndicator(size = 48.dp)
+            else YrWorldNumbers(t.listeners, tx("yr_song_listeners_x"), t.playCount, top.count, year, "yr_song_plays_x")
         }
     }
 }
 
 /** The song of your top that the fewest people listen to on Last.fm: your hidden gem. */
 @Composable
-private fun YrGemSlide(s: ColorScheme, tracks: List<RankedEntry>) {
+private fun YrGemSlide(tracks: List<RankedEntry>) {
     val service = LocalYrService.current
     val wait = LocalShareWait.current
     val gem by androidx.compose.runtime.produceState<Pair<RankedEntry, Long>?>(
@@ -1359,23 +1152,17 @@ private fun YrGemSlide(s: ColorScheme, tracks: List<RankedEntry>) {
             wait?.end()
         }
     }
-    YrSlide {
-        Label(s, ytx("yr_gem_h"))
-        Spacer(Modifier.height(18.dp))
+    YrMetroSlide {
         val g = gem
         ShareMissing(g == null)
         if (g == null) {
+            YrSticker(ytx("yr_gem_h"))
             com.sanobld.laststats.ui.components.M3LoadingIndicator(size = 48.dp)
         } else {
-            YrReveal(100, pop = true) { YrImg(g.first.name, g.first.artist, "tracks", 160.dp, shapeIndex = 5) }
-            Spacer(Modifier.height(14.dp))
-            Text(g.first.name, color = s.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 2)
-            Text(g.first.artist, color = yrSoft(s), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Spacer(Modifier.height(16.dp))
-            YrReveal(700) {
+            YrMetroItem("tracks", g.first.name, g.first.artist, YrPattern.RAYS, MaterialShapes.SoftBurst, ytx("yr_gem_h")) {
                 Text(
-                    boldMarks(ytx("yr_gem_text", mapOf("n" to yrFmt(g.second.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()), "mine" to yrFmt(g.first.count))), s.primary),
-                    textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 23.sp,
+                    boldMarks(ytx("yr_gem_text", mapOf("n" to yrFmt(g.second.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()), "mine" to yrFmt(g.first.count))), yrPoster().fill),
+                    Modifier.yrEntrance(3), color = yrPoster().ink, style = MaterialTheme.typography.bodyLarge, fontSize = 18.sp, lineHeight = 25.sp,
                 )
             }
         }
@@ -1383,34 +1170,29 @@ private fun YrGemSlide(s: ColorScheme, tracks: List<RankedEntry>) {
 }
 
 /**
- * Plain words for the public numbers: how many plays all the listeners made, how many times
+ * Plain words for the public numbers: how many people listen, how many plays they made, how many times
  * one listener plays it on average, and how you compare (your plays of this year).
  */
 @Composable
-private fun YrWorldExplain(s: ColorScheme, plays: Long, listeners: Long, mine: Int, year: Int, playsKey: String) {
+private fun YrWorldNumbers(listeners: Long, listenersText: String, plays: Long, mine: Int, year: Int, playsKey: String) {
     fun f(v: Long) = yrFmt(v.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt())
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        if (plays > 0) {
-            Text(
-                boldMarks(tx(playsKey, mapOf("n" to f(plays))), s.primary),
-                textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp,
-            )
-        }
-        if (plays > 0 && listeners > 0 && mine > 0) {
+    val p = yrPoster()
+    Column {
+        YrFigure(listeners.coerceAtMost(Int.MAX_VALUE.toLong()), { f(it) }, maxFontSize = 80.sp)
+        Text(listenersText, style = yrLabelStyle(), color = p.ink)
+    }
+    if (plays <= 0) return
+    Column(Modifier.yrEntrance(5), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val style = MaterialTheme.typography.bodyLarge
+        Text(boldMarks(tx(playsKey, mapOf("n" to f(plays))), p.fill), color = p.ink, style = style)
+        if (listeners > 0 && mine > 0) {
             val avg = plays.toDouble() / listeners
-            Spacer(Modifier.height(10.dp))
             Text(
-                boldMarks(ytx("yr_world_avg", mapOf("avg" to f(kotlin.math.round(avg).toLong().coerceAtLeast(1)), "mine" to yrFmt(mine), "year" to "$year")), s.primary),
-                textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp,
+                boldMarks(ytx("yr_world_avg", mapOf("avg" to f(kotlin.math.round(avg).toLong().coerceAtLeast(1)), "mine" to yrFmt(mine), "year" to "$year")), p.fill),
+                color = p.ink, style = style,
             )
             val x = mine / avg
-            if (x >= 1.5) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    boldMarks(tx("yr_world_more", mapOf("x" to "${kotlin.math.round(x).toInt()}")), s.primary),
-                    textAlign = TextAlign.Center, color = s.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                )
-            }
+            if (x >= 1.5) YrPills(listOf(tx("yr_world_more", mapOf("x" to "${kotlin.math.round(x).toInt()}")).replace("**", "")), delayMillis = 900)
         }
     }
 }

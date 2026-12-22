@@ -28,6 +28,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import com.sanobld.laststats.ui.theme.M3Motion
 
+/** Lets a page under [ScrollStatusBarHost] say it is back at its very top: the bar hides whatever was counted. */
+val LocalStatusBarAtTop = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
 /**
  * Solid bar under the system status bar that slides in from the top, but only once the content
  * below has been scrolled by more than [threshold] dp. Wrap any vertical scrollable with it.
@@ -65,8 +68,20 @@ fun ScrollStatusBarHost(
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                 // Content moves up when the finger moves up (consumed.y < 0), so the scrolled distance grows.
                 distance[0] = (distance[0] - consumed.y).coerceAtLeast(0f)
+                // Pulled down with something left over: the content is at its very top. The counted distance can
+                // drift (flings, items changing size), so the top always resets it and the bar goes away.
+                if (available.y > 0.5f) distance[0] = 0f
                 set(isEnabled.value && distance[0] > thresholdPx.value)
                 return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                // A fling that ran into the top
+                if (available.y > 0.5f) {
+                    distance[0] = 0f
+                    set(false)
+                }
+                return androidx.compose.ui.unit.Velocity.Zero
             }
         }
     }
@@ -76,8 +91,14 @@ fun ScrollStatusBarHost(
     )
     val fade by animateFloatAsState(if (visible) 1f else 0f, tween(220), label = "fade")
 
+    val atTop = remember {
+        {
+            distance[0] = 0f
+            set(false)
+        }
+    }
     Box(modifier.fillMaxSize().nestedScroll(connection)) {
-        content()
+        androidx.compose.runtime.CompositionLocalProvider(LocalStatusBarAtTop provides atTop) { content() }
         Box(
             Modifier
                 .align(Alignment.TopCenter)

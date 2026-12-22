@@ -232,6 +232,12 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
     val bigName = nickname.ifEmpty { name }
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Back at the very top (scrolled by hand, by a tap on the tab or after a refresh): the status bar band goes away
+    val statusAtTop = com.sanobld.laststats.ui.components.LocalStatusBarAtTop.current
+    LaunchedEffect(listState) {
+        androidx.compose.runtime.snapshotFlow { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 8 }
+            .collect { if (it) statusAtTop() }
+    }
     M3Refresh(onRefresh = { onRefresh() }) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
             item(key = "header") {

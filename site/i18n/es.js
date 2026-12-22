@@ -291,6 +291,7 @@ window.I18N.es = {
   "legal.deezer_theaudiodb_musicbrainz_cover_art": "Deezer, TheAudioDB, MusicBrainz, Cover Art Archive, iTunes Search (Apple), Wikipedia/Wikimedia y servidores de imágenes (Last.fm, Apple, Deezer, etc.): para las imágenes y los metadatos de artistas, álbumes y canciones.",
   "legal.listenbrainz_complementary_listening_data_where": "ListenBrainz: para datos de escucha complementarios, cuando están disponibles.",
   "legal.lyrics_lrclib": "LRCLIB (y lyrics.ovh como respaldo): para mostrar las letras. Reciben el título y el artista de la canción, y a veces el álbum y la duración.",
+  "legal.shazam_preview": "Shazam (Apple): para saber qué parte de la canción reproduce un fragmento de 30 segundos y sincronizar la letra. La aplicación envía una huella calculada en tu dispositivo a partir del fragmento público de Deezer, solo cuando lo reproduces. Nunca se usa el micrófono ni se envía ninguna grabación.",
   "legal.animated_apple_youtube": "Apple Music y YouTube Music: para buscar carteles animados y breves bucles de vídeo que mostrar en las páginas de artista, álbum y canción.",
   "legal.google_translate_app": "Google Translate (Google LLC): para traducir las biografías, solo cuando pulsa el botón de traducir. El texto a traducir se envía entonces a Google, junto con su dirección IP.",
   "legal.github_update_and_news_checks": "GitHub: para comprobar si hay una actualización de la aplicación y obtener las novedades.",

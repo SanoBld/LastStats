@@ -12,6 +12,9 @@ import kotlinx.serialization.json.JsonElement
 object LyricsService {
     private const val TIMEOUT_MS = 8_000L
 
+    /** Seconds two lengths of the same recording may differ by (LRCLIB uses the same margin). */
+    private const val MAX_LENGTH_GAP = 2.0
+
     private val brackets = Regex("\\s*[(\\[][^)\\]]*[)\\]]")
     private val suffix = Regex("\\s+-\\s+(remaster(ed)?|live|radio edit|single version|mono|stereo|version|deluxe).*$", RegexOption.IGNORE_CASE)
     private val artistSplit = Regex(",|\\s+feat\\.?\\s+|\\s+ft\\.?\\s+|\\s+&\\s+|\\s+x\\s+", RegexOption.IGNORE_CASE)
@@ -39,6 +42,37 @@ object LyricsService {
         throw e
     } catch (_: Exception) {
         ""
+    }
+
+    /**
+     * Synced lyrics of the recording that lasts [durationSec], empty when LRCLIB has none.
+     * Another length is another edition, whose lines come at other times: it is never used.
+     */
+    suspend fun getSynced(artist: String, track: String, durationSec: Int): List<LyricLine> {
+        if (artist.isEmpty() || track.isEmpty() || durationSec <= 0) return emptyList()
+        for ((a, t) in listOf(artist to track, mainArtist(artist) to cleanTitle(track)).distinct()) {
+            if (t.isEmpty()) continue
+            val q = mapOf("artist_name" to a, "track_name" to t)
+            val exact = attempt {
+                val url = ApiHttp.url("lrclib.net", "/api/get", q + ("duration" to "$durationSec"))
+                val res = ApiHttp.get(url, timeoutMs = TIMEOUT_MS)
+                if (res.status == 200) syncedOf(parseJson(res.text), durationSec) else ""
+            }
+            if (exact.isNotEmpty()) return parseLrc(exact)
+            val found = attempt {
+                val res = ApiHttp.get(ApiHttp.url("lrclib.net", "/api/search", q), timeoutMs = TIMEOUT_MS)
+                val items = if (res.status == 200) parseJson(res.text).asArray() else null
+                items.orEmpty().firstNotNullOfOrNull { e -> syncedOf(e, durationSec).ifEmpty { null } }.orEmpty()
+            }
+            if (found.isNotEmpty()) return parseLrc(found)
+        }
+        return emptyList()
+    }
+
+    private fun syncedOf(d: JsonElement?, durationSec: Int): String {
+        val o = d.asObject() ?: return ""
+        val length = o["duration"].text().toDoubleOrNull() ?: return ""
+        return if (kotlin.math.abs(length - durationSec) <= MAX_LENGTH_GAP) o["syncedLyrics"].text().trim() else ""
     }
 
     suspend fun getLyrics(artist: String, track: String): String {

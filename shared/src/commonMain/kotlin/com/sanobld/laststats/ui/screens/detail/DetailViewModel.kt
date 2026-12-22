@@ -23,7 +23,11 @@ import com.sanobld.laststats.data.model.Period
 import com.sanobld.laststats.data.model.Track
 import com.sanobld.laststats.data.remote.ArtistTracksService
 import com.sanobld.laststats.data.remote.LastFmService
+import com.sanobld.laststats.data.remote.LyricLine
 import com.sanobld.laststats.data.remote.LyricsService
+import com.sanobld.laststats.data.remote.PreviewLocator
+import com.sanobld.laststats.data.remote.PreviewSong
+import com.sanobld.laststats.data.remote.linesInPreview
 import com.sanobld.laststats.data.remote.MotionArtworkService
 import com.sanobld.laststats.data.remote.MotionPrefs
 import com.sanobld.laststats.data.remote.ReleasedTrack
@@ -34,6 +38,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 private val htmlTag = Regex("<[^>]*>")
 private val spaces = Regex("[ \\t]+")
@@ -108,11 +113,23 @@ class DetailModel(
     /** Release date, label and genres from Deezer (album and track pages only). */
     var release by mutableStateOf<com.sanobld.laststats.data.remote.ReleaseInfo?>(null)
 
+    /** Photos, audience, latest release and similar artists (artist pages only). */
+    var about by mutableStateOf(com.sanobld.laststats.data.remote.ArtistAbout())
+    /** Popularity, guests, writers, producers and samples (track pages only). */
+    var credits by mutableStateOf(com.sanobld.laststats.data.remote.TrackCredits())
+
+    /** The biography as it is read now: translated or in its own language. */
+    val shownBio: String get() = if (showTranslated && translated.isNotEmpty()) translated else bio
+
     var previewUrl by mutableStateOf<String?>(null)
     var previewLoading by mutableStateOf(false)
     var previewPlaying by mutableStateOf(false)
     var previewFraction by mutableStateOf(0f)
     var previewBuffering by mutableStateOf(false)
+
+    /** The preview was started and has not reached its end (it may be paused). */
+    var previewOpen by mutableStateOf(false)
+        private set
 
     /** Tempo of the track in BPM (Deezer's, else read from the preview once played), 0 while unknown. */
     var bpm by mutableStateOf(0)
@@ -122,8 +139,18 @@ class DetailModel(
     internal var previewPulse by mutableStateOf<com.sanobld.laststats.ui.screens.recap.PulseTrack?>(null)
         private set
     private var previewDeezerId = ""
+    private var previewSong: PreviewSong? = null
+
+    /** Lyrics heard during the preview, timed from its start. Empty while unknown or not certain. */
+    var previewLyrics by mutableStateOf<List<LyricLine>>(emptyList())
+        private set
+    private var lyricsJob: Job? = null
     private var catalogBpm: Double? = null
     private var pulseJob: Job? = null
+
+    /** The MP3 of the preview, downloaded once for its beats and its lyrics. */
+    private var previewBytes: ByteArray? = null
+    private val bytesLock = kotlinx.coroutines.sync.Mutex()
 
     /** Play position of the preview in seconds, -1 when it does not play. */
     val previewPositionSec: Double
@@ -157,6 +184,7 @@ class DetailModel(
                 events = com.sanobld.laststats.data.remote.ArtistEventsService.find(name, today = today)
                 origin = com.sanobld.laststats.data.remote.ArtistEventsService.originOf(name)
             }
+            scope.launch { loadAbout() }
             scope.launch { topTracks = service.getArtistTopTracks(name, 10) }
             scope.launch { topAlbums = service.getArtistTopAlbums(name, 12) }
             scope.launch { recentSongs = ArtistTracksService.recent(name, 10) }
@@ -166,10 +194,25 @@ class DetailModel(
         }
         if (type == "tracks") {
             scope.launch { release = com.sanobld.laststats.data.remote.ReleaseInfoService.track(name, startArtist) }
+            scope.launch { com.sanobld.laststats.data.remote.TrackCreditsService.load(name, startArtist) { credits = it } }
             previewLoading = true
             scope.launch { loadLyrics() }
             scope.launch { fetchPreview() }
         }
+    }
+
+    private suspend fun loadAbout() {
+        com.sanobld.laststats.data.remote.ArtistAboutService.load(name) { about = it }
+        if (about.similar.isNotEmpty()) return
+        // Deezer does not know the artist: the similar artists of Last.fm (without pictures, looked up on screen)
+        val similar = try {
+            service.getSimilarArtists(name, 12)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+        about = about.copy(similar = similar.map { com.sanobld.laststats.data.remote.SimilarArtist(it.name, "") })
     }
 
     private suspend fun loadInfo() {
@@ -493,6 +536,7 @@ class DetailModel(
                 if (!link.isNullOrEmpty()) {
                     previewUrl = link
                     previewDeezerId = hit?.path("id").text().orEmpty()
+                    previewSong = PreviewSong(link, hit?.path("isrc").text(), hit?.path("duration").text().toIntOrNull() ?: 0)
                     // The tempo is shown with the facts of the track (one small call, kept 90 days)
                     scope.launch {
                         catalogBpm = com.sanobld.laststats.data.remote.TrackTempo.bpm(previewDeezerId)
@@ -534,8 +578,36 @@ class DetailModel(
             started = true
             userPaused = false
             loadPulse(url)
+            loadPreviewLyrics()
         }
         previewPlaying = !userPaused
+        previewOpen = true
+    }
+
+    private suspend fun previewMp3(url: String): ByteArray? = bytesLock.withLock {
+        previewBytes ?: ApiHttp.get(url, timeoutMs = 10_000).takeIf { it.status == 200 && it.bytes.size > 4096 }
+            ?.bytes?.also { previewBytes = it }
+    }
+
+    /** Finds which part of the song the preview plays, then keeps the lyrics of that part. */
+    private fun loadPreviewLyrics() {
+        val song = previewSong ?: return
+        if (previewLyrics.isNotEmpty() || lyricsJob?.isActive == true) return
+        lyricsJob = scope.launch {
+            try {
+                // Lyrics first: without them there is no need to look for the position
+                val lines = LyricsService.getSynced(startArtist, name, song.durationSec)
+                if (lines.isEmpty()) return@launch
+                // Battery saver: only a position already known, no download and no analysis
+                val eco = com.sanobld.laststats.AppContainer.instance.state.ecoModeActive.value
+                val start = PreviewLocator.startOf(song, if (eco) null else previewMp3(song.url)) ?: return@launch
+                previewLyrics = linesInPreview(lines, start)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No synced lyrics: the page keeps its plain lyrics card.
+            }
+        }
     }
 
     /** Reads the beats of the preview once (a second, small download of the same 30 s MP3). */
@@ -545,10 +617,9 @@ class DetailModel(
         if (com.sanobld.laststats.AppContainer.instance.state.ecoModeActive.value) return
         pulseJob = scope.launch {
             try {
-                val r = ApiHttp.get(url, timeoutMs = 10_000)
-                if (r.status != 200 || r.bytes.size <= 4096) return@launch
+                val mp3 = previewMp3(url) ?: return@launch
                 val track = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                    com.sanobld.laststats.ui.screens.recap.analyzeMp3Pulse(r.bytes)
+                    com.sanobld.laststats.ui.screens.recap.analyzeMp3Pulse(mp3)
                 } ?: return@launch
                 val catalog = catalogBpm ?: com.sanobld.laststats.data.remote.TrackTempo.bpm(previewDeezerId)
                 val refined = if (catalog != null) track.withCatalogTempo(catalog) else track
@@ -569,6 +640,7 @@ class DetailModel(
         previewFraction = if (d > 0) (p.positionMs.toFloat() / d).coerceIn(0f, 1f) else 0f
         previewBuffering = started && !userPaused && !p.isPlaying && !p.ended
         previewPlaying = started && !userPaused && !p.ended
+        previewOpen = started && !p.ended
         if (p.ended) previewFraction = 0f
         if (p.failed) {
             p.release()
@@ -577,6 +649,7 @@ class DetailModel(
             previewUrl = null
             previewPlaying = false
             previewBuffering = false
+            previewOpen = false
         }
     }
 
@@ -586,5 +659,6 @@ class DetailModel(
         started = false
         previewPlaying = false
         previewBuffering = false
+        previewOpen = false
     }
 }

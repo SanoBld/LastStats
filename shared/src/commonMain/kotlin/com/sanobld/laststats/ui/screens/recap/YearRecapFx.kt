@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Pause
@@ -49,10 +49,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
@@ -213,20 +215,21 @@ internal fun YrYearTiles(year: String, s: ColorScheme) {
     }
 }
 
-/** "Swipe up": a chevron that keeps nudging upwards. */
+/** "Swipe": a chevron that keeps nudging towards the next slide. */
 @Composable
 internal fun YrSwipeHint(color: Color, label: String) {
     val pulse = LocalYrPulse.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val dir = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Icon(
-            Icons.Rounded.KeyboardArrowUp, null, tint = color,
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = color,
             modifier = Modifier.size(30.dp).graphicsLayer {
                 val ph = (pulse.time / 1.4f) % 1f
                 val v = if (ph < 0.5f) ph * 2 else 2 - ph * 2
-                translationY = -8.dp.toPx() * EaseInOutCubic.transform(v)
+                translationX = dir * 8.dp.toPx() * EaseInOutCubic.transform(v)
             },
         )
-        Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -256,7 +259,9 @@ internal fun YrSuspense(
         targetState = hit,
         transitionSpec = {
             (fadeIn(tween(520)) + scaleIn(tween(520), initialScale = 0.7f)) togetherWith
-                (fadeOut(tween(320)) + scaleOut(tween(320), targetScale = 1.35f))
+                (fadeOut(tween(320)) + scaleOut(tween(320), targetScale = 1.35f)) using
+                // Turning art reaches past the box while it settles: never cut
+                androidx.compose.animation.SizeTransform(clip = false)
         },
         contentAlignment = Alignment.Center,
         label = "yrSuspense",
@@ -381,16 +386,17 @@ internal fun YrShapeField(layout: Int, colors: List<Color>, calm: Boolean) {
     }
 }
 
+
+
 /** Value of [t] inside [a]..[b], 0..1. */
 internal fun yrIv(t: Float, a: Float, b: Float): Float = ((t - a) / (b - a)).coerceIn(0f, 1f)
-
 
 /** Questions already answered once (going back to a slide shows its answer straight away). */
 internal object YrAskMemory {
     val seen = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
 
     /** Slide index -> "show the answer now", while that slide is still asking. */
-    val asking = HashMap<Int, () -> Unit>()
+    val asking = androidx.compose.runtime.mutableStateMapOf<Int, () -> Unit>()
 
     /** A tap forward on a slide still asking shows its answer instead of leaving it. */
     fun answer(index: Int): Boolean = asking.remove(index)?.let { it(); true } ?: false

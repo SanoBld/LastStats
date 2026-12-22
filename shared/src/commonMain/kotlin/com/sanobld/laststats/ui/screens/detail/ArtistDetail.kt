@@ -1,29 +1,47 @@
 package com.sanobld.laststats.ui.screens.detail
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.fmtCompact
 import com.sanobld.laststats.core.fmtDateDmy
 import com.sanobld.laststats.core.tx
+import com.sanobld.laststats.ui.components.M3NetImage
 import com.sanobld.laststats.ui.components.M3TabSwitch
 import com.sanobld.laststats.ui.navigation.DetailLauncher
+import com.sanobld.laststats.ui.theme.m3Clickable
 import kotlinx.datetime.LocalDate
 
-/** Top tracks (most played, or newest) and top albums of an artist. */
+/** The artist's "About" card, latest release, top tracks (most played, or newest), top albums, facts and similar artists. */
 @Composable
-fun ArtistSections(model: DetailModel) {
-    ArtistOriginCard(model)
+fun ArtistSections(model: DetailModel, image: String, onAbout: () -> Unit) {
+    com.sanobld.laststats.ui.theme.M3FadeIn { Column { ArtistAboutCard(model, image, onAbout) } }
+    LatestRelease(model)
     val hasPopular = model.topTracks.isNotEmpty()
     val hasRecent = model.recentSongs.isNotEmpty()
     if (hasPopular || hasRecent) {
@@ -37,45 +55,75 @@ fun ArtistSections(model: DetailModel) {
             )
         }
         com.sanobld.laststats.ui.theme.M3Switcher(shown, Modifier.padding(horizontal = 16.dp)) { shownTab ->
-        Column {
             if (shownTab == 0) {
                 val popular = model.topTracks.sortedByDescending { if (it.playCount > 0) it.playCount else it.listeners }
                 val max = popular.firstOrNull()?.let { if (it.playCount > 0) it.playCount else it.listeners } ?: 0L
-                popular.forEachIndexed { i, t ->
+                TopList(popular) { i, t ->
                     val plays = if (t.playCount > 0) t.playCount else t.listeners
-                    com.sanobld.laststats.ui.theme.M3Reveal(delayMs = (i * 35).coerceAtMost(300)) {
                     ItemTile(
                         i, t.name, t.album, if (plays > 0) fmtCompact(plays) else "", t.image.real,
                         if (max > 0) plays.toFloat() / max else null,
                         type = "tracks", artist = model.name,
                     ) { DetailLauncher.open("tracks", t.name, model.name) }
-                    }
                 }
             } else {
-                model.recentSongs.forEachIndexed { i, t ->
-                    com.sanobld.laststats.ui.theme.M3Reveal(delayMs = (i * 35).coerceAtMost(300)) {
+                TopList(model.recentSongs) { i, t ->
                     ItemTile(i, t.name, t.album, releaseDay(t.date), t.image, null, type = "tracks", artist = model.name) {
                         DetailLauncher.open("tracks", t.name, model.name)
                     }
-                    }
                 }
             }
-        }
         }
     }
     if (model.topAlbums.isNotEmpty()) {
         SectionHeader(L.detailTopAlbums)
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            val max = model.topAlbums.maxOf { it.playCount }
-            model.topAlbums.forEachIndexed { i, a ->
-                com.sanobld.laststats.ui.theme.M3Reveal(delayMs = (i * 35).coerceAtMost(300)) {
-                ItemTile(i, a.name, "", if (a.playCount > 0) fmtCompact(a.playCount) else "", a.image.real, if (max > 0) a.playCount.toFloat() / max else null, type = "albums", artist = model.name) {
-                    DetailLauncher.open("albums", a.name, model.name)
-                }
-                }
-            }
+        val max = model.topAlbums.maxOf { it.playCount }
+        TopList(model.topAlbums, Modifier.padding(horizontal = 16.dp)) { i, a ->
+            ItemTile(
+                i, a.name, "", if (a.playCount > 0) fmtCompact(a.playCount) else "", a.image.real,
+                if (max > 0) a.playCount.toFloat() / max else null, type = "albums", artist = model.name,
+            ) { DetailLauncher.open("albums", a.name, model.name) }
         }
     }
+    ArtistFacts(model)
+    SimilarArtists(model)
+}
+
+/** The newest single or album (Deezer), with its cover and its day. */
+@Composable
+private fun LatestRelease(model: DetailModel) {
+    val r = model.about.latest ?: return
+    val s = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(28.dp)
+    SectionHeader(tx("dt_latest"))
+    com.sanobld.laststats.ui.theme.M3FadeIn {
+        Row(
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth()
+                .m3Clickable({ DetailLauncher.open("albums", r.title, model.name) }, shape = shape)
+                .clip(shape).background(s.secondaryContainer).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            M3NetImage(r.image, 84.dp, seed = r.title)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(r.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = s.onSecondaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOf(releaseType(r.type), releaseDay(r.date)).filter { it.isNotEmpty() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium, color = s.onSecondaryContainer.copy(alpha = 0.8f),
+                )
+            }
+            Icon(Icons.Rounded.ChevronRight, null, Modifier.size(24.dp), tint = s.onSecondaryContainer)
+        }
+    }
+}
+
+/** Deezer's kind of release in words, "" when it is not one of the usual ones. */
+internal fun releaseType(raw: String): String = when (raw) {
+    "album" -> tx("ds_type_album")
+    "single" -> tx("dt_type_single")
+    "ep" -> "EP"
+    "compile", "compilation" -> tx("dt_type_compilation")
+    else -> ""
 }
 
 private fun releaseDay(raw: String): String = try {

@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
@@ -108,6 +109,19 @@ import kotlin.math.sin
 /** How far the slide being drawn is from the page on screen (0 when settled): patterns turn with the swipe. */
 internal val LocalYrSpin = staticCompositionLocalOf<() -> Float> { { 0f } }
 
+/**
+ * The page a slide is drawn on. Patterns run from edge to edge of their own page, measured on it: while the
+ * pager slides sideways, the place on screen moves and is cut by the screen edges.
+ */
+internal class YrPage {
+    var coords: LayoutCoordinates? = null
+}
+
+internal val LocalYrPage = staticCompositionLocalOf<YrPage?> { null }
+
+/** The page is wider than tall (computer, tablet): rankings go beside the art instead of under it. */
+internal val LocalYrWide = staticCompositionLocalOf { false }
+
 /** Height of the stage of a slide (the square that holds the art over its pattern). */
 internal val LocalYrStage = staticCompositionLocalOf { 360.dp }
 
@@ -155,16 +169,18 @@ internal fun Modifier.yrPattern(
     bottomBleed: Dp = 64.dp,
 ): Modifier {
     val phase = rememberPhase(pattern.periodMillis, motion)
-    // How far the screen goes past this element on the left and the right (in its own, maybe scaled, units):
-    // the band of pattern always runs from one edge of the screen to the other, whatever the slide's margins
+    val page = LocalYrPage.current
+    // How far the page goes past this element on the left and the right (in its own, maybe scaled, units):
+    // the band of pattern always runs from one edge of the page to the other, whatever the slide's margins
     var sides by remember { mutableStateOf<Pair<Float, Float>?>(null) }
     val ink = palette.pattern
     return onGloballyPositioned { c ->
         val w = c.size.width
         if (w > 0) {
-            val b = c.boundsInRoot()
+            val on = page?.coords?.takeIf { it.isAttached }
+            val b = on?.localBoundingBoxOf(c, clipBounds = false) ?: c.boundsInRoot()
             val scale = (b.width / w).takeIf { it > 0.01f } ?: 1f
-            val rootW = c.findRootCoordinates().size.width
+            val rootW = (on ?: c.findRootCoordinates()).size.width
             val next = (b.left / scale).coerceAtLeast(0f) to ((rootW - b.right) / scale).coerceAtLeast(0f)
             if (next != sides) sides = next
         }

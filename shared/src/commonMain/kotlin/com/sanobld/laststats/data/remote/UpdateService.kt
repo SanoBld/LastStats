@@ -36,10 +36,24 @@ object UpdateService {
         return if (isNewer(latest.version, currentVersion)) latest else null
     }
 
-    suspend fun fetchReleaseHistory(channel: UpdateChannel = UpdateChannel.Stable, perPage: Int = 30): List<UpdateInfo> {
+    /**
+     * Every release, betas included, from the newest to the very first: GitHub gives 100 per page at most, so
+     * the pages are read until one comes back short (the history used to stop after 30, around v2.5.0).
+     */
+    suspend fun fetchAllReleases(): List<UpdateInfo> {
+        val all = ArrayList<UpdateInfo>()
+        for (page in 1..10) {
+            val part = fetchReleaseHistory(UpdateChannel.Beta, 100, page)
+            all += part
+            if (part.size < 100) break
+        }
+        return all.distinctBy { it.version }
+    }
+
+    suspend fun fetchReleaseHistory(channel: UpdateChannel = UpdateChannel.Stable, perPage: Int = 30, page: Int = 1): List<UpdateInfo> {
         return try {
             val res = ApiHttp.get(
-                "${AppConstants.RELEASES_API}?per_page=$perPage",
+                "${AppConstants.RELEASES_API}?per_page=$perPage&page=$page",
                 headers = mapOf("Accept" to "application/vnd.github+json"),
                 timeoutMs = 10_000,
             )

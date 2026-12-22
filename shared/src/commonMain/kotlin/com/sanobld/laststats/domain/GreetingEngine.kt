@@ -85,6 +85,15 @@ object GreetingEngine {
         if (md == 1224 || md == 1225) return Greeting("gr_christmas$alt", args)
         if (md == 1231 || md == 101) return Greeting("gr_newyear$alt", args)
         if (sinceEaster in 0..1) return Greeting("gr_easter$alt", args)
+        if (md == 621) return Greeting("gr_musicday1", args)
+        if (md == 1031) return Greeting("gr_halloween1", args)
+        if (md == 214) return Greeting("gr_valentine1", args)
+        // Close to a round number of scrobbles (the next 10 000, within 1 %): said before anything else of the day
+        if (total >= 1_000) {
+            val step = if (total < 10_000) 1_000L else 10_000L
+            val next = (total / step + 1) * step
+            if (next - total <= step / 100) return Greeting("gr_milestone1", args + ("count" to formatCount(next)))
+        }
         val pool = ArrayList<String>()
         val s = season(today.monthNumber, countryCode)
         pool += "gr_${s}1"
@@ -105,6 +114,35 @@ object GreetingEngine {
             pool += "gr_heavy1"
             pool += "gr_heavy2"
         }
+        // More of each moment, added after the first ones (the first picks stay the same)
+        pool += "gr_${s}3"
+        if (s == "winter") pool += "gr_winter4"
+        for (i in 4..5) pool += "gr_$part$i"
+        if (h in 12..13) pool += "gr_lunch1"
+        when (today.dayOfWeek) {
+            DayOfWeek.MONDAY -> pool += "gr_monday1"
+            DayOfWeek.FRIDAY -> { pool += "gr_friday1"; pool += "gr_friday2" }
+            DayOfWeek.SATURDAY, DayOfWeek.SUNDAY -> pool += "gr_weekend3"
+            else -> {}
+        }
+        if (today.dayOfMonth == 1) pool += "gr_newmonth1"
+        if (nowPlaying) {
+            pool += "gr_playing4"
+            pool += "gr_playing5"
+        }
+        if (avgPerDay >= 40) pool += "gr_heavy3"
+        if (avgPerDay in 0.1..5.0) pool += "gr_calm1"
+        if (registeredAt != null) {
+            val days = registeredAt.daysUntil(today)
+            val years = days / 365
+            if (years >= 5) return Greeting(pool[seed.mod(pool.size)], args).let {
+                // One time in four, the long friendship with the app
+                if (seed.mod(4) == 3) Greeting("gr_veteran1", args + ("years" to years.toString())) else it
+            }
+            if (days in 0..30) pool += "gr_newbie1"
+        }
         return Greeting(pool[seed.mod(pool.size)], args)
     }
+
+    private fun formatCount(n: Long): String = n.toString().reversed().chunked(3).joinToString(" ").reversed()
 }

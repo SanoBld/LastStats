@@ -48,6 +48,12 @@
 - **Profile menu restyled:** the same card of shortcuts, now in Metrolist's look
 - **Devices can be turned off** in Settings › Devices
 - **Settings redone** in Metrolist's style: grouped sections, profile at the top, cleaner rows
+- **Artist pages, redone:** an "About" card with a big photo opens a full page: photo gallery, monthly audience, total views, fans, biography, key facts
+- **Song credits:** who wrote, produced, mixed and played the song, and the songs it samples. Tap a name to open its page
+- **Lyrics that follow the preview:** play the 30-second preview of a song and its lyrics scroll under the button, line by line, like in Metrolist. They only show when their timing is certain
+- **Period filters:** a connected group where the pressed filter widens and its neighbours make room, even on a quick tap (Charts, artist/album/track pages, Search, Discover, What's new, version history)
+- **Charts:** new bar charts for months, hours, weekdays and intensity, a bigger activity calendar where you tap a day to read it, and an overview of the period
+- **Wrapped, redesigned:** the card packs are gone. Your top artists, songs and albums are now full-screen posters: touch a rank to bring it on stage and play its song
 
 ### Improvements
 - Faster start and lighter on memory, especially on modest phones and computers
@@ -90,8 +96,29 @@
 - Devices: sign in a new device by typing a code, and the account, settings and history all come over
 - Devices: forgotten devices stay listed, like known Wi-Fi networks, and can be reconnected
 - Devices: make a device ring to find it, and send it a link or text
+- Every page has the same top bar as Settings: back and the page's buttons in one group on the left, then the title
+- A lone button (back, close) also widens when pressed, and the close and share buttons of an achievement moved to the left
+- Profile scanner redone: an animated viewfinder in your theme colours, and you can also type a name
+- Version history lists every release down to v1.2.0, betas included, and each version opens on its own page with its whole changelog
+- About redone: the app on a turning Material shape, the version in a pill, and Share, GitHub, Discord and the website as one button group
+- API page: glued stat tiles, one group per category and the status in a coloured pill
+- Many more greetings on the dashboard: lunch, Monday, Friday, rainy autumn, hot chocolate, Music Day, Halloween, a round number of scrobbles coming up…
+- Artist and album pages show the first 3 songs and albums, with a button to see the rest
+- Artist pages: latest release, similar artists, number of albums and singles, style and label
+- Song pages: featured artists, popularity, track number and explicit content
+- Album pages: format, fans and explicit content
+- Charts: categories are now icons in a shape that turns into a cookie when picked
+- Charts: hours of the day as bars or as the clock, your choice is remembered
+- Calendar colours: one record day no longer makes all the others look pale
+- Filters and charts can be dragged with the mouse on a computer
+- Wrapped: swipe sideways, tap the edges, or use the arrow keys and mouse wheel on a computer
+- Wrapped: pages move on by themselves, hold to pause. Can be turned off in the menu
+- Wrapped: new page for your biggest day, and every page now follows the same poster style
+- Wrapped: the pictures to share open from the last page, and the buttons are grouped on the left
 
 ### Fixes
+- Wrapped: text no longer runs off the sides or gets cut on small screens
+- Dashboard: the band under the clock no longer stays when you are back at the top
 - Computers: scrolling up with a trackpad no longer shows the refresh loader
 - Android: if the app closes on an error, the next launch shows that error with a Copy button
 - Devices: an error in the link between devices can no longer close the app
@@ -107,6 +134,7 @@
 - Website: icons showed as words, and hovering a screenshot left an empty band
 
 ### Website
+- Legal page: Shazam added to the services the app contacts
 - Lighter, faster pages
 - New screenshot viewer with zoom and keyboard support
 - The backup page can add your Spotify export to your history, right in your browser

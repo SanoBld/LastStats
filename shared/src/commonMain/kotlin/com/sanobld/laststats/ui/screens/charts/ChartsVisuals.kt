@@ -16,7 +16,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Schedule
@@ -69,7 +69,11 @@ import com.sanobld.laststats.core.M3Haptic
 import com.sanobld.laststats.core.fmtCompact
 import com.sanobld.laststats.core.rememberHaptics
 import com.sanobld.laststats.core.tx
+import com.sanobld.laststats.data.local.Prefs
+import com.sanobld.laststats.data.local.collectAsState
 import com.sanobld.laststats.domain.TagWeight
+import com.sanobld.laststats.ui.components.M3Segment
+import com.sanobld.laststats.ui.components.M3SegmentedButton
 import com.sanobld.laststats.ui.theme.isDarkColor
 import com.sanobld.laststats.ui.theme.m3Clickable
 import kotlin.math.PI
@@ -154,9 +158,38 @@ internal fun rememberSelPulse(key: Any?): Float {
     return a.value
 }
 
+/** Plays by hour of the day, as bars or as a clock: the choice is kept for the next visits and the share picture. */
+@Composable
+fun HoursCard(data: Map<Int, Int>) {
+    val s = MaterialTheme.colorScheme
+    val settings = com.sanobld.laststats.AppContainer.instance.settings
+    val view by settings.collectAsState(Prefs.chartsHours)
+    val peak = data.entries.maxByOrNull { it.value }?.key ?: 0
+    Column(Modifier.fillMaxWidth().chartCard(s, s.tertiaryContainer).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tx("cx_clock"), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            PeakChip("🕗 ${hh(peak)}:00", s.tertiaryContainer, s.onTertiaryContainer)
+        }
+        Spacer(Modifier.height(12.dp))
+        // Buttons only on screen: a shared picture shows the chart, not the controls
+        if (!com.sanobld.laststats.ui.theme.LocalCapture.current) {
+            M3SegmentedButton(
+                segments = listOf(
+                    M3Segment("bars", tx("ch_view_bars"), Icons.Rounded.BarChart),
+                    M3Segment("clock", tx("ch_view_clock"), Icons.Rounded.Schedule),
+                ),
+                selected = setOf(if (view == "clock") "clock" else "bars"),
+                onSelectionChanged = { settings.put(Prefs.chartsHours, it.first()) },
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+        if (view == "clock") ClockChart(data) else HourlyBars(data)
+    }
+}
+
 /** 24-hour radial chart. Tap an hour to read it, tap the centre to reset. */
 @Composable
-fun ClockChart(data: Map<Int, Int>) {
+private fun ClockChart(data: Map<Int, Int>) {
     val s = MaterialTheme.colorScheme
     var sel by remember { mutableStateOf<Int?>(null) }
     val peak = data.entries.maxByOrNull { it.value }?.key ?: 0
@@ -169,12 +202,7 @@ fun ClockChart(data: Map<Int, Int>) {
     val m = rememberTextMeasurer()
     val bg = chartCardBg(s, s.tertiaryContainer)
     val sub = if (sel == null) tx("cx_peak_hour") else "${fmtCompact(cnt)} ${L.commonPlays}"
-    Column(Modifier.fillMaxWidth().chartCard(s, s.tertiaryContainer).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tx("cx_clock"), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-            PeakChip("🕗 ${hh(peak)}:00", s.tertiaryContainer, s.onTertiaryContainer)
-        }
-        Spacer(Modifier.height(8.dp))
+    Column(Modifier.fillMaxWidth()) {
         Canvas(
             Modifier.fillMaxWidth().aspectRatio(1f).pointerInput(Unit) {
                 detectTapGestures { pos ->
@@ -237,55 +265,14 @@ fun ClockChart(data: Map<Int, Int>) {
 @Composable
 fun WeekChart(data: Map<Int, Int>) {
     val s = MaterialTheme.colorScheme
-    val haptic = rememberHaptics()
-    var sel by remember { mutableStateOf<Int?>(null) }
-    val labels = L.weekdaysFull.map { L.cap(it) }
-    val maxV = data.values.maxOrNull() ?: 0
-    val total = data.values.sum()
     val peak = data.entries.maxByOrNull { it.value }?.key ?: 1
-    val p = rememberReveal(700)
     Column(Modifier.fillMaxWidth().chartCard(s, s.secondaryContainer).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tx("ui_activity_by_day_of_wee"), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-            PeakChip("📅 ${labels.getOrElse(peak - 1) { "" }}", s.tertiaryContainer, s.onTertiaryContainer)
+            Text(tx("ui_activity_by_day_of_wee"), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            PeakChip("📅 ${L.cap(L.weekdaysFull.getOrElse(peak - 1) { "" })}", s.tertiaryContainer, s.onTertiaryContainer)
         }
         Spacer(Modifier.height(12.dp))
-        for (d in 1..7) {
-            val v = data[d] ?: 0
-            val ratio = if (maxV > 0) v.toFloat() / maxV else 0f
-            val isPeak = d == peak && maxV > 0
-            val isSel = sel == d
-            val pct = if (total > 0) v * 100.0 / total else 0.0
-            val fg = if (isPeak) s.tertiary else s.primary
-            val rowBg by animateColorAsState(if (isSel) s.surfaceContainerHighest.copy(alpha = 0.7f) else Color.Transparent, tween(200), label = "weekRow")
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 2.dp).selPop(isSel, 1.02f)
-                    .m3Clickable(onClick = { haptic(M3Haptic.Selection); sel = if (isSel) null else d }, shape = RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(rowBg)
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    labels.getOrElse(d - 1) { "" }, Modifier.width(92.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = if (isPeak) s.tertiary else s.onSurfaceVariant, fontWeight = if (isPeak) FontWeight.ExtraBold else FontWeight.SemiBold,
-                )
-                BoxWithConstraints(Modifier.weight(1f).height(14.dp)) {
-                    Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp)).background(s.surfaceContainerHighest.copy(alpha = 0.6f)))
-                    Box(
-                        Modifier.width(maxOf(14.dp, maxWidth * ratio * p)).height(14.dp).clip(RoundedCornerShape(7.dp))
-                            .background(Brush.horizontalGradient(listOf(fg.copy(alpha = 0.45f), fg))),
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    if (isSel) "${pct1(pct)}%" else if (v > 0) fmtCompact(v) else "–",
-                    Modifier.width(64.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                    style = MaterialTheme.typography.labelMedium, color = if (isPeak) s.tertiary else s.onSurface,
-                    fontWeight = if (isPeak || isSel) FontWeight.ExtraBold else FontWeight.SemiBold,
-                )
-            }
-        }
+        WeekBars(data)
     }
 }
 
@@ -504,7 +491,7 @@ private val INTENSITY_LABELS = listOf("1–9", "10–19", "20–39", "40–79", 
 @Composable
 fun IntensityChart(data: Map<String, Int>) {
     val s = MaterialTheme.colorScheme
-    var sel by remember { mutableStateOf<Int?>(null) }
+    var sel by remember(data) { mutableStateOf<Int?>(null) }
     val counts = IntArray(5)
     for (v in data.values) {
         if (v < 1) continue
@@ -517,9 +504,7 @@ fun IntensityChart(data: Map<String, Int>) {
     var top = 0
     for (i in 1 until 5) if (counts[i] > counts[top]) top = i
     val cur = sel ?: top
-    val maxV = counts[top]
     val pct = (counts[cur] * 100.0 / active).roundToInt()
-    val p = rememberReveal(800)
     Column(Modifier.fillMaxWidth().chartCard(s, s.primaryContainer).padding(16.dp)) {
         // Active days, and the record day (its date and plays), also in the shared picture
         val record = data.maxByOrNull { it.value }
@@ -533,35 +518,17 @@ fun IntensityChart(data: Map<String, Int>) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth().height(150.dp), verticalAlignment = Alignment.Bottom) {
-            for (i in 0 until 5) {
-                val ratio = if (maxV > 0) counts[i].toFloat() / maxV else 0f
-                val isCur = i == cur
-                val tint by animateColorAsState(if (isCur) s.tertiary else s.primary, tween(200))
-                Column(
-                    Modifier.weight(1f).selPop(isCur && sel != null, 1.06f, TransformOrigin(0.5f, 1f)).m3Clickable(onClick = { sel = if (i == sel) null else i }, bounce = false),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
-                ) {
-                    Text(
-                        if (counts[i] > 0) counts[i].toString() else "", fontSize = 10.sp,
-                        color = if (isCur) s.tertiary else s.onSurfaceVariant, fontWeight = if (isCur) FontWeight.ExtraBold else FontWeight.Medium,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    val colors = if (isCur) listOf(s.tertiary, s.tertiary.copy(alpha = 0.6f))
-                    else listOf(s.primary.copy(alpha = 0.4f + 0.6f * ratio), s.primaryContainer)
-                    Box(
-                        Modifier.padding(horizontal = 5.dp).fillMaxWidth().height((10f + 100f * ratio * p).dp)
-                            .clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(colors)),
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(INTENSITY_LABELS[i], fontSize = 10.sp, color = if (isCur) tint else s.onSurfaceVariant, fontWeight = if (isCur) FontWeight.ExtraBold else FontWeight.SemiBold)
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            InfoPill("${INTENSITY_LABELS[cur]} ${L.commonPlays}  ·  ${counts[cur]} ${tx("cx_days")}  ·  $pct%")
-        }
+        ChartReadout("${INTENSITY_LABELS[cur]} ${L.commonPlays}  ·  $pct%", "${counts[cur]}", tx("cx_days"))
+        Spacer(Modifier.height(14.dp))
+        MetroBarChart(
+            counts = remember(data) { counts.toList() },
+            selected = cur,
+            onSelect = { sel = it },
+            describe = { "${INTENSITY_LABELS[it]} ${L.commonPlays}, ${counts[it]} ${tx("cx_days")}" },
+            axis = { b, _ -> INTENSITY_LABELS[b] },
+            pickedAxis = { INTENSITY_LABELS[it] },
+            minSlot = 40.dp,
+        )
     }
 }
 

@@ -76,7 +76,7 @@ private fun spanOf(n: Int, z: Float): Float = if (n <= 1) 0f else (n - 1) / z
 private fun clampLo(n: Int, lo: Float, span: Float): Float = if (n <= 1) 0f else lo.coerceIn(0f, max(0f, (n - 1) - span))
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-/** Monthly scrobbles as a smooth line. Pinch or use the buttons to zoom, tap to read a month. */
+/** Monthly scrobbles as bars, or their running total as a smooth line (pinch or use the buttons to zoom, tap to read a month). */
 @Composable
 fun TrendChart(monthly: Map<String, Int>) {
     val s = MaterialTheme.colorScheme
@@ -134,7 +134,7 @@ fun TrendChart(monthly: Map<String, Int>) {
                 onSelectionChanged = { cumul = it.first(); sel = null },
                 modifier = Modifier.weight(1f),
             )
-            if (raw.size > 3) {
+            if (cumul && raw.size > 3) {
                 Spacer(Modifier.width(8.dp))
                 com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 12.dp) {
                 FilledTonalIconButton(onClick = { zoomTo(raw.size, zoom / 1.6f, 0.5f) }, enabled = zoom > 1f, modifier = Modifier.ownWidth(), shape = com.sanobld.laststats.ui.components.m3GroupShape(0, 2)) {
@@ -147,6 +147,11 @@ fun TrendChart(monthly: Map<String, Int>) {
             }
         }
         Spacer(Modifier.height(16.dp))
+        // Month by month: Metrolist's bars. The running total stays a line, with its zoom
+        if (!cumul) {
+            MonthBars(keys, remember(raw) { raw.map { it.toInt() } })
+            return@Column
+        }
         val measurer = rememberTextMeasurer()
         val n = vals.size
         val bg = chartCardBg(s, s.primaryContainer)

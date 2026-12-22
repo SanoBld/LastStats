@@ -25,12 +25,26 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,15 +52,25 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.RoundedPolygon
+import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.model.RankedEntry
 import com.sanobld.laststats.data.model.YearRecapData
+import com.sanobld.laststats.ui.theme.m3Clickable
+import com.sanobld.laststats.ui.theme.toShape
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -59,8 +83,8 @@ private val G get() = androidx.compose.material3.MaterialShapes
 
 /** A Metrolist chapter: start-aligned blocks 20 dp apart, centred on the screen when short. */
 @Composable
-internal fun YrMetroSlide(content: @Composable ColumnScope.() -> Unit) {
-    YrSlide(top = true) {
+internal fun YrMetroSlide(maxWidth: Dp = 560.dp, content: @Composable ColumnScope.() -> Unit) {
+    YrSlide(top = true, maxWidth = maxWidth) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
     }
 }
@@ -100,11 +124,25 @@ internal fun YrMetroTotal(d: YearRecapData, tierText: String, hoursText: String)
     Text(tx("yr_scrobbles"), Modifier.fillMaxWidth(), style = yrLabelStyle(), textAlign = TextAlign.Center, color = yrPoster().ink)
     YrSticker(tierText)
     Text(hoursText, Modifier.fillMaxWidth().yrEntrance(3), style = MaterialTheme.typography.bodyLarge, color = yrPoster().ink)
+    // Days with music out of the days of the year
+    val ink = yrPoster().ink
+    val fill = rememberYrReveal(yrMotion(), 500, Spring.StiffnessVeryLow, 0.9f)
+    val days = (d.activeDays.toFloat() / d.daysInRange.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val stroke = Stroke(with(LocalDensity.current) { 8.dp.toPx() }, cap = StrokeCap.Round)
+    LinearWavyProgressIndicator(
+        progress = { days * fill.value.coerceIn(0f, 1f) },
+        modifier = Modifier.fillMaxWidth().height(20.dp),
+        color = ink,
+        trackColor = ink.copy(alpha = 0.2f),
+        stroke = stroke,
+        trackStroke = stroke,
+    )
+    Text(ytx("yr_active", mapOf("n" to "${d.activeDays}", "t" to "${d.daysInRange}")), Modifier.yrEntrance(4), style = MaterialTheme.typography.bodyMedium, color = ink)
 }
 
 /** Twelve months as bars on an outlined card over waves; the busiest month as the headline. */
 @Composable
-internal fun YrMetroMonths(d: YearRecapData, monthLetters: List<String>, bestMonthName: String, bestDayText: String?) {
+internal fun YrMetroMonths(d: YearRecapData, monthLetters: List<String>, bestMonthName: String) {
     val palette = yrPoster()
     val most = d.monthly.maxOrNull()?.coerceAtLeast(1) ?: 1
     val best = d.monthly.indexOf(d.monthly.maxOrNull() ?: 0)
@@ -151,7 +189,7 @@ internal fun YrMetroMonths(d: YearRecapData, monthLetters: List<String>, bestMon
     }
     YrSticker(tx("yrm_best_month"))
     YrHeadline(bestMonthName, Modifier.fillMaxWidth().yrEntrance(1), maxLines = 1)
-    YrPills(listOfNotNull(tx("yrm_scrobbles", mapOf("n" to yrFmt(d.monthly.getOrElse(best) { 0 }))), bestDayText))
+    YrPills(listOf(tx("yrm_scrobbles", mapOf("n" to yrFmt(d.monthly.getOrElse(best) { 0 })))))
 }
 
 /**
@@ -294,7 +332,6 @@ internal fun YrMetroStreak(d: YearRecapData, year: Int, dateLabel: (String) -> S
     YrPills(
         listOfNotNull(
             run?.let { (a, b) -> if (a == b) dateLabel(a.toString()) else "${dateLabel(a.toString())} – ${dateLabel(b.toString())}" },
-            tx("yrm_active", mapOf("n" to "${d.activeDays}", "t" to "${d.daysInRange}")),
         ),
     )
 }
@@ -306,7 +343,7 @@ internal fun YrMetroDisc(number: Int, sticker: String, headline: String, pills: 
         YrBigDisc(yrFmt(number), side * 0.44f, Modifier.yrEntrance(1))
     }
     YrSticker(sticker, tilt = -2.5f, delayMillis = 80)
-    YrHeadline(headline, Modifier.fillMaxWidth().yrEntrance(2), maxFontSize = 44.sp, maxLines = 4)
+    YrHeadline(headline, Modifier.fillMaxWidth().yrEntrance(2), maxFontSize = 44.sp, minFontSize = 24.sp, maxLines = 6)
     YrPills(pills)
 }
 
@@ -359,65 +396,216 @@ internal fun YrMetroChart(pattern: YrPattern, sticker: String, headline: String,
     YrPills(pills)
 }
 
-/** The #1 song, artist or album as Metrolist's leader chapter: turning artwork or record sleeve, rank badge. */
+/**
+ * The top five of the year as Metrolist's leader chapter: the #1 in a turning shape or a record sleeve with its rank
+ * badge, its name as the headline, then the others under it. Touching one brings it on stage ([onPick]).
+ */
 @Composable
-internal fun YrMetroLeader(type: String, lead: RankedEntry, sticker: String, pills: List<String>, rest: List<RankedEntry> = emptyList()) {
-    val headline = @Composable { YrHeadline(lead.name, Modifier.fillMaxWidth().yrEntrance(2)) }
-    if (type == "artists") {
-        YrSticker(sticker, tilt = 3f, delayMillis = 80)
-        headline()
-    }
-    YrStage(
-        when (type) {
-            "tracks" -> YrPattern.GROOVES
-            "artists" -> YrPattern.RINGS
-            else -> YrPattern.STRIPES
-        },
-        bottomBleed = if (type == "tracks") 0.dp else 56.dp,
-    ) { side ->
-        when (type) {
-            "tracks" -> YrShapedArtwork(type, lead.name, lead.artist, G.Cookie12Sided, Modifier.size(side * 0.46f), turnMillis = 9_000)
-            "artists" -> YrShapedArtwork(type, lead.name, lead.artist, G.Cookie9Sided, Modifier.size(side * 0.66f), turnMillis = 24_000)
-            else -> YrRecordSleeve(type, lead.name, lead.artist, side)
+internal fun YrMetroLeaders(
+    type: String,
+    items: List<RankedEntry>,
+    sticker: String,
+    pills: (RankedEntry) -> List<String>,
+    hint: String? = null,
+    onPick: (RankedEntry) -> Unit = {},
+) {
+    var lead by rememberSaveable { mutableIntStateOf(0) }
+    val index = lead.coerceIn(0, items.lastIndex)
+    val item = items[index]
+    val buzz = com.sanobld.laststats.core.rememberHaptics()
+    val hapticsOn = LocalYrHaptics.current
+    // Shared pictures and small screens keep room for the whole list
+    val stageHeight = (LocalYrStage.current * 0.66f).coerceAtLeast(200.dp)
+    val head = @Composable {
+        // The artist chapter leads with its name; the others lead with their artwork
+        if (type == "artists") {
+            YrSticker(sticker, tilt = 3f, delayMillis = 80)
+            key(index) { YrHeadline(item.name, Modifier.fillMaxWidth().yrEntrance(2)) }
         }
-        YrRankBadge("1", Modifier.size(side * 0.22f).align(Alignment.TopEnd))
+        CompositionLocalProvider(LocalYrStage provides stageHeight) {
+            YrStage(
+                when (type) {
+                    "tracks" -> YrPattern.GROOVES
+                    "artists" -> YrPattern.RINGS
+                    else -> YrPattern.STRIPES
+                },
+                bottomBleed = if (type == "tracks") 0.dp else 56.dp,
+            ) { side ->
+                key(index) {
+                    when (type) {
+                        "tracks" -> YrShapedArtwork(type, item.name, item.artist, G.Cookie12Sided, Modifier.size(side * 0.46f), turnMillis = 9_000)
+                        "artists" -> YrShapedArtwork(type, item.name, item.artist, G.Cookie9Sided, Modifier.size(side * 0.66f), turnMillis = 24_000)
+                        else -> YrRecordSleeve(type, item.name, item.artist, side)
+                    }
+                    YrRankBadge("${index + 1}", Modifier.size(side * 0.22f).align(Alignment.TopEnd))
+                }
+            }
+        }
+        if (type != "artists") {
+            YrSticker(sticker)
+            key(index) { YrHeadline(item.name, Modifier.fillMaxWidth().yrEntrance(2)) }
+        }
+        key(index) { YrPills(pills(item)) }
     }
-    if (type != "artists") {
-        YrSticker(sticker)
-        headline()
+    val list = @Composable {
+        YrMetroRankings(type, items, index) { picked ->
+            if (hapticsOn) buzz(com.sanobld.laststats.core.M3Haptic.Medium)
+            lead = picked
+            onPick(items[picked])
+        }
+        if (hint != null && items.size > 1 && !LocalYrInstant.current) {
+            Text(hint, Modifier.fillMaxWidth().yrEntrance(10), style = MaterialTheme.typography.bodyMedium, color = yrPoster().ink.copy(alpha = 0.72f))
+        }
     }
-    YrPills(pills)
-    if (rest.isNotEmpty()) YrMetroRankings(type, rest, 2)
+    if (LocalYrWide.current && !LocalYrInstant.current && items.size > 1) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { head() }
+            // On its own card: the pattern of the stage runs behind it
+            Column(
+                Modifier.weight(1f).yrCard(yrPoster(), RoundedCornerShape(28.dp)).padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) { list() }
+        }
+    } else {
+        head()
+        list()
+    }
 }
 
-/** Ranks 2 to 5 under a leader, divided by thick lines (Metrolist's WrappedRankings). */
+/** Every rank but the one on stage, divided by thick lines (Metrolist's WrappedRankings). */
 @Composable
-internal fun YrMetroRankings(type: String, items: List<RankedEntry>, startRank: Int) {
+private fun YrMetroRankings(type: String, items: List<RankedEntry>, onStage: Int, onPick: (Int) -> Unit) {
     val palette = yrPoster()
+    val instant = LocalYrInstant.current
+    val rows = items.indices.filter { it != onStage }
     Column {
-        items.forEachIndexed { index, item ->
+        rows.forEachIndexed { place, index ->
+            val item = items[index]
+            // Each place keeps its row: only its content changes when another rank goes on stage
             Row(
-                Modifier.fillMaxWidth().yrEntrance(index + 5).padding(vertical = 10.dp),
+                Modifier.fillMaxWidth().yrEntrance(place + 5)
+                    .then(if (instant) Modifier else Modifier.m3Clickable(onClick = { onPick(index) }, shape = RoundedCornerShape(16.dp)))
+                    .padding(vertical = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("${startRank + index}", Modifier.width(32.dp), style = yrNumberStyle().copy(fontSize = 28.sp), color = palette.ink)
-                Box(Modifier.size(52.dp).clip(if (type == "artists") androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(10.dp))) {
-                    YrArtImage(type, item.name, item.artist, Modifier.fillMaxSize())
+                Text("${index + 1}", Modifier.width(28.dp), style = yrNumberStyle().copy(fontSize = 28.sp, lineHeight = 32.sp), color = palette.ink)
+                val shape = remember(type, index) {
+                    if (type == "artists") YrMixShapes[index % YrMixShapes.size].toShape() else RoundedCornerShape(10.dp)
+                }
+                Box(Modifier.size(52.dp).clip(shape)) {
+                    key(index) { YrArtImage(type, item.name, item.artist, Modifier.fillMaxSize()) }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(item.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = palette.ink)
+                    Text(item.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis, color = palette.ink)
+                    val plays = tx("yr_plays", mapOf("n" to yrFmt(item.count)))
                     Text(
-                        if (type == "artists") tx("yrm_scrobbles", mapOf("n" to yrFmt(item.count))) else item.artist,
-                        style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = palette.ink,
+                        if (item.artist.isEmpty()) plays else "${item.artist} · $plays",
+                        style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = palette.ink,
                     )
                 }
             }
-            if (index < items.lastIndex) androidx.compose.material3.HorizontalDivider(thickness = 2.dp, color = palette.ink.copy(alpha = 0.18f))
+            if (place < rows.lastIndex) HorizontalDivider(thickness = 2.dp, color = palette.ink.copy(alpha = 0.18f))
         }
     }
 }
 
-/** Spacer kept for slides that mix Metrolist parts with LastStats ones. */
+/** One song or artist told as a poster: its art in a turning shape on a pattern, sticker, headline, then [body]. */
 @Composable
-internal fun YrMetroGap(h: Dp = 4.dp) = Spacer(Modifier.height(h))
+internal fun YrMetroItem(
+    type: String,
+    name: String,
+    artist: String,
+    pattern: YrPattern,
+    shape: RoundedPolygon,
+    sticker: String,
+    /** False when the sticker already says the name. */
+    named: Boolean = true,
+    /** Share of the stage kept for the art, less when the slide has much to say. */
+    stage: Float = 1f,
+    body: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalYrStage provides (LocalYrStage.current * stage).coerceAtLeast(190.dp)) {
+        YrStage(pattern, bottomBleed = if (pattern == YrPattern.GROOVES) 0.dp else 56.dp) { side ->
+            YrShapedArtwork(type, name, artist, shape, Modifier.size(side * if (pattern == YrPattern.GROOVES) 0.46f else 0.62f), turnMillis = 20_000)
+        }
+    }
+    YrSticker(sticker)
+    if (named) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        YrHeadline(name, Modifier.fillMaxWidth().yrEntrance(1), maxFontSize = 72.sp)
+        if (artist.isNotEmpty()) {
+            Text(artist, Modifier.yrEntrance(2), style = yrLabelStyle(), color = yrPoster().ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+    body()
+}
+
+/** The day with the most plays as a tear-off calendar page that lands with a tilt (Metrolist's biggest day chapter). */
+@Composable
+internal fun YrMetroDay(dayNumber: Int, month: String, sticker: String, headline: String, pills: List<String>) {
+    val palette = yrPoster()
+    val drop = rememberYrReveal(yrMotion(), 80, Spring.StiffnessLow, 0.45f)
+    YrStage(YrPattern.RAYS) { side ->
+        val page = side * 0.58f
+        Column(
+            Modifier.size(page).graphicsLayer {
+                rotationZ = -6f * drop.value
+                scaleX = 0.6f + 0.4f * drop.value
+                scaleY = scaleX
+                alpha = (drop.value * 3f).coerceIn(0f, 1f)
+            }.yrCard(palette, RoundedCornerShape(page * 0.14f)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(month, style = yrLabelStyle(), color = palette.ink, maxLines = 1)
+            Text(
+                "$dayNumber", color = palette.ink, maxLines = 1,
+                style = yrNumberStyle().copy(fontWeight = FontWeight.Black, fontSize = with(LocalDensity.current) { (page * 0.48f).toSp() }, lineHeight = 1.0.em),
+            )
+        }
+    }
+    YrSticker(sticker)
+    YrHeadline(headline, Modifier.fillMaxWidth().yrEntrance(1))
+    YrPills(pills)
+}
+
+/** The last chapter: your #1 artist, song and album side by side, the total, and the share button (Metrolist's summary). */
+@Composable
+internal fun YrMetroSummary(d: YearRecapData, year: Int, hoursText: String, sharing: Boolean, onShare: () -> Unit) {
+    val palette = yrPoster()
+    val trio = listOfNotNull(
+        d.artists.firstOrNull()?.let { Triple("artists", it, G.Cookie9Sided) },
+        d.tracks.firstOrNull()?.let { Triple("tracks", it, G.Sunny) },
+        d.albums.firstOrNull()?.let { Triple("albums", it, G.Cookie4Sided) },
+    )
+    YrStage(YrPattern.WAVES, bottomBleed = 0.dp) { side ->
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val art = minOf((maxWidth - 24.dp) / 3, side * 0.62f)
+            Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                trio.forEachIndexed { index, (type, item, shape) ->
+                    YrShapedArtwork(type, item.name, item.artist, shape, Modifier.size(art), delayMillis = index * 90L, turnMillis = 20_000 + index * 4_000, tilt = (index - 1) * 8f)
+                }
+            }
+        }
+    }
+    YrSticker(ytx("yr_intro_h"))
+    YrHeadline("$year", Modifier.fillMaxWidth().yrEntrance(1), maxFontSize = 72.sp, maxLines = 1)
+    Column {
+        YrFigure(d.total.toLong(), { yrFmt(it.toInt()) }, maxFontSize = 72.sp)
+        Text(tx("yr_scrobbles"), style = yrLabelStyle(), color = palette.ink, maxLines = 1)
+    }
+    YrPills(listOf(hoursText) + trio.map { it.second.name })
+    com.sanobld.laststats.ui.components.M3PressRow(Modifier.fillMaxWidth().yrEntrance(4)) {
+        Button(
+            onClick = onShare,
+            enabled = !sharing,
+            modifier = Modifier.weight(1f).heightIn(min = 64.dp),
+            shapes = ButtonDefaults.shapes(),
+            colors = ButtonDefaults.buttonColors(containerColor = palette.ink, contentColor = palette.background),
+        ) {
+            Icon(Icons.Rounded.IosShare, null)
+            Spacer(Modifier.width(10.dp))
+            Text(L.commonShare, style = yrLabelStyle(), maxLines = 1)
+        }
+    }
+}

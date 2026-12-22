@@ -27,6 +27,12 @@ versions are under GPL-3.0.
   The Wrapped poster patterns, stickers, pills, shaped artworks and chapters (`YearRecapMetro.kt`,
   `YearRecapMetroSlides.kt`, from `WrappedVisuals` / `WrappedScreen`) and the look of the profile menu (`ProfileMenu.kt`, from
   `AccountMenu`) are adapted from it.
+  The period filters (`M3FilterGroup`, from `PeriodButtons`) and the bar charts, activity calendar and summary of the
+  Charts page (`MetroCharts.kt`, `MetroChartData.kt`, from `StatisticsCharts` / `StatisticsChartData`) are adapted from it.
+  The artist's "About" card and page (`ArtistAbout.kt`, from `ArtistAboutCard` / `AboutArtistContent`) and the reading of the
+  Last.fm photo page and YouTube Music audience (`ArtistAboutService.kt`, from `LastFM` / `YouTubeArtistParser`) are adapted from it.
+  The Shazam fingerprint (`ShazamSignatureGenerator`) is copied from it, and the synced lyrics of the previews
+  (`PreviewLyrics.kt`, from `InlineLyricsLine`) follow its lyrics view.
 - [Tomato](https://github.com/nsh07/tomato) — Copyright (C) 2026 Nishant Mishra, GPL-3.0.
   The floating tab bar, the segmented settings rows and the expressive title font settings follow it.
 - LastStats (Flutter version) — Copyright (C) 2026 Sano Bld, GPL-3.0. The year recap, its music pulse
@@ -56,7 +62,7 @@ they come from the original LastStats app as they were shipped there.
 
 Data, pictures, previews, lyrics and texts come from Last.fm, ListenBrainz / MusicBrainz (CC0 data),
 Cover Art Archive, Deezer, Apple Music / iTunes, Spotify, YouTube Music, TheAudioDB, Wikipedia (texts under
-CC BY-SA 4.0), Wikimedia Commons (each file under its own licence), LRCLIB, lyrics.ovh, Google Translate and GitHub. They belong to their owners and are
+CC BY-SA 4.0), Wikimedia Commons (each file under its own licence), LRCLIB, lyrics.ovh, Shazam, Google Translate and GitHub. They belong to their owners and are
 used under each service's terms. LastStats is not affiliated with or endorsed by any of them.
 
 The full list, with links, is in the app under Settings, About, Open-source licences.

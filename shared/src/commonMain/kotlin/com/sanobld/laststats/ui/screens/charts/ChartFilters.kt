@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Public
@@ -70,6 +71,7 @@ internal class ChartInfo(val index: Int, val title: String, val icon: ImageVecto
 internal object ChartFilters {
     /** Every chart, in the order of the page. Titles are string keys. */
     val charts = listOf(
+        ChartInfo(17, "ch_overview", Icons.Rounded.Insights),
         ChartInfo(0, "ui_scrobble_progression", Icons.Rounded.ShowChart),
         ChartInfo(1, "ui_listening_habits", Icons.Rounded.AccessTime),
         ChartInfo(5, "cx_daypart", Icons.Rounded.WbTwilight),

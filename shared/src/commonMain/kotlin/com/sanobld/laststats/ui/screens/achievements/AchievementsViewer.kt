@@ -236,14 +236,23 @@ internal fun AchvCardViewer(a: AchievementProgress, icon: ImageVector, onClose: 
                     },
                 )
             }
-            Row(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 12.dp)) {
-                RoundButton(onClick = { if (!sharing) sharing = true }) {
-                    if (sharing) M3Spinner(Modifier.size(18.dp), color = Color.White.copy(alpha = 0.7f))
-                    else Icon(Icons.Rounded.IosShare, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                }
-                Spacer(Modifier.width(10.dp))
-                RoundButton(onClick = onClose) {
-                    Icon(Icons.Rounded.Close, null, tint = Color.White, modifier = Modifier.size(20.dp))
+            // Close then share, on the left like every page, in one group that widens on press
+            com.sanobld.laststats.ui.components.M3PressRow(
+                Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 8.dp, start = 16.dp),
+                fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp,
+            ) {
+                com.sanobld.laststats.ui.components.M3TonalButton(
+                    onClick = onClose, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                    radius = com.sanobld.laststats.ui.components.M3Corners(24.dp, 8.dp, 8.dp, 24.dp),
+                    padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = scheme.secondaryContainer,
+                ) { Icon(Icons.Rounded.Close, null, tint = scheme.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(24.dp)) }
+                com.sanobld.laststats.ui.components.M3TonalButton(
+                    onClick = { if (!sharing) sharing = true }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                    radius = com.sanobld.laststats.ui.components.M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
+                    padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = scheme.secondaryContainer,
+                ) {
+                    if (sharing) M3Spinner(Modifier.align(Alignment.Center).size(20.dp), color = scheme.onSecondaryContainer)
+                    else Icon(Icons.Rounded.IosShare, null, tint = scheme.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(22.dp))
                 }
             }
         }
@@ -253,14 +262,6 @@ internal fun AchvCardViewer(a: AchievementProgress, icon: ImageVector, onClose: 
 
 private fun Color.luminanceBelowHalf(): Boolean =
     (0.2126f * red + 0.7152f * green + 0.0722f * blue) < 0.5f
-
-@Composable
-private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
-    Box(
-        Modifier.size(36.dp).m3Clickable(onClick = onClick, shape = CircleShape).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
-        contentAlignment = Alignment.Center,
-    ) { content() }
-}
 
 /** Draws the flat badge picture off the card and sends it to the share sheet. */
 @Composable

@@ -3,12 +3,12 @@ package com.sanobld.laststats.ui.screens.recap
 import androidx.compose.runtime.collectAsState as collectFlowAsState
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,7 +18,10 @@ import com.sanobld.laststats.ui.theme.MaterialShapes
 import com.sanobld.laststats.ui.components.AppLogo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,7 +92,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -270,6 +287,7 @@ fun YearRecapPage(nav: NavController) {
 private fun yearSeed(year: Int): Color =
     Color.hsv(((year * 67) % 360).toFloat(), 0.62f, 0.86f)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
     val base = MaterialTheme.colorScheme
@@ -318,6 +336,11 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
     val loadedGenres = remember(service, mergeRev) { HashMap<Int, YrGenres?>() }
     var yearsOpen by remember { mutableStateOf(false) }
     var styleOpen by remember { mutableStateOf(false) }
+    // The share cards of the last slide, in a sheet
+    var cardsOpen by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    // A finger is on the slide: the story waits (Metrolist)
+    var held by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<ShareJob?>(null) }
     // The story waits on the "ready?" screen until the person taps "Let's go"
     var started by remember { mutableStateOf(false) }
@@ -326,7 +349,6 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
 
     // Metrolist's Wrapped look by default: poster colours and patterns, no picture behind (the ⋮ menu brings it back)
     var bgMode by remember { mutableStateOf(YrBg.from(settings.get(Prefs.yearBg), YrBg.None)) }
-    var heroBg by remember { mutableStateOf(YrBg.from(settings.get(Prefs.yearHeroBg).ifEmpty { settings.get(Prefs.yearBg) }, YrBg.Full)) }
     // What goes behind each share card is chosen per card (summary, profile, top artists...)
     var sumBg by remember { mutableStateOf(parseSumBg(settings.get(Prefs.yearSumBg))) }
 
@@ -498,27 +520,15 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
 
     val d = data
     val ready = d != null && d.total > 0
-    val heroFg = if (heroBg == YrBg.Full) Color.White else base.onSurface
     val yrHaptics by settings.collectAsState(Prefs.yearHaptics)
     val pulse = rememberYrPulse(!LocalReducedMotion.current, preview, yrHaptics)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(base.surface)) {
         val cardW = min(maxWidth.value - 56f, 320f).coerceIn(180f, 320f).dp
 
-        val summary: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        val summary: @Composable () -> Unit = {
             if (d != null) {
-                SummaryBlock(
-                    cardW = cardW, year = year, username = me, d = d, photo = photo, photoDark = photoDark,
-                    sumBg = sumBg,
-                    onSumBg = { kind, bg ->
-                        val next = sumBg + (kind to bg)
-                        sumBg = next
-                        settings.put(Prefs.yearSumBg, encodeSumBg(next))
-                    },
-                    sharing = job != null,
-                    onShare = { job = ShareJob.Summary(it) },
-                    onStyle = { styleOpen = true },
-                )
+                YrMetroSummary(d, year, "${yrFmt(yrHours(d.total))} h", sharing = job != null) { cardsOpen = true }
             }
         }
         val candidates = remember(friends) {
@@ -533,7 +543,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         val blendSlide: @Composable () -> Unit = {
             YrBlendSlide(base, blendState, year, friends?.myImage?.ifEmpty { null } ?: photoUrl, candidates, service) { yearRecords }
         }
-        val slides = if (ready && d != null) buildYearSlides(d, year, heroFg, friends, twinTrack, summary, blendSlide, blendReady = { blendState.result != null }, genres = genres) else emptyList()
+        val slides = if (ready && d != null) buildYearSlides(d, year, friends, twinTrack, summary, blendSlide, blendReady = { blendState.result != null }, genres = genres) else emptyList()
         val count = slides.size
         SideEffect { if (pageCount != count) pageCount = count }
         val page = pagerState.currentPage.coerceIn(0, max(count - 1, 0))
@@ -547,6 +557,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         val onImg = bgFull || bgBand
         // Metrolist Wrapped posters: each slide has its own palette, alternating light and dark
         val posterOn = ready && started
+        val moving = yrMotion()
         // Colours of the bar fade from one slide to the next instead of jumping
         val topFg by androidx.compose.animation.animateColorAsState(
             if (onImg) Color.White else if (posterOn) yrPalette(base, page).ink else base.onSurface, tween(450), label = "topFg",
@@ -630,7 +641,30 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         }
 
         fun go(to: Int) {
-            scope.launch { pagerState.animateScrollToPage(to.coerceIn(0, max(count - 1, 0))) }
+            val target = to.coerceIn(0, max(count - 1, 0))
+            scope.launch {
+                if (moving) pagerState.animateScrollToPage(target, animationSpec = YrSwipeSpring) else pagerState.scrollToPage(target)
+            }
+        }
+
+        // The story moves on by itself, as Metrolist's: the segment of the slide fills up, then the next slide comes.
+        // It waits while a finger is down, a question is being asked, or anything is open over it.
+        val auto by settings.collectAsState(Prefs.yearAutoPlay)
+        val timer = remember { androidx.compose.animation.core.Animatable(0f) }
+        var timerFor by remember { mutableStateOf(-1 to 0) }
+        // Counts the ranks touched on a slide: each one gives its full time back
+        var touched by remember { mutableStateOf(0) }
+        val runs = auto && moving && posterOn && !last && cur?.interactive != true && appVisible && !held && !menuOpen &&
+            !styleOpen && !cardsOpen && job == null && !YrAskMemory.asking.containsKey(page)
+        LaunchedEffect(page, runs, pagerState.isScrollInProgress, touched) {
+            val visit = page to touched
+            if (timerFor != visit) {
+                timerFor = visit
+                timer.snapTo(0f)
+            }
+            if (!runs || pagerState.isScrollInProgress) return@LaunchedEffect
+            timer.animateTo(1f, tween(((1f - timer.value) * YR_SLIDE_MS).toInt(), easing = androidx.compose.animation.core.LinearEasing))
+            go(page + 1)
         }
 
         // Background: soft tonal gradient before the story, then the poster palettes of Metrolist's Wrapped
@@ -681,98 +715,126 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 // Story segments
                 if (ready && started) {
-                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 8.dp, end = 14.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 4.dp, end = 14.dp)) {
+                        // Metrolist's chapter rail: the segment of the slide fills with its time
                         for (i in 0 until count) {
-                            val fill by animateFloatAsState(if (i <= page) 1f else 0f, tween(350), label = "seg")
                             Box(
-                                Modifier.weight(1f).padding(horizontal = 2.dp, vertical = 6.dp).height(4.dp).clip(RoundedCornerShape(4.dp))
-                                    .background(if (onImg) Color.White.copy(alpha = 0.3f) else base.primary.copy(alpha = 0.2f))
-                                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { go(i) },
-                            ) {
-                                Box(Modifier.fillMaxWidth(fill).fillMaxHeight().background(if (onImg) Color.White else base.primary))
-                            }
+                                Modifier.weight(1f).height(24.dp)
+                                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { go(i) }
+                                    .drawBehind {
+                                        val h = 5.dp.toPx()
+                                        val gap = 2.dp.toPx()
+                                        val w = size.width - gap * 2
+                                        val top = (size.height - h) / 2f
+                                        val r = androidx.compose.ui.geometry.CornerRadius(h / 2f)
+                                        drawRoundRect(topFg.copy(alpha = 0.28f), Offset(gap, top), Size(w, h), r)
+                                        val fill = when {
+                                            i < page -> 1f
+                                            i > page -> 0f
+                                            auto && moving && !last && cur?.interactive != true -> timer.value
+                                            else -> 1f
+                                        }
+                                        val x = if (layoutDirection == LayoutDirection.Rtl) gap + w * (1f - fill) else gap
+                                        if (fill > 0f) drawRoundRect(topFg, Offset(x, top), Size(w * fill, h), r)
+                                    },
+                            )
                         }
                     }
                 }
-                // Disc (now playing) on the left, share in the middle, menu and close on the right
-                Box(Modifier.fillMaxWidth().height(60.dp).padding(start = 12.dp, end = 8.dp)) {
-                    if (ready && started && preview.title.isNotEmpty()) {
-                        Box(Modifier.align(Alignment.CenterStart)) {
-                            YrDisc(preview.cover, preview.playing, preview.progress, if (onImg) Color.White else base.primary, base) { preview.toggle() }
-                        }
+                // Close, share and options in one group on the left (as every page), the song on the right
+                Box(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 16.dp)) {
+                    val onStory = ready && started
+                    val actions = buildList {
+                        add("close")
+                        if (onStory && !last && cur?.shareable?.invoke() != false) add("share")
+                        if (onStory && !last) add("more")
                     }
-                    if (ready && started && !last && cur?.shareable?.invoke() != false) {
-                        FilledTonalButton(
-                            onClick = { if (job == null) job = ShareJob.Slide(page) },
-                            enabled = job == null,
-                            modifier = Modifier.align(Alignment.Center),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp),
-                        ) {
-                            Icon(Icons.Rounded.IosShare, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(L.commonShare, fontWeight = FontWeight.Bold)
+                    Row(
+                        Modifier.align(Alignment.CenterStart), horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val colors = if (posterOn) {
+                            androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(containerColor = topFg.copy(alpha = 0.16f), contentColor = topFg)
+                        } else {
+                            androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors()
                         }
-                    }
-                    Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
-                    if (ready && started && !last) {
-                        Box {
-                            var menu by remember { mutableStateOf(false) }
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, null, tint = topFg) }
-                            DropdownMenu(menu, { menu = false }, shape = RoundedCornerShape(20.dp)) {
-                                // Vibrations of the story (beats, cards) on or off
-                                DropdownMenuItem(
-                                    text = { Text(tx("yr_vibrations")) },
-                                    leadingIcon = { Icon(Icons.Rounded.Vibration, null) },
-                                    trailingIcon = {
-                                        androidx.compose.material3.Switch(
-                                            checked = yrHaptics,
-                                            onCheckedChange = { settings.put(Prefs.yearHaptics, it) },
-                                            modifier = Modifier.height(24.dp),
+                        actions.forEachIndexed { i, action ->
+                            val shape = com.sanobld.laststats.ui.components.m3GroupShape(i, actions.size)
+                            when (action) {
+                                "close" -> YrBarButton(Icons.Rounded.Close, tx("svc_back"), shape, colors) { nav.pop() }
+                                "share" -> YrBarButton(Icons.Rounded.IosShare, L.commonShare, shape, colors) { if (job == null) job = ShareJob.Slide(page) }
+                                else -> Box {
+                                    YrBarButton(Icons.Rounded.MoreVert, tx("yr_more"), shape, colors) { menuOpen = true }
+                                    DropdownMenu(menuOpen, { menuOpen = false }, shape = RoundedCornerShape(20.dp)) {
+                                        // Vibrations of the story (beats, cards) on or off
+                                        DropdownMenuItem(
+                                            text = { Text(tx("yr_vibrations")) },
+                                            leadingIcon = { Icon(Icons.Rounded.Vibration, null) },
+                                            trailingIcon = {
+                                                androidx.compose.material3.Switch(
+                                                    checked = yrHaptics,
+                                                    onCheckedChange = { settings.put(Prefs.yearHaptics, it) },
+                                                    modifier = Modifier.height(24.dp),
+                                                )
+                                            },
+                                            onClick = { settings.put(Prefs.yearHaptics, !yrHaptics) },
                                         )
-                                    },
-                                    onClick = { settings.put(Prefs.yearHaptics, !yrHaptics) },
-                                )
-                                val coverOn by settings.collectAsState(Prefs.yearCoverColours)
-                                DropdownMenuItem(
-                                    text = { Text(tx("yr_cover_colours")) },
-                                    leadingIcon = { Icon(Icons.Rounded.Palette, null) },
-                                    trailingIcon = {
-                                        androidx.compose.material3.Switch(
-                                            checked = coverOn,
-                                            onCheckedChange = { settings.put(Prefs.yearCoverColours, it) },
-                                            modifier = Modifier.height(24.dp),
+                                        val coverOn by settings.collectAsState(Prefs.yearCoverColours)
+                                        DropdownMenuItem(
+                                            text = { Text(tx("yr_cover_colours")) },
+                                            leadingIcon = { Icon(Icons.Rounded.Palette, null) },
+                                            trailingIcon = {
+                                                androidx.compose.material3.Switch(
+                                                    checked = coverOn,
+                                                    onCheckedChange = { settings.put(Prefs.yearCoverColours, it) },
+                                                    modifier = Modifier.height(24.dp),
+                                                )
+                                            },
+                                            onClick = { settings.put(Prefs.yearCoverColours, !coverOn) },
                                         )
-                                    },
-                                    onClick = { settings.put(Prefs.yearCoverColours, !coverOn) },
-                                )
-                                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                                for (m in YrBg.entries) {
-                                    DropdownMenuItem(
-                                        text = { Text(tx("yr_bg_${m.key}")) },
-                                        leadingIcon = {
-                                            Icon(
-                                                when (m) {
-                                                    YrBg.Full -> Icons.Rounded.Fullscreen
-                                                    YrBg.Band -> Icons.Rounded.CropLandscape
-                                                    YrBg.None -> Icons.Rounded.HideImage
+                                        DropdownMenuItem(
+                                            text = { Text(tx("yr_auto")) },
+                                            leadingIcon = { Icon(Icons.Rounded.Slideshow, null) },
+                                            trailingIcon = {
+                                                androidx.compose.material3.Switch(
+                                                    checked = auto,
+                                                    onCheckedChange = { settings.put(Prefs.yearAutoPlay, it) },
+                                                    modifier = Modifier.height(24.dp),
+                                                )
+                                            },
+                                            onClick = { settings.put(Prefs.yearAutoPlay, !auto) },
+                                        )
+                                        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                                        for (m in YrBg.entries) {
+                                            DropdownMenuItem(
+                                                text = { Text(tx("yr_bg_${m.key}")) },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        when (m) {
+                                                            YrBg.Full -> Icons.Rounded.Fullscreen
+                                                            YrBg.Band -> Icons.Rounded.CropLandscape
+                                                            YrBg.None -> Icons.Rounded.HideImage
+                                                        },
+                                                        null,
+                                                    )
                                                 },
-                                                null,
+                                                trailingIcon = { if (m == mode) Icon(Icons.Rounded.Check, null, tint = base.primary) },
+                                                onClick = {
+                                                    menuOpen = false
+                                                    bgMode = m
+                                                    settings.put(Prefs.yearBg, m.key)
+                                                },
                                             )
-                                        },
-                                        trailingIcon = { if (m == mode) Icon(Icons.Rounded.Check, null, tint = base.primary) },
-                                        onClick = {
-                                            menu = false
-                                            bgMode = m
-                                            heroBg = m
-                                            settings.put(Prefs.yearBg, m.key)
-                                            settings.put(Prefs.yearHeroBg, m.key)
-                                        },
-                                    )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                    FilledTonalIconButton(onClick = { nav.pop() }) { Icon(Icons.Rounded.Close, null) }
+                    if (onStory && preview.title.isNotEmpty()) {
+                        Box(Modifier.align(Alignment.CenterEnd)) {
+                            YrDisc(preview.cover, preview.playing, preview.progress, topFg, base) { preview.toggle() }
+                        }
                     }
                 }
 
@@ -837,48 +899,95 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                                 YrNav(current = { pagerState.currentPage }, next = { from -> if (pagerState.currentPage == from) go(from + 1) })
                             }
                             CompositionLocalProvider(LocalYrNav provides nav2) {
+                                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                                val focus = remember { FocusRequester() }
+                                LaunchedEffect(Unit) { focus.requestFocus() }
+                                var wheelAt by remember { mutableStateOf(0L) }
                                 Box(
-                                    Modifier.fillMaxSize().pointerInput(page, count, cur?.interactive) {
-                                        detectTapGestures { off ->
-                                            // Like a story: left third = back, the rest = next. Not on slides you play with.
-                                            if (cur?.interactive == true || page >= count - 1) return@detectTapGestures
-                                            if (off.x < size.width / 3f) go(page - 1)
-                                            else if (!YrAskMemory.answer(page)) go(page + 1)
+                                    Modifier.fillMaxSize()
+                                        // Computer: arrow keys and mouse wheel turn the slides
+                                        .onKeyEvent { e ->
+                                            val step = when (e.key) {
+                                                Key.DirectionRight -> if (rtl) -1 else 1
+                                                Key.DirectionLeft -> if (rtl) 1 else -1
+                                                else -> 0
+                                            }
+                                            if (step == 0 || e.type != KeyEventType.KeyDown) false else { go(page + step); true }
                                         }
-                                    },
+                                        .focusRequester(focus).focusable()
+                                        .pointerInput(count) {
+                                            awaitPointerEventScope {
+                                                while (true) {
+                                                    val e = awaitPointerEvent()
+                                                    val c = e.changes.firstOrNull() ?: continue
+                                                    if (e.type != PointerEventType.Scroll || c.isConsumed) continue
+                                                    val dy = c.scrollDelta.y
+                                                    // One slide per turn of the wheel, however many events it sends
+                                                    if (kotlin.math.abs(dy) < 0.5f || c.uptimeMillis - wheelAt < 450) continue
+                                                    wheelAt = c.uptimeMillis
+                                                    go(pagerState.currentPage + if (dy > 0) 1 else -1)
+                                                }
+                                            }
+                                        }
+                                        .pointerInput(count, rtl) {
+                                            awaitEachGesture {
+                                                val down = awaitFirstDown(requireUnconsumed = false)
+                                                held = true
+                                                try {
+                                                    val movingAtDown = pagerState.isScrollInProgress
+                                                    // A press on a button or on the artwork is not a page turn
+                                                    val taken = down.isConsumed
+                                                    val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                                                    if (taken || movingAtDown || pagerState.isScrollInProgress) return@awaitEachGesture
+                                                    // A long press only holds the story
+                                                    if (up.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) return@awaitEachGesture
+                                                    val at = pagerState.currentPage
+                                                    if (slidesNow.value.getOrNull(at)?.interactive == true) return@awaitEachGesture
+                                                    // Like a story: the first third goes back, the rest goes on
+                                                    val back = if (rtl) down.position.x > size.width * 2 / 3f else down.position.x < size.width / 3f
+                                                    if (back) go(at - 1) else if (!YrAskMemory.answer(at)) go(at + 1)
+                                                } finally {
+                                                    held = false
+                                                }
+                                            }
+                                        },
                                 ) {
-                                    VerticalPager(
-                                        pagerState, Modifier.fillMaxSize(), beyondViewportPageCount = 0,
+                                    HorizontalPager(
+                                        pagerState, Modifier.fillMaxSize(),
                                         // A short swipe is enough to change slide (like a story): 15 % of the
                                         // screen or a quick flick, instead of half the screen
                                         flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
                                             state = pagerState,
                                             snapPositionalThreshold = 0.15f,
-                                            snapAnimationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f),
+                                            snapAnimationSpec = if (moving) YrSwipeSpring else androidx.compose.animation.core.snap(),
                                         ),
                                     ) { i ->
-                                        // Slides start their animations only once reached
-                                        val reached = i <= visited || i == pagerState.targetPage
-                                        BoxWithConstraints(
-                                            Modifier.fillMaxSize().graphicsLayer {
-                                                val off = ((pagerState.currentPage - i) + pagerState.currentPageOffsetFraction).let { kotlin.math.abs(it) }.coerceIn(0f, 1f)
-                                                alpha = 1f - 0.6f * off
-                                                val k = 1f - 0.12f * off
-                                                scaleX = k
-                                                scaleY = k
-                                            },
-                                        ) {
+                                        // A slide plays its entrance as soon as its edge comes in, not while prepared off screen
+                                        val reached by remember(i) {
+                                            androidx.compose.runtime.derivedStateOf {
+                                                i <= visited || kotlin.math.abs(pagerState.currentPage + pagerState.currentPageOffsetFraction - i) < 1f
+                                            }
+                                        }
+                                        val sheet = remember { YrPage() }
+                                        BoxWithConstraints(Modifier.fillMaxSize().onPlaced { sheet.coords = it }) {
                                             if (reached) {
                                                 val playHere: (PvReq?) -> Unit = { req ->
-                                                    if (pagerState.currentPage == i) scope.launch { preview.playFor(req) }
+                                                    if (pagerState.currentPage == i) {
+                                                        touched++
+                                                        scope.launch { preview.playFor(req) }
+                                                    }
                                                 }
                                                 val sd = slides.getOrNull(i)
                                                 // The last slide never shows a picture behind it (see bgReq)
-                                                val onImg = sd?.bg != null && i < count - 1 && (if (sd.hero) heroBg else bgMode) == YrBg.Full
+                                                val onImg = sd?.bg != null && i < count - 1 && bgMode == YrBg.Full
                                                 // Metrolist's stage: what is left once the texts have their room, 220 to 440 dp
                                                 val stage = (maxHeight - 380.dp).coerceIn(200.dp, 420.dp)
                                                 val spin = remember(i) { { i - pagerState.currentPage - pagerState.currentPageOffsetFraction } }
-                                                CompositionLocalProvider(LocalYrIndex provides i, LocalYrPlay provides playHere, LocalYrStage provides stage, LocalYrSpin provides spin) {
+                                                val wide = maxWidth >= 840.dp && maxWidth > maxHeight
+                                                CompositionLocalProvider(
+                                                    LocalYrIndex provides i, LocalYrPlay provides playHere, LocalYrStage provides stage,
+                                                    LocalYrSpin provides spin, LocalYrPage provides sheet, LocalYrWide provides wide,
+                                                ) {
                                                     if (onImg) YrImageScheme(base, sd?.bg) { sd?.content?.invoke() }
                                                     else YrPosterScheme(base, i) { sd?.content?.invoke() }
                                                 }
@@ -890,6 +999,29 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                         }
                     }
                 }
+                }
+            }
+        }
+
+        if (cardsOpen && d != null) {
+            androidx.compose.material3.ModalBottomSheet(
+                onDismissRequest = { cardsOpen = false },
+                sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = base.surfaceContainerLow,
+            ) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 20.dp)) {
+                    SummaryBlock(
+                        cardW = cardW, year = year, username = me, d = d, photo = photo, photoDark = photoDark,
+                        sumBg = sumBg,
+                        onSumBg = { kind, bg ->
+                            val next = sumBg + (kind to bg)
+                            sumBg = next
+                            settings.put(Prefs.yearSumBg, encodeSumBg(next))
+                        },
+                        sharing = job != null,
+                        onShare = { job = ShareJob.Summary(it) },
+                        onStyle = { styleOpen = true },
+                    )
                 }
             }
         }
@@ -923,13 +1055,12 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
             val kind = (j as? ShareJob.Summary)?.kind ?: "summary"
             val kindBg = effectiveSumBg(sumBg, kind, photo != null)
             val def = slides.getOrNull(idx)
-            val slideMode = if (def?.hero == true) heroBg else bgMode
-            val cover = if (j is ShareJob.Slide) (if (slideMode != YrBg.None) def?.bg else null) else null
+            val cover = if (j is ShareJob.Slide) (if (bgMode != YrBg.None) def?.bg else null) else null
             // The slides download public numbers (world / hidden gem): they need the same service as on screen
             CompositionLocalProvider(LocalYrService provides service) {
             // A shared slide keeps its poster colours (the card ground and header read the ambient scheme)
             val posterCard: @Composable (@Composable () -> Unit) -> Unit =
-                if (j is ShareJob.Slide && !(cover != null && slideMode == YrBg.Full)) { inner -> YrPosterScheme(base, idx) { inner() } }
+                if (j is ShareJob.Slide && !(cover != null && bgMode == YrBg.Full)) { inner -> YrPosterScheme(base, idx) { inner() } }
                 else { inner -> inner() }
             posterCard {
             YrShareDialog(
@@ -940,9 +1071,9 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 photoDark = photoDark,
                 cover = if (j is ShareJob.Summary) yrSumCover(kind, kindBg, d) else cover,
                 kind = kind,
-                heroCover = j is ShareJob.Slide && cover != null && slideMode == YrBg.Full,
+                heroCover = j is ShareJob.Slide && cover != null && bgMode == YrBg.Full,
                 slideContent = if (j is ShareJob.Slide) def?.content?.let { c ->
-                    val onImg = cover != null && slideMode == YrBg.Full
+                    val onImg = cover != null && bgMode == YrBg.Full
                     @Composable { if (onImg) YrImageScheme(base, cover) { c() } else YrPosterScheme(base, idx) { c() } }
                 } else null,
                 fileName = if (j is ShareJob.Slide) "laststats_year_${me}_${year}_${idx + 1}.png" else "laststats_year_${me}_${year}_$kind.png",
@@ -963,6 +1094,30 @@ private fun YearMenu(open: Boolean, years: List<Int>, selected: Int, onDismiss: 
         expanded = open, onDismiss = onDismiss, options = years, selected = selected,
         onSelect = onPick, label = { "$it" },
     )
+}
+
+/** Metrolist's expressive spatial spring: the swipe lands with a hint of bounce. */
+private val YrSwipeSpring = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.8f, stiffness = 380f)
+
+/** Time a slide stays before the next one comes by itself. */
+private const val YR_SLIDE_MS = 12_000
+
+/** One button of the bar over the story, in the shape of its place in the group. */
+@Composable
+private fun YrBarButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    shape: androidx.compose.ui.graphics.Shape,
+    colors: androidx.compose.material3.IconButtonColors,
+    onClick: () -> Unit,
+) {
+    val haptic = com.sanobld.laststats.core.rememberHaptics()
+    com.sanobld.laststats.ui.components.M3PressRow(fill = false, expandedRatio = 0.35f, minGrowth = 14.dp) {
+        FilledTonalIconButton(
+            onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onClick() },
+            modifier = Modifier.ownWidth().size(48.dp, 40.dp), shape = shape, colors = colors,
+        ) { Icon(icon, label) }
+    }
 }
 
 /** Cards that can be shared from the last slide, one per page. */
@@ -1001,7 +1156,7 @@ private fun yrSumCover(kind: String, bg: String, d: YearRecapData): PvReq? =
     if (bg == "cover" || bg == "full") yrTopOf(if (kind == "profile" || kind == "summary") "artists" else kind, d) else null
 
 /**
- * The last slide: several 9:16 cards to swipe (summary, profile, top artists, tracks, albums),
+ * What the share button of the last slide opens: several 9:16 cards to swipe (summary, profile, top artists, tracks, albums),
  * what to show behind each one, and the share and style buttons.
  */
 @OptIn(ExperimentalLayoutApi::class)

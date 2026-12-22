@@ -1,6 +1,7 @@
 package com.sanobld.laststats.data.remote
 
 import com.sanobld.laststats.core.asItems
+import com.sanobld.laststats.core.bool
 import com.sanobld.laststats.core.long
 import com.sanobld.laststats.core.parseJson
 import com.sanobld.laststats.core.path
@@ -27,6 +28,13 @@ data class ReleaseInfo(
     val label: String,
     val genres: List<String>,
     val tracks: Int,
+    /** People who saved the album on Deezer, 0 while unknown. */
+    val fans: Long = 0,
+    /** "album", "single", "ep" or "compile", "" while unknown. */
+    val type: String = "",
+    val explicit: Boolean = false,
+    /** Length in seconds. */
+    val seconds: Long = 0,
 ) {
     val isEmpty: Boolean get() = date.isEmpty() && label.isEmpty() && genres.isEmpty()
 }
@@ -77,6 +85,10 @@ object ReleaseInfoService {
                 label = a.path("label").text().trim(),
                 genres = a.path("genres", "data").asItems().map { it.path("name").text() }.filter { it.isNotBlank() }.distinct(),
                 tracks = a.path("nb_tracks").long().toInt(),
+                fans = a.path("fans").long(),
+                type = a.path("record_type").text(),
+                explicit = a.path("explicit_lyrics").bool(),
+                seconds = a.path("duration").long(),
             )
             if (info.isEmpty) continue
             val b = best

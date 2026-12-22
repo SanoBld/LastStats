@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
@@ -104,9 +105,6 @@ import androidx.compose.runtime.collectAsState as collectFlowAsState
 internal val LocalYrInstant = staticCompositionLocalOf { false }
 
 
-/** Text colour of the #1 slides (white on a cover, the theme colour otherwise). */
-internal val LocalYrFg = staticCompositionLocalOf { Color.White }
-
 /** Cover behind the slides. */
 internal enum class YrBg {
     Full, Band, None;
@@ -130,11 +128,10 @@ internal data class PvRes(val url: String, val title: String, val cover: String 
 
 /** One slide of the story: [bg] is its cover, [preview] is the song to play, [content] is the slide itself. */
 internal class YrSlideDef(
-    val hero: Boolean,
     val bg: PvReq?,
     val preview: PvReq?,
     val content: @Composable () -> Unit,
-    /** True when the slide is played with (card packs): taps do not change the slide. */
+    /** True when the slide is played with (friend comparison): taps do not change the slide. */
     val interactive: Boolean = false,
     /** False while the slide has nothing worth sharing (the friend comparison before a friend is picked). */
     val shareable: () -> Boolean = { true },
@@ -263,11 +260,13 @@ internal fun YrCountUp(
 
 // ── Slide frames ─────────────────────────────────────────────────────────────
 
-/** One story slide: a centred column that fades in. */
+/** One story slide: a centred column. */
 @Composable
 internal fun YrSlide(
     /** Starts at the top instead of the middle: the art band of every chapter then sits at the same height. */
     top: Boolean = false,
+    /** Wide windows: the slide keeps a poster's width, its pattern still runs to both edges. */
+    maxWidth: androidx.compose.ui.unit.Dp = 560.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (LocalYrInstant.current) {
@@ -280,27 +279,15 @@ internal fun YrSlide(
         )
         return
     }
-    val blurOn = LocalBlurEnabled.current
-    val p = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { p.animateTo(1f, tween(450, easing = EaseOutCubic)) }
-    BoxWithConstraints(
-        Modifier.fillMaxSize().graphicsLayer {
-            val v = p.value
-            alpha = v
-            translationY = 24.dp.toPx() * (1f - v)
-            if (blurOn && v < 1f) softBlur(6.dp.toPx() * (1f - v))
-        },
-    ) {
-        // Everything on one screen: a slide never scrolls (a scroll fought with the swipe to the next slide),
-        // it is made a little smaller instead when the screen is short
-        YrFit(Modifier.fillMaxSize().padding(start = 28.dp, top = 12.dp, end = 28.dp, bottom = 28.dp), top = top) {
-            Column(
-                Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-                content = content,
-            )
-        }
+    // No fade of the whole slide: it comes in with the swipe, and each part has its own entrance
+    // Everything on one screen: a slide never scrolls, it is made a little smaller when the screen is short
+    YrFit(Modifier.fillMaxSize().padding(start = 24.dp, top = 12.dp, end = 24.dp, bottom = 24.dp), top = top) {
+        Column(
+            Modifier.widthIn(max = maxWidth).fillMaxWidth(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = content,
+        )
     }
 }
 
@@ -310,54 +297,35 @@ internal fun YrSlide(
  */
 @Composable
 internal fun YrFit(modifier: Modifier = Modifier, minScale: Float = 0.55f, top: Boolean = false, content: @Composable () -> Unit) {
+    // Scaled down, a slide would leave empty sides: it is laid out wider by as much, so it still fills the width.
+    // Only grows for a given room (the text wraps less when wider), so it settles at once.
+    var room by remember { mutableStateOf(0 to 0) }
+    var widen by remember { mutableStateOf(1f) }
     androidx.compose.ui.layout.Layout(content, modifier) { measurables, c ->
         val w = c.maxWidth
         val h = c.maxHeight
-        val ps = measurables.map { it.measure(androidx.compose.ui.unit.Constraints(maxWidth = w)) }
+        if (room != w to h) {
+            room = w to h
+            widen = 1f
+        }
+        val ps = measurables.map { it.measure(androidx.compose.ui.unit.Constraints(maxWidth = (w * widen).toInt())) }
         val natural = ps.maxOfOrNull { it.height } ?: 0
-        val s = if (h == androidx.compose.ui.unit.Constraints.Infinity || natural <= h || natural == 0) 1f
+        val s = if (h == androidx.compose.ui.unit.Constraints.Infinity || (natural <= h && widen == 1f) || natural == 0) 1f
         else (h.toFloat() / natural).coerceAtLeast(minScale)
+            // Laid out wider: never past the sides, even when the wider text got shorter
+            .coerceAtMost(w.toFloat() / ps.maxOf { it.width }.coerceAtLeast(1))
+        if (1f / s > widen + 0.01f) widen = 1f / s
         layout(w, if (h == androidx.compose.ui.unit.Constraints.Infinity) natural else h) {
-            val room = if (h == androidx.compose.ui.unit.Constraints.Infinity) natural else h
+            val space = if (h == androidx.compose.ui.unit.Constraints.Infinity) natural else h
             for (pl in ps) {
                 val shownH = pl.height * s
-                val y = if (top) 0 else ((room - shownH) / 2f).coerceAtLeast(0f).toInt()
+                val y = if (top) 0 else ((space - shownH) / 2f).coerceAtLeast(0f).toInt()
                 pl.placeWithLayer((w - pl.width) / 2, y) {
                     scaleX = s
                     scaleY = s
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
                 }
             }
-        }
-    }
-}
-
-/** Content of a #1 slide (the page draws the cover behind it): the name big in the middle, a list at the bottom. */
-@Composable
-internal fun YrHeroSlide(center: @Composable ColumnScope.() -> Unit, bottom: (@Composable () -> Unit)? = null) {
-    if (LocalYrInstant.current) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.Start,
-        ) {
-            center()
-            if (bottom != null) {
-                Spacer(Modifier.height(22.dp))
-                bottom()
-            }
-        }
-        return
-    }
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            YrFit(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 8.dp)) {
-                // Start aligned, like Metrolist's chapters
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(2.dp), content = center)
-            }
-        }
-        Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 78.dp)) {
-            if (bottom != null) bottom()
         }
     }
 }

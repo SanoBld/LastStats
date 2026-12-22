@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
@@ -132,28 +131,16 @@ fun DetailStatChip(icon: androidx.compose.ui.graphics.vector.ImageVector, value:
     }
 }
 
-/** Period chips: the person's own plays for this item change with the period. */
+/** Period filters: the person's own plays for this item change with the period. */
 @Composable
 fun PeriodRow(selected: Period, onSelect: (Period) -> Unit) {
-    val all = remember { Period.entries.toList() }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    // Keeps the selected chip on screen (it was cut off at the right edge with "All time").
-    androidx.compose.runtime.LaunchedEffect(selected) {
-        val i = all.indexOf(selected).coerceAtLeast(0)
-        val visible = listState.layoutInfo.visibleItemsInfo
-        val info = visible.firstOrNull { it.index == i }
-        val end = listState.layoutInfo.viewportEndOffset
-        if (info == null || info.offset + info.size > end || info.offset < 0) listState.animateScrollToItem((i - 1).coerceAtLeast(0))
-    }
-    androidx.compose.foundation.lazy.LazyRow(
-        state = listState,
+    com.sanobld.laststats.ui.components.M3FilterGroup(
+        options = Period.entries,
+        selected = selected,
+        onSelected = onSelect,
+        label = { it.label },
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(all, key = { it.name }) { p ->
-            M3Chip(label = p.label, selected = p == selected, onSelected = { onSelect(p) })
-        }
-    }
+    )
 }
 
 @Composable

@@ -53,6 +53,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.material3.toShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,17 +159,7 @@ fun AboutPage(nav: NavController) {
     var inviting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     if (inviting) com.sanobld.laststats.ui.components.InviteShareDialog { inviting = false }
     SettingsPageFrame(nav, L.settingsAbout) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            com.sanobld.laststats.ui.components.AppMark(96.dp)
-            Spacer(Modifier.height(14.dp))
-            Text("LastStats", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.height(4.dp))
-            Text(UpdateService.displayVersion ?: "dev", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-            Spacer(Modifier.height(4.dp))
-            Text(L.aboutTagline, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(4.dp))
-            Text("© 2026 Sano Bld · GPL-3.0", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
-        }
+        AboutHero(onShare = { inviting = true })
 
         NoteLine(Icons.Rounded.Info, L.settingsAboutProjectDesc, scheme.secondaryContainer.copy(alpha = 0.45f), scheme.onSecondaryContainer)
 
@@ -313,6 +307,73 @@ fun AboutPage(nav: NavController) {
     }
 }
 
+/**
+ * The top of About, like Metrolist's: the app mark on a slowly turning Material shape, the name, the version
+ * in a pill, and the main links as one connected button group that widens on press.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AboutHero(onShare: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val reduced = com.sanobld.laststats.ui.theme.LocalReducedMotion.current
+    val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "about")
+    val turn by spin.animateFloat(
+        0f, 360f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(24_000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "turn",
+    )
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(scheme.primaryContainer).padding(top = 28.dp, bottom = 20.dp, start = 20.dp, end = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.matchParentSize()
+                    .graphicsLayer { rotationZ = if (reduced) 0f else turn }
+                    .clip(androidx.compose.material3.MaterialShapes.Cookie12Sided.toShape())
+                    .background(scheme.primary.copy(alpha = 0.22f)),
+            )
+            com.sanobld.laststats.ui.components.AppMark(92.dp)
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("LastStats", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, color = scheme.onPrimaryContainer)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            UpdateService.displayVersion ?: "dev",
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = scheme.onPrimary,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(scheme.primary).padding(horizontal = 14.dp, vertical = 5.dp),
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(L.aboutTagline, style = MaterialTheme.typography.bodyMedium, color = scheme.onPrimaryContainer.copy(alpha = 0.85f), textAlign = TextAlign.Center)
+        Spacer(Modifier.height(4.dp))
+        Text("© 2026 Sano Bld · GPL-3.0", style = MaterialTheme.typography.labelSmall, color = scheme.onPrimaryContainer.copy(alpha = 0.65f))
+        Spacer(Modifier.height(18.dp))
+        val links = listOf(
+            Triple(Icons.Rounded.IosShare, tx("about_btn_share"), onShare),
+            Triple(Icons.Rounded.Code, "GitHub", { M3Overlay.openUrl("https://github.com/SanoBld/LastStats") }),
+            Triple(Icons.Rounded.Forum, "Discord", { M3Overlay.openUrl("https://discord.gg/JjqmkQgZBs") }),
+            Triple(Icons.Rounded.Web, tx("about_btn_site"), { M3Overlay.openUrl(SITE) }),
+        )
+        com.sanobld.laststats.ui.components.M3PressRow(Modifier.fillMaxWidth(), spacing = 3.dp, expandedRatio = 0.2f) {
+            links.forEachIndexed { i, (icon, label, go) ->
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = go,
+                    modifier = Modifier.weight(1f).height(64.dp),
+                    shape = com.sanobld.laststats.ui.components.m3GroupShape(i, links.size),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = scheme.surfaceContainerLowest, contentColor = scheme.primary),
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(icon, null, Modifier.size(22.dp))
+                        Spacer(Modifier.height(4.dp))
+                        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, color = scheme.onSurface)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** A shortcut: each key is drawn as a small keycap, joined by "+". */
 @Composable
 private fun ShortcutRow(label: String, keys: List<String>) {
@@ -399,7 +460,7 @@ val OpenSourceFonts = listOf(
 
 /** Code and design taken from other open-source apps (all under GPL-3.0, like LastStats). */
 val OpenSourceCode = listOf(
-    OpenSourceLib("Metrolist — menus, profile menu, palettes, transitions, settings, carousel, scrollbar, now playing bars, Wrapped posters and patterns", "GPL-3.0", "https://github.com/MetrolistGroup/Metrolist"),
+    OpenSourceLib("Metrolist — menus, profile menu, palettes, transitions, settings, carousel, scrollbar, now playing bars, Wrapped posters and patterns, artist page, synced lyrics", "GPL-3.0", "https://github.com/MetrolistGroup/Metrolist"),
     OpenSourceLib("Tomato — floating bar, settings rows", "GPL-3.0", "https://github.com/nsh07/tomato"),
     OpenSourceLib("LastStats (Flutter version)", "GPL-3.0", "https://github.com/SanoBld/LastStats"),
 )
@@ -417,6 +478,7 @@ val DataServices = listOf(
     OpenSourceLib("Wikipedia (texts)", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
     OpenSourceLib("Wikimedia Commons (pictures)", "Licence of each file", "https://commons.wikimedia.org/wiki/Commons:Licensing"),
     OpenSourceLib("LRCLIB (lyrics)", "LRCLIB Terms", "https://lrclib.net"),
+    OpenSourceLib("Shazam (position of the previews, for the synced lyrics)", "Shazam Terms", "https://www.shazam.com/terms"),
     OpenSourceLib("lyrics.ovh (lyrics, fallback)", "Lyrics © their owners", "https://lyricsovh.docs.apiary.io"),
     OpenSourceLib("Google Translate (bio translation)", "Google Terms of Service", "https://policies.google.com/terms"),
     OpenSourceLib("GitHub (updates, news)", "GitHub Terms of Service", "https://docs.github.com/site-policy/github-terms/github-terms-of-service"),

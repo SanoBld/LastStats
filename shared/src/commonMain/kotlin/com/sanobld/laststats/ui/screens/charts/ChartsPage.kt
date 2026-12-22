@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +43,7 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.ShowChart
@@ -94,7 +93,6 @@ import com.sanobld.laststats.data.remote.LastFmService
 import com.sanobld.laststats.data.repository.ScrobblesRepository
 import com.sanobld.laststats.domain.ChartsEngine
 import com.sanobld.laststats.system.AppShare
-import com.sanobld.laststats.ui.components.M3Chip
 import com.sanobld.laststats.ui.components.M3EmptyState
 import com.sanobld.laststats.ui.components.M3LabelButton
 import com.sanobld.laststats.ui.components.M3Refresh
@@ -256,6 +254,7 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
     val tagsShown = periodTags ?: state.tags
 
     val kinds = buildList {
+        if (hasCalendar && (state.hasFullYearData || state.isAllTime)) add(ExportKind("overview", tx("ch_overview"), Icons.Rounded.Insights))
         if (!state.monthly.isNullOrEmpty()) add(ExportKind("trend", tx("ui_scrobble_progression"), Icons.Rounded.ShowChart))
         if (state.hourly != null && state.weekday != null) add(ExportKind("habits", tx("ui_listening_habits"), Icons.Rounded.AccessTime))
         if (state.hourly?.values?.any { it > 0 } == true) add(ExportKind("daypart", tx("cx_daypart"), Icons.Rounded.WbTwilight))
@@ -307,11 +306,12 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
         val tabs = ChartTab.entries.filter { it != ChartTab.Pinned || pinned.isNotEmpty() }
         ChartTabsRow(tab, tabs) { settings.put(Prefs.chartsTab, it.key) }
         Spacer(Modifier.height(10.dp))
-        LazyRow(Modifier.fillMaxWidth().height(44.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(years) { y ->
-                M3Chip(label = if (y == 0) tx("ui_all_time") else "$y", selected = y == state.selectedYear, onSelected = { vm.selectYear(y) })
-            }
-        }
+        com.sanobld.laststats.ui.components.M3FilterGroup(
+            options = years,
+            selected = state.selectedYear,
+            onSelected = { vm.selectYear(it) },
+            label = { y -> if (y == 0) tx("ui_all_time") else "$y" },
+        )
         Spacer(Modifier.height(12.dp))
         val dim by animateFloatAsState(if (state.yearDataLoading) 0.6f else 1f, tween(200), label = "dim")
         M3Refresh(onRefresh = { vm.load(); delay(700) }, modifier = Modifier.weight(1f).alpha(dim)) {
@@ -476,9 +476,14 @@ private fun ChartBody(id: String, state: ChartsState, today: LocalDate, tags: Li
     val calendar = state.calendar.orEmpty()
     val (hs, he) = remember(state.selectedYear, state.availableYears) { heatRange(state, today) }
     when (id) {
+        "overview" -> {
+            // From the first day listened when the period starts before it
+            val from = calendar.keys.minOrNull()?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.coerceIn(hs, he) ?: hs
+            OverviewGrid(calendar, (he.toEpochDays() - from.toEpochDays()).toInt() + 1)
+        }
         "trend" -> TrendChart(state.monthly.orEmpty())
         "habits" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ClockChart(state.hourly.orEmpty())
+            HoursCard(state.hourly.orEmpty())
             WeekChart(state.weekday.orEmpty())
         }
         "daypart" -> DaypartChart(state.hourly.orEmpty())
@@ -530,6 +535,10 @@ private fun chartSections(
     val usingFallback = !state.isAllTime && state.topArtistsYear.isEmpty() && state.availableYears.contains(state.selectedYear) && state.topArtists.isNotEmpty()
     val topLabel = if (usingFallback) tx("ui_all_time_loading", mapOf("v_selectedY" to yearTxt)) else if (state.isAllTime) tx("ui_all_time_2") else yearTxt
 
+    // The figures of the period first, when its history is complete enough to count the days
+    if (hasFull && calendar?.values?.any { it > 0 } == true) {
+        out.add(Section(17, false) { ChartSec(17, tx("ch_overview"), Icons.Rounded.Insights, periodLabel) { ChartBody("overview", state, today) } })
+    }
     out.add(Section(0, false) {
         ChartSec(0, tx("ui_scrobble_progression"), Icons.Rounded.ShowChart, periodLabel) {
             if (!state.monthly.isNullOrEmpty()) ChartBody("trend", state, today) else EmptyYearCard()
@@ -540,7 +549,7 @@ private fun chartSections(
             if (state.hourlyLoading && state.hourly == null) SkeletonBlock(height = 220.dp)
             else if (state.hourly != null && state.weekday != null) {
                 if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-                    Box(Modifier.weight(1f)) { ClockChart(state.hourly) }
+                    Box(Modifier.weight(1f)) { HoursCard(state.hourly) }
                     Box(Modifier.weight(1f)) { WeekChart(state.weekday) }
                 } else ChartBody("habits", state, today)
             }
@@ -703,50 +712,12 @@ internal enum class ChartTab(val key: String, val label: String, val icon: Image
 
         /** The tab of a chart, by its section index (see chartSections). */
         fun of(index: Int): ChartTab = when (index) {
-            0, 1, 5, 10, 11 -> Habits
+            0, 1, 5, 10, 11, 17 -> Habits
             2, 3 -> Tops
             4, 13, 14 -> Genres
             12, 15, 16 -> Roots
             6, 7, 8, 9 -> Calendar
             else -> All
-        }
-    }
-}
-
-/** Material tabs, an icon and a name each, scrolled so the one picked stays in view. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun ChartTabsRow(selected: ChartTab, tabs: List<ChartTab> = ChartTab.entries, onSelect: (ChartTab) -> Unit) {
-    val s = MaterialTheme.colorScheme
-    val haptic = com.sanobld.laststats.core.rememberHaptics()
-    androidx.compose.material3.PrimaryScrollableTabRow(
-        selectedTabIndex = tabs.indexOf(selected).coerceAtLeast(0),
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        contentColor = s.primary,
-        edgePadding = 12.dp,
-        divider = { androidx.compose.material3.HorizontalDivider(color = s.outlineVariant.copy(alpha = 0.4f)) },
-    ) {
-        for (t in tabs) {
-            val on = t == selected
-            androidx.compose.material3.Tab(
-                selected = on,
-                onClick = {
-                    if (!on) {
-                        haptic(com.sanobld.laststats.core.M3Haptic.Selection)
-                        onSelect(t)
-                    }
-                },
-                selectedContentColor = s.primary,
-                unselectedContentColor = s.onSurfaceVariant,
-                modifier = Modifier.height(44.dp),
-            ) {
-                Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(t.icon, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(tx(t.label), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1)
-                }
-            }
         }
     }
 }

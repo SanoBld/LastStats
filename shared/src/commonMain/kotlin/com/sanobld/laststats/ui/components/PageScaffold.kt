@@ -27,9 +27,8 @@ import androidx.compose.ui.unit.sp
 import com.sanobld.laststats.core.tx
 
 /**
- * A full page with a Material 3 Expressive large flexible top app bar (as Metrolist and Tomato):
- * the big title sits under the back button and shrinks into the bar when the content scrolls.
- * Every pushed page uses it.
+ * A full page with the app's top bar: back and the page's buttons in one group on the left, then the title.
+ * Every pushed page uses it. [compact] is kept for callers; every bar is now the same.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -45,40 +44,33 @@ fun PageScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // One bar on every page, the same as Settings: back (and the page's buttons) on the left, then the title in
+    // the theme colour on the same line. The big title under the back button made pages look different.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
-        modifier = if (compact) modifier else modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = scheme.surface,
         topBar = {
-            if (compact) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            title,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                    },
-                    navigationIcon = { LeftButtons(onBack, actionCount, actions) },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = scheme.surface,
-                        scrolledContainerColor = scheme.surfaceContainer,
-                        titleContentColor = scheme.primary,
-                    ),
-                )
-            } else {
-                LargeFlexibleTopAppBar(
-                    title = { FitTitle(title) },
-                    navigationIcon = { LeftButtons(onBack, actionCount, actions) },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = scheme.surface,
-                        scrolledContainerColor = scheme.surfaceContainer,
-                        titleContentColor = scheme.primary,
-                    ),
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            TopAppBar(
+                title = {
+                    Text(
+                        title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
+                navigationIcon = { LeftButtons(onBack, actionCount, actions) },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = scheme.surface,
+                    scrolledContainerColor = scheme.surfaceContainer,
+                    titleContentColor = scheme.primary,
+                ),
+                expandedHeight = 68.dp,
+                scrollBehavior = scrollBehavior,
+            )
         },
         content = content,
     )

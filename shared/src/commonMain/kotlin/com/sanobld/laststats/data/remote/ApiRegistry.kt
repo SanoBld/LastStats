@@ -16,6 +16,12 @@ object ApiRegistry {
 
     val all: List<ApiDef> = listOf(
         lastfm,
+        // Photos of an artist: the API gives none, so the public photo page is read (one page per artist opened)
+        ApiDef(
+            id = "lastfmweb", name = "Last.fm (photos)", category = ApiCategory.Artwork,
+            hosts = listOf("www.last.fm"), needsUserAgent = true,
+            ceiling = ApiRule(1, 1_000), maxWaitMs = 5_000, cooldownMs = 60_000, unofficial = true,
+        ),
         // MetaBrainz blocks anonymous clients: the app always identifies itself.
         // "Never more than one call per second": calls queue up and X-RateLimit-* headers are honoured.
         ApiDef(
@@ -81,6 +87,12 @@ object ApiRegistry {
         ApiDef(
             id = "lrclib", name = "LRCLIB", category = ApiCategory.Lyrics,
             hosts = listOf("lrclib.net"), needsUserAgent = true,
+        ),
+        ApiDef(
+            id = "shazam", name = "Shazam (position of the previews)", category = ApiCategory.Lyrics,
+            hosts = listOf("amp.shazam.com"),
+            // Answers 429 after about 17 calls in a minute (measured in December 2026)
+            ceiling = ApiRule(12, 60_000), maxWaitMs = 4_000, cooldownMs = 60_000, unofficial = true, needsUserAgent = true,
         ),
         ApiDef(
             id = "translate", name = "Google Translate", category = ApiCategory.Translate,

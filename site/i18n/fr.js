@@ -205,6 +205,7 @@ window.I18N.fr = {
   "legal.deezer_theaudiodb_musicbrainz_cover_art": "Deezer, TheAudioDB, MusicBrainz, Cover Art Archive, iTunes Search (Apple), Wikipedia/Wikimedia et les serveurs d'images (Last.fm, Apple, Deezer, etc.) : pour les images et les métadonnées des artistes, des albums et des titres.",
   "legal.listenbrainz_complementary_listening_data_where": "ListenBrainz : pour des données d'écoute complémentaires, lorsqu'elles sont disponibles.",
   "legal.lyrics_lrclib": "LRCLIB (et lyrics.ovh en solution de secours) : pour afficher les paroles. Ils reçoivent le titre et l'artiste du morceau, et parfois l'album et la durée.",
+  "legal.shazam_preview": "Shazam (Apple) : pour retrouver quelle partie du morceau joue un extrait de 30 secondes, afin de synchroniser les paroles. L'application envoie une empreinte calculée sur votre appareil à partir de l'extrait public de Deezer, uniquement lorsque vous lancez cet extrait. Le micro n'est jamais utilisé et aucun enregistrement n'est envoyé.",
   "legal.animated_apple_youtube": "Apple Music et YouTube Music : pour rechercher des affiches animées et de courtes boucles vidéo à afficher sur les pages d'artiste, d'album et de titre.",
   "legal.google_translate_app": "Google Translate (Google LLC) : pour traduire les biographies, uniquement lorsque vous appuyez sur le bouton de traduction. Le texte à traduire est alors envoyé à Google, avec votre adresse IP.",
   "legal.github_update_and_news_checks": "GitHub : pour vérifier s'il existe une mise à jour de l'application et récupérer les actualités.",

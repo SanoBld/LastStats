@@ -49,6 +49,11 @@ object DataCache {
         "album_year" to 90 * 24 * 60,
         // Tempo (BPM) of songs from Deezer: a song never changes speed
         "track_bpm" to 90 * 24 * 60,
+        // Photos and audience of an artist, and who made a song (detail pages)
+        "artist_about" to 3 * 24 * 60,
+        "track_credits" to 30 * 24 * 60,
+        // Second of the song where its preview starts: it never moves
+        "preview_start" to 90 * 24 * 60,
     )
     private const val DEFAULT_TTL_MINUTES = 30
 

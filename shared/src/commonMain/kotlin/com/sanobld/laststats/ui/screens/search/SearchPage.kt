@@ -90,7 +90,6 @@ import com.sanobld.laststats.domain.RecentItem
 import com.sanobld.laststats.domain.SearchEngine
 import com.sanobld.laststats.domain.SearchHit
 import com.sanobld.laststats.domain.SearchTab
-import com.sanobld.laststats.ui.components.M3FilterPill
 import com.sanobld.laststats.ui.components.M3CookieBadge
 import com.sanobld.laststats.ui.components.M3EmptyState
 import com.sanobld.laststats.ui.components.M3LabelButton
@@ -195,7 +194,6 @@ private fun SearchBar(state: SearchState, vm: SearchViewModel, focus: FocusReque
 
 @Composable
 private fun Rail(tab: Int, onSelect: (Int) -> Unit) {
-    val s = MaterialTheme.colorScheme
     val tabs = listOf(
         Triple(SearchTab.ALL, L.searchAll, Icons.Rounded.Apps),
         Triple(SearchTab.PROFILES, L.searchProfiles, Icons.Rounded.Person),
@@ -203,18 +201,13 @@ private fun Rail(tab: Int, onSelect: (Int) -> Unit) {
         Triple(SearchTab.ALBUMS, L.commonAlbums, Icons.Rounded.Album),
         Triple(SearchTab.TRACKS, L.commonTracks, Icons.Rounded.MusicNote),
     )
-    // Real chips of a fixed height (the label was squeezed to its own height before);
-    // the selected one rounds out and shows its icon, like a Material 3 Expressive button group.
-    LazyRow(
-        Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items(tabs, key = { it.first }) { (id, label, icon) ->
-            M3FilterPill(label, selected = id == tab, onClick = { onSelect(id) }, icon = icon)
-        }
-    }
+    com.sanobld.laststats.ui.components.M3FilterGroup(
+        options = tabs,
+        selected = tabs.firstOrNull { it.first == tab },
+        onSelected = { onSelect(it.first) },
+        label = { it.second },
+        icon = { it.third },
+    )
 }
 
 /** "You: 73 plays" on a result the user already listens to. */

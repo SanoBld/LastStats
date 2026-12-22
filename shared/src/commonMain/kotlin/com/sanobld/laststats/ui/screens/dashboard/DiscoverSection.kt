@@ -6,11 +6,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
@@ -82,7 +79,6 @@ import com.sanobld.laststats.domain.TasteEngine
 import com.sanobld.laststats.ui.components.CarouselCaption
 import com.sanobld.laststats.ui.components.CarouselCover
 import com.sanobld.laststats.ui.components.M3BrowseCarousel
-import com.sanobld.laststats.ui.components.M3Chip
 import com.sanobld.laststats.ui.components.M3LoadingIndicator
 import com.sanobld.laststats.ui.components.M3NetImage
 import com.sanobld.laststats.ui.components.M3ShapedBox
@@ -480,15 +476,15 @@ private fun DiscoverGroup(
         }
         Spacer(Modifier.height(10.dp))
         if (order.size > 1) {
-            LazyRow(Modifier.height(40.dp), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(order, key = { _, s -> s }) { _, s ->
-                    M3Chip(label = discoverSourceLabel(s), selected = s == source, onSelected = {
-                        buzz(M3Haptic.Selection)
-                        record(s, 1.0)
-                        scope.launch { select(s) }
-                    })
-                }
-            }
+            com.sanobld.laststats.ui.components.M3FilterGroup(
+                options = order,
+                selected = source,
+                onSelected = { s ->
+                    record(s, 1.0)
+                    scope.launch { select(s) }
+                },
+                label = { discoverSourceLabel(it) },
+            )
         }
         Spacer(Modifier.height(12.dp))
         BoxWithConstraints(Modifier.fillMaxWidth()) {

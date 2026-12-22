@@ -22,13 +22,20 @@ import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.EventBusy
+import androidx.compose.material.icons.rounded.Explicit
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Mood
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanobld.laststats.core.L
+import com.sanobld.laststats.core.fmtCompact
 import com.sanobld.laststats.core.fmtDateDmy
 import com.sanobld.laststats.core.fmtDuration
 import com.sanobld.laststats.core.tx
@@ -128,6 +136,13 @@ fun TrackExtra(model: DetailModel) {
     if (model.album.isNotEmpty()) facts += Fact(Icons.Rounded.Album, L.detailAlbumLabel, model.album) { DetailLauncher.open("albums", model.album, model.artist) }
     if (model.durationSeconds > 0) facts += Fact(Icons.Rounded.Timer, L.detailDuration, fmtDuration(model.durationSeconds))
     releaseFacts(model.release, facts, tracks = false)
+    val c = model.credits
+    if (c.featuring.isNotEmpty()) {
+        facts += Fact(Icons.Rounded.People, tx("dt_featuring"), c.featuring.joinToString(", ")) { DetailLauncher.open("artists", c.featuring.first(), "") }
+    }
+    if (c.popularity > 0) facts += Fact(Icons.Rounded.Whatshot, tx("dt_popularity"), "${c.popularity} / 100")
+    if (c.position > 0 && model.release?.type != "single") facts += Fact(Icons.Rounded.QueueMusic, tx("dt_position"), "${c.position}")
+    if (c.explicit) facts += Fact(Icons.Rounded.Explicit, tx("dt_lyrics_kind"), tx("dt_explicit"))
     // Tempo: Deezer's BPM, or the one read from the preview once it played
     if (model.bpm > 0) facts += Fact(Icons.Rounded.GraphicEq, tx("dt_tempo"), "${model.bpm} BPM")
     FactsCard(facts)
@@ -140,25 +155,45 @@ fun AlbumRelease(model: DetailModel) {
     if (model.artist.isNotEmpty()) facts += Fact(Icons.Rounded.Mic, tx("ds_type_artist"), model.artist) { DetailLauncher.open("artists", model.artist, "") }
     releaseFacts(model.release, facts, tracks = model.tracklist.isEmpty())
     if (model.tracklist.isNotEmpty()) facts += Fact(Icons.Rounded.QueueMusic, tx("dt_tracks"), "${model.tracklist.size}")
-    if (model.durationSeconds > 0) facts += Fact(Icons.Rounded.Timer, L.detailDuration, fmtDuration(model.durationSeconds))
+    val r = model.release
+    val seconds = if (model.durationSeconds > 0) model.durationSeconds else r?.seconds ?: 0
+    if (seconds > 0) facts += Fact(Icons.Rounded.Timer, L.detailDuration, fmtDuration(seconds))
+    if (r != null) {
+        releaseType(r.type).takeIf { it.isNotEmpty() }?.let { facts += Fact(Icons.Rounded.Album, tx("dt_type"), it) }
+        if (r.fans > 0) facts += Fact(Icons.Rounded.Favorite, tx("dt_fans"), fmtCompact(r.fans))
+        if (r.explicit) facts += Fact(Icons.Rounded.Explicit, tx("dt_lyrics_kind"), tx("dt_explicit"))
+    }
     // The artist alone is already in the title: the card waits for something more
     if (facts.size <= 1) return
     FactsCard(facts)
 }
 
-/** Where the artist comes from and when they started (MusicBrainz), above the artist's tracks. */
+/** Where the artist comes from and when they started (MusicBrainz), how much they released, their style and label. */
 @Composable
-fun ArtistOriginCard(model: DetailModel) {
-    val o = model.origin ?: return
+fun ArtistFacts(model: DetailModel) {
     val facts = ArrayList<Fact>()
-    if (o.place.isNotEmpty()) facts += Fact(Icons.Rounded.Place, tx("dt_origin"), o.place)
-    if (o.begin.isNotEmpty()) {
-        val label = when (o.group) { true -> tx("dt_formed"); false -> tx("dt_born"); null -> tx("dt_since") }
-        facts += Fact(Icons.Rounded.Event, label, shortDate(o.begin))
+    val o = model.origin
+    if (o != null) {
+        if (o.place.isNotEmpty()) facts += Fact(Icons.Rounded.Place, tx("dt_origin"), o.place)
+        if (o.begin.isNotEmpty()) {
+            val label = when (o.group) { true -> tx("dt_formed"); false -> tx("dt_born"); null -> tx("dt_since") }
+            facts += Fact(Icons.Rounded.Event, label, shortDate(o.begin))
+        }
+        if (o.end.isNotEmpty()) {
+            val label = when (o.group) { true -> tx("dt_split"); false -> tx("dt_died"); null -> tx("dt_until") }
+            facts += Fact(Icons.Rounded.EventBusy, label, shortDate(o.end))
+        }
     }
-    if (o.end.isNotEmpty()) {
-        val label = when (o.group) { true -> tx("dt_split"); false -> tx("dt_died"); null -> tx("dt_until") }
-        facts += Fact(Icons.Rounded.EventBusy, label, shortDate(o.end))
+    val a = model.about
+    if (a.albums > 0) facts += Fact(Icons.Rounded.Album, tx("dt_albums"), "${a.albums}")
+    if (a.singles > 0) facts += Fact(Icons.Rounded.MusicNote, tx("dt_singles"), "${a.singles}")
+    if (a.style.isNotEmpty()) facts += Fact(Icons.Rounded.Category, tx("dt_style"), a.style)
+    if (a.mood.isNotEmpty()) facts += Fact(Icons.Rounded.Mood, tx("dt_mood"), a.mood)
+    if (a.label.isNotEmpty()) facts += Fact(Icons.Rounded.Sell, tx("dt_label"), a.label)
+    if (a.website.isNotEmpty()) {
+        facts += Fact(Icons.Rounded.Language, tx("dt_website"), a.website.substringAfter("://").removePrefix("www.").trimEnd('/')) {
+            com.sanobld.laststats.ui.components.M3Overlay.openUrl(a.website)
+        }
     }
     FactsCard(facts)
 }
