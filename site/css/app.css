@@ -1,0 +1,130 @@
+/* ==========================================================
+   APP SHELL: what every page of the site shares with the app.
+   Loaded after expressive.css. Colours: js/palette.js. Springs: expressive.css.
+   ========================================================== */
+
+/* Titles: the app's headline cut of Google Sans Flex (Type.kt), wide, heavy and a little round.
+   Declared at 700 so no browser fakes a bold on top. */
+@font-face {
+  font-family: 'LastStats Headline'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(../assets/fonts/GoogleSansFlex-Headline.woff2) format('woff2');
+}
+:root {
+  --font-headline: 'LastStats Headline', var(--font-display);
+  --bar-space: 0px; /* room taken at the bottom by the floating tab bar */
+}
+
+.project-page-header h1:not(.brand-title), .gallery-section-title, .help-hub-title, .rel-tag, .nw-title, .cm-day-title,
+.help-card h3, .film-text h2, .showcase-text h3 { font-family: var(--font-headline); font-weight: 700; letter-spacing: -.01em; }
+/* page and section titles take the accent colour, as in the app */
+.project-page-header h1, .gallery-section-title, .help-hub-title, .cm-day-title { color: var(--md-primary); }
+
+/* ---------- Tab bar ----------
+   The app's floating toolbar: a vibrant pill; the open tab is a filled pill that shows its name. */
+.tabbar {
+  position: fixed; z-index: 110; inset-inline: 0; margin-inline: auto;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: fit-content; max-width: calc(100% - 16px); padding: 6px; border-radius: 32px;
+  display: flex; gap: 2px;
+  background: var(--md-primary-container); color: var(--md-on-primary-container);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / .45);
+  view-transition-name: tabbar;
+}
+.tab {
+  height: 52px; min-width: 52px; padding: 0 14px; border-radius: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .9rem; font-weight: 600; white-space: nowrap; user-select: none;
+  transition: transform .35s var(--spring-fast), background-color .2s var(--effects), color .2s var(--effects);
+}
+.tab .ms { font-size: 24px; font-variation-settings: 'FILL' 0; }
+.tab-label { display: none; margin-inline-start: 8px; }
+.tab.is-active { background: var(--md-primary); color: var(--md-on-primary); view-transition-name: tab-open; }
+.tab.is-active .ms { font-variation-settings: 'FILL' 1; }
+.tab.is-active .tab-label { display: inline; }
+.tab.is-pressed { transform: scale(1.08); }
+.tab:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.tab.is-active:focus-visible { outline-color: var(--md-on-primary-container); }
+@media (hover: hover) and (pointer: fine) {
+  .tab:not(.is-active):hover { background: color-mix(in srgb, var(--md-on-primary-container) 12%, transparent); }
+}
+
+/* phones and tablets: at the bottom, above a soft fade; the page leaves it room */
+@media (max-width: 1179px) {
+  :root { --bar-space: calc(88px + env(safe-area-inset-bottom)); }
+  body::after {
+    content: ""; position: fixed; z-index: 105; inset: auto 0 0; height: 112px; pointer-events: none;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--md-background) 85%, transparent));
+  }
+  .footer { padding-bottom: calc(1.5rem + var(--bar-space)); }
+}
+@media (max-width: 359px) { .tab { min-width: 46px; padding: 0 11px; } }
+
+/* wide screens: at the top, every tab with its name. It leaves with the other buttons while scrolling down */
+@media (min-width: 1180px) {
+  .tabbar { top: 14px; bottom: auto; transition: transform .35s var(--effects); }
+  body.nav-is-hidden .tabbar:not(:focus-within) { transform: translateY(-160%); }
+  .tab { height: 44px; border-radius: 22px; padding: 0 16px; }
+  .tab .ms { font-size: 22px; }
+  .tab-label { display: inline; }
+}
+
+/* ---------- Colour, language, theme: one connected group, like the actions of the app's top bar ---------- */
+.nav { justify-content: flex-end; padding: 18px 24px; pointer-events: none; }
+.nav > * { pointer-events: auto; }
+.nav-toggles { gap: 2px; }
+.nav-toggles .theme-toggle, .nav-toggles .lang-toggle {
+  height: 44px; border-radius: var(--r-inner); background: var(--md-surface-container-high); color: var(--md-on-surface-variant);
+}
+.nav-toggles .theme-toggle { width: 48px; }
+.nav-toggles > .color-wrap .color-toggle { border-start-start-radius: 22px; border-end-start-radius: 22px; }
+.nav-toggles > .theme-toggle:last-child { border-start-end-radius: 22px; border-end-end-radius: 22px; }
+.nav-toggles > .is-giving > button { width: 100%; }
+@media (max-width: 640px) {
+  .nav { padding: 12px 16px; }
+  .color-menu { left: auto; inset-inline-end: 1rem; translate: none; transform-origin: top right; top: 4.2rem; }
+}
+
+/* ---------- Press ---------- */
+/* a button that widens in its group does not swell as well */
+.in-group.is-pressed, .in-group:active { --press: 1; }
+.is-giving { min-width: 0 !important; overflow: hidden; transition: width .35s var(--spring-fast), border-radius .35s var(--spring-fast), background-color .2s var(--effects) !important; }
+.dl-option, .dl-rec, .rel-asset, .rel-plat-sum { --press: 1.015; } /* full-width rows: a hint is enough */
+.color-sw { --press: 1.15; }
+.color-sw:active { transform: scale(var(--press)); }
+.gh-stats .gh-stat:active, .gh-stats .gh-stat.is-pressed { border-radius: var(--r-press) !important; transform: scale(var(--press, 1.04)); }
+
+/* ---------- Filters: a connected group, the picked one a full pill (M3FilterGroup) ---------- */
+.rel-filter { gap: 2px !important; }
+.rel-filter .rel-filter-btn:not(.cm-tr-btn), .color-modes button {
+  min-height: 40px; padding: 0 18px; border-radius: 8px; font-size: .9rem; font-weight: 700;
+  background: var(--md-secondary-container); color: var(--md-on-secondary-container);
+}
+.rel-filter .rel-filter-btn:not(.cm-tr-btn):first-child { border-start-start-radius: 20px; border-end-start-radius: 20px; }
+.rel-filter .rel-filter-btn:not(.cm-tr-btn):last-child { border-start-end-radius: 20px; border-end-end-radius: 20px; }
+.rel-filter .rel-filter-btn.is-active:not(.cm-tr-btn), .rel-filter .rel-filter-btn.is-active:not(.cm-tr-btn):hover,
+.color-modes button.is-active { border-radius: 20px; background: var(--md-primary); color: var(--md-on-primary); }
+/* the accent colour and the pill already tell which one is picked: no check mark, as in the app */
+.rel-filter .rel-filter-btn:not(.cm-tr-btn)::before, .color-modes button::before { content: none; }
+.color-modes { gap: 2px; }
+
+/* ---------- Page headers ---------- */
+.project-page-header:not(.home *) { padding-top: 7.5rem; padding-bottom: 2.5rem; }
+@media (max-width: 1179px) { .project-page-header:not(.home *) { padding-top: 5.5rem; } }
+.project-page-header + section { padding-top: 1.5rem; }
+
+/* ---------- From one page to another, and from one colour to another (js/page-transition.js) ---------- */
+@view-transition { navigation: auto; }
+html.from-site .project-page-header :is(.reveal, .reveal-fade) { opacity: 1; transform: none; transition: none; }
+/* tabs of the app: 24 px slide and fade, 340 ms */
+html:is(.vt-forward, .vt-back)::view-transition-old(root) { animation: tab-out .15s cubic-bezier(.42, 0, 1, 1) both; }
+html:is(.vt-forward, .vt-back)::view-transition-new(root) { animation: tab-in .34s cubic-bezier(.05, .7, .1, 1) both; }
+html.vt-forward { --slide: 24px; }
+html.vt-back { --slide: -24px; }
+@keyframes tab-out { to { opacity: 0; transform: translateX(calc(var(--slide) * -.66)); } }
+@keyframes tab-in { from { opacity: 0; transform: translateX(var(--slide)) scale(.98); } }
+::view-transition-group(tabbar), ::view-transition-group(tab-open) { animation-duration: .5s; animation-timing-function: var(--spring-default); }
+/* colours: a plain cross-fade */
+html.vt-soft::view-transition-group(*), html.vt-soft::view-transition-old(*), html.vt-soft::view-transition-new(*) { animation-duration: .45s; animation-timing-function: ease; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

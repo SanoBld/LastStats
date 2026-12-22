@@ -1,8 +1,9 @@
-// Plays showcase videos only while visible. Reduced motion: no autoplay, show controls.
+// Plays showcase videos only while visible (they are not downloaded before). Reduced motion or data saver: no autoplay, show controls.
 (function () {
   const vids = Array.from(document.querySelectorAll('video.showcase-video'));
   if (!vids.length) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const saver = navigator.connection && navigator.connection.saveData;
+  if (saver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     vids.forEach((v) => { v.removeAttribute('autoplay'); v.pause(); v.controls = true; });
     return;
   }

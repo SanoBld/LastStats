@@ -38,15 +38,14 @@
   const st = document.createElement('style');
   document.head.appendChild(st);
 
-  // Logo follows the accent hue: the coloured logo whose hue is closest to the chosen color.
+  // The logo follows the accent hue: it takes the gradient of the app icon whose hue is closest.
   const LOGOS = {"google":0,"google_rose":353,"google_orange":33,"google_yellow":38,"google_lime":113,"google_green":145,"google_turquoise":173,"google_cyan":193,"google_blue":223,"google_violet":273,"google_magenta":313};
   // Colours of each logo's gradient (top, middle and bottom of the tall bar, end of the right bar):
-  // the big title of the home page is painted with them, so both look the same
+  // js/logo.js paints the animated logo with them
   const LOGO_COLORS = {"google":["#fe7c8d","#ee5b57","#d27957","#ffba2f"],"google_rose":["#ff7e99","#fa576d","#f29287","#e3b48c"],"google_orange":["#ffb97e","#faae57","#f2d987","#d8e38c"],"google_yellow":["#ffd857","#ffba31","#ff9823","#ff9700"],"google_lime":["#9aff7e","#6dfa57","#87f292","#8ce3b3"],"google_green":["#6ad398","#39b969","#65b573","#acc94a"],"google_turquoise":["#7effe4","#57fae4","#87e7f2","#8cbbe3"],"google_cyan":["#7ef0ff","#57d9fa","#87c3f2","#8c9fe3"],"google_blue":["#7eafff","#5788fa","#878ef2","#a58ce3"],"google_violet":["#b97eff","#ae57fa","#d987f2","#e38cd9"],"google_magenta":["#ff7eef","#fa57d9","#f287c3","#e38c9e"]};
   function setLogo(hue) {
     let best = 'google_blue', bd = 999;
     for (const k in LOGOS) { const d = Math.abs(LOGOS[k] - hue), dd = Math.min(d, 360 - d); if (dd < bd) { bd = dd; best = k; } }
-    document.querySelectorAll('img.app-logo').forEach((im) => { const s = 'assets/img/logo/' + best + '.png'; if (im.getAttribute('src') !== s) im.setAttribute('src', s); if (im.parentElement) im.parentElement.style.setProperty('--logo-src', 'url("' + im.src + '")'); });
     (LOGO_COLORS[best] || []).forEach((c, i) => document.documentElement.style.setProperty('--logo-c' + (i + 1), c));
   }
 
@@ -63,6 +62,7 @@
     return o;
   }
   const swatch = (h) => scheme(h, 'mono', false).primary;
+  const HUES = [0, 28, 52, 140, 175, 197, 230, 265, 320]; // the ready-made colours
 
   // Each style gets its own character on every page of the site. The schemes above are the app's,
   // but the site draws most of its surfaces with the neutral and secondary roles, which barely move
@@ -119,16 +119,14 @@
   new MutationObserver(syncBar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   apply(hue);
   // ---------- color picker (built once the nav exists) ----------
-  const T = {};
   const t = (k, fb) => (window.i18n && window.i18n.t(k) !== k ? window.i18n.t(k) : fb);
+
+  const STYLE_NAMES = { mono: 'Tone on tone', tinted: 'Immersive', vivid: 'Vivid', classic: 'Classic', expressive: 'Expressive' };
+  const styleName = (m) => t('color.style_' + m, STYLE_NAMES[m]);
 
   function build() {
     const toggles = document.querySelector('.nav-toggles');
     if (!toggles) return;
-    // help button moves to the right cluster, first position
-    const help = document.querySelector('.nav > .nav-logo');
-    if (help) toggles.insertBefore(help, toggles.firstChild);
-
     const wrap = document.createElement('div');
     wrap.className = 'color-wrap';
     wrap.innerHTML =
@@ -154,11 +152,11 @@
     chk.checked = read(localStorage, KEY) !== null;
     chk.checked = chk.checked || rdMode(localStorage) !== null || rdFlag(localStorage) !== null;
 
-    [0, 28, 52, 140, 175, 197, 230, 265, 320].forEach((h) => {
+    HUES.forEach((h) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'color-sw'; b.dataset.h = h;
       b.style.background = swatch(h);
-      b.addEventListener('click', () => set(h));
+      b.addEventListener('click', () => softSwap(() => set(h)));
       sw.appendChild(b);
     });
 
@@ -167,6 +165,7 @@
       rand.classList.toggle('is-active', randomOn); rand.setAttribute('aria-pressed', randomOn);
       range.style.setProperty('--thumb', swatch(hue));
       wrap.querySelectorAll('.color-modes button').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
+      document.dispatchEvent(new Event('accentchange'));
     }
     function persist() {
       try {
@@ -184,17 +183,25 @@
       btn.setAttribute('aria-label', t('color.pick', 'Color')); btn.title = t('color.pick', 'Color');
       wrap.querySelector('.color-save-label').textContent = t('color.save', 'Remember on this browser');
       rand.textContent = t('color.random', 'Random');
-      const names = { mono: 'Tone on tone', tinted: 'Immersive', vivid: 'Vivid', classic: 'Classic', expressive: 'Expressive' };
       wrap.querySelector('.color-modes-title').textContent = t('color.style', 'Style');
-      STYLES.forEach((m) => { wrap.querySelector('[data-m=' + m + ']').textContent = t('color.style_' + m, names[m]); });
+      STYLES.forEach((m) => { wrap.querySelector('[data-m=' + m + ']').textContent = styleName(m); });
     }
 
-    wrap.querySelectorAll('.color-modes button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m; apply(hue); persist(); marks(); }));
+    const setStyle = (m) => softSwap(() => { mode = m; apply(hue); persist(); marks(); });
+    wrap.querySelectorAll('.color-modes button').forEach((b) => b.addEventListener('click', () => setStyle(b.dataset.m)));
+    // same choices for the colour block of the home page (js/home.js)
+    window.LSAccent = {
+      hues: HUES, styles: STYLES, swatch, styleName,
+      label: () => t('color.pick', 'Color'),
+      current: () => ({ hue: randomOn ? null : hue, style: mode }),
+      pick: (h) => softSwap(() => set(h)),
+      pickStyle: setStyle,
+    };
     range.addEventListener('input', () => set(range.value));
     chk.addEventListener('change', persist);
     rand.addEventListener('click', () => {
       randomOn = !randomOn;
-      if (randomOn) set(rnd(), true); else { persist(); marks(); }
+      if (randomOn) softSwap(() => set(rnd(), true)); else { persist(); marks(); }
     });
     btn.addEventListener('click', (e) => {
       e.stopPropagation();

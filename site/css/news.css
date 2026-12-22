@@ -1,7 +1,4 @@
-/* news page (news.html) + blue nav button. Reuses .rel-card, .rel-filter, .rel-badge */
-
-/* nav button: same shape as the other round buttons (.nav-logo), primary color */
-.nav-toggles .nav-news { background: var(--md-primary); color: var(--md-on-primary); }
+/* news page (news.html). Reuses .rel-card, .rel-filter, .rel-badge */
 
 /* grouped bubbles: big corners on the ends, small ones between (like the pushes list) */
 .nw-row { flex-direction: column; align-items: stretch; gap: 0; padding: 1rem 1.2rem; margin-bottom: 0; }
@@ -42,17 +39,5 @@
   .nw-row { padding: .9rem 1rem; }
   .nw-title { font-size: 1rem; flex-basis: 60%; }
 }
-/* small phones: five nav buttons must fit */
-@media (max-width: 480px) {
-  .nav-toggles { gap: .25rem; }
-  .nav-toggles .nav-logo { width: 40px; height: 40px; }
-}
 .nw-body ol { margin: 0 0 .5rem; padding-left: 1.5rem; }
 .nw-body blockquote { margin: 0 0 .5rem; padding: .2rem .9rem; border-left: 3px solid currentColor; opacity: .8; }
-/* very small phones: six nav buttons on the pages other than home */
-@media (max-width: 380px) {
-  .nav { padding-left: .5rem; padding-right: .5rem; }
-  .nav-toggles { gap: .2rem; }
-  .nav-toggles .nav-logo, .nav-toggles .theme-toggle { width: 38px; height: 38px; }
-  .nav-toggles .lang-toggle { padding-left: .6rem; padding-right: .6rem; }
-}

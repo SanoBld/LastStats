@@ -1,5 +1,5 @@
 """
-Turns raw phone screenshots into the framed 1080 x 1920 pictures of the site and the README.
+Turns raw phone screenshots into the pictures of the site (screen only) and of the README (framed).
 
     python tools/site-shots/frame.py RAW_FOLDER
 
@@ -8,15 +8,12 @@ picture they replace: dashboard.png, weekly_recap.png, charts.png, rankings.png,
 discover.png, artist_detail.png, album_view.png, album_light.png, flip_card.png, achievements.png,
 profile.png. Any other name works too (it is just added).
 
-Screenshots that are already framed (a phone mock-up on a backdrop, 1080 x 1920) do not need this
-tool: convert them to .webp at that size and drop them in the folders below.
-
 For each one it writes
-    site/assets/img/projects/laststats/<name>.webp          (showcase, hero)
-    site/assets/img/projects/laststats/gallery/<name>.webp  (gallery)
-    docs/screenshots/<name>.png                             (README)
+    site/assets/img/projects/laststats/<name>.webp   740 x 1656, the screen alone with
+                                                     transparent corners: the site draws the phone
+    docs/screenshots/<name>.png                      1080 x 1920, in a phone, for the README
 
-The phone sits on a soft backdrop made from the screenshot's own colours (as Material You does
+In the README pictures the phone sits on a soft backdrop made from the screenshot's own colours (as Material You does
 with a wallpaper), in a rounded frame like the current pictures. Needs Pillow: pip install pillow
 """
 import sys
@@ -30,6 +27,7 @@ PHONE_W = 780            # width of the phone in the picture
 BEZEL = 16               # frame around the screen
 SCREEN_R = 78            # corner radius of the screen
 SHADOW = 60
+SITE_W, SITE_H, SITE_R = 740, 1656, 76  # picture of the site (same ratio as --screen in css/home.css)
 
 
 def rounded_mask(size, r):
@@ -79,6 +77,16 @@ def frame(path: Path) -> Image.Image:
     return out
 
 
+def screen_only(path: Path) -> Image.Image:
+    shot = Image.open(path).convert("RGB")
+    h = round(shot.height * SITE_W / shot.width)
+    shot = shot.resize((SITE_W, h), Image.LANCZOS)
+    out = Image.new("RGB", (SITE_W, SITE_H))
+    out.paste(shot, (0, 0))  # a taller screen loses its bottom
+    out.putalpha(rounded_mask(out.size, SITE_R))
+    return out
+
+
 def main():
     if len(sys.argv) != 2:
         print(__doc__)
@@ -89,13 +97,12 @@ def main():
         print("No screenshot in", src)
         sys.exit(1)
     site = ROOT / "site/assets/img/projects/laststats"
-    (site / "gallery").mkdir(parents=True, exist_ok=True)
+    site.mkdir(parents=True, exist_ok=True)
     (ROOT / "docs/screenshots").mkdir(parents=True, exist_ok=True)
     for p in shots:
         img = frame(p)
         name = p.stem
-        img.save(site / f"{name}.webp", "WEBP", quality=82, method=6)
-        img.save(site / "gallery" / f"{name}.webp", "WEBP", quality=82, method=6)
+        screen_only(p).save(site / f"{name}.webp", "WEBP", quality=82, method=6)
         img.save(ROOT / "docs/screenshots" / f"{name}.png", optimize=True)
         print("framed", name)
 

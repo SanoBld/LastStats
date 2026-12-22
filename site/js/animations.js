@@ -43,8 +43,10 @@
     });
   }
 
+  // coming from another page of the site, the page slides in whole (page-transition.js): no entrance on top
+  var fromSite = R.classList.contains('from-site');
   var titles = document.querySelectorAll('.project-page-header h1, .project-page-title');
-  gsap.set(titles, { visibility: 'hidden' });
+  if (!fromSite) gsap.set(titles, { visibility: 'hidden' });
 
   function splitTitle(h, delay) {
     // The home title is painted with the logo gradient (clipped to its text): split letters lose
@@ -70,18 +72,20 @@
       ScrollTrigger.batch(sel, { start: 'top 92%', once: true, onEnter: function (els) { rise(els, o); } });
     };
 
-    // Nav: slides down gently
-    gsap.from('.nav', { yPercent: -60, opacity: 0, duration: .7, ease: SOFT, clearProps: 'transform,opacity' });
+    if (!fromSite) {
+      // Bars: they fade in where they are
+      fade(q('.nav, .tabbar'), { stagger: 0 });
 
-    // Hero: logo > title > text > chips > buttons (each role has its own direction)
-    var t = .1;
-    rise(q('.project-logo'), { y: 0, scale: .88, ease: SPRING, duration: .8, delay: t });
-    fade(q('.back-link'), { delay: t });
-    titles.forEach(function (h) { splitTitle(h, t + .1); });
-    rise(q('.project-page-desc'), { delay: t + .4, y: 12 });
-    fade(q('.feature-chips span, .project-tags span'), { delay: t + .5, stagger: .03 });
-    rise(q('.project-actions'), { delay: t + .6, y: 14 }); // CTA row comes from below
-    rise(q('.gh-stats'), { delay: t + .7, y: 10 });
+      // Hero: logo > title > text > chips > buttons (each role has its own direction)
+      var t = .1;
+      rise(q('.project-logo'), { y: 0, scale: .88, ease: SPRING, duration: .8, delay: t });
+      fade(q('.back-link'), { delay: t });
+      titles.forEach(function (h) { splitTitle(h, t + .1); });
+      rise(q('.project-page-desc'), { delay: t + .4, y: 12 });
+      fade(q('.feature-chips span, .project-tags span'), { delay: t + .5, stagger: .03 });
+      rise(q('.project-actions'), { delay: t + .6, y: 14 }); // CTA row comes from below
+      rise(q('.gh-stats'), { delay: t + .7, y: 10 });
+    }
 
     // Hero background: very light parallax
     var hdr = q('.project-page-header')[0];
