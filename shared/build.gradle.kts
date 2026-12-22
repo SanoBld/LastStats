@@ -195,6 +195,11 @@ dependencies {
     add("kspDesktop", libs.androidx.room.compiler)
     add("kspIosArm64", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
+
+    // Media3 brings an older Guava with a known security problem: ask for the fixed one.
+    constraints {
+        add("androidMainImplementation", libs.guava)
+    }
 }
 
 compose.resources {
