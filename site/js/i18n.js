@@ -237,7 +237,7 @@
     onChange(fn) { listeners.push(fn); },
   };
 
-  document.addEventListener('DOMContentLoaded', () => {
+  onPage(() => {
     document.querySelectorAll('.lang-toggle').forEach(buildMenu);
     applyStatic();
     document.addEventListener('click', closeMenus);

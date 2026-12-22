@@ -49,7 +49,7 @@
     (LOGO_COLORS[best] || []).forEach((c, i) => document.documentElement.style.setProperty('--logo-c' + (i + 1), c));
   }
 
-  document.addEventListener('DOMContentLoaded', () => setLogo(hue));
+  onPage(() => setLogo(hue));
 
   const P = window.LS_PALETTE;
   // Scheme of a hue for the current style: the nearest of the generated ones (every 10 degrees)
@@ -217,5 +217,5 @@
     labels(); marks();
     if (window.i18n && window.i18n.onChange) window.i18n.onChange(labels);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  onPage(build);
 })();

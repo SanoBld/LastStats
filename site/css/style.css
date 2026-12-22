@@ -89,7 +89,7 @@ html:lang(ko) { --font-intl: 'Noto Sans', 'Noto Sans KR', 'Noto Sans JP', 'Noto 
 
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 ::selection { background: var(--md-primary-container); color: var(--md-on-primary-container); }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scrollbar-gutter: stable; } /* the page does not shift when the viewer or a dialog locks its scroll */
 
 body {
   background: var(--md-background);

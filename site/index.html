@@ -6,10 +6,11 @@
 <title>LastStats</title>
 <meta name="description" content="LastStats. Vos statistiques Last.fm et ListenBrainz, magnifiquement mises en scène, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#10617D">
+<script src="js/page-transition.js"></script>
 <script src="js/palette-data.js"></script>
 <script src="js/palette.js"></script>
-<script src="js/page-transition.js"></script>
 <script>(function(d){var r=d.documentElement;if(r.classList.contains('from-site')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;r.classList.add('pre-anim','gsap-on');try{if(!localStorage.getItem('ls_intro'))r.classList.add('show-loader')}catch(e){}setTimeout(function(){r.classList.remove('pre-anim','show-loader')},6000)})(document)</script>
+<link rel="preload" href="assets/fonts/material-symbols-rounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/GoogleSansFlex-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/GoogleSansFlex-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/GoogleSansFlex-Headline.woff2" as="font" type="font/woff2" crossorigin>
@@ -97,9 +98,9 @@
 
       <!-- three real screens fanned out, the middle one in front; the right one plays the Wrapped -->
       <div class="hero-phones" role="img" aria-label="Aperçu de l'app" data-i18n-aria="index.hero_phones_label">
-        <img class="hero-phone is-left" src="assets/img/projects/laststats/charts.webp" alt="" width="740" height="1656" decoding="async" fetchpriority="low">
-        <img class="hero-phone is-center" src="assets/img/projects/laststats/dashboard.webp" alt="" width="740" height="1656" decoding="async">
-        <video class="hero-phone is-right showcase-video" src="assets/video/wrapped.mp4" poster="assets/video/wrapped.webp" width="436" height="930" muted loop playsinline preload="none"></video>
+        <img class="hero-phone is-left" src="assets/img/projects/laststats/charts.webp" alt="" width="740" height="1656" decoding="sync">
+        <img class="hero-phone is-center" src="assets/img/projects/laststats/dashboard.webp" alt="" width="740" height="1656" decoding="sync">
+        <span class="clip hero-phone is-right"><img src="assets/video/wrapped.webp" alt="" width="540" height="1208" decoding="sync"><video class="showcase-video" src="assets/video/wrapped.mp4" poster="assets/video/wrapped.webp" width="540" height="1208" muted loop playsinline preload="none"></video></span>
       </div>
     </div>
   </section>
@@ -108,8 +109,8 @@
   <section class="film-section">
     <div class="film-card reveal">
       <div class="film-text">
-        <h2 data-i18n="index.film_title">L'app en moins d'une minute</h2>
-        <p data-i18n="index.film_text">Du tableau de bord au Wrapped, tout LastStats en 51 secondes. Avec le son, c'est mieux.</p>
+        <h2 data-i18n="index.film_title">L'app en une minute et demie</h2>
+        <p data-i18n="index.film_text">Du tableau de bord au Wrapped, tout LastStats en musique et en 1 min 28. Avec le son, c'est mieux.</p>
       </div>
       <div class="film" id="film" data-src="assets/video/film.mp4">
         <img src="assets/video/film.webp" alt="" width="1600" height="900" loading="lazy" decoding="async">
@@ -137,7 +138,7 @@
           <h3 data-i18n="index.your_stats_as_real_charts">Vos stats en vrais graphiques</h3>
           <p data-i18n="index.your_scrobbles_by_month_your">Vos scrobbles par mois, votre progression sur l'année, votre meilleur mois : des graphiques clairs et élégants, sur la période de votre choix, de 7 jours à toujours.</p>
         </div>
-        <div class="showcase-media lightbox-trigger"><video class="showcase-video" src="assets/video/charts.mp4" poster="assets/video/charts.webp" width="1100" height="430" muted loop playsinline preload="none" aria-hidden="true"></video></div>
+        <div class="showcase-media lightbox-trigger"><span class="clip"><img src="assets/video/charts.webp" alt="" width="1100" height="482" loading="lazy" decoding="async"><video class="showcase-video" src="assets/video/charts.mp4" poster="assets/video/charts.webp" width="1100" height="482" muted loop playsinline preload="none" aria-hidden="true"></video></span></div>
       </article>
 
       <article class="showcase-row tone-b">
@@ -145,7 +146,7 @@
           <h3 data-i18n="index.wrapped_title">Votre année en musique</h3>
           <p data-i18n="index.wrapped_text">Le Wrapped de toutes vos écoutes : vos titres, vos artistes, vos albums et votre pépite cachée, en affiches animées à revivre et à partager.</p>
         </div>
-        <div class="showcase-media lightbox-trigger"><video class="showcase-video" src="assets/video/wrapped.mp4" poster="assets/video/wrapped.webp" width="436" height="930" muted loop playsinline preload="none" aria-hidden="true"></video></div>
+        <div class="showcase-media lightbox-trigger"><span class="clip"><img src="assets/video/wrapped.webp" alt="" width="540" height="1208" loading="lazy" decoding="async"><video class="showcase-video" src="assets/video/wrapped.mp4" poster="assets/video/wrapped.webp" width="540" height="1208" muted loop playsinline preload="none" aria-hidden="true"></video></span></div>
       </article>
 
       <article class="showcase-row tone-c">
@@ -169,7 +170,7 @@
           <h3 data-i18n="index.rankings_by_period">Classements par période</h3>
           <p data-i18n="index.the_podium_of_your_favorite">Le podium de vos artistes, albums et titres préférés, avec la liste complète juste en dessous. Un tap suffit pour changer de période.</p>
         </div>
-        <div class="showcase-media lightbox-trigger"><img decoding="async" src="assets/img/projects/laststats/rankings.webp" alt="Classements LastStats" width="740" height="1656" loading="lazy"></div>
+        <div class="showcase-media is-tall lightbox-trigger"><span class="clip"><img src="assets/video/rankings.webp" alt="" width="540" height="1208" loading="lazy" decoding="async"><video class="showcase-video" src="assets/video/rankings.mp4" poster="assets/video/rankings.webp" width="540" height="1208" muted loop playsinline preload="none" aria-hidden="true"></video></span></div>
       </article>
 
       <article class="showcase-row tone-c is-colors" id="colors-live">
@@ -188,7 +189,7 @@
           <h3 data-i18n="index.video_artist_title">Des pages artiste animées</h3>
           <p data-i18n="index.video_artist_text">L'image de l'artiste s'anime en en-tête et les couleurs de la page s'accordent à elle, avec vos stats, ses tags et sa biographie juste en dessous.</p>
         </div>
-        <div class="showcase-media lightbox-trigger"><video class="showcase-video" src="assets/video/artist_page.mp4" poster="assets/video/artist_page.jpg" width="540" height="1150" muted loop playsinline preload="none" aria-hidden="true"></video></div>
+        <div class="showcase-media lightbox-trigger"><span class="clip"><img src="assets/video/artist_page.webp" alt="" width="540" height="1208" loading="lazy" decoding="async"><video class="showcase-video" src="assets/video/artist_page.mp4" poster="assets/video/artist_page.webp" width="540" height="1208" muted loop playsinline preload="none" aria-hidden="true"></video></span></div>
       </article>
 
       <article class="showcase-row tone-a">
@@ -220,7 +221,7 @@
           <h3 data-i18n="index.video_track_title">Des pages titre vivantes</h3>
           <p data-i18n="index.video_track_text">Chaque titre a sa propre page : visuel animé, auditeurs, écoutes totales, vos écoutes et classement, avec un bouton favori et la lecture juste en dessous.</p>
         </div>
-        <div class="showcase-media lightbox-trigger"><video class="showcase-video" src="assets/video/track_page.mp4" poster="assets/video/track_page.jpg" width="540" height="1206" muted loop playsinline preload="none" aria-hidden="true"></video></div>
+        <div class="showcase-media lightbox-trigger"><span class="clip"><img src="assets/video/track_page.webp" alt="" width="540" height="1208" loading="lazy" decoding="async"><video class="showcase-video" src="assets/video/track_page.mp4" poster="assets/video/track_page.webp" width="540" height="1208" muted loop playsinline preload="none" aria-hidden="true"></video></span></div>
       </article>
 
       <article class="showcase-row tone-b">
@@ -228,7 +229,7 @@
           <h3 data-i18n="index.cover_art_as_a_3d">La pochette en carte 3D</h3>
           <p data-i18n="index.a_touch_of_refinement_the">Une touche de raffinement : la pochette se retourne en 3D d'un simple tap, comme une véritable carte, pour révéler ses informations au dos.</p>
         </div>
-        <div class="showcase-media lightbox-trigger"><img decoding="async" src="assets/img/projects/laststats/flip_card.webp" alt="Carte 3D pochette LastStats" width="740" height="1656" loading="lazy"></div>
+        <div class="showcase-media lightbox-trigger"><span class="clip"><img src="assets/video/flip_card.webp" alt="" width="540" height="1208" loading="lazy" decoding="async"><video class="showcase-video" src="assets/video/flip_card.mp4" poster="assets/video/flip_card.webp" width="540" height="1208" muted loop playsinline preload="none" aria-hidden="true"></video></span></div>
       </article>
 
       <article class="showcase-row tone-c">
@@ -236,7 +237,7 @@
           <h3 data-i18n="index.animated_artwork_title">Des pochettes qui s'animent</h3>
           <p data-i18n="index.animated_artwork_text">Quand une pochette est animée, elle prend vie en plein écran dans sa carte 3D, avec un bouton pause et le partage en un tap.</p>
         </div>
-        <div class="showcase-media lightbox-trigger"><img decoding="async" src="assets/img/projects/laststats/album_view.webp" alt="Pochette animée LastStats" width="740" height="1656" loading="lazy"></div>
+        <div class="showcase-media lightbox-trigger"><span class="clip"><img src="assets/video/animated_cover.webp" alt="" width="540" height="1208" loading="lazy" decoding="async"><video class="showcase-video" src="assets/video/animated_cover.mp4" poster="assets/video/animated_cover.webp" width="540" height="1208" muted loop playsinline preload="none" aria-hidden="true"></video></span></div>
       </article>
 
       <article class="showcase-row tone-b">
@@ -265,6 +266,7 @@
         <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/charts.webp" alt="Graphiques LastStats" loading="lazy" decoding="async" draggable="false" width="740" height="1656"></figure>
         <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/rankings.webp" alt="Classements LastStats" loading="lazy" decoding="async" draggable="false" width="740" height="1656"></figure>
         <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/history.webp" alt="Historique LastStats" loading="lazy" decoding="async" draggable="false" width="740" height="1656"></figure>
+        <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/history_stats.webp" alt="Statistiques de l'historique LastStats" loading="lazy" decoding="async" draggable="false" width="740" height="1656"></figure>
         <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/discover.webp" alt="Découvertes et tendances LastStats" loading="lazy" decoding="async" draggable="false" width="740" height="1656"></figure>
         <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/artist_detail.webp" alt="Page d'un titre dans LastStats" loading="lazy" decoding="async" draggable="false" width="740" height="1656"></figure>
         <figure class="m3-carousel-item lightbox-trigger"><img src="assets/img/projects/laststats/album_view.webp" alt="Pochette en plein écran LastStats" loading="lazy" decoding="async" draggable="false" width="740" height="1656"></figure>
@@ -337,5 +339,7 @@
   <script src="js/gh-data.js"></script>
   <script src="js/download-modal.js"></script>
   <script src="js/github-stats.js" data-repo="SanoBld/LastStats"></script>
+  <script src="js/page-ready.js"></script>
+  <i id="page-end" hidden></i>
 </body>
 </html>

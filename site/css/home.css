@@ -36,6 +36,13 @@
 .logo-live.is-pressed { transform: scale(1.06); border-radius: 50%; }
 .logo-live:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 3px; }
 
+/* a clip: its first frame as a picture, the video on top once it really plays (no blank frame in between) */
+.clip { position: relative; display: block; overflow: hidden; }
+.clip > img { display: block; width: 100%; height: auto; }
+.clip > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.clip > video.is-on { opacity: 1; }
+.clip.hero-phone > img { height: 100%; object-fit: cover; }
+
 .hero-phones { position: relative; height: clamp(430px, 44vw, 600px); pointer-events: none; }
 .hero-phone {
   position: absolute; bottom: 0; left: 50%; height: 100%; width: auto; aspect-ratio: var(--screen); max-width: none;
@@ -127,7 +134,8 @@ html.from-site .hero-phone { animation: none; }
   box-shadow: 0 0 0 1px rgb(255 255 255 / .14), 0 -6px 30px -14px rgb(0 0 0 / .5); cursor: zoom-in;
   transition: transform .5s var(--spring-default);
 }
-.showcase-media img, .showcase-media video { display: block; width: 100%; height: auto; }
+.showcase-media.is-tall { height: calc(440px + var(--overhang)); }
+.showcase-media img { display: block; width: 100%; height: auto; }
 .home .showcase-media:active { transform: scale(1.02); border-radius: 34px 34px 0 0; }
 @media (hover: hover) and (pointer: fine) { .home .showcase-media:hover { transform: translateY(-10px); border-radius: 34px 34px 0 0; } }
 

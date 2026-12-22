@@ -241,7 +241,7 @@
   });
   window.addEventListener('popstate', () => render(false));
 
-  document.addEventListener('DOMContentLoaded', () => {
+  onPage(() => {
     buildHub();
     render(false);
   });

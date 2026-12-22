@@ -103,6 +103,5 @@
 
   window.Smooth = { show, hide, toggle };
   const init = () => { watch(); details(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  onPage(init);
 })();

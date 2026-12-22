@@ -116,14 +116,21 @@
 @view-transition { navigation: auto; }
 html.from-site .project-page-header :is(.reveal, .reveal-fade) { opacity: 1; transform: none; transition: none; }
 /* tabs of the app: 24 px slide and fade, 340 ms */
-html:is(.vt-forward, .vt-back)::view-transition-old(root) { animation: tab-out .15s cubic-bezier(.42, 0, 1, 1) both; }
-html:is(.vt-forward, .vt-back)::view-transition-new(root) { animation: tab-in .34s cubic-bezier(.05, .7, .1, 1) both; }
+/* the old page stays whole underneath and the new one fades in above it: with both fading, the
+   light dipped for an instant, which looked like a blink */
+::view-transition { background: var(--md-background); }
+html:is(.vt-forward, .vt-back)::view-transition-image-pair(root) { isolation: auto; }
+html:is(.vt-forward, .vt-back)::view-transition-old(root) { animation: tab-out .34s linear both; mix-blend-mode: normal; }
+html:is(.vt-forward, .vt-back)::view-transition-new(root) { animation: tab-in .34s cubic-bezier(.05, .7, .1, 1) both; mix-blend-mode: normal; }
 html.vt-forward { --slide: 24px; }
 html.vt-back { --slide: -24px; }
-@keyframes tab-out { to { opacity: 0; transform: translateX(calc(var(--slide) * -.66)); } }
-@keyframes tab-in { from { opacity: 0; transform: translateX(var(--slide)) scale(.98); } }
+@keyframes tab-out { from, to { opacity: 1; } }
+@keyframes tab-in { from { opacity: 0; transform: translateX(var(--slide)); } }
+html.page-wait body { visibility: hidden; }
 ::view-transition-group(tabbar), ::view-transition-group(tab-open) { animation-duration: .5s; animation-timing-function: var(--spring-default); }
 /* colours: a plain cross-fade */
+/* the new look is taken as a whole: no colour of its own still moving inside the picture */
+html.vt-soft *, html.vt-soft *::before, html.vt-soft *::after { transition: none !important; }
 html.vt-soft::view-transition-group(*), html.vt-soft::view-transition-old(*), html.vt-soft::view-transition-new(*) { animation-duration: .45s; animation-timing-function: ease; }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }

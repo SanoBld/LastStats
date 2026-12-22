@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  // The film (5 MB) is only downloaded when it is asked for; until then the page shows a picture of it.
+  // The film (6 MB) is only downloaded when it is asked for; until then the page shows a picture of it.
   const film = document.getElementById('film');
   const playBtn = document.getElementById('film-play');
   if (film && playBtn) {
@@ -62,5 +62,5 @@
     if (window.i18n) window.i18n.onChange(sync);
     sync();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  onPage(build);
 })();
