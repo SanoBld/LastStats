@@ -291,6 +291,7 @@ window.I18N.ja = {
   "legal.deezer_theaudiodb_musicbrainz_cover_art": "Deezer、TheAudioDB、MusicBrainz、Cover Art Archive、iTunes Search（Apple）、Wikipedia/Wikimedia、画像サーバー（Last.fm、Apple、Deezer など）：アーティスト、アルバム、曲の画像とメタデータのために使います。",
   "legal.listenbrainz_complementary_listening_data_where": "ListenBrainz：利用できる場合に、補足的な再生データを取得するために使います。",
   "legal.lyrics_lrclib": "LRCLIB（予備として lyrics.ovh）：歌詞を表示するために使います。曲名とアーティスト名、場合によってはアルバム名と曲の長さが送信されます。",
+  "legal.shazam_preview": "Shazam（Apple）：30秒の試聴が曲のどの部分かを調べ、歌詞を同期するために使います。試聴を再生したときにのみ、Deezer の公開試聴から端末上で計算したフィンガープリントを送信します。マイクは一切使用せず、録音も送信しません。",
   "legal.animated_apple_youtube": "Apple Music と YouTube Music：アーティスト、アルバム、曲のページに表示するアニメーションのポスターや短い動画ループを検索するために使います。",
   "legal.google_translate_app": "Google Translate（Google LLC）：翻訳ボタンをタップしたときに限り、アーティスト紹介文を翻訳するために使います。翻訳するテキストは、あなたの IP アドレスとともに Google に送信されます。",
   "legal.github_update_and_news_checks": "GitHub：アプリの更新の有無を確認し、お知らせを取得するために使います。",

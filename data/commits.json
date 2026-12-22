@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-22T13:37:41Z",
+  "updated": "2026-12-22T13:40:14Z",
   "commits": [
+    {
+      "sha": "fd99fd24afe4e95bbed267de92f52e74fe5a56af",
+      "message": "feat: Add PreviewLyrics, TopList, and TrackCreditsCard components\n\n- Implemented PreviewLyricsCard for displaying synchronized lyrics with animations.\n- Created TopList component to show a limited number of items with a \"show more\" functionality.\n- Developed TrackCreditsCard to display credits for tracks, including writers, producers, and sampled tracks.\n- Added tests for PosterInfo and PreviewLyrics functionalities to ensure correct parsing and behavior.\n- Introduced MetroChartData tests to validate chart data calculations.\n- Implemented platform-specific preview decoding for desktop and iOS.",
+      "date": "2026-12-22T13:39:15Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/fd99fd24afe4e95bbed267de92f52e74fe5a56af",
+      "tags": []
+    },
     {
       "sha": "138b87b22f1c1ecf85dd4bd205659d38a4807897",
       "message": "fix: Ajuster le mouvement parallax de l'image principale pour un défilement plus fluide",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/698f012f01124466378b2f9b91a7325eef934692",
-      "tags": []
-    },
-    {
-      "sha": "44b781382fcf36d3e0e49ecd1efc7142c05a7094",
-      "message": "feat: remplacement de TabBar par M3TabSwitch pour une meilleure intégration Material You et ajout de composants M3",
-      "date": "2026-10-12T20:24:07Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/44b781382fcf36d3e0e49ecd1efc7142c05a7094",
       "tags": []
     }
   ]

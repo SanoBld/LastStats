@@ -291,6 +291,7 @@ window.I18N.ar = {
   "legal.deezer_theaudiodb_musicbrainz_cover_art": "Deezer وTheAudioDB وMusicBrainz وCover Art Archive وiTunes Search (Apple) وWikipedia/Wikimedia وخوادم الصور (Last.fm وApple وDeezer وغيرها): للصور والبيانات الوصفية الخاصة بالفنانين والألبومات والمقطوعات.",
   "legal.listenbrainz_complementary_listening_data_where": "ListenBrainz: لبيانات استماع إضافية عند توفرها.",
   "legal.lyrics_lrclib": "LRCLIB (وlyrics.ovh كبديل): لعرض كلمات الأغاني. يتلقيان عنوان المقطوعة والفنان، وأحيانًا الألبوم والمدة.",
+  "legal.shazam_preview": "Shazam (Apple): لمعرفة أي جزء من الأغنية تشغّله المعاينة التي مدتها 30 ثانية ومزامنة الكلمات معها. يرسل التطبيق بصمة محسوبة على جهازك من معاينة Deezer العامة، فقط عند تشغيلها. لا يُستخدم الميكروفون أبدًا ولا يُرسل أي تسجيل.",
   "legal.animated_apple_youtube": "Apple Music وYouTube Music: للبحث عن ملصقات متحركة ومقاطع فيديو قصيرة متكررة لعرضها في صفحات الفنان والألبوم والمقطوعة.",
   "legal.google_translate_app": "Google Translate (Google LLC): لترجمة السير الذاتية، فقط عند الضغط على زر الترجمة. يُرسل النص المراد ترجمته حينها إلى Google مع عنوان IP الخاص بكم.",
   "legal.github_update_and_news_checks": "GitHub: للتحقق من وجود تحديث للتطبيق وجلب الأخبار.",

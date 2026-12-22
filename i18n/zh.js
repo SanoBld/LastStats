@@ -291,6 +291,7 @@ window.I18N.zh = {
   "legal.deezer_theaudiodb_musicbrainz_cover_art": "Deezer、TheAudioDB、MusicBrainz、Cover Art Archive、iTunes Search（Apple）、Wikipedia/Wikimedia 以及图片服务器（Last.fm、Apple、Deezer 等）：用于艺术家、专辑和曲目的图片与元数据。",
   "legal.listenbrainz_complementary_listening_data_where": "ListenBrainz：用于在可用时获取补充的收听数据。",
   "legal.lyrics_lrclib": "LRCLIB（以及作为备用的 lyrics.ovh）：用于显示歌词。它们会收到曲目标题和艺术家，有时还有专辑和时长。",
+  "legal.shazam_preview": "Shazam（Apple）：用于确定 30 秒试听片段对应歌曲的哪一部分，以便同步歌词。仅当您播放该试听时，应用才会发送在您的设备上根据 Deezer 公开试听计算出的指纹。绝不使用麦克风，也不会发送任何录音。",
   "legal.animated_apple_youtube": "Apple Music 和 YouTube Music：用于查找动态海报和短视频循环，显示在艺术家、专辑和曲目页面上。",
   "legal.google_translate_app": "Google Translate（Google LLC）：用于翻译简介，仅在您点击翻译按钮时进行。待翻译的文本会随后连同您的 IP 地址发送给 Google。",
   "legal.github_update_and_news_checks": "GitHub：用于检查应用是否有更新，并获取新闻。",

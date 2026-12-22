@@ -291,6 +291,7 @@ window.I18N.ru = {
   "legal.deezer_theaudiodb_musicbrainz_cover_art": "Deezer, TheAudioDB, MusicBrainz, Cover Art Archive, iTunes Search (Apple), Wikipedia/Wikimedia и серверы изображений (Last.fm, Apple, Deezer и др.): для изображений и метаданных исполнителей, альбомов и треков.",
   "legal.listenbrainz_complementary_listening_data_where": "ListenBrainz: для дополнительных данных о прослушиваниях, когда они доступны.",
   "legal.lyrics_lrclib": "LRCLIB (и lyrics.ovh как запасной вариант): чтобы показывать тексты песен. Они получают название трека и исполнителя, а иногда альбом и длительность.",
+  "legal.shazam_preview": "Shazam (Apple): чтобы определить, какую часть песни играет 30-секундный фрагмент, и синхронизировать текст. Приложение отправляет отпечаток, вычисленный на вашем устройстве из открытого фрагмента Deezer, только когда вы его включаете. Микрофон никогда не используется, записи не отправляются.",
   "legal.animated_apple_youtube": "Apple Music и YouTube Music: чтобы искать анимированные обложки и короткие видеопетли для страниц исполнителей, альбомов и треков.",
   "legal.google_translate_app": "Google Translate (Google LLC): чтобы переводить биографии, только когда вы нажимаете кнопку перевода. Текст для перевода при этом отправляется в Google вместе с вашим IP-адресом.",
   "legal.github_update_and_news_checks": "GitHub: чтобы проверять наличие обновлений приложения и получать новости.",
