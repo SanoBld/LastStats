@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-22T16:48:14Z",
+  "updated": "2026-12-22T16:49:21Z",
   "commits": [
+    {
+      "sha": "2cb40b13f4b6c1050e410db835fcb645b2f0b82d",
+      "message": "feat: Ajouter un workflow pour soumettre les dépendances Gradle à GitHub",
+      "date": "2026-12-22T16:48:29Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/2cb40b13f4b6c1050e410db835fcb645b2f0b82d",
+      "tags": []
+    },
     {
       "sha": "93a6ec362821b82f4eaef6aab2cd649ff04d646d",
       "message": "feat: Mettre à jour le GIF de présentation pour une meilleure illustration",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/8c037f5f3218d0107257dafc2d0c16a2a39bc3ae",
-      "tags": []
-    },
-    {
-      "sha": "3010699c286bc6f0f3c19d11e216e4e95686d0f4",
-      "message": "feat: amélioration des styles des boutons sur mobile pour conserver la forme connectée des éléments",
-      "date": "2026-10-13T11:12:25Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/3010699c286bc6f0f3c19d11e216e4e95686d0f4",
       "tags": []
     }
   ]
