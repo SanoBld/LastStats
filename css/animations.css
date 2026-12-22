@@ -1,5 +1,6 @@
 /* Pre-hide hero until GSAP starts (no "pop then animate"); removed by animations.js */
 html.pre-anim .nav,
+html.pre-anim .tabbar,
 html.pre-anim .project-logo,
 html.pre-anim .back-link,
 html.pre-anim .project-page-desc,
@@ -32,7 +33,7 @@ html.show-loader.loader-out::before, html.show-loader.loader-out::after { opacit
 @supports (content-visibility: auto) {
   .footer, .gallery-section, .project-card, section:not(:first-of-type) {
     content-visibility: auto;
-    contain-intrinsic-size: auto 600px;
+    contain-intrinsic-height: auto 600px;
   }
 }
 /* Smoother scrolling: the browser may use the GPU for animated layers only while they animate */

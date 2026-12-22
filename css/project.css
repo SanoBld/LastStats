@@ -114,39 +114,6 @@
 .about-app p { color: var(--md-on-surface-variant); font-size: 1.05rem; margin-bottom: 1rem; }
 .about-app p:last-child { margin-bottom: 0; }
 
-/* app walkthrough — real screenshot next to real text, alternating sides,
-   instead of a generic emoji-card grid or an auto-scrolling strip. */
-.showcase { display: flex; flex-direction: column; gap: 4.5rem; margin-bottom: 4rem; }
-.showcase-row { display: flex; align-items: center; gap: 3.5rem; }
-.showcase-row.from-right { flex-direction: row-reverse; }
-.showcase-media {
-  flex: 0 0 260px;
-  border-radius: var(--shape-lg);
-  overflow: hidden;
-  background: var(--md-surface-container-low);
-  transition: transform .35s var(--m3-emphasized-decel);
-}
-.showcase-media:hover { transform: translateY(-4px); }
-.showcase-media img { width: 100%; height: 100%; object-fit: cover; aspect-ratio: 9/16; display: block; }
-.showcase-media video { width: 100%; height: auto; aspect-ratio: 9/20; object-fit: cover; display: block; }
-.showcase-text { flex: 1; text-align: left; }
-.showcase-text h3 { font-family: var(--font-display); font-weight: 500; font-size: 1.4rem; margin-bottom: .7rem; color: var(--md-on-surface); }
-.showcase-text p { font-size: 1.02rem; line-height: 1.65; color: var(--md-on-surface-variant); }
-
-/* reveal but sliding in sideways instead of up, and from whichever side the
-   media sits on, so the story really feels like it's stepping in. */
-.reveal-x { opacity: 0; transition: opacity .7s var(--m3-emphasized-decel), transform .7s var(--m3-emphasized-decel); }
-.reveal-x.from-left { transform: translateX(-40px); }
-.reveal-x.from-right { transform: translateX(40px); }
-.reveal-x.in-view { opacity: 1; transform: translateX(0); }
-
-@media (max-width: 760px) {
-  .showcase-row, .showcase-row.from-right { flex-direction: column; }
-  .showcase-media { flex: 0 0 auto; width: 220px; margin: 0 auto; }
-  .showcase-text { text-align: center; }
-  .reveal-x.from-left, .reveal-x.from-right { transform: translateY(24px); }
-}
-
 /* feature list, small M3 chips grid to sum up main features */
 .feature-chips { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 2.5rem; justify-content: center; }
 .feature-chips span {
@@ -165,9 +132,6 @@
   font-size: clamp(1.5rem, 3.5vw, 2rem);
   margin-bottom: 1.5rem;
   color: var(--md-on-background);
-  /* sits above the progress rail so the two never visually overlap */
-  position: relative;
-  z-index: 2;
 }
 
 @media (max-width: 640px) {
@@ -175,12 +139,9 @@
   .about-app { text-align: left; }
 }
 
-/* clickable screenshots open the lightbox */
-.showcase-media.lightbox-trigger { cursor: zoom-in; }
-
 /* bottom gallery: Material 3 hero carousel. Items keep a fixed layout size
    (scroll-snap stays stable); js only adds transform/opacity falloff. */
-.m3-carousel { --item-w: min(64vw, 250px); --gap: 14px; position: relative; max-width: 780px; margin: 0 auto 1rem; }
+.m3-carousel { --item-w: min(58vw, 236px); --gap: 14px; position: relative; max-width: 780px; margin: 0 auto 1rem; }
 .m3-carousel-track {
   position: relative;
   display: flex;
@@ -200,7 +161,7 @@
 .m3-carousel-item {
   position: relative;
   flex: 0 0 var(--item-w);
-  aspect-ratio: 9 / 16;
+  aspect-ratio: 740 / 1656;
   margin: 0;
   border-radius: 28px;
   overflow: hidden;
@@ -230,7 +191,6 @@
               opacity .2s var(--effects), background-color .2s var(--effects);
 }
 @media (hover: hover) and (pointer: fine) { .m3-carousel-btn:hover:not(:disabled) { border-radius: 18px; } }
-.m3-carousel-btn:active:not(:disabled) { border-radius: var(--r-press); transform: scale(.92); transition-duration: .2s, .2s, .2s, .2s; }
 .m3-carousel-btn:disabled { opacity: .38; cursor: default; }
 .m3-carousel-btn:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
 
@@ -276,63 +236,3 @@
 /* nav hides on scroll down, comes back on scroll up */
 .nav { transition: transform .3s var(--m3-standard); }
 .nav.nav-hidden { transform: translateY(-120%); }
-
-/* ===== side scroll-progress rail ===== */
-.showcase-wrap { display: flex; align-items: flex-start; gap: 3.5rem; margin-top: 1rem; }
-.showcase-progress {
-  flex: 0 0 2px;
-  position: sticky;
-  /* sticks to the viewport top and reserves a full viewport of height, then
-     centers its content with flexbox instead of a translateY hack — that
-     hack rendered the rail past its own box, straight over the title above */
-  top: 0;
-  align-self: stretch;
-  height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.showcase-progress-inner {
-  position: relative;
-  width: 2px;
-  height: min(56vh, 480px);
-}
-.showcase { flex: 1; min-width: 0; }
-.showcase-progress-track,
-.showcase-progress-fill {
-  position: absolute;
-  left: 0; top: 0;
-  width: 2px;
-  border-radius: var(--shape-full);
-}
-.showcase-progress-track {
-  height: 100%;
-  background: repeating-linear-gradient(to bottom, var(--md-outline-variant) 0 4px, transparent 4px 10px);
-}
-.showcase-progress-fill {
-  height: 0%;
-  background: var(--md-primary);
-  transition: height .1s linear;
-}
-.showcase-progress-ticks { position: absolute; inset: 0; }
-.showcase-progress-ticks .tick {
-  position: absolute;
-  left: 50%;
-  width: 7px; height: 7px;
-  border-radius: 50%;
-  background: var(--md-surface-container-high);
-  border: 2px solid var(--md-outline-variant);
-  transform: translate(-50%, -50%);
-  transition: background .25s var(--m3-standard), border-color .25s var(--m3-standard), transform .25s var(--m3-standard);
-}
-.showcase-progress-ticks .tick.is-active {
-  background: var(--md-primary);
-  border-color: var(--md-primary);
-  transform: translate(-50%, -50%) scale(1.3);
-}
-/* only show the rail where there's actually room for it beside the 1200px
-   content column without touching anything */
-@media (max-width: 1350px) {
-  .showcase-wrap { display: block; }
-  .showcase-progress { display: none; }
-}

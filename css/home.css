@@ -1,0 +1,189 @@
+/* Home page (index.html): the hero, the film and the blocks. Colours come from the palette of the app. */
+
+.home { --block-r: 36px; --block-pad: clamp(1.25rem, 2.6vw, 2rem); --screen: 740 / 1656; }
+.home section { max-width: 1240px; }
+.home .project-page-header { max-width: none; padding: 5.5rem 2rem 2.5rem; }
+
+/* ---------- Hero: the words beside the phones, one above the other on small screens ---------- */
+.home .project-page-header > .hero-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 2rem; max-width: 1160px; margin-inline: auto; }
+.hero-copy { text-align: left; }
+.hero-copy > * { margin-inline: 0; }
+.home .project-page-desc { max-width: 34rem; font-size: 1.12rem; line-height: 1.6; margin-bottom: 1.6rem; }
+.home .project-actions { justify-content: flex-start; margin-bottom: 1.4rem; }
+.home .project-actions > * { min-height: 56px; padding-inline: 1.7rem; }
+.home .gh-stats { margin: 0 0 1.4rem; justify-content: flex-start; }
+.home .gh-stats .gh-stat { min-width: 8rem; padding: .85rem 1.25rem; }
+.home .feature-chips { margin: 0; justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+.home .feature-chips span { border-radius: var(--r-chip); min-height: 32px; padding: 0 .85rem; background: var(--md-surface-container-high); color: var(--md-on-surface-variant); }
+
+/* the name, wide and heavy as in the film */
+.project-page-title.brand-title {
+  font-size: clamp(3rem, 6.4vw, 5rem); font-weight: 850; font-stretch: 125%; font-variation-settings: 'ROND' 60;
+  letter-spacing: -.03em; line-height: 1; margin: 1.1rem 0 1rem;
+}
+
+/* the logo: four pills painted with the gradient of the app's icon in this colour (palette.js: --logo-c1..4) */
+.project-logo.logo-live {
+  width: 104px; height: 104px; margin-block: 0; padding: 0; border: 0; border-radius: 32px; cursor: pointer; box-shadow: none;
+  background: var(--md-primary-container);
+  transition: border-radius .5s var(--spring-default), transform .35s var(--spring-fast);
+}
+.logo-live svg { width: 92%; height: 92%; overflow: visible; }
+.logo-live rect { fill: url(#logo-paint); }
+.logo-1 { stop-color: var(--logo-c1, var(--md-primary)); } .logo-2 { stop-color: var(--logo-c2, var(--md-primary)); }
+.logo-3 { stop-color: var(--logo-c3, var(--md-primary)); } .logo-4 { stop-color: var(--logo-c4, var(--md-primary)); }
+[data-theme="light"] .project-logo.logo-live { background: var(--md-on-primary-container); } /* the pale gradients need a dark tile */
+.logo-live.is-pressed { transform: scale(1.06); border-radius: 50%; }
+.logo-live:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 3px; }
+
+/* a clip: its first frame as a picture, the video on top once it really plays (no blank frame in between) */
+.clip { position: relative; display: block; overflow: hidden; }
+.clip > img { display: block; width: 100%; height: auto; }
+.clip > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.clip > video.is-on { opacity: 1; }
+.clip.hero-phone > img { height: 100%; object-fit: cover; }
+
+.hero-phones { position: relative; height: clamp(430px, 44vw, 600px); pointer-events: none; }
+.hero-phone {
+  position: absolute; bottom: 0; left: 50%; height: 100%; width: auto; aspect-ratio: var(--screen); max-width: none;
+  object-fit: cover; border-radius: 34px; border: 5px solid #17171a; background: #000;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 24px 60px rgb(0 0 0 / .4);
+  transform: translateX(-50%) translateX(var(--x, 0px)) rotate(var(--r, 0deg)) scale(var(--s, 1)); transform-origin: bottom center;
+  animation: hero-phone-in .65s var(--spring-slow) .1s backwards;
+}
+.hero-phone.is-center { z-index: 2; }
+.hero-phone.is-left { --x: -48%; --r: -7deg; --s: .84; animation-delay: .22s; }
+.hero-phone.is-right { --x: 48%; --r: 7deg; --s: .84; animation-delay: .3s; }
+html.from-site .hero-phone { animation: none; }
+@keyframes hero-phone-in { from { opacity: 0; translate: 0 60px; } }
+
+@media (max-width: 999px) {
+  .home .project-page-header > .hero-split { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .hero-copy { text-align: center; }
+  .hero-copy > * { margin-inline: auto; }
+  .home .project-actions, .home .feature-chips { justify-content: center; }
+  .home .gh-stats { margin-inline: auto; }
+  .hero-phones { height: min(560px, 118vw); }
+}
+@media (max-width: 640px) {
+  .home .project-page-header { padding: 4.75rem 1.1rem 1.5rem; }
+  .project-logo.logo-live { width: 92px; height: 92px; border-radius: 28px; }
+  .home .gh-stats { width: 100%; }
+  .home .gh-stats .gh-stat { flex: 1 1 0; min-width: 0; padding-inline: .9rem; }
+  .hero-phone { border-width: 4px; border-radius: 28px; }
+  .hero-phone.is-left { --x: -36%; --s: .82; --r: -6deg; }
+  .hero-phone.is-right { --x: 36%; --s: .82; --r: 6deg; }
+}
+
+/* ---------- The film ---------- */
+.home .film-section { padding-block: 1.5rem; }
+.film-card { padding: var(--block-pad); border-radius: var(--block-r); background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.film-text { margin-bottom: 1.25rem; }
+.film-text h2 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); line-height: 1.15; margin-bottom: .4rem; }
+.film-text p { opacity: .86; }
+.film { position: relative; aspect-ratio: 16 / 9; border-radius: 24px; overflow: hidden; background: #12060c; }
+.film > img, .film > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film > video { object-fit: contain; }
+.film.is-playing .film-play { display: none; }
+/* play: a Material cookie that turns under the pointer */
+.film-play {
+  position: absolute; inset: 0; margin: auto; width: clamp(84px, 11vw, 128px); aspect-ratio: 1; padding: 0; border: 0; background: none;
+  color: var(--md-on-primary); cursor: pointer; display: grid; place-items: center;
+  transition: transform .35s var(--spring-fast);
+}
+.film-play::before { content: ""; position: absolute; inset: -100vmax; } /* the whole picture starts the film */
+.film-play-shape {
+  position: absolute; inset: 0; background: var(--md-primary); transition: transform .65s var(--spring-slow);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M99.2 50.0L98.6 52.8L96.8 55.5L94.3 57.8L91.7 59.9L89.6 61.9L88.3 64.0L88.0 66.4L88.3 69.3L89.0 72.5L89.4 75.9L89.0 79.0L87.7 81.6L85.4 83.4L82.3 84.3L78.9 84.5L75.6 84.4L72.7 84.6L70.4 85.3L68.6 87.0L67.0 89.4L65.4 92.3L63.5 95.1L61.2 97.3L58.5 98.5L55.6 98.3L52.7 97.0L50.0 95.0L47.5 92.8L45.2 91.1L42.9 90.2L40.5 90.2L37.7 91.1L34.6 92.3L31.3 93.2L28.2 93.5L25.4 92.6L23.3 90.6L21.9 87.8L21.1 84.5L20.6 81.2L19.9 78.4L18.7 76.2L16.8 74.7L14.2 73.6L11.0 72.5L7.9 71.1L5.3 69.3L3.8 66.8L3.4 63.9L4.2 60.9L5.7 57.8L7.4 55.0L8.7 52.4L9.2 50.0L8.7 47.6L7.4 45.0L5.7 42.2L4.2 39.1L3.4 36.1L3.8 33.2L5.3 30.7L7.9 28.9L11.0 27.5L14.2 26.4L16.8 25.3L18.7 23.8L19.9 21.6L20.6 18.8L21.1 15.5L21.9 12.2L23.3 9.4L25.4 7.4L28.2 6.5L31.3 6.8L34.6 7.7L37.7 8.9L40.5 9.8L42.9 9.8L45.2 8.9L47.5 7.2L50.0 5.0L52.7 3.0L55.6 1.7L58.5 1.5L61.2 2.7L63.5 4.9L65.4 7.7L67.0 10.6L68.6 13.0L70.4 14.7L72.7 15.4L75.6 15.6L78.9 15.5L82.3 15.7L85.4 16.6L87.7 18.4L89.0 21.0L89.4 24.1L89.0 27.5L88.3 30.7L88.0 33.6L88.3 36.0L89.6 38.1L91.7 40.1L94.3 42.2L96.8 44.5L98.6 47.2z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M99.2 50.0L98.6 52.8L96.8 55.5L94.3 57.8L91.7 59.9L89.6 61.9L88.3 64.0L88.0 66.4L88.3 69.3L89.0 72.5L89.4 75.9L89.0 79.0L87.7 81.6L85.4 83.4L82.3 84.3L78.9 84.5L75.6 84.4L72.7 84.6L70.4 85.3L68.6 87.0L67.0 89.4L65.4 92.3L63.5 95.1L61.2 97.3L58.5 98.5L55.6 98.3L52.7 97.0L50.0 95.0L47.5 92.8L45.2 91.1L42.9 90.2L40.5 90.2L37.7 91.1L34.6 92.3L31.3 93.2L28.2 93.5L25.4 92.6L23.3 90.6L21.9 87.8L21.1 84.5L20.6 81.2L19.9 78.4L18.7 76.2L16.8 74.7L14.2 73.6L11.0 72.5L7.9 71.1L5.3 69.3L3.8 66.8L3.4 63.9L4.2 60.9L5.7 57.8L7.4 55.0L8.7 52.4L9.2 50.0L8.7 47.6L7.4 45.0L5.7 42.2L4.2 39.1L3.4 36.1L3.8 33.2L5.3 30.7L7.9 28.9L11.0 27.5L14.2 26.4L16.8 25.3L18.7 23.8L19.9 21.6L20.6 18.8L21.1 15.5L21.9 12.2L23.3 9.4L25.4 7.4L28.2 6.5L31.3 6.8L34.6 7.7L37.7 8.9L40.5 9.8L42.9 9.8L45.2 8.9L47.5 7.2L50.0 5.0L52.7 3.0L55.6 1.7L58.5 1.5L61.2 2.7L63.5 4.9L65.4 7.7L67.0 10.6L68.6 13.0L70.4 14.7L72.7 15.4L75.6 15.6L78.9 15.5L82.3 15.7L85.4 16.6L87.7 18.4L89.0 21.0L89.4 24.1L89.0 27.5L88.3 30.7L88.0 33.6L88.3 36.0L89.6 38.1L91.7 40.1L94.3 42.2L96.8 44.5L98.6 47.2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.film-play .ms { position: relative; font-size: clamp(44px, 5.5vw, 64px); font-variation-settings: 'FILL' 1; }
+.film-play:focus-visible .film-play-shape { background: var(--md-tertiary); }
+.film-play.is-pressed { transform: scale(1.1); }
+@media (hover: hover) and (pointer: fine) { .film-play:hover .film-play-shape { transform: rotate(80deg); } }
+
+/* ---------- About the app: two blocks side by side ---------- */
+.home .film-section + section { padding-top: 0; }
+.home .about-app { max-width: none; margin: 0 0 3.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.home .about-app p {
+  margin: 0; padding: var(--block-pad); border-radius: var(--block-r); font-size: 1.05rem; line-height: 1.65;
+  background: var(--md-surface-container-highest); color: var(--md-on-surface);
+}
+.home .about-app p:first-child { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+@media (max-width: 760px) { .home .about-app { grid-template-columns: 1fr; } }
+
+/* ---------- The app in detail ----------
+   A grid of blocks in three tones: accent container, filled accent, neutral (each style of the palette
+   picks its own, see expressive.css). The text takes the "on" colour of its block. */
+.home .showcase { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-bottom: 3.5rem; }
+.home .showcase-row {
+  --bk: var(--md-surface-container-highest); --on: var(--md-on-surface);
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 1.5rem;
+  padding: var(--block-pad) var(--block-pad) 0; border-radius: var(--block-r); background: var(--bk); color: var(--on);
+}
+.home .showcase-row.tone-a { --bk: var(--md-primary-container); --on: var(--md-on-primary-container); }
+.home .showcase-row.tone-b { --bk: var(--md-primary); --on: var(--md-on-primary); }
+.showcase-text h3 { color: var(--on); font-size: clamp(1.3rem, 1.9vw, 1.6rem); line-height: 1.2; margin-bottom: .5rem; }
+.showcase-text p { color: color-mix(in srgb, var(--on) 84%, transparent); font-size: .98rem; line-height: 1.55; }
+
+/* the phone rises from the bottom edge and runs a little past it, so lifting it shows more of the screen */
+.showcase-media {
+  --overhang: 26px;
+  width: min(78%, 250px); height: calc(340px + var(--overhang)); margin: auto auto calc(-1 * var(--overhang));
+  overflow: hidden; border: 5px solid #17171a; border-bottom: 0; border-radius: 34px 34px 0 0; background: #000;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .14), 0 -6px 30px -14px rgb(0 0 0 / .5); cursor: zoom-in;
+  transition: transform .5s var(--spring-default);
+}
+.showcase-media.is-tall { height: calc(440px + var(--overhang)); }
+.showcase-media img { display: block; width: 100%; height: auto; }
+.home .showcase-media:active { transform: scale(1.02); border-radius: 34px 34px 0 0; }
+@media (hover: hover) and (pointer: fine) { .home .showcase-media:hover { transform: translateY(-10px); border-radius: 34px 34px 0 0; } }
+
+/* the charts: text beside a wide clip */
+.home .showcase-row.is-wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.9fr; align-items: center; gap: clamp(1.25rem, 3vw, 2.5rem); padding-bottom: var(--block-pad); }
+.home .is-wide .showcase-text h3 { font-size: clamp(1.5rem, 2.8vw, 2.2rem); }
+.home .is-wide .showcase-media { width: 100%; height: auto; margin: 0; border-bottom: 5px solid #17171a; border-radius: 24px; }
+.home .is-wide .showcase-media:hover, .home .is-wide .showcase-media:active { border-radius: 24px; }
+
+/* your colours, live: the palette of the app, it repaints the whole site */
+.home .showcase-row.is-colors { grid-column: span 2; justify-content: space-between; padding-bottom: var(--block-pad); }
+.home .is-colors .showcase-text h3 { font-size: clamp(1.5rem, 2.8vw, 2.2rem); }
+.colors-pick { display: grid; gap: 1.5rem; }
+.colors-pick .color-swatches { gap: 12px; justify-content: flex-start; }
+.colors-pick .color-sw { width: clamp(44px, 5vw, 60px); height: clamp(44px, 5vw, 60px); }
+.colors-pick .color-sw.is-active { border-radius: 34%; box-shadow: 0 0 0 4px var(--bk), 0 0 0 7px var(--on); }
+.color-sw { transition: flex-grow .5s var(--spring-default), transform .35s var(--spring-fast), border-radius .5s var(--spring-default), box-shadow .2s var(--effects); }
+.colors-pick .color-modes button { min-height: 48px; border-radius: 10px; }
+.colors-pick .color-modes button:first-child { border-start-start-radius: 24px; border-end-start-radius: 24px; }
+.colors-pick .color-modes button:last-child { border-start-end-radius: 24px; border-end-end-radius: 24px; }
+.colors-pick .color-modes button.is-active { border-radius: 24px; }
+
+/* wide enough: the colours stand as tall pills and fill the block */
+@media (min-width: 641px) {
+  .home .showcase-row.is-colors { min-height: 380px; }
+  .colors-pick { flex: 1; grid-template-rows: 1fr auto; }
+  .colors-pick .color-swatches { flex-wrap: nowrap; gap: 8px; align-items: stretch; }
+  .colors-pick .color-sw { flex: 1 1 0; width: auto; min-width: 0; height: auto; min-height: 120px; border-radius: 40px; }
+  .colors-pick .color-sw.is-active { border-radius: 20px; flex-grow: 1.5; box-shadow: inset 0 0 0 4px var(--on); }
+  .colors-pick .color-modes, .colors-pick .color-modes button { flex: 1 1 0; }
+  .colors-pick .color-modes button { justify-content: center; min-height: 56px; }
+}
+
+@media (max-width: 999px) {
+  .home .showcase { grid-template-columns: 1fr 1fr; }
+  .home .showcase-row:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .home section:not(.project-page-header) { padding-inline: .75rem; }
+  .home { --block-r: 30px; }
+  .home .showcase { grid-template-columns: 1fr; }
+  .home .showcase-row.is-colors { grid-column: auto; }
+  .home .showcase-row.is-wide { grid-template-columns: 1fr; }
+  .film { border-radius: 18px; }
+  .colors-pick .color-modes button { flex: 1 1 auto; justify-content: center; border-radius: 10px !important; }
+  .colors-pick .color-modes button.is-active { border-radius: 24px !important; }
+}
+
+/* ---------- Gallery ---------- */
+.home .m3-carousel-item { border-radius: 30px; background: #000; }
+@media (prefers-reduced-motion: reduce) { .hero-phone { animation: none; } }

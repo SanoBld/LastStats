@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-22T22:48:19Z",
+  "updated": "2026-12-22T23:26:09Z",
   "commits": [
+    {
+      "sha": "a84075d4779e71ecfc14fcd54e3c8fb34e093a12",
+      "message": "feat: add home page styles and scripts\n\n- Introduced home.css for styling the home page, including layout, typography, and responsive design.\n- Implemented home.js to manage the presentation film and color palette interactions.\n- Created logo.js for the animated logo functionality, enhancing user engagement.\n- Added page-ready.js to handle page transitions and visibility for smoother navigation.\n- Developed page-transition.js to manage page and color transitions, improving user experience across the site.",
+      "date": "2026-12-22T23:25:21Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/a84075d4779e71ecfc14fcd54e3c8fb34e093a12",
+      "tags": []
+    },
     {
       "sha": "e0240af3e74f3169b030b725fc0480819778bc00",
       "message": "feat: Ajouter Guava avec une contrainte de sécurité pour Media3",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/26d539436f0499ff622b5a31b1447531189b3382",
-      "tags": []
-    },
-    {
-      "sha": "64162219d24af1c7416b22897ba2e516cfb12c28",
-      "message": "feat: ajout d'une sélection aléatoire de couleur d'accent lors du premier lancement et amélioration des icônes dans le flux d'onboarding",
-      "date": "2026-10-13T15:06:05Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/64162219d24af1c7416b22897ba2e516cfb12c28",
       "tags": []
     }
   ]

@@ -68,7 +68,7 @@
 
   // data comes from js/gh-data.js (static copy first, API only as fallback)
   const ready = window.ghData ? ghData.get() : Promise.reject(new Error('no loader'));
-  ready.then((d) => {
+  Promise.all([ready, window.pageSettled]).then(([d]) => {
     const stable = d.releases.find((r) => !r.prerelease && !r.draft);
     const tag = stable ? stable.tag_name : null;
     const downloads = d.releases.reduce((sum, rel) => sum + (rel.assets || []).reduce((n, a) => n + (a.download_count || 0), 0), 0);
