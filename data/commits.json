@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-22T16:49:21Z",
+  "updated": "2026-12-22T17:04:54Z",
   "commits": [
+    {
+      "sha": "e0240af3e74f3169b030b725fc0480819778bc00",
+      "message": "feat: Ajouter Guava avec une contrainte de sécurité pour Media3",
+      "date": "2026-12-22T17:04:05Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/e0240af3e74f3169b030b725fc0480819778bc00",
+      "tags": []
+    },
     {
       "sha": "2cb40b13f4b6c1050e410db835fcb645b2f0b82d",
       "message": "feat: Ajouter un workflow pour soumettre les dépendances Gradle à GitHub",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/64162219d24af1c7416b22897ba2e516cfb12c28",
-      "tags": []
-    },
-    {
-      "sha": "8c037f5f3218d0107257dafc2d0c16a2a39bc3ae",
-      "message": "Refactor onboarding flow and improve localization strings\n\n- Updated Russian and Chinese localization strings for clarity and accuracy in onboarding steps.\n- Enhanced the onboarding flow UI by replacing TextButton with M3LabelButton for a more consistent design.\n- Adjusted button styles and interactions in the onboarding process to improve user experience.\n- Refined appearance settings page layout for better visual alignment.\n- Introduced M3LabelButton component for consistent button styling across the app.\n- Improved setup screen button interactions and error handling.\n- Enhanced CSS for download button hover effects on the website.",
-      "date": "2026-10-13T14:54:52Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/8c037f5f3218d0107257dafc2d0c16a2a39bc3ae",
       "tags": []
     }
   ]
