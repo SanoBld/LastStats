@@ -54,6 +54,8 @@ object HistoryEngine {
     /** Tracks grouped by the end of their hour ("HH:00"), latest key first. */
     fun byHour(l: List<DayTrack>, tz: TimeZone = TimeZone.currentSystemDefault()): List<Pair<String, List<DayTrack>>> {
         val map = LinkedHashMap<String, MutableList<DayTrack>>()
+        // The last hour of the day ends at "00:00": it is the latest one, not the first
+        fun order(key: String) = if (key == "00:00") "24:00" else key
         for (t in l) {
             val key = if (t.ts > 0L) {
                 val h = Instant.fromEpochSeconds(t.ts).toLocalDateTime(tz).hour
@@ -61,13 +63,6 @@ object HistoryEngine {
             } else "—"
             map.getOrPut(key) { ArrayList() }.add(t)
         }
-        return map.entries.sortedByDescending { it.key }.map { it.key to it.value.toList() }
-    }
-
-    /** The [limit] most frequent non-empty values. */
-    fun topCounts(values: List<String>, limit: Int = 10): List<Pair<String, Int>> {
-        val map = LinkedHashMap<String, Int>()
-        for (v in values) if (v.isNotEmpty()) map[v] = (map[v] ?: 0) + 1
-        return map.entries.sortedByDescending { it.value }.take(limit).map { it.key to it.value }
+        return map.entries.sortedByDescending { order(it.key) }.map { it.key to it.value.toList() }
     }
 }

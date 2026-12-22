@@ -27,7 +27,8 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.TrendingUp
@@ -60,14 +61,13 @@ import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.fmtCompact
 import com.sanobld.laststats.core.fmtDateDmy
 import com.sanobld.laststats.core.nowSeconds
+import com.sanobld.laststats.core.timeAgo
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.data.local.collectAsState
 import com.sanobld.laststats.data.model.AchievementInput
 import com.sanobld.laststats.data.model.AchievementProgress
 import com.sanobld.laststats.data.model.AchvCategory
-import com.sanobld.laststats.data.model.Album
-import com.sanobld.laststats.data.model.Artist
 import com.sanobld.laststats.data.model.Period
 import com.sanobld.laststats.data.model.Track
 import com.sanobld.laststats.data.model.UserProfile
@@ -76,6 +76,8 @@ import com.sanobld.laststats.data.remote.ImageService
 import com.sanobld.laststats.data.remote.LastFmService
 import com.sanobld.laststats.data.repository.FriendsRepository
 import com.sanobld.laststats.domain.AchievementsEngine
+import com.sanobld.laststats.domain.FriendWeek
+import com.sanobld.laststats.domain.PeriodStatsEngine
 import com.sanobld.laststats.ui.components.M3Corners
 import com.sanobld.laststats.ui.components.M3EmptyState
 import com.sanobld.laststats.ui.components.M3Loader
@@ -93,68 +95,48 @@ import com.sanobld.laststats.ui.screens.detail.FillImage
 import com.sanobld.laststats.ui.screens.detail.GradientFallback
 import com.sanobld.laststats.ui.screens.detail.ItemTile
 import com.sanobld.laststats.ui.screens.detail.SectionHeader
+import com.sanobld.laststats.ui.theme.M3FadeIn
 import com.sanobld.laststats.ui.theme.m3Clickable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState as collectFlowAsState
 
-/** What the profile page shows. [loading] is true until the first answer. */
+/** What the profile page shows. */
 private class ProfileData(
     val info: UserProfile?,
-    val artists: List<Artist>,
-    val albums: List<Album>,
+    val tops: ProfileTops,
+    /** The last [RECENT] plays, newest first. */
     val recent: List<Track>,
+    val nowPlaying: Track?,
     val banner: String,
 )
 
-private data class Quad(val info: UserProfile?, val artists: List<Artist>, val albums: List<Album>, val recent: List<Track>)
+/** Last plays shown on a profile. */
+private const val RECENT = 5
 
 private suspend fun loadProfile(service: LastFmService, user: String): ProfileData? = try {
     // Only the user info is required. A private history (Last.fm error 17) or one failing list
     // must not hide the whole profile: those parts are just left empty.
-    suspend fun <T> part(default: T, block: suspend () -> T): T = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        default
-    }
-    val (info, artists, albums, recent) = kotlinx.coroutines.coroutineScope {
+    val (info, tops, recent) = kotlinx.coroutines.coroutineScope {
         val i = async { service.getUserInfo(user) }
-        val a = async { part(emptyList()) { service.getTopArtists(Period.Overall, 6, user = user) } }
-        val b = async { part(emptyList()) { service.getTopAlbums(Period.Overall, 6, user = user) } }
-        val c = async { part(emptyList()) { service.getRecentTracks(limit = 8, user = user).tracks } }
-        Quad(i.await(), a.await(), b.await(), c.await())
+        val t = async { loadTops(service, user, Period.Overall) }
+        val r = async { optional { service.getRecentTracks(limit = RECENT, user = user).tracks }.orEmpty() }
+        Triple(i.await(), t.await(), r.await())
     }
     val np = recent.firstOrNull()?.takeIf { it.nowPlaying }
-    var banner = ""
-    try {
-        if (np != null) banner = ImageService.resolveTrack(np.name, np.artist, np.image.real.ifEmpty { null })
-        if (banner.isEmpty() && artists.isNotEmpty()) banner = ImageService.resolveArtist(artists[0].name, artists[0].image.real.ifEmpty { null })
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        // The page works without a banner.
-    }
-    ProfileData(info, artists, albums, recent, banner)
+    val first = tops.artists.firstOrNull()
+    // The page works without a banner
+    val banner = optional {
+        val track = np?.let { ImageService.resolveTrack(it.name, it.artist, it.image.real.ifEmpty { null }) }.orEmpty()
+        if (track.isEmpty() && first != null) ImageService.resolveArtist(first.name, first.image.real.ifEmpty { null }) else track
+    }.orEmpty()
+    // The playing track has its own card, and Last.fm adds it on top of the number asked
+    ProfileData(info, tops, recent.filter { !it.nowPlaying }.take(RECENT), np, banner)
 } catch (e: CancellationException) {
     throw e
 } catch (_: Exception) {
     null
-}
-
-private fun timeAgo(uts: Long): String {
-    if (uts <= 0) return ""
-    val secs = nowSeconds() - uts
-    val min = secs / 60
-    val hours = min / 60
-    val days = hours / 24
-    return when {
-        min < 60 -> "${min.coerceAtLeast(0)}min"
-        hours < 24 -> "${hours}h"
-        days < 30 -> "${days}d"
-        else -> "${days / 30}mo"
-    }
 }
 
 private fun categoryName(c: AchvCategory): String = when (c) {
@@ -201,16 +183,27 @@ fun ProfilePage(username: String, nav: NavController) {
     var starred by remember(username) { mutableStateOf(FriendsRepository.isFavorite(username)) }
     var attempt by remember(username) { mutableStateOf(0) }
     val syncing by AppContainer.instance.friendsLibrary.syncing.collectFlowAsState()
+    val isMe = username.equals(me, ignoreCase = true)
+    // A friend found only on the second service is read from that service
+    val theirs = remember(username, service) { FriendsRepository.serviceFor(username, service) }
+    var week by remember(username) { mutableStateOf<FriendWeek?>(null) }
+    var genres by remember(username) { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(username, service, attempt) {
         loading = true
-        // A friend found only on the second service is read from that service
-        data = loadProfile(FriendsRepository.serviceFor(username, service), username)
+        data = loadProfile(theirs, username)
         loading = false
     }
+    // The rest comes in once the page is there, so that it never waits for it
+    LaunchedEffect(data) {
+        val d = data ?: return@LaunchedEffect
+        launch { week = loadWeek(theirs, username) }
+        launch { genres = optional { loadGenres(theirs, d.tops.artists) }.orEmpty() }
+    }
+    val together = rememberTogether(service, theirs, username, enabled = data != null && !isMe)
     LaunchedEffect(username, service) {
-        if (!username.equals(me, ignoreCase = true)) {
+        if (!isMe) {
             try {
-                AppContainer.instance.friendsLibrary.syncFriendIfStale(username, service)
+                AppContainer.instance.friendsLibrary.syncFriendIfStale(username, theirs)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -287,7 +280,7 @@ fun ProfilePage(username: String, nav: NavController) {
                     com.sanobld.laststats.ui.components.M3LabelButton(label = L.commonRetry, onClick = { attempt++ })
                 }
             } else {
-                Header(info, username)
+                Header(info, username, if (data?.nowPlaying == null) data?.recent?.firstOrNull()?.playedAt ?: 0L else 0L)
                 // Soft blend from the picture into the body, then a solid body (as on the detail pages)
                 Box(
                     Modifier.fillMaxWidth().height(30.dp).background(
@@ -295,8 +288,9 @@ fun ProfilePage(username: String, nav: NavController) {
                     ),
                 )
                 Column(Modifier.fillMaxWidth().background(s.surface)) {
+                data?.nowPlaying?.let { NowPlayingCard(it) }
                 Stats(info)
-                if (!username.equals(me, ignoreCase = true)) {
+                if (!isMe) {
                     M3TonalButton(
                         onClick = { TasteCompareLauncher.open(username) },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(),
@@ -337,53 +331,30 @@ fun ProfilePage(username: String, nav: NavController) {
                         Text(tx("ui_syncing_full_library"), fontSize = 12.sp, color = s.onSurfaceVariant)
                     }
                 }
-                AchievementsPreview(info, username)
+                week?.let { w -> M3FadeIn { WeekCard(w, info, isMe) } }
                 val d = data
-                if (d != null) {
-                    val np = d.recent.firstOrNull()?.takeIf { it.nowPlaying }
-                    if (np != null) NowPlayingCard(np)
-                    if (d.artists.isNotEmpty()) {
-                        SectionHeader(L.commonTopArtists)
-                        Column(Modifier.padding(horizontal = 16.dp)) {
-                            d.artists.forEachIndexed { i, a ->
-                                ItemTile(i, a.name, "", if (a.playCount > 0) fmtCompact(a.playCount) else "", a.image.real, null, type = "artists") {
-                                    DetailLauncher.open("artists", a.name, "")
-                                }
-                            }
-                        }
-                    }
-                    if (d.albums.isNotEmpty()) {
-                        SectionHeader(L.commonAlbums)
-                        // Same list as the other pages (picture, name, artist, plays)
-                        Column(Modifier.padding(horizontal = 16.dp)) {
-                            val max = d.albums.maxOf { it.playCount }
-                            d.albums.forEachIndexed { i, a ->
-                                ItemTile(
-                                    i, a.name, a.artist, if (a.playCount > 0) fmtCompact(a.playCount) else "", a.image.real,
-                                    if (max > 0) a.playCount.toFloat() / max else null, type = "albums", artist = a.artist,
-                                ) { DetailLauncher.open("albums", a.name, a.artist) }
-                            }
-                        }
-                    }
-                    if (d.recent.isNotEmpty()) {
-                        SectionHeader(L.commonRecentTracks)
-                        Column(Modifier.padding(horizontal = 16.dp)) {
-                            d.recent.forEachIndexed { i, t ->
-                                ItemTile(i, t.name, t.artist, if (t.nowPlaying) "▶" else timeAgo(t.playedAt), t.image.real, null, type = "tracks") {
-                                    DetailLauncher.open("tracks", t.name, t.artist)
-                                }
+                if (d != null && d.recent.isNotEmpty()) {
+                    SectionHeader(L.commonRecentTracks)
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        d.recent.forEachIndexed { i, t ->
+                            ItemTile(i, t.name, t.artist, timeAgo(t.playedAt), t.image.real, null, type = "tracks") {
+                                DetailLauncher.open("tracks", t.name, t.artist)
                             }
                         }
                     }
                 }
-                            }
-}
+                ProfileFacts(info, d?.tops, week, genres)
+                together?.let { TogetherSection(it, info.displayName) }
+                if (d != null && d.tops.artists.isNotEmpty()) TopsSection(theirs, username, d.tops, isMe)
+                AchievementsPreview(info, username)
+                }
+            }
             Spacer(Modifier.height(48.dp))
         }
 
         // Material 3 top bar that appears once the picture has scrolled away (same as the detail pages)
         // Back + star take more room than back alone: the title starts after them
-        val twoButtons = info != null && !username.equals(me, ignoreCase = true)
+        val twoButtons = info != null && !isMe
         if (barK > 0.01f) {
             Box(
                 Modifier.fillMaxWidth()
@@ -404,7 +375,7 @@ fun ProfilePage(username: String, nav: NavController) {
             }
         }
         // Back and favourite star glued in one Material You group, top left (as in the original app)
-        val showStar = info != null && !username.equals(me, ignoreCase = true)
+        val showStar = info != null && !isMe
         // Material 3 Expressive button group, as on the other posters: the pressed button widens
         com.sanobld.laststats.ui.components.M3PressRow(
             Modifier.statusBarsPadding().padding(top = 8.dp, start = 16.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp,
@@ -439,7 +410,7 @@ fun ProfilePage(username: String, nav: NavController) {
 }
 
 @Composable
-private fun Header(info: UserProfile, username: String) {
+private fun Header(info: UserProfile, username: String, lastPlay: Long) {
     val s = MaterialTheme.colorScheme
     // Same as the artist, album and track pages: type pill, title bubble
     Column(Modifier.padding(horizontal = 20.dp)) {
@@ -465,6 +436,7 @@ private fun Header(info: UserProfile, username: String) {
             Spacer(Modifier.height(6.dp))
             Meta(Icons.Rounded.CalendarMonth, L.memberSince(fmtDateDmy(info.registeredAt * 1000)))
         }
+        if (lastPlay > 0) Meta(Icons.Rounded.History, tx("fp_last", mapOf("ago" to agoText(lastPlay))))
     }
 }
 
@@ -490,7 +462,7 @@ private fun Stats(info: UserProfile) {
     ) {
         DetailStatChip(Icons.Rounded.Headphones, fmtCompact(info.playCount), L.dashScrobbles, Modifier.weight(1f), highlight = true)
         DetailStatChip(Icons.Rounded.TrendingUp, "~${fmtCompact(avg)}", L.perDay, Modifier.weight(1f))
-        DetailStatChip(Icons.Rounded.CalendarMonth, fmtCompact(days.toLong()), L.activityDays, Modifier.weight(1f))
+        DetailStatChip(Icons.Rounded.Schedule, "≈ ${fmtCompact(info.playCount * PeriodStatsEngine.AVG_TRACK_SECONDS / 3600)}", tx("fp_hours"), Modifier.weight(1f))
     }
 }
 
