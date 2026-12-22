@@ -1,11 +1,9 @@
-# LastStats
-
-<p align="center">
+<h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="app/src/main/assets/icons/app_logo_dark.png">
-    <img src="app/src/main/assets/icons/app_logo_light.png" width="96" height="96" alt="LastStats logo">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/gifs/logo_dark.gif">
+    <img src="docs/gifs/logo_light.gif" width="380" alt="LastStats">
   </picture>
-</p>
+</h1>
 
 <p align="center">
   <a href="https://github.com/SanoBld/LastStats/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsanobld.github.io%2FLastStats%2Fdata%2Fbadge-version.json&style=flat-square" alt="Latest release"></a>
@@ -17,6 +15,10 @@
 LastStats is a free app that shows what you really listen to. It reads your Last.fm history and turns it into stats, rankings, recaps and animated artist pages. It is written in Kotlin with Compose Multiplatform and Material 3 Expressive: one code base for Android, Windows, macOS, Linux and iPhone.
 
 🌐 [Website](https://sanobld.github.io/LastStats/) · 💬 [Discord](https://discord.gg/JjqmkQgZBs)
+
+<p align="center">
+  <img src="docs/gifs/presentation.gif" width="760" alt="LastStats in action: dashboard, rankings, artist pages, charts, music calendar, live colors, yearly Wrapped, on computer and phone">
+</p>
 
 ---
 
