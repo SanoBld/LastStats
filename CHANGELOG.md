@@ -54,6 +54,8 @@
 - **Period filters:** a connected group where the pressed filter widens and its neighbours make room, even on a quick tap (Charts, artist/album/track pages, Search, Discover, What's new, version history)
 - **Charts:** new bar charts for months, hours, weekdays and intensity, a bigger activity calendar where you tap a day to read it, and an overview of the period
 - **Wrapped, redesigned:** the card packs are gone. Your top artists, songs and albums are now full-screen posters: touch a rank to bring it on stage and play its song
+- **History statistics by day, week, month or year:** plays against the period before, longest session, peak hour, discoveries, charts, top lists with pictures, and the same day in other years
+- **Richer friend pages:** their last 7 days, favourite genres and time of day, top artists, albums and tracks for any period, and "You and them": your shared favourite, what to discover thanks to them and what to share with them
 
 ### Improvements
 - Faster start and lighter on memory, especially on modest phones and computers
@@ -115,8 +117,17 @@
 - Wrapped: pages move on by themselves, hold to pause. Can be turned off in the menu
 - Wrapped: new page for your biggest day, and every page now follows the same poster style
 - Wrapped: the pictures to share open from the last page, and the buttons are grouped on the left
+- Wrapped: your friends as posters: the friends board, your music twin, the friend tree and "Compare yourself with a friend" take the same Metrolist look as the other pages
+- Wrapped: your genres month by month, as flowing bands instead of the radar. Touch a genre to follow it
+- Wrapped: a "Thank you Metrolist" on the last page
+- History: tracks you play for the first time ever carry a "New" badge
+- Friend pages show the last 5 plays and when they last listened
+- iPhone: a lighter app, and the texts iOS asks for before saving a picture to Photos or finding your devices on the Wi-Fi
 
 ### Fixes
+- Colours fade from one to the next all the way, instead of jumping at the end
+- History: plays between 11 pm and midnight are at the top of the day instead of the bottom
+- iPhone: "Save image" in the share sheet no longer closes the app
 - Wrapped: text no longer runs off the sides or gets cut on small screens
 - Dashboard: the band under the clock no longer stays when you are back at the top
 - Computers: scrolling up with a trackpad no longer shows the refresh loader
@@ -134,6 +145,10 @@
 - Website: icons showed as words, and hovering a screenshot left an empty band
 
 ### Website
+- New look, the same as the app: floating tab bar, connected buttons that grow when pressed, page titles in the accent colour
+- Pages slide and fade into each other, and colours, styles and light/dark now cross-fade
+- New home page: the presentation film with sound, animated logo, live charts and Wrapped clips, phone screens on coloured blocks
+- "Your colours, live": pick a colour and a style of the app right on the page
 - Legal page: Shazam added to the services the app contacts
 - Lighter, faster pages
 - New screenshot viewer with zoom and keyboard support

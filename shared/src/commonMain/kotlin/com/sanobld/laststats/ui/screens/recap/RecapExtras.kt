@@ -252,16 +252,16 @@ internal object RecapDetails {
 
 /** Colours of the layers: the app's accent in alternating light and deep tones, so neighbours stay apart. */
 @Composable
-private fun streamColors(): List<Color> {
+internal fun streamColors(): List<Color> {
     val s = MaterialTheme.colorScheme
     val t = com.sanobld.laststats.ui.theme.accentTones(s)
     return listOf(t[0], t[2], t[4], t[1], t[3], s.tertiary)
 }
 
 /** Edges of every layer, in pixels: [top][bucket][tag] and [bottom][bucket][tag]. */
-private class StreamGeometry(val xs: List<Float>, val top: List<List<Float>>, val bottom: List<List<Float>>)
+internal class StreamGeometry(val xs: List<Float>, val top: List<List<Float>>, val bottom: List<List<Float>>)
 
-private fun geometry(stream: RecapTagStream, w: Float, chartTop: Float, chartBottom: Float, padX: Float, progress: Float): StreamGeometry {
+internal fun streamGeometry(stream: RecapTagStream, w: Float, chartTop: Float, chartBottom: Float, padX: Float, progress: Float): StreamGeometry {
     val n = stream.labels.size
     val xs = List(n) { i -> if (n == 1) w / 2f else padX + i * (w - 2f * padX) / (n - 1) }
     val maxT = stream.totals.maxOrNull()?.takeIf { it > 0f } ?: 1f
@@ -285,7 +285,7 @@ private fun geometry(stream: RecapTagStream, w: Float, chartTop: Float, chartBot
 }
 
 /** A smooth band through the points: flat tangents at every bucket, like a stream graph. */
-private fun bandPath(g: StreamGeometry, tag: Int): Path {
+internal fun bandPath(g: StreamGeometry, tag: Int): Path {
     val p = Path()
     val n = g.xs.size
     p.moveTo(g.xs[0], g.top[0][tag])
@@ -336,7 +336,7 @@ internal fun TagStreamCard(stream: RecapTagStream, header: Boolean = true) {
             Modifier.fillMaxWidth().height(210.dp).pointerInput(stream) {
                 detectTapGestures { pos ->
                     val padX = 22.dp.toPx()
-                    val g = geometry(stream, size.width.toFloat(), 8.dp.toPx(), size.height - 26.dp.toPx(), padX, 1f)
+                    val g = streamGeometry(stream, size.width.toFloat(), 8.dp.toPx(), size.height - 26.dp.toPx(), padX, 1f)
                     val i = g.xs.indices.minByOrNull { abs(g.xs[it] - pos.x) } ?: return@detectTapGestures
                     val hit = (0 until k).firstOrNull { j -> pos.y >= g.top[i][j] - 4f && pos.y <= g.bottom[i][j] + 4f && g.bottom[i][j] - g.top[i][j] > 0.5f }
                     sel = if (hit == null || hit == sel) null else hit
@@ -345,7 +345,7 @@ internal fun TagStreamCard(stream: RecapTagStream, header: Boolean = true) {
         ) {
             val padX = 22.dp.toPx()
             val chartBottom = size.height - 26.dp.toPx()
-            val g = geometry(stream, size.width, 8.dp.toPx(), chartBottom, padX, p)
+            val g = streamGeometry(stream, size.width, 8.dp.toPx(), chartBottom, padX, p)
             // Light guides at every bucket
             for (x in g.xs) drawLine(s.outlineVariant.copy(alpha = 0.25f), Offset(x, 4.dp.toPx()), Offset(x, chartBottom), strokeWidth = 1.dp.toPx())
             for (j in 0 until k) {

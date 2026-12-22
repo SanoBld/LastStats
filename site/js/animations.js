@@ -13,8 +13,10 @@
     o = o || {};
     els = gsap.utils.toArray(els);
     if (!els.length) return;
-    gsap.from(els, {
-      y: o.y == null ? 16 : o.y, x: o.x || 0, scale: o.scale == null ? 1 : o.scale, opacity: 0,
+    gsap.fromTo(els, {
+      y: o.y == null ? 16 : o.y, x: o.x || 0, scale: o.scale == null ? 1 : o.scale, opacity: 0
+    }, {
+      y: 0, x: 0, scale: 1, opacity: 1,
       duration: o.duration || DUR, ease: o.ease || SOFT, stagger: o.stagger == null ? STAG : o.stagger,
       delay: o.delay || 0,
       onStart: function () {
@@ -37,14 +39,16 @@
       else if (/^all$/.test(pr.trim())) e.style.transitionProperty = 'transform,border-radius,background-color,color,box-shadow,border-color';
       if (e.classList.contains('reveal')) e.classList.add('in-view');
     });
-    gsap.from(els, {
-      opacity: 0, duration: o.duration || DUR, ease: SOFT, stagger: o.stagger == null ? STAG : o.stagger, delay: o.delay || 0,
-      onComplete: function () { els.forEach(function (e) { gsap.set(e, { clearProps: 'opacity' }); e.style.transitionProperty = ''; }); }
+    gsap.fromTo(els, { opacity: 0 }, {
+      opacity: 1, duration: o.duration || DUR, ease: SOFT, stagger: o.stagger == null ? STAG : o.stagger, delay: o.delay || 0,
+      onComplete: function () { els.forEach(function (e) { gsap.set(e, { clearProps: 'opacity,transition' }); e.style.transitionProperty = ''; }); }
     });
   }
 
+  // coming from another page of the site, the page slides in whole (page-transition.js): no entrance on top
+  var fromSite = R.classList.contains('from-site');
   var titles = document.querySelectorAll('.project-page-header h1, .project-page-title');
-  gsap.set(titles, { visibility: 'hidden' });
+  if (!fromSite) gsap.set(titles, { visibility: 'hidden' });
 
   function splitTitle(h, delay) {
     // The home title is painted with the logo gradient (clipped to its text): split letters lose
@@ -66,22 +70,34 @@
   function init() {
     R.classList.remove('pre-anim'); // hero is revealed and animated in the same frame
     var q = function (s) { return document.querySelectorAll(s); };
-    var batch = function (sel, o) {
-      ScrollTrigger.batch(sel, { start: 'top 92%', once: true, onEnter: function (els) { rise(els, o); } });
+    // Scroll entrances. An element is hidden here, while it is still under the fold, and shown when it comes in:
+    // one that has already been seen is never hidden again (it would blink).
+    var batch = function (sel, o, how) {
+      var els = Array.prototype.filter.call(q(sel), function (e) { return e.getBoundingClientRect().top > innerHeight; });
+      if (!els.length) return;
+      els.forEach(function (e) { e.style.transition = 'none'; });
+      gsap.set(els, { opacity: 0 });
+      var io = new IntersectionObserver(function (entries) {
+        var now = entries.filter(function (x) { return x.isIntersecting; }).map(function (x) { io.unobserve(x.target); return x.target; });
+        if (now.length) (how || rise)(now, o);
+      }, { rootMargin: '0px 0px -4% 0px' });
+      els.forEach(function (e) { io.observe(e); });
     };
 
-    // Nav: slides down gently
-    gsap.from('.nav', { yPercent: -60, opacity: 0, duration: .7, ease: SOFT, clearProps: 'transform,opacity' });
+    if (!fromSite) {
+      // Bars: they fade in where they are
+      fade(q('.nav, .tabbar'), { stagger: 0 });
 
-    // Hero: logo > title > text > chips > buttons (each role has its own direction)
-    var t = .1;
-    rise(q('.project-logo'), { y: 0, scale: .88, ease: SPRING, duration: .8, delay: t });
-    fade(q('.back-link'), { delay: t });
-    titles.forEach(function (h) { splitTitle(h, t + .1); });
-    rise(q('.project-page-desc'), { delay: t + .4, y: 12 });
-    fade(q('.feature-chips span, .project-tags span'), { delay: t + .5, stagger: .03 });
-    rise(q('.project-actions'), { delay: t + .6, y: 14 }); // CTA row comes from below
-    rise(q('.gh-stats'), { delay: t + .7, y: 10 });
+      // Hero: logo > title > text > chips > buttons (each role has its own direction)
+      var t = .1;
+      rise(q('.project-logo'), { y: 0, scale: .88, ease: SPRING, duration: .8, delay: t });
+      fade(q('.back-link'), { delay: t });
+      titles.forEach(function (h) { splitTitle(h, t + .1); });
+      rise(q('.project-page-desc'), { delay: t + .4, y: 12 });
+      fade(q('.feature-chips span, .project-tags span'), { delay: t + .5, stagger: .03 });
+      rise(q('.project-actions'), { delay: t + .6, y: 14 }); // CTA row comes from below
+      rise(q('.gh-stats'), { delay: t + .7, y: 10 });
+    }
 
     // Hero background: very light parallax
     var hdr = q('.project-page-header')[0];
@@ -94,6 +110,7 @@
 
     // Section headings: same mask language as titles, softer
     q('.gallery-section-title, .rel-rail-title, .help-hub-title, .cm-day-title').forEach(function (h) {
+      if (h.getBoundingClientRect().top < innerHeight) return; // already on screen
       var s = new SplitText(h, { type: 'words', mask: 'words' });
       gsap.from(s.words, {
         yPercent: 60, opacity: 0, duration: .7, ease: DECEL, stagger: .05,
@@ -107,7 +124,7 @@
     batch('.help-block, .legal-block', { y: 10, stagger: .03 });               // long text: barely moves
     batch('.faq-item', { y: 8, stagger: .03, duration: .5 });                  // list rows: quick and light
     batch('.rel-toolbar', { y: 0, x: -14 });                                   // toolbars/filters: from the left
-    ScrollTrigger.batch('.rel-filter-btn', { start: 'top 92%', once: true, onEnter: function (els) { fade(els, { stagger: .04 }); } });
+    batch('.rel-filter-btn', { stagger: .04 }, fade);
     batch('.m3-carousel-controls', { y: 8 });
     batch('.showcase-media', { y: 0, scale: .96, duration: .7 });              // screenshots: gentle zoom, row slide stays CSS
     batch('.showcase-text > *', { y: 10, stagger: .05 });
@@ -143,6 +160,7 @@
     var pending = [], timer;
     var mo = new MutationObserver(function (muts) {
       muts.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1 && !n.classList.contains('rel-spinner')) pending.push({ n: n, c: m.target }); }); });
+      pending.slice(0, 14).forEach(function (it) { it.n.style.opacity = 0; }); // before the first paint, or they would show, vanish and fade in
       clearTimeout(timer);
       timer = setTimeout(function () {
         var items = pending.splice(0).slice(0, 14);

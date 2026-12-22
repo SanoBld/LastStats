@@ -1,11 +1,16 @@
 package com.sanobld.laststats.ui.screens.history
 
 import com.sanobld.laststats.data.local.ScrobblesStore
+import com.sanobld.laststats.data.model.Scrobble
 import com.sanobld.laststats.data.remote.LastFmService
 import com.sanobld.laststats.data.remote.NetStatus
 import com.sanobld.laststats.data.repository.ScrobblesRepository
 import com.sanobld.laststats.domain.DayTrack
 import com.sanobld.laststats.domain.HistoryEngine
+import com.sanobld.laststats.domain.LibraryMerge
+import com.sanobld.laststats.domain.PeriodStats
+import com.sanobld.laststats.domain.PeriodStatsEngine
+import com.sanobld.laststats.domain.StatScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -17,7 +22,6 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.todayIn
@@ -40,7 +44,6 @@ class HistoryViewModel(private val service: LastFmService, private val scope: Co
     private var job: Job? = null
 
     fun today(): LocalDate = Clock.System.todayIn(tz)
-    val isToday: Boolean get() = _state.value.date == today()
 
     fun start() = load()
 
@@ -48,10 +51,10 @@ class HistoryViewModel(private val service: LastFmService, private val scope: Co
         job?.cancel()
     }
 
-    fun prev() = go(_state.value.date.minus(1, DateTimeUnit.DAY), -1)
-
-    fun next() {
-        if (!isToday) go(_state.value.date.plus(1, DateTimeUnit.DAY), 1)
+    /** Goes [n] periods further: a day on the lists, the period picked in the statistics otherwise. */
+    fun move(scope: StatScope, n: Int) {
+        val d = PeriodStatsEngine.shift(scope, _state.value.date, n, today())
+        if (d != _state.value.date) go(d, n)
     }
 
     fun goToday() = go(today(), 1)
@@ -81,6 +84,50 @@ class HistoryViewModel(private val service: LastFmService, private val scope: Co
         val from = d.atStartOfDayIn(tz).epochSeconds
         val to = d.plus(1, kotlinx.datetime.DateTimeUnit.DAY).atStartOfDayIn(tz).epochSeconds
         HistoryEngine.localDay(ScrobblesStore.recordsBetween(from, to), d, tz)
+    }
+
+    /** The history on the device goes back to the first plays: only then can a play be called the first one. */
+    private fun wholeHistory(): Boolean {
+        val years = ScrobblesStore.getCachedYears()
+        if (years.isEmpty() || ScrobblesStore.incompleteYears().isNotEmpty()) return false
+        return years.first() <= (ScrobblesRepository.knownRegistrationYear() ?: years.first())
+    }
+
+    /** Keys ([PeriodStatsEngine.trackKey]) of the tracks played for the first time ever on [date]. */
+    suspend fun firstPlays(date: LocalDate, tracks: List<DayTrack>): Set<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        if (tracks.isEmpty() || !wholeHistory()) return@withContext emptySet()
+        val earlier = ScrobblesStore.recordsBetween(1L, HistoryEngine.dayBounds(date, tz).first)
+        if (earlier.isEmpty()) emptySet() else PeriodStatsEngine.firstPlays(tracks.map { Scrobble(it.ts, it.name, it.artist, it.album) }, earlier)
+    }
+
+    /**
+     * Statistics of the period around [date]. A day is counted from [tracks], the list on screen; a longer period
+     * from the history on the device. Null when that history does not hold the period.
+     */
+    suspend fun stats(scope: StatScope, date: LocalDate, tracks: List<DayTrack>): PeriodStats? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val (from, to) = PeriodStatsEngine.range(scope, date)
+        if (scope != StatScope.Day && !ScrobblesStore.isYearCached(from.year) && !ScrobblesStore.isYearCached(to.year)) return@withContext null
+        val end = to.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).epochSeconds
+        val bounds = from.atStartOfDayIn(tz).epochSeconds until end
+        val stats = PeriodStatsEngine.compute(
+            scope, date, ScrobblesStore.recordsBetween(1L, end), Clock.System.now().epochSeconds, LibraryMerge.knownSync(service.username), tz,
+            // Right after a move the list can still be the one of another day
+            current = if (scope == StatScope.Day) tracks.filter { it.ts in bounds }.map { Scrobble(it.ts, it.name, it.artist, it.album) } else null,
+        )
+        if (wholeHistory()) stats else stats.copy(newArtists = null, newTracks = null)
+    }
+
+    /** Downloads the history, for the periods that need it. */
+    fun downloadHistory() {
+        com.sanobld.laststats.AppContainer.instance.appScope.launch {
+            try {
+                ScrobblesRepository.loadAll(service)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                NetStatus.report(e.message ?: e.toString())
+            }
+        }
     }
 
     private suspend fun run() {

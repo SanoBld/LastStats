@@ -47,7 +47,7 @@
   if (btn) {
     btn.addEventListener('click', () => {
       const next = { light: 'dark', dark: 'auto', auto: 'light' }[getMode()];
-      setMode(next);
+      window.softSwap(() => setMode(next)); // fades from one theme to the other
     });
   }
 

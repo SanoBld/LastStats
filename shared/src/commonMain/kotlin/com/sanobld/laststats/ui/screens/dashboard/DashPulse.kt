@@ -242,7 +242,12 @@ fun pulseTitle(period: String): String = when (period) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-internal fun DashPulseCard(p: Pulse, total: Long, tiles: List<String> = DefaultPulseTiles, onOpen: () -> Unit) {
+internal fun DashPulseCard(
+    p: Pulse, total: Long, tiles: List<String> = DefaultPulseTiles,
+    /** Replaces the title of the period (the page of a friend: it is not about you). */
+    title: String? = null,
+    onOpen: (() -> Unit)?,
+) {
     val s = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // ── The period: big number, how it compares, a bar per day or month ──
@@ -250,10 +255,10 @@ internal fun DashPulseCard(p: Pulse, total: Long, tiles: List<String> = DefaultP
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        pulseTitle(p.period), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+                        title ?: pulseTitle(p.period), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold, color = s.onPrimaryContainer.copy(alpha = 0.8f),
                     )
-                    Icon(Icons.Rounded.ArrowOutward, null, Modifier.size(18.dp), tint = s.onPrimaryContainer.copy(alpha = 0.7f))
+                    if (onOpen != null) Icon(Icons.Rounded.ArrowOutward, null, Modifier.size(18.dp), tint = s.onPrimaryContainer.copy(alpha = 0.7f))
                 }
                 Row(verticalAlignment = Alignment.Bottom) {
                     val shown = remember { Animatable(0f) }

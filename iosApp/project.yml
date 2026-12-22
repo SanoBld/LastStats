@@ -31,6 +31,10 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         NSCameraUsageDescription: LastStats uses the camera to scan profile QR codes.
+        # "Save image" in the share sheet writes to Photos: without this text iOS closes the app
+        NSPhotoLibraryAddUsageDescription: LastStats saves the pictures you share (Wrapped, charts, cards) to your photos.
+        # Devices: finding and linking your other devices on the same Wi-Fi
+        NSLocalNetworkUsageDescription: LastStats finds your other devices on the same Wi-Fi to link them and sync your theme.
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -47,6 +51,15 @@ targets:
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        # A smaller .ipa: debug symbols are left out of the release app (the build is not an archive,
+        # so Xcode does not strip it by itself)
+        Release:
+          DEPLOYMENT_POSTPROCESSING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          COPY_PHASE_STRIP: YES
+          STRIP_STYLE: all
+          DEAD_CODE_STRIPPING: YES
     preBuildScripts:
       - name: Build shared Kotlin framework
         script: |

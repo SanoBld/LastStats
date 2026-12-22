@@ -155,6 +155,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.rounded.FastForward
 import com.sanobld.laststats.ui.theme.toShape
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
@@ -442,7 +443,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 // Genres of the year (tags of the top artists, kept on the device): loaded beside the friends
                 val genresJob = async {
                     try {
-                        yrLoadGenres(result, service)
+                        yrLoadGenres(result, service, year)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -481,7 +482,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 }
                 progress = null
                 // Never holds the story: tags not back after a few seconds are left out this time
-                gen = kotlinx.coroutines.withTimeoutOrNull(8_000) { genresJob.await() }
+                gen = kotlinx.coroutines.withTimeoutOrNull(12_000) { genresJob.await() }
                 genresJob.cancel()
             }
             stage = 2
@@ -671,9 +672,18 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         // (colour blends with the swipe, glow pools drift slowly) + Material shapes floating along the edges
         if (posterOn) {
             val palettes = remember(base, count) { List(max(count, 1)) { yrPalette(base, it) } }
+            // Without animations the slide changes at once: only the colour behind it still fades
+            val ground = remember { androidx.compose.animation.core.Animatable(page.toFloat()) }
+            LaunchedEffect(moving) {
+                if (moving) return@LaunchedEffect
+                androidx.compose.runtime.snapshotFlow { pagerState.currentPage + pagerState.currentPageOffsetFraction }.collectLatest { at ->
+                    // A finger moves it little by little; a tap jumps a whole slide
+                    if (kotlin.math.abs(at - ground.value) < 0.5f) ground.snapTo(at) else ground.animateTo(at, tween(450))
+                }
+            }
             YrPosterBackdrop(
                 palettes = palettes,
-                position = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
+                position = { if (moving) pagerState.currentPage + pagerState.currentPageOffsetFraction else ground.value },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {

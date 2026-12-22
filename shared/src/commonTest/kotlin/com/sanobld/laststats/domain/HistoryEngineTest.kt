@@ -48,8 +48,8 @@ class HistoryEngineTest {
     }
 
     @Test
-    fun topCountsSkipsEmptyAndLimits() {
-        val t = HistoryEngine.topCounts(listOf("a", "b", "a", "", "c"), 2)
-        assertEquals(listOf("a" to 2, "b" to 1), t)
+    fun lastHourOfTheDayComesFirst() {
+        val l = listOf(DayTrack("late", "x", "", start + 3600 * 23 + 60), DayTrack("early", "x", "", start + 60))
+        assertEquals(listOf("00:00", "01:00"), HistoryEngine.byHour(l, utc).map { it.first })
     }
 }

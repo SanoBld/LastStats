@@ -1020,10 +1020,15 @@ private fun ShareStatTile(label: String, value: String, modifier: Modifier, big:
 }
 
 /** Genres of the year for the story: the top tags of the top artists, and the artist who weighs most in the first one. */
-internal class YrGenres(val tags: List<com.sanobld.laststats.domain.TagWeight>, val leadArtist: String)
+internal class YrGenres(
+    val tags: List<com.sanobld.laststats.domain.TagWeight>,
+    val leadArtist: String,
+    /** The same genres month by month, null when the year is too short to draw them. */
+    val stream: RecapTagStream? = null,
+)
 
 /** Genres of the year [d] from the Last.fm tags of its top artists (kept on the device), null when too few are known. */
-internal suspend fun yrLoadGenres(d: YearRecapData, service: com.sanobld.laststats.data.remote.LastFmService): YrGenres? {
+internal suspend fun yrLoadGenres(d: YearRecapData, service: com.sanobld.laststats.data.remote.LastFmService, year: Int): YrGenres? {
     val artists = d.artistsWide.ifEmpty { d.artists }.take(20)
     if (artists.isEmpty()) return null
     val tags = com.sanobld.laststats.ui.screens.charts.GenreTags.get(artists.map { it.name }, service)
@@ -1033,5 +1038,15 @@ internal suspend fun yrLoadGenres(d: YearRecapData, service: com.sanobld.laststa
     if (weights.size < 2) return null
     val first = weights.first().name
     val lead = artists.firstOrNull { a -> tags[a.name.lowercase()].orEmpty().take(5).any { it.trim().equals(first, ignoreCase = true) } }?.name.orEmpty()
-    return YrGenres(weights, lead)
+    // The stream needs the tags of more artists: without them in time, the slide shows the shares only
+    val stream = kotlinx.coroutines.withTimeoutOrNull(9_000) {
+        try {
+            com.sanobld.laststats.ui.screens.charts.chartTagStream(year, service)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    return YrGenres(weights, lead, stream)
 }

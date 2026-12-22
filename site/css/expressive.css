@@ -7,7 +7,8 @@
    Loaded after every other stylesheet; colors still come from style.css.
    ========================================================== */
 :root {
-  /* app curves (M3Motion): spatial = moves/shape, effects = color/opacity */
+  /* app curves (M3Motion): spatial = moves/shape, effects = color/opacity.
+     Browsers with linear() get the real springs of the app, see just below. */
   --spring-fast: cubic-bezier(.42, 1.67, .21, .90);      /* 350 ms */
   --spring-default: cubic-bezier(.38, 1.21, .22, 1);     /* 500 ms */
   --spring-slow: cubic-bezier(.39, 1.29, .35, .98);      /* 650 ms */
@@ -30,6 +31,15 @@
   --md-surface-container-highest: #DFE3E5;
 }
 [data-theme="dark"] { --md-surface-container-highest: #303638; }
+/* The springs of the Material 3 Expressive motion scheme, sampled over the durations above:
+   fast = damping .6, stiffness 800; default = .8, 380; slow = .8, 200 (M3Motion.spatialFast() and co.) */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring-fast: linear(0, 0.072, 0.238, 0.44, 0.638, 0.806, 0.934, 1.021, 1.071, 1.092, 1.093, 1.081, 1.063, 1.044, 1.026, 1.012, 1.002, 0.995, 0.992, 0.991, 0.992, 0.993, 0.995, 0.997, 1);
+    --spring-default: linear(0, 0.066, 0.213, 0.383, 0.546, 0.685, 0.796, 0.878, 0.935, 0.973, 0.996, 1.008, 1.014, 1.015, 1.014, 1.012, 1.009, 1.007, 1.005, 1.003, 1.002, 1.001, 1);
+    --spring-slow: linear(0, 0.06, 0.194, 0.354, 0.511, 0.649, 0.761, 0.848, 0.912, 0.956, 0.985, 1.002, 1.011, 1.015, 1.015, 1.014, 1.011, 1.009, 1.007, 1.005, 1.003, 1.002, 1.001, 1.001, 1);
+  }
+}
 
 * { -webkit-tap-highlight-color: transparent; }
 a, button { touch-action: manipulation; }
@@ -795,7 +805,9 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 }
 
 
-/* ---------- Softer press animation everywhere: lighter squeeze, slower and smoother ---------- */
+/* ---------- Pressed: the button grows, like every button of the app ----------
+   --press is the growth of a button alone. In a connected group the button widens instead and its
+   neighbours give way (js/expressive.js adds .in-group). */
 .project-actions a:active, .project-actions button:active, .project-actions #download-trigger:active,
 .contact-links a:active, .footer .footer-links.footer-buttons a:active,
 .back-link:active, .about-cta:active, .help-external-link:active, .lang-toggle:active,
@@ -810,11 +822,10 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 .rel-more.is-pressed, .rel-toggle.is-pressed, .rel-asset.is-pressed, .rel-plat-sum.is-pressed,
 .cm-btn.is-pressed, .cm-sha.is-pressed, .color-random.is-pressed, .dl-option.is-pressed, .dl-back.is-pressed,
 .rel-filter-btn:not(.cm-tr-btn).is-pressed, .project-actions #download-trigger.is-pressed {
-  transform: scale(.97) !important;
+  transform: scale(var(--press, 1.05)) !important;
   transition-duration: .35s !important;
-  transition-timing-function: cubic-bezier(.2, .8, .2, 1) !important;
+  transition-timing-function: var(--spring-fast) !important;
 }
-.project-actions a, .project-actions button, .contact-links a { transition-timing-function: cubic-bezier(.2, .8, .2, 1); }
 
 /* ---------- Hero grid: slow glow always, pointer lights nearby cells, press lights a zone ---------- */
 .project-hero-grid { transition: opacity 1.2s ease; }
@@ -848,37 +859,6 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 }
 @keyframes grid-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 
-/* ---------- Logo (index): theme-colored outline ---------- */
-.project-logo {
-  position: relative; transition: background-color .4s ease, border-color .4s ease;
-  background: color-mix(in srgb, var(--md-primary) 14%, var(--md-surface-container-high));
-  border: 2px solid color-mix(in srgb, var(--md-primary) 55%, transparent); box-sizing: border-box;
-}
-.project-logo svg, .project-logo img { position: relative; z-index: 1; }
-/* the logo's own gradient moves: its colours slide along the colour wheel and back, and a
-   wide light and a deeper tone, clipped to the logo picture (palette.js gives its url in
-   --logo-src), sweep across it */
-.project-logo .app-logo-wrap { position: relative; display: block; width: 85%; height: 85%; }
-.project-logo .app-logo-wrap img { width: 100%; height: 100%; animation: logo-hue 6s ease-in-out infinite alternate; }
-.app-logo-sheen {
-  position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  -webkit-mask: var(--logo-src) center / contain no-repeat; mask: var(--logo-src) center / contain no-repeat;
-  background: linear-gradient(160deg,
-    color-mix(in srgb, var(--md-tertiary) 85%, transparent) 0%, transparent 22%,
-    rgb(255 255 255 / .75) 38%, transparent 52%,
-    color-mix(in srgb, var(--md-primary) 80%, transparent) 70%, transparent 86%,
-    color-mix(in srgb, var(--md-tertiary) 85%, transparent) 100%);
-  background-size: 100% 300%;
-  mix-blend-mode: soft-light;
-  animation: logo-drift 4.5s ease-in-out infinite alternate;
-}
-@keyframes logo-drift { from { background-position: 50% 100%; } to { background-position: 50% 0%; } }
-@keyframes logo-hue { from { filter: hue-rotate(-35deg) saturate(1.15); } to { filter: hue-rotate(35deg) saturate(1.15); } }
-@media (prefers-reduced-motion: reduce) {
-  /* the colours still change (nothing moves), the light that sweeps across stops */
-  .app-logo-sheen { animation: none; opacity: 0; }
-}
-
 /* ---------- Home title ----------
    Google Sans Flex with round ends (like the pills of the logo), semibold, set tight, in the
    accent colour: the logo is picked from that same colour, so both go together. A plain colour
@@ -903,40 +883,8 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
    APP PARITY — the site mirrors the phone app (Material 3 Expressive)
    ========================================================== */
 
-/* No dead band between the hero and the first section */
-.project-page-header { padding-bottom: 2.5rem; }
-.project-page-header .project-actions { margin-bottom: 2.5rem; }
-.project-page-header + section { padding-top: 2.5rem; }
-
 /* Hero text reads on the coloured glow in both themes */
 .project-page-desc { color: var(--md-on-surface); opacity: .86; }
-
-/* Three phones fanned out: the app's own screens, the middle one in front */
-.hero-phones {
-  position: relative; display: flex; justify-content: center; align-items: flex-end;
-  width: min(760px, 100%); margin: 0 auto; height: clamp(360px, 62vw, 560px);
-  pointer-events: none;
-}
-.hero-phone {
-  position: absolute; bottom: 0; width: clamp(170px, 30vw, 300px); height: auto; aspect-ratio: 9 / 16;
-  object-fit: cover; border-radius: clamp(22px, 3.2vw, 34px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
-  animation: hero-phone-in .9s var(--spring-default) both;
-}
-.hero-phone.is-center { z-index: 2; animation-delay: .1s; }
-.hero-phone.is-left  { --x: -62%; --r: -8deg; transform: translateX(var(--x)) rotate(var(--r)) scale(.86); transform-origin: bottom center; opacity: .92; animation-delay: .22s; }
-.hero-phone.is-right { --x: 62%;  --r: 8deg;  transform: translateX(var(--x)) rotate(var(--r)) scale(.86); transform-origin: bottom center; opacity: .92; animation-delay: .3s; }
-@keyframes hero-phone-in {
-  from { opacity: 0; translate: 0 60px; }
-  to   { translate: 0 0; }
-}
-@media (max-width: 640px) {
-  .hero-phones { height: 98vw; max-height: 520px; overflow: visible; }
-  .hero-phone { width: 52vw; }
-  .hero-phone.is-left  { --x: -48%; }
-  .hero-phone.is-right { --x: 48%; }
-}
-@media (prefers-reduced-motion: reduce) { .hero-phone { animation: none; } }
 
 /* GitHub numbers: one connected row of three tiles on every screen (it stacked on phones) */
 @media (max-width: 640px) {
@@ -976,17 +924,9 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
 }
 .rel-filter .rel-filter-btn.is-active:not(.cm-tr-btn)::before { width: 18px; margin-inline-end: 0; opacity: 1; }
 .rel-filter .rel-filter-btn:not(.cm-tr-btn).is-pressed,
-.rel-filter .rel-filter-btn:not(.cm-tr-btn):active { transform: scale(.95); border-radius: 10px; }
+.rel-filter .rel-filter-btn:not(.cm-tr-btn):active { border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) {
   .rel-filter .rel-filter-btn::before { transition: none; }
-}
-
-/* Hero phones: the fan stays inside a phone screen (the side ones used to stick out) */
-@media (max-width: 640px) {
-  .hero-phones { height: 88vw; }
-  .hero-phone { width: 46vw; }
-  .hero-phone.is-left  { --x: -40%; --r: -6deg; transform: translateX(var(--x)) rotate(var(--r)) scale(.8); }
-  .hero-phone.is-right { --x: 40%;  --r: 6deg;  transform: translateX(var(--x)) rotate(var(--r)) scale(.8); }
 }
 
 /* ---------- Touch screens: no hover state ----------
@@ -1019,87 +959,6 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
   }
 }
 
-/* ==========================================================
-   HOME IN BLOCKS (Material You, like the app's dashboard)
-   Every part after the hero sits in its own rounded block, in the tonal colours of the
-   palette (primary, secondary, tertiary containers). Text always takes the "on" colour of
-   the block it sits on, so it stays readable whatever the accent and the theme.
-   ========================================================== */
-.home { --block-r: 36px; --block-pad: clamp(1.25rem, 3.2vw, 2.25rem); }
-.home .gallery-section-title { margin-bottom: 1rem; padding-left: .25rem; }
-
-/* About the app: two blocks side by side */
-.home .about-app {
-  max-width: none; margin: 0 0 3.5rem;
-  display: grid; grid-template-columns: 1fr 1fr; gap: .75rem;
-}
-.home .about-app p {
-  margin: 0; padding: var(--block-pad); border-radius: var(--block-r);
-  font-size: 1.05rem; line-height: 1.65;
-  background: var(--md-surface-container-high); color: var(--md-on-surface);
-}
-.home .about-app p:first-child { background: var(--md-primary-container); color: var(--md-on-primary-container); }
-.home .about-app p:last-child { background: var(--md-surface-container-highest, var(--md-surface-container-high)); }
-@media (max-width: 760px) { .home .about-app { grid-template-columns: 1fr; } }
-
-/* The app in detail: a bento grid of blocks. The first is wide (text beside the screen);
-   the others go two by two, text on top and the screen rising from the bottom edge.
-   Three tones take turns: the accent container, a filled accent block, and a neutral one. */
-.home .showcase-progress { display: none; }
-.home .showcase { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-bottom: 3.5rem; }
-.home .showcase-row {
-  --bk: var(--md-surface-container-high); --on: var(--md-on-surface);
-  position: relative; overflow: hidden; isolation: isolate;
-  display: flex; flex-direction: column; align-items: stretch; gap: 1.5rem;
-  padding: var(--block-pad) var(--block-pad) 0; border-radius: var(--block-r);
-  background: var(--bk); color: var(--on);
-}
-.home .showcase-row.from-right { flex-direction: column; }
-.home .showcase-row:nth-child(3n+1) { --bk: var(--md-primary-container); --on: var(--md-on-primary-container); }
-.home .showcase-row:nth-child(3n+2) { --bk: var(--md-primary); --on: var(--md-on-primary); }
-.home .showcase-row:nth-child(3n+3) { --bk: var(--md-surface-container-highest, var(--md-surface-container-high)); --on: var(--md-on-surface); }
-.home .showcase-text { order: -1; text-align: left; flex: 0 0 auto; }
-.home .showcase-text h3 {
-  color: var(--on); font-weight: 600; letter-spacing: -.01em;
-  font-size: clamp(1.35rem, 2.4vw, 1.85rem); line-height: 1.2; margin-bottom: .6rem;
-}
-.home .showcase-text p { color: color-mix(in srgb, var(--on) 84%, transparent); font-size: 1rem; line-height: 1.6; }
-/* the screen peeks up from the bottom of the block. It runs a bit past the bottom
-   edge (clipped by the block), so lifting it on hover / scaling it on press shows
-   more of the screenshot instead of an empty band under it. */
-.home .showcase-media {
-  --overhang: 28px;
-  flex: 0 0 auto; width: min(64%, 270px); height: calc(330px + var(--overhang));
-  margin: auto auto calc(-1 * var(--overhang));
-  border-radius: var(--r-tile) var(--r-tile) 0 0;
-  box-shadow: 0 -6px 30px -14px rgb(0 0 0 / .45);
-}
-.home .showcase-media img, .home .showcase-media video { height: auto; object-position: top; }
-/* wide blocks: the screen beside the text, whole */
-.home .showcase-row:first-child {
-  grid-column: 1 / -1; flex-direction: row; align-items: center; gap: clamp(1.5rem, 5vw, 4rem);
-  padding-bottom: var(--block-pad);
-}
-.home .showcase-row:first-child .showcase-text { order: 0; flex: 1; }
-.home .showcase-row:first-child .showcase-text h3 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); }
-.home .showcase-row:first-child .showcase-media {
-  width: 230px; height: auto; margin: 0; border-radius: var(--r-tile); box-shadow: 0 10px 30px -16px rgb(0 0 0 / .45);
-}
-@media (hover: hover) and (pointer: fine) {
-  .home .showcase-media:hover { transform: translateY(-6px); border-radius: var(--r-tile) var(--r-tile) 0 0; }
-  .home .showcase-row:first-child .showcase-media:hover { border-radius: 36px; }
-}
-@media (max-width: 760px) {
-  .home .showcase { grid-template-columns: 1fr; }
-  .home .showcase-row:first-child { flex-direction: column; align-items: stretch; padding-bottom: 0; }
-  .home .showcase-row:first-child .showcase-text { order: -1; }
-  .home .showcase-row:first-child .showcase-media {
-    width: min(64%, 260px); height: calc(300px + var(--overhang)); margin: auto auto calc(-1 * var(--overhang));
-    border-radius: var(--r-tile) var(--r-tile) 0 0;
-  }
-  .home .showcase-media { height: calc(300px + var(--overhang)); }
-}
-
 /* Gallery: the carousel in its own block */
 .home .m3-carousel {
   max-width: none; padding: .5rem 0 1.25rem; border-radius: var(--block-r);
@@ -1128,24 +987,24 @@ html:not(.gsap-on) .project-page-header .reveal:not(.back-link) { opacity: 1 !im
    own chips, so the change shows at first sight. Each block keeps the text colour made for it.
    ========================================================== */
 /* Immersive: soft, coloured blocks only, the hero wash at full strength */
-html[data-style="tinted"] .home .showcase-row:nth-child(3n+2) { --bk: var(--md-secondary-container); --on: var(--md-on-secondary-container); }
+html[data-style="tinted"] .home .showcase-row.tone-b { --bk: var(--md-secondary-container); --on: var(--md-on-secondary-container); }
 html[data-style="tinted"] .project-hero-bg { opacity: 1; }
 /* Vivid: filled accent blocks lead, chips and stats in full colour */
-html[data-style="vivid"] .home .showcase-row:nth-child(3n+1) { --bk: var(--md-primary); --on: var(--md-on-primary); }
-html[data-style="vivid"] .home .showcase-row:nth-child(3n+2) { --bk: var(--md-secondary-container); --on: var(--md-on-secondary-container); }
-html[data-style="vivid"] .home .showcase-row:nth-child(3n+3) { --bk: var(--md-primary-container); --on: var(--md-on-primary-container); }
+html[data-style="vivid"] .home .showcase-row.tone-a { --bk: var(--md-primary); --on: var(--md-on-primary); }
+html[data-style="vivid"] .home .showcase-row.tone-b { --bk: var(--md-secondary-container); --on: var(--md-on-secondary-container); }
+html[data-style="vivid"] .home .showcase-row.tone-c { --bk: var(--md-primary-container); --on: var(--md-on-primary-container); }
 html[data-style="vivid"] .home .about-app p:first-child { background: var(--md-primary); color: var(--md-on-primary); }
 html[data-style="vivid"] .feature-chips span { background: var(--md-primary); color: var(--md-on-primary); }
 html[data-style="vivid"] .gh-stats .gh-stat:nth-child(2) { background: var(--md-primary); color: var(--md-on-primary); }
 /* Classic: neutral blocks, the accent and the second hue as touches */
-html[data-style="classic"] .home .showcase-row:nth-child(3n+1) { --bk: var(--md-surface-container-high); --on: var(--md-on-surface); }
-html[data-style="classic"] .home .showcase-row:nth-child(3n+2) { --bk: var(--md-primary-container); --on: var(--md-on-primary-container); }
-html[data-style="classic"] .home .showcase-row:nth-child(3n+3) { --bk: var(--md-tertiary-container); --on: var(--md-on-tertiary-container); }
+html[data-style="classic"] .home .showcase-row.tone-a { --bk: var(--md-surface-container-high); --on: var(--md-on-surface); }
+html[data-style="classic"] .home .showcase-row.tone-b { --bk: var(--md-primary-container); --on: var(--md-on-primary-container); }
+html[data-style="classic"] .home .showcase-row.tone-c { --bk: var(--md-tertiary-container); --on: var(--md-on-tertiary-container); }
 html[data-style="classic"] .home .about-app p:first-child { background: var(--md-surface-container-high); color: var(--md-on-surface); }
 html[data-style="classic"] .project-hero-bg { opacity: .45; }
 /* Expressive: both hues take turns everywhere */
-html[data-style="expressive"] .home .showcase-row:nth-child(3n+2) { --bk: var(--md-tertiary); --on: var(--md-on-tertiary); }
-html[data-style="expressive"] .home .showcase-row:nth-child(3n+3) { --bk: var(--md-tertiary-container); --on: var(--md-on-tertiary-container); }
+html[data-style="expressive"] .home .showcase-row.tone-b { --bk: var(--md-tertiary); --on: var(--md-on-tertiary); }
+html[data-style="expressive"] .home .showcase-row.tone-c { --bk: var(--md-tertiary-container); --on: var(--md-on-tertiary-container); }
 html[data-style="expressive"] .home .about-app p:last-child { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
 html[data-style="expressive"] .feature-chips span:nth-child(odd) { background: var(--md-primary-container); color: var(--md-on-primary-container); }
 html[data-style="expressive"] .help-card:nth-child(even), html[data-style="expressive"] .rel-card:not(.is-latest):nth-of-type(even) { background: color-mix(in srgb, var(--md-tertiary-container) 45%, var(--md-surface-container-low)); }

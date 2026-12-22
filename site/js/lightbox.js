@@ -71,8 +71,8 @@
     show();
   }
 
-  // videos: same viewer, no zoom, native controls, starts where the page video is
-  function openVideo(src, poster, time) {
+  // videos: same viewer, no zoom, native controls. From the start: the poster is the first frame, so nothing jumps
+  function openVideo(src, poster) {
     if (!vid) {
       vid = document.createElement('video');
       vid.controls = true;
@@ -89,12 +89,7 @@
     vid.hidden = false;
     vid.poster = poster || '';
     vid.src = src;
-    vid.addEventListener('loadedmetadata', function seek() {
-      vid.removeEventListener('loadedmetadata', seek);
-      if (time && time < vid.duration) vid.currentTime = time;
-      vid.play().catch(() => {});
-    });
-    vid.load();
+    vid.play().catch(() => {});
     show();
   }
 
@@ -120,7 +115,7 @@
       if (bound.has(el)) return;
       bound.add(el);
       el.style.cursor = 'zoom-in';
-      el.addEventListener('click', () => openVideo(el.currentSrc || el.src, el.poster, el.currentTime));
+      el.addEventListener('click', () => openVideo(el.currentSrc || el.src, el.poster));
     });
   }
 
