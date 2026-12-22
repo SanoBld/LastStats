@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-22T14:18:47Z",
+  "updated": "2026-12-22T16:44:58Z",
   "commits": [
+    {
+      "sha": "a70298f13c3917734b4d15da72c5c04ae9dd26ed",
+      "message": "feat: Ajouter des modèles pour les rapports de bogues et les demandes de fonctionnalités, ainsi qu'un guide de contribution et des informations de sécurité",
+      "date": "2026-12-22T16:44:15Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/a70298f13c3917734b4d15da72c5c04ae9dd26ed",
+      "tags": []
+    },
+    {
+      "sha": "ee93fa662cc1672809c157e730fbcee5dfff71ae",
+      "message": "feat: Mettre à jour le README avec de nouveaux logos et une présentation animée",
+      "date": "2026-12-22T16:40:05Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/ee93fa662cc1672809c157e730fbcee5dfff71ae",
+      "tags": []
+    },
     {
       "sha": "fd99fd24afe4e95bbed267de92f52e74fe5a56af",
       "message": "feat: Add PreviewLyrics, TopList, and TrackCreditsCard components\n\n- Implemented PreviewLyricsCard for displaying synchronized lyrics with animations.\n- Created TopList component to show a limited number of items with a \"show more\" functionality.\n- Developed TrackCreditsCard to display credits for tracks, including writers, producers, and sampled tracks.\n- Added tests for PosterInfo and PreviewLyrics functionalities to ensure correct parsing and behavior.\n- Introduced MetroChartData tests to validate chart data calculations.\n- Implemented platform-specific preview decoding for desktop and iOS.",
@@ -2701,24 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/87f863ac6507a7a7cfd2bf976106cb5c5e63b8de",
-      "tags": []
-    },
-    {
-      "sha": "33252c7680faedb72674ca3fb6603e93d77cecb4",
-      "message": "feat: amélioration de l'interface du pied de page avec des boutons proéminents et ajustements de style",
-      "date": "2026-10-12T20:53:13Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/33252c7680faedb72674ca3fb6603e93d77cecb4",
-      "tags": []
-    },
-    {
-      "sha": "698f012f01124466378b2f9b91a7325eef934692",
-      "message": "feat: amélioration de l'interface utilisateur avec des boutons proéminents dans le pied de page et ajustement de la largeur des éléments",
-      "date": "2026-10-12T20:34:30Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/698f012f01124466378b2f9b91a7325eef934692",
       "tags": []
     }
   ]
