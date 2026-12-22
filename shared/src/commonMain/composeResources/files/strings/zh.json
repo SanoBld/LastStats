@@ -2485,6 +2485,7 @@
     "tx_dev_setup_scan": "在已登录的设备上：设置 › 设备 › 添加设备。在此扫描其二维码，或输入其代码。",
     "tx_dev_setup_show": "在已登录的设备上：设置 › 设备 › 添加设备，然后在此输入其代码。",
     "tx_dev_setup_wait": "请在 {name} 上接受…",
+    "tx_yrm_thanks": "感谢它为这份回顾带来的风格",
     "tx_yrm_share": "占全年的 {p}",
     "tx_yrm_biggest_day": "收听最多的一天",
     "tx_yrm_scrobbles": "{n} 次收听",

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -606,6 +607,21 @@ internal fun YrMetroSummary(d: YearRecapData, year: Int, hoursText: String, shar
             Icon(Icons.Rounded.IosShare, null)
             Spacer(Modifier.width(10.dp))
             Text(L.commonShare, style = yrLabelStyle(), maxLines = 1)
+        }
+    }
+    // The look of the story comes from Metrolist
+    Row(
+        Modifier.fillMaxWidth().yrEntrance(6).m3Clickable(
+            onClick = { com.sanobld.laststats.ui.components.M3Overlay.openUrl("https://github.com/MetrolistGroup/Metrolist") },
+            shape = RoundedCornerShape(20.dp),
+        ).padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.sanobld.laststats.ui.components.BrandIcon("metrolist", Icons.Rounded.Favorite, size = 26.dp, color = palette.fill)
+        Column {
+            Text("Thank you Metrolist", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = palette.ink, maxLines = 1)
+            Text(tx("yrm_thanks"), style = MaterialTheme.typography.bodySmall, color = palette.ink.copy(alpha = 0.78f))
         }
     }
 }

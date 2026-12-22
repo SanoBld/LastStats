@@ -603,6 +603,42 @@ internal fun YrShapedArtwork(
     delayMillis: Long = 0,
     turnMillis: Int = 0,
     tilt: Float = 0f,
+) = YrShapedBox(polygon, modifier, delayMillis, turnMillis, tilt) { YrArtImage(type, name, artist, Modifier.fillMaxSize()) }
+
+/** A profile picture (or the first letter of [label]) in a turning shape, as the artworks. */
+@Composable
+internal fun YrShapedAvatar(
+    url: String,
+    label: String,
+    polygon: RoundedPolygon,
+    modifier: Modifier = Modifier,
+    delayMillis: Long = 0,
+    turnMillis: Int = 0,
+    tilt: Float = 0f,
+) = YrShapedBox(polygon, modifier, delayMillis, turnMillis, tilt) {
+    val palette = yrPoster()
+    FillImage(url, 480, Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(palette.sticker), contentAlignment = Alignment.Center) {
+            Text(
+                label.take(1).uppercase().ifEmpty { "?" }, color = palette.onSticker, maxLines = 1,
+                style = TextStyle(
+                    fontFamily = MaterialTheme.typography.headlineLarge.fontFamily, fontWeight = FontWeight.Black,
+                    fontSize = with(LocalDensity.current) { (maxWidth * 0.42f).toSp() },
+                ),
+            )
+        }
+    }
+}
+
+/** What both share: the box that morphs from a circle into [polygon], turns and squishes. */
+@Composable
+internal fun YrShapedBox(
+    polygon: RoundedPolygon,
+    modifier: Modifier = Modifier,
+    delayMillis: Long = 0,
+    turnMillis: Int = 0,
+    tilt: Float = 0f,
+    content: @Composable () -> Unit,
 ) {
     val motion = yrMotion()
     val morph = remember(polygon) { Morph(com.sanobld.laststats.ui.theme.MaterialShapes.Circle, polygon) }
@@ -646,14 +682,12 @@ internal fun YrShapedArtwork(
                 clip = true
             }.background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
-    ) {
-        YrArtImage(type, name, artist, Modifier.fillMaxSize())
-    }
+    ) { content() }
 }
 
 /** A spinning burst badge carrying a rank. */
 @Composable
-internal fun YrRankBadge(rank: String, modifier: Modifier = Modifier) {
+internal fun YrRankBadge(rank: String, modifier: Modifier = Modifier, fontSize: TextUnit = 34.sp) {
     val palette = yrPoster()
     val motion = yrMotion()
     val reveal = rememberYrReveal(motion, 520, Spring.StiffnessMedium, 0.4f)
@@ -672,7 +706,7 @@ internal fun YrRankBadge(rank: String, modifier: Modifier = Modifier) {
             }.background(palette.sticker),
         contentAlignment = Alignment.Center,
     ) {
-        Text(rank, color = palette.onSticker, style = TextStyle(fontFamily = MaterialTheme.typography.headlineLarge.fontFamily, fontWeight = FontWeight.Black, fontSize = 34.sp), maxLines = 1)
+        Text(rank, color = palette.onSticker, style = TextStyle(fontFamily = MaterialTheme.typography.headlineLarge.fontFamily, fontWeight = FontWeight.Black, fontSize = fontSize), maxLines = 1)
     }
 }
 

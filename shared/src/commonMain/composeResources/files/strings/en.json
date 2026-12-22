@@ -2498,6 +2498,7 @@
     "tx_dev_setup_scan": "On the device already signed in: Settings › Devices › Add a device. Scan its QR code here, or type its code.",
     "tx_dev_setup_show": "On the device already signed in: Settings › Devices › Add a device, then type its code here.",
     "tx_dev_setup_wait": "Accept on {name}…",
+    "tx_yrm_thanks": "For the look of this recap",
     "tx_yrm_share": "{p} of the year",
     "tx_yrm_biggest_day": "Biggest day",
     "tx_yrm_scrobbles": "{n} scrobbles",

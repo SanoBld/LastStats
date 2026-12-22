@@ -369,6 +369,19 @@ fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme = when {
         surfaceContainerHighest = lerp(a.surfaceContainerHighest, b.surfaceContainerHighest, f),
         surfaceContainerLow = lerp(a.surfaceContainerLow, b.surfaceContainerLow, f),
         surfaceContainerLowest = lerp(a.surfaceContainerLowest, b.surfaceContainerLowest, f),
+        // The Wrapped posters are painted with these: left out, their ground jumped at the end of the fade
+        primaryFixed = lerp(a.primaryFixed, b.primaryFixed, f),
+        primaryFixedDim = lerp(a.primaryFixedDim, b.primaryFixedDim, f),
+        onPrimaryFixed = lerp(a.onPrimaryFixed, b.onPrimaryFixed, f),
+        onPrimaryFixedVariant = lerp(a.onPrimaryFixedVariant, b.onPrimaryFixedVariant, f),
+        secondaryFixed = lerp(a.secondaryFixed, b.secondaryFixed, f),
+        secondaryFixedDim = lerp(a.secondaryFixedDim, b.secondaryFixedDim, f),
+        onSecondaryFixed = lerp(a.onSecondaryFixed, b.onSecondaryFixed, f),
+        onSecondaryFixedVariant = lerp(a.onSecondaryFixedVariant, b.onSecondaryFixedVariant, f),
+        tertiaryFixed = lerp(a.tertiaryFixed, b.tertiaryFixed, f),
+        tertiaryFixedDim = lerp(a.tertiaryFixedDim, b.tertiaryFixedDim, f),
+        onTertiaryFixed = lerp(a.onTertiaryFixed, b.onTertiaryFixed, f),
+        onTertiaryFixedVariant = lerp(a.onTertiaryFixedVariant, b.onTertiaryFixedVariant, f),
     )
 }
 

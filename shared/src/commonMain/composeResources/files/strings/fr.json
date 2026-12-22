@@ -2498,6 +2498,7 @@
     "tx_dev_setup_scan": "Sur l'appareil déjà connecté : Paramètres › Appareils › Ajouter un appareil. Scannez son QR code ici, ou tapez son code.",
     "tx_dev_setup_show": "Sur l'appareil déjà connecté : Paramètres › Appareils › Ajouter un appareil, puis tapez son code ici.",
     "tx_dev_setup_wait": "Acceptez sur {name}…",
+    "tx_yrm_thanks": "Pour le style de ce récap",
     "tx_yrm_share": "{p} de l'année",
     "tx_yrm_biggest_day": "Plus grosse journée",
     "tx_yrm_scrobbles": "{n} scrobbles",

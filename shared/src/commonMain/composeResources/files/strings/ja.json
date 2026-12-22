@@ -2485,6 +2485,7 @@
     "tx_dev_setup_scan": "ログイン済みのデバイスで「設定 › デバイス › デバイスを追加」を開き、ここでQRコードをスキャンするかコードを入力。",
     "tx_dev_setup_show": "ログイン済みのデバイスで「設定 › デバイス › デバイスを追加」を開き、ここにコードを入力。",
     "tx_dev_setup_wait": "{name} で承認してください…",
+    "tx_yrm_thanks": "このまとめのデザインに感謝を",
     "tx_yrm_share": "年間の{p}",
     "tx_yrm_biggest_day": "最も聴いた日",
     "tx_yrm_scrobbles": "{n} スクロブル",

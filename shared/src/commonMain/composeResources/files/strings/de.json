@@ -2498,6 +2498,7 @@
     "tx_dev_setup_scan": "Auf dem bereits angemeldeten Gerät: Einstellungen › Geräte › Gerät hinzufügen. Scanne hier seinen QR-Code oder gib seinen Code ein.",
     "tx_dev_setup_show": "Auf dem bereits angemeldeten Gerät: Einstellungen › Geräte › Gerät hinzufügen, dann hier seinen Code eingeben.",
     "tx_dev_setup_wait": "Auf {name} bestätigen…",
+    "tx_yrm_thanks": "Für den Look dieses Rückblicks",
     "tx_yrm_share": "{p} des Jahres",
     "tx_yrm_biggest_day": "Stärkster Tag",
     "tx_yrm_scrobbles": "{n} Scrobbles",

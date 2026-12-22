@@ -2498,6 +2498,7 @@
     "tx_dev_setup_scan": "En el dispositivo ya conectado: Ajustes › Dispositivos › Añadir un dispositivo. Escanea aquí su código QR o escribe su código.",
     "tx_dev_setup_show": "En el dispositivo ya conectado: Ajustes › Dispositivos › Añadir un dispositivo, y escribe aquí su código.",
     "tx_dev_setup_wait": "Acepta en {name}…",
+    "tx_yrm_thanks": "Por el estilo de este resumen",
     "tx_yrm_share": "{p} del año",
     "tx_yrm_biggest_day": "Día más intenso",
     "tx_yrm_scrobbles": "{n} scrobbles",
