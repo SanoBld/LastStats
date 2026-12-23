@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T22:04:32Z",
+  "updated": "2026-12-23T22:15:39Z",
   "commits": [
+    {
+      "sha": "0fcb045d9cf278167de8b0859b2f3bcf0472a4e8",
+      "message": "feat: ajouter une constante pour les silences longs et ajuster le traitement des paroles synchronisées",
+      "date": "2026-12-23T22:15:04Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/0fcb045d9cf278167de8b0859b2f3bcf0472a4e8",
+      "tags": []
+    },
     {
       "sha": "aae6f176cda528354cd1109913932125fa9949f3",
       "message": "feat: ajouter la fonctionnalité de synchronisation des paroles avec animation et interludes instrumentaux",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/a4e426ce0d5c2ec8f372ee47d7afc1f813a7aa2e",
-      "tags": []
-    },
-    {
-      "sha": "532e1ef00e8d2b4e3964121940079cb1ec05030e",
-      "message": "fix: ajuster la largeur maximale des colonnes pour une meilleure adaptabilité sur différents écrans",
-      "date": "2026-10-13T21:06:40Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/532e1ef00e8d2b4e3964121940079cb1ec05030e",
       "tags": []
     }
   ]
