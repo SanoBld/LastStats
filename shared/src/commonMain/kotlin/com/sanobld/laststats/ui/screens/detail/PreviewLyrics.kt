@@ -288,7 +288,9 @@ internal fun SyncedLines(
 }
 
 /**
- * A line with timed words, filled letter by letter with a soft edge, as Metrolist does.
+ * A line with timed words, animated as Metrolist's "Expressive" style (words/Expressive.kt): each
+ * syllable brightens and wobbles as it starts, its letters fill and nudge one after the other, and the
+ * syllables of a split word swell, wave and spring back. Long syllables glow.
  * [lit] goes from 0 (not sung) to 1 (current).
  */
 @Composable
@@ -302,7 +304,7 @@ private fun WordByWordLine(
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
     val measurer = rememberTextMeasurer()
     val glyphs = remember(line, style) { line.text.map { measurer.measure(it.toString(), style) } }
-    val held = remember(line) { heldWords(line) }
+    val syllables = remember(line) { syllablesOf(line) }
     val reduced = LocalReducedMotion.current
     Text(
         line.text,
@@ -311,74 +313,117 @@ private fun WordByWordLine(
             val light = lit()
             // Only the current line follows the clock, the others are not redrawn at each frame
             val at = if (light > 0f) position() else -1.0
-            val edge = style.fontSize.toPx()
-            val dim = style.color.copy(alpha = DIMMED)
-            val full = style.color.copy(alpha = DIMMED + (1f - DIMMED) * light)
+            val em = style.fontSize.toPx()
 
-            var start = 0
-            for ((n, word) in line.words.withIndex()) {
-                val long = held[n]?.takeIf { !reduced }
-                val middle = long?.let { (text.getBoundingBox(it.first).left + text.getBoundingBox(it.last).right) / 2 } ?: 0f
-                val end = (start + word.text.trimEnd().length).coerceAtMost(line.text.length)
-                val done = ((at - word.start) / (word.end - word.start).coerceAtLeast(0.01)).coerceIn(0.0, 1.0).toFloat()
+            val count = line.text.length
+            val scaleX = FloatArray(count) { 1f }
+            val scaleY = FloatArray(count) { 1f }
+            // Room the letters take on their sides: the ones after them move over
+            val widen = FloatArray(count) { 1f }
+            val wave = FloatArray(count)
+            val glow = FloatArray(count)
+            val fill = FloatArray(count)
+            val alpha = FloatArray(count) { DIMMED }
 
-                // The fill runs over the letters of the word, even when they wrap on two lines
-                var total = 0f
-                for (c in start until end) total += text.getBoundingBox(c).width
-                val filled = done * (total + edge) - edge / 2
-                var before = 0f
+            for (syl in syllables) {
+                val duration = (syl.end - syl.start).coerceAtLeast(0.1)
+                val sung = at > syl.start + duration
+                val factor = ((at - syl.start) / duration).toFloat().coerceIn(0f, 1f)
 
-                for (c in start until end) {
-                    val box = text.getBoundingBox(c)
-                    val x = box.left + (filled - before)
-                    before += box.width
-                    val glyph = glyphs[c]
-                    // A held word: it swells with a bounce, waves, glows, then springs back
-                    var grow = 0f
-                    var wave = 0f
-                    var glow = 0f
-                    if (long != null && light > 0f && at >= long.start) {
-                        val length = long.end - long.start
-                        // Each letter starts a little after the one before
-                        val delay = (c - long.first) * (length * 0.5 / (long.last - long.first + 1))
-                        val p = ((at - long.start - delay) / (length * 0.6)).toFloat().coerceIn(0f, 1f)
-                        val out = ((at - long.end) / 0.6).toFloat().coerceIn(0f, 1f)
-                        val swell = 1f - exp(-3.5f * p) * cos(5f * p * PI.toFloat()) * (1f - p)
-                        val release = exp(-3.5f * out) * cos(5f * out * PI.toFloat()) * (1f - out)
-                        grow = 0.12f * light * if (out > 0f) release else swell
-                        val fade = ((at - long.start) / 0.2).toFloat().coerceIn(0f, 1f) *
-                            ((long.end - at) / 0.2).toFloat().coerceIn(0f, 1f)
-                        wave = sin((at * 6.0 + c * 0.4).toFloat()) * edge * 0.07f * fade * light
-                        glow = 0.6f * fade * light
-                    }
-                    val shift = if (long != null) (box.center.x - middle) * grow else 0f
-                    val top = Offset(
-                        box.left + shift,
-                        text.getLineBaseline(text.getLineForOffset(c)) - glyph.firstBaseline + wave,
-                    )
-                    if (glow > 0f) {
-                        drawText(
-                            glyph, color = Color.Transparent, topLeft = top,
-                            shadow = Shadow(style.color.copy(alpha = glow), Offset.Zero, edge * 0.45f),
-                        )
-                    }
-                    scale(1f + grow, pivot = Offset(box.center.x + shift, box.bottom + wave)) { when {
-                        done <= 0f || x <= box.left - edge / 2 -> drawText(glyph, color = dim, topLeft = top)
-                        done >= 1f || x >= box.right + edge / 2 -> drawText(glyph, color = full, topLeft = top)
-                        else -> drawText(
-                            glyph,
-                            // In the coordinates of the glyph, which is drawn from its own corner
-                            brush = Brush.horizontalGradient(
-                                listOf(full, dim),
-                                startX = x - box.left - edge / 2,
-                                endX = x - box.left + edge / 2,
-                            ),
-                            topLeft = top,
-                        )
-                    } }
+                // A quick swell when the syllable starts: 125 ms up, 625 ms down
+                val since = ((at - syl.start) * 1000).toFloat()
+                val wobble = when {
+                    since < 0f || since > 750f -> 0f
+                    since < 125f -> since / 125f
+                    else -> 1f - (since - 125f) / 625f
                 }
-                // Spaces are not drawn
-                start += word.text.length
+
+                // Syllables of a split word grow together, then spring back
+                var growPre = 0f
+                var grow = 0f
+                if (syl.group != null) {
+                    val step = syl.place * 0.012f
+                    val out = ((at - syl.group.end) / 0.6).toFloat().coerceIn(0f, 1f)
+                    if (out > 0f) {
+                        val from = step + 0.06f
+                        growPre = from * exp(-2.5f * out) * cos(10f * out * PI.toFloat()) * (1f - out)
+                        grow = from * exp(-3.5f * out) * cos(5f * out * PI.toFloat()) * (1f - out)
+                    } else if (syl.last) {
+                        growPre = step + 0.06f * (1f - exp(-2.5f * factor) * cos(10f * factor * PI.toFloat()) * (1f - factor))
+                        grow = step + 0.06f * (1f - exp(-3.5f * factor) * cos(5f * factor * PI.toFloat()) * (1f - factor))
+                    } else {
+                        growPre = step + if (factor > 0f) 0.02f * (1f - factor) else 0f
+                        grow = growPre
+                    }
+                }
+
+                // Glow of the syllables that are held
+                val millis = (duration * 1000).toFloat()
+                val impact = (((millis / syl.length - 100f) / 250f).coerceIn(0f, 1f) * 0.6f +
+                    ((millis - 300f) / 1500f).coerceIn(0f, 1f) * 0.4f).coerceIn(0f, 1f)
+                val shine = if (sung) 0f else (factor * 5f).coerceIn(0f, 1f) * ((1f - factor) * 8f).coerceIn(0f, 1f)
+
+                for (n in 0 until syl.length) {
+                    val c = syl.first + n
+                    if (c >= count) break
+                    val progress = ((factor - n.toFloat() / syl.length) * syl.length).coerceIn(0f, 1f)
+                    fill[c] = if (sung) 1f else progress
+                    alpha[c] = if (sung) 1f else DIMMED + (1f - DIMMED) * factor
+                    glow[c] = impact * shine * 0.6f * light
+                    if (reduced) continue
+                    val nudge = if (!sung && factor > 0f) 0.038f * sin(progress * PI.toFloat()) * exp(-3f * progress) else 0f
+                    widen[c] = 1f + (wobble * 0.025f + growPre + nudge * 0.3f) * light
+                    scaleX[c] = 1f + (wobble * 0.025f + grow + nudge * 0.3f) * light
+                    scaleY[c] = 1f + (wobble * 0.015f + grow + nudge) * light
+                    val group = syl.group
+                    if (group != null) {
+                        val fade = ((at - group.start) / 0.2).toFloat().coerceIn(0f, 1f) *
+                            ((group.end - at) / 0.2).toFloat().coerceIn(0f, 1f)
+                        wave[c] = sin((at * 6.0 + c * 0.4).toFloat()) * 3.24f * fade * light
+                    }
+                }
+            }
+
+            // The line stays centred (or left aligned) while its letters take more room
+            val extra = FloatArray(text.lineCount)
+            for (c in 0 until count) extra[text.getLineForOffset(c)] += text.getBoundingBox(c).width * (widen[c] - 1f)
+            val pushed = FloatArray(text.lineCount)
+
+            for (c in 0 until count) {
+                val row = text.getLineForOffset(c)
+                val box = text.getBoundingBox(c)
+                val shift = pushed[row] - if (style.textAlign == TextAlign.Center) extra[row] / 2f else 0f
+                pushed[row] += box.width * (scaleX[c] - 1f)
+                if (line.text[c] == ' ') continue
+
+                val glyph = glyphs[c]
+                val top = Offset(box.left + shift, text.getLineBaseline(row) - glyph.firstBaseline + wave[c])
+                val full = style.color.copy(alpha = DIMMED + (1f - DIMMED) * light)
+                val base = style.color.copy(alpha = DIMMED + (alpha[c] - DIMMED) * light)
+                val shadow = if (glow[c] > 0.01f) {
+                    Shadow(style.color.copy(alpha = glow[c]), Offset.Zero, em * 0.25f)
+                } else {
+                    null
+                }
+                scale(scaleX[c], scaleY[c], pivot = Offset(top.x + box.width / 2f, box.bottom + wave[c])) {
+                    when {
+                        fill[c] > 0.99f -> drawText(glyph, color = full, topLeft = top, shadow = shadow)
+                        fill[c] <= 0f -> drawText(glyph, color = base, topLeft = top, shadow = shadow)
+                        else -> {
+                            val edge = box.width * fill[c]
+                            val soft = (box.width * 0.45f).coerceAtLeast(1f)
+                            val from = (edge - soft).coerceAtLeast(0f)
+                            drawText(
+                                glyph,
+                                brush = Brush.horizontalGradient(
+                                    listOf(full, base), startX = from, endX = (edge + 0.5f).coerceAtLeast(from + 0.5f),
+                                ),
+                                topLeft = top,
+                                shadow = shadow,
+                            )
+                        }
+                    }
+                }
             }
         },
         // The text itself only gives the layout (and is read by screen readers)
@@ -421,28 +466,35 @@ private fun Interlude(from: Double, to: Double, color: Color, position: () -> Do
     }
 }
 
-/** A word held a long time: the letters from [first] to [last], sung from [start] to [end]. */
-private class HeldWord(val first: Int, val last: Int, val start: Double, val end: Double)
+/** A word sung in several syllables, from [start] to [end]. */
+private class SplitWord(val start: Double, val end: Double)
 
-/** For each word or syllable of the line, the held word it belongs to, if any. */
-private fun heldWords(line: LyricLine): List<HeldWord?> {
-    val out = MutableList<HeldWord?>(line.words.size) { null }
-    var from = 0
+/** A syllable: [length] letters from [first], the [place]th of its [group] when the word is split. */
+private class Syllable(
+    val first: Int,
+    val length: Int,
+    val start: Double,
+    val end: Double,
+    val group: SplitWord?,
+    val place: Int,
+    val last: Boolean,
+)
+
+private fun syllablesOf(line: LyricLine): List<Syllable> {
+    val out = ArrayList<Syllable>()
     var char = 0
-    var firstChar = 0
+    var from = 0
     line.words.forEachIndexed { i, word ->
-        char += word.text.length
         // Syllables without a space between them make one word
         if (word.text.endsWith(' ') || i == line.words.lastIndex) {
-            val start = line.words[from].start
-            val last = (firstChar + line.words.subList(from, i + 1).joinToString("") { it.text }.trimEnd().length - 1)
-                .coerceAtMost(line.text.lastIndex)
-            if (word.end - start >= 1.0 && last >= firstChar && last - firstChar < 14) {
-                val held = HeldWord(firstChar, last, start, word.end)
-                for (n in from..i) out[n] = held
+            val parts = line.words.subList(from, i + 1)
+            val group = if (parts.size > 1) SplitWord(parts.first().start, word.end) else null
+            parts.forEachIndexed { place, part ->
+                val length = part.text.trimEnd().length
+                if (length > 0) out.add(Syllable(char, length, part.start, part.end, group, place, place == parts.lastIndex))
+                char += part.text.length
             }
             from = i + 1
-            firstChar = char
         }
     }
     return out
