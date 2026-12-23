@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T14:29:35Z",
+  "updated": "2026-12-23T21:38:33Z",
   "commits": [
+    {
+      "sha": "3e406c2dde142fce93112a8c95a0fd4771f6999e",
+      "message": "feat: ajouter le support de BetterLyrics pour les paroles synchronisées et améliorer le traitement des paroles dans l'interface",
+      "date": "2026-12-23T21:38:00Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/3e406c2dde142fce93112a8c95a0fd4771f6999e",
+      "tags": []
+    },
     {
       "sha": "6f31438823c1263122f3536fdddf58424986261b",
       "message": "Refactor installation guides and navigation behavior\n\n- Updated Chinese localization for installation instructions across various platforms, enhancing clarity and detail.\n- Implemented device detection to streamline installation guide selection based on user device.\n- Improved navigation auto-hide functionality to keep the navigation bar visible during specific interactions.\n- Enhanced accessibility by ensuring proper aria attributes are set during dropdown interactions.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/f50dd781b7298e423967b18e9f0001f19f41a4a6",
-      "tags": []
-    },
-    {
-      "sha": "790dad7b2512d4de8993969f33e4a6c6389bda03",
-      "message": "Refactor code structure for improved readability and maintainability",
-      "date": "2026-10-13T15:37:18Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/790dad7b2512d4de8993969f33e4a6c6389bda03",
       "tags": []
     }
   ]
