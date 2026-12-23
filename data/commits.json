@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T22:41:56Z",
+  "updated": "2026-12-23T22:55:31Z",
   "commits": [
+    {
+      "sha": "4eca8a3ce32ab0d68c98c705aa5020247b5bc238",
+      "message": "feat: améliorer l'interface des boutons et ajuster le positionnement des éléments dans les détails",
+      "date": "2026-12-23T22:55:02Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/4eca8a3ce32ab0d68c98c705aa5020247b5bc238",
+      "tags": []
+    },
     {
       "sha": "4a20e56db65efd079586c6c6e606d732642b1076",
       "message": "feat: améliorer l'animation des syllabes dans les paroles avec un effet de rebond et de brillance",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/ea5b04c39322a89c2cfc484427b354a5dc49aa34",
-      "tags": []
-    },
-    {
-      "sha": "b61bb1499d78d34a8de2ae4df952940e29effcc8",
-      "message": "fix: mettre à jour la police d'application par défaut à GoogleSansFlex",
-      "date": "2026-10-14T17:46:36Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/b61bb1499d78d34a8de2ae4df952940e29effcc8",
       "tags": []
     }
   ]
