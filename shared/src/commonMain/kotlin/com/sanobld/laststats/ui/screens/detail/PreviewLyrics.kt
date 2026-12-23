@@ -19,6 +19,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +52,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -59,8 +62,10 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sanobld.laststats.core.L
 import com.sanobld.laststats.data.remote.LyricLine
 import com.sanobld.laststats.data.remote.activeLine
 import com.sanobld.laststats.ui.theme.LocalReducedMotion
@@ -94,42 +99,93 @@ internal fun PreviewLyricsCard(model: DetailModel) {
         enter = expandVertically(tween(450, easing = FastOutSlowInEasing)) + fadeIn(tween(300, delayMillis = 100)),
         exit = shrinkVertically(tween(350, easing = FastOutSlowInEasing)) + fadeOut(tween(200)),
     ) {
-        var active by remember(lines) { mutableStateOf(-1) }
-        LaunchedEffect(lines, model.previewPlaying) {
-            while (model.previewPlaying) {
-                val at = model.previewPositionSec
-                // Negative while it loads: the current line stays
-                if (at >= 0) active = activeLine(lines, at + LEAD_SEC)
-                delay(50)
+        val (active, position) = rememberLyricsPosition(model)
+        val colors = MaterialTheme.colorScheme
+        AccentCard {
+            Column {
+                Text(
+                    L.detailLyrics, color = colors.onPrimaryContainer,
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
+                )
+                SyncedLines(lines, active, 420.dp, position)
             }
         }
-        // Time of the preview, refreshed at each frame so the words fill smoothly
-        val clock = remember(lines) { mutableStateOf(-1.0) }
-        LaunchedEffect(lines, model.previewPlaying) {
-            var last = -1.0
-            var since = 0L
-            while (model.previewPlaying && lines.any { it.words.isNotEmpty() }) {
-                withFrameNanos { now ->
-                    val at = model.previewPositionSec
-                    if (at >= 0) {
-                        // Some players update their position in steps: fill in between them
-                        if (at != last) {
-                            last = at
-                            since = now
-                        }
-                        clock.value = at + ((now - since) / 1e9).coerceIn(0.0, 0.25)
+    }
+}
+
+/** The line being sung and the clock of the preview, refreshed at each frame while words are timed. */
+@Composable
+private fun rememberLyricsPosition(model: DetailModel): Pair<Int, () -> Double> {
+    val lines = model.previewLyrics
+    var active by remember(lines) { mutableStateOf(-1) }
+    LaunchedEffect(lines, model.previewPlaying) {
+        while (model.previewPlaying) {
+            val at = model.previewPositionSec
+            // Negative while it loads: the current line stays
+            if (at >= 0) active = activeLine(lines, at + LEAD_SEC)
+            delay(50)
+        }
+    }
+    // Time of the preview, refreshed at each frame so the words fill smoothly
+    val clock = remember(lines) { mutableStateOf(-1.0) }
+    LaunchedEffect(lines, model.previewPlaying) {
+        var last = -1.0
+        var since = 0L
+        while (model.previewPlaying && lines.any { it.words.isNotEmpty() || it.text.isEmpty() }) {
+            withFrameNanos { now ->
+                val at = model.previewPositionSec
+                if (at >= 0) {
+                    // Some players update their position in steps: fill in between them
+                    if (at != last) {
+                        last = at
+                        since = now
                     }
+                    clock.value = at + ((now - since) / 1e9).coerceIn(0.0, 0.25)
                 }
             }
         }
-        AccentCard { SyncedLines(lines, active, 190.dp) { clock.value } }
+    }
+    return active to { clock.value }
+}
+
+/** The lyrics over the picture of the 3D card: they move with it and bounce on the beats. */
+@Composable
+internal fun CardLyrics(model: DetailModel, height: Dp, beat: () -> Float, modifier: Modifier = Modifier) {
+    val lines = model.previewLyrics
+    AnimatedVisibility(
+        lines.isNotEmpty() && model.previewPlaying, modifier,
+        enter = fadeIn(tween(600)), exit = fadeOut(tween(300)),
+    ) {
+        val (active, position) = rememberLyricsPosition(model)
+        val colors = MaterialTheme.colorScheme
+        // The lighter tone of the theme, in light mode as in dark mode: the picture is darkened under it
+        val light = if (colors.onPrimaryContainer.luminance() > colors.primaryContainer.luminance()) {
+            colors.onPrimaryContainer
+        } else {
+            colors.primaryContainer
+        }
+        Box(
+            Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color.Black.copy(alpha = 0.65f), 1f to Color.Black.copy(alpha = 0.85f)))
+                .padding(horizontal = 8.dp),
+        ) {
+            SyncedLines(lines, active, height, position, fontSize = 26.sp, color = light, beat = beat)
+        }
     }
 }
 
 /** The lines, with the one at [active] lit and kept in the middle. */
 @Composable
-internal fun SyncedLines(lines: List<LyricLine>, active: Int, height: Dp, position: () -> Double) {
-    val s = MaterialTheme.colorScheme
+internal fun SyncedLines(
+    lines: List<LyricLine>,
+    active: Int,
+    height: Dp,
+    position: () -> Double,
+    // Size and line height of Metrolist on Android (36 sp, 1.3)
+    fontSize: TextUnit = 36.sp,
+    color: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    beat: () -> Float = { 0f },
+) {
     val reduced = LocalReducedMotion.current
     val centers = remember(lines) { mutableStateMapOf<Int, Float>() }
     val middle = with(LocalDensity.current) { height.toPx() / 2 }
@@ -173,14 +229,15 @@ internal fun SyncedLines(lines: List<LyricLine>, active: Int, height: Dp, positi
                     },
                     if (reduced) snap() else tween(LINE_MS + 50, easing = FastOutSlowInEasing), label = "lyricScale",
                 )
-                // The further from the sung line, the blurrier
+                // Progressive blur: sharp around the middle, up to 8 dp at the top and the bottom
+                val away = abs((centers[i] ?: 0f) - (centers[current] ?: 0f)) / middle
                 val blur by animateDpAsState(
-                    if (reduced || distance <= 1) 0.dp else ((distance - 1) * 1.2f).coerceAtMost(4f).dp,
+                    if (reduced) 0.dp else (((away - 0.35f) / 0.65f).coerceIn(0f, 1f) * 8f).dp,
                     tween(LINE_MS), label = "lyricBlur",
                 )
                 val style = TextStyle(
-                    color = s.onPrimaryContainer, fontSize = 22.sp, lineHeight = 28.sp,
-                    fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp,
+                    color = color, fontSize = fontSize, lineHeight = fontSize * 1.3f,
+                    fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp,
                 )
                 val placed = Modifier.fillMaxWidth()
                     .onPlaced { centers[i] = it.positionInParent().y + it.size.height / 2f }
@@ -188,13 +245,16 @@ internal fun SyncedLines(lines: List<LyricLine>, active: Int, height: Dp, positi
                         val y = scroll.value
                         translationY = if (y.isNaN()) 0f else y
                         alpha = if (y.isNaN()) 0f else 1f
-                        scaleX = scale
-                        scaleY = scale
+                        val k = scale * (1f + 0.035f * beat() * lit)
+                        scaleX = k
+                        scaleY = k
                         transformOrigin = TransformOrigin(0f, 0.5f)
                     }
                     .blur(blur, BlurredEdgeTreatment.Unbounded)
-                    .padding(vertical = 7.dp)
-                if (line.words.isNotEmpty()) {
+                    .padding(top = 8.dp, bottom = 8.dp, end = 20.dp)
+                if (line.text.isEmpty() && i == active) {
+                    InterludeDots(line.time, lines.getOrNull(i + 1)?.time ?: (line.time + 5.0), color, placed, position)
+                } else if (line.words.isNotEmpty()) {
                     WordByWordLine(line, style, placed, { lit }, reduced, position)
                 } else {
                     Text(line.text.ifEmpty { "♪" }, placed.graphicsLayer { alpha = DIMMED + (1f - DIMMED) * lit }, style = style)
@@ -306,4 +366,17 @@ private fun spring(t: Float, response: Float): Float {
     if (t <= 0f) return 0f
     val i = 2f * PI.toFloat() * t / response
     return 1f - (1f + i) * exp(-i)
+}
+
+/** Three dots that light up one after the other during an instrumental part. */
+@Composable
+private fun InterludeDots(from: Double, to: Double, color: Color, modifier: Modifier, position: () -> Double) {
+    Canvas(modifier.fillMaxWidth().height(30.dp)) {
+        val done = ((position() - from) / (to - from).coerceAtLeast(0.1)).toFloat().coerceIn(0f, 1f)
+        val r = 6.dp.toPx()
+        for (i in 0 until 3) {
+            val light = (done * 3 - i).coerceIn(0f, 1f)
+            drawCircle(color.copy(alpha = DIMMED + (1f - DIMMED) * light), r, Offset(r + i * r * 3.2f, size.height / 2))
+        }
+    }
 }

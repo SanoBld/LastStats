@@ -474,6 +474,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                             if (model.showMotion && motion != null) {
                                 MotionArtworkVideo(motion, Modifier.fillMaxSize(), onFailed = { model.motionUrl = null })
                             }
+                            CardLyrics(model, h * 0.55f, { cardBeat.beat }, Modifier.align(Alignment.BottomCenter))
                         }
                     },
                     back = {
