@@ -449,7 +449,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
         )
         val small = ((maxHeight - top - bottom - lyricsHeight) / h).coerceIn(0.5f, 1f)
         // Its bottom sits just above the lyrics, never higher than the top buttons
-        val up = (maxHeight - bottom - lyricsHeight - h * small / 2 - maxHeight / 2)
+        val up = (maxHeight - bottom - lyricsHeight - 24.dp - h * small / 2 - maxHeight / 2)
             .coerceAtLeast(top + h * small / 2 - maxHeight / 2)
         // The beat of the preview, shared by the card and the lyrics. No vibration here: the play button does it.
         val (cardBeat, _) = com.sanobld.laststats.ui.components.rememberBeatPulse(

@@ -473,29 +473,32 @@ fun BioCard(model: DetailModel) {
                 L.detailBiography, Modifier.weight(1f), fontWeight = FontWeight.ExtraBold,
                 style = MaterialTheme.typography.titleMedium, color = s.onPrimaryContainer,
             )
-            M3TonalButton(
-                onClick = { M3Overlay.openUrl(url) }, color = s.primary, height = 36.dp,
-                radius = M3Corners.all(18.dp), padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
-            ) {
-                androidx.compose.material3.Icon(Icons.Rounded.OpenInNew, null, tint = s.onPrimary, modifier = Modifier.size(18.dp).align(Alignment.Center))
-            }
-            Spacer(Modifier.width(8.dp))
-            if (model.translating) {
-                M3Spinner(Modifier.size(28.dp), color = s.primary)
-            } else {
+            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
                 M3TonalButton(
-                    onClick = { model.toggleTranslate() }, color = s.primary, height = 36.dp,
-                    radius = M3Corners.all(18.dp), padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+                    onClick = { M3Overlay.openUrl(url) }, color = s.secondaryContainer, width = 48.dp, height = 40.dp,
+                    modifier = Modifier.ownWidth(), radius = M3Corners(20.dp, 8.dp, 8.dp, 20.dp),
+                    padding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                ) {
+                    androidx.compose.material3.Icon(Icons.Rounded.OpenInNew, null, tint = s.onSecondaryContainer, modifier = Modifier.size(20.dp).align(Alignment.Center))
+                }
+                M3TonalButton(
+                    onClick = { if (!model.translating) model.toggleTranslate() }, color = s.secondaryContainer, height = 40.dp,
+                    modifier = Modifier.ownWidth(), radius = M3Corners(8.dp, 20.dp, 20.dp, 8.dp),
+                    padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
                 ) {
                     Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.Icon(
-                            if (model.showTranslated) Icons.Rounded.Undo else Icons.Rounded.Translate,
-                            null, tint = s.onPrimary, modifier = Modifier.size(16.dp),
-                        )
+                        if (model.translating) {
+                            M3Spinner(Modifier.size(20.dp), color = s.onSecondaryContainer)
+                        } else {
+                            androidx.compose.material3.Icon(
+                                if (model.showTranslated) Icons.Rounded.Undo else Icons.Rounded.Translate,
+                                null, tint = s.onSecondaryContainer, modifier = Modifier.size(18.dp),
+                            )
+                        }
                         Spacer(Modifier.width(6.dp))
                         Text(
                             if (model.showTranslated) L.detailShowOriginal else L.detailTranslate,
-                            color = s.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            color = s.onSecondaryContainer, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         )
                     }
                 }
