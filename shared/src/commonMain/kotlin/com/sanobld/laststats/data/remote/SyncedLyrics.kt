@@ -10,6 +10,9 @@ private val stamp = Regex("\\[(\\d{1,3}):(\\d{1,2}(?:[.:]\\d{1,3})?)\\]")
 private val wordStamp = Regex("<\\d{1,3}:\\d{1,2}(?:[.:]\\d{1,3})?>")
 private val offsetTag = Regex("\\[offset:\\s*([+-]?\\d+)\\s*\\]", RegexOption.IGNORE_CASE)
 
+/** A silence at least this long is animated (the value Metrolist uses). */
+const val LONG_GAP_SEC = 7.0
+
 /** Reads an LRC file. Lines without a time are left out. */
 fun parseLrc(lrc: String): List<LyricLine> {
     // A positive offset shows the lyrics earlier

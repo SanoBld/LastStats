@@ -6,6 +6,7 @@
 
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -19,13 +20,17 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,11 +53,11 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -61,18 +66,18 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanobld.laststats.core.L
+import com.sanobld.laststats.data.remote.LONG_GAP_SEC
 import com.sanobld.laststats.data.remote.LyricLine
 import com.sanobld.laststats.data.remote.activeLine
 import com.sanobld.laststats.ui.theme.LocalReducedMotion
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
@@ -107,7 +112,7 @@ internal fun PreviewLyricsCard(model: DetailModel) {
                     L.detailLyrics, color = colors.onPrimaryContainer,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
                 )
-                SyncedLines(lines, active, 420.dp, position)
+                SyncedLines(lines, active, 190.dp, position)
             }
         }
     }
@@ -148,28 +153,41 @@ private fun rememberLyricsPosition(model: DetailModel): Pair<Int, () -> Double> 
     return active to { clock.value }
 }
 
-/** The lyrics over the picture of the 3D card: they move with it and bounce on the beats. */
+/** Under the 3D card: only the line being sung, which bounces on the beats. */
 @Composable
-internal fun CardLyrics(model: DetailModel, height: Dp, beat: () -> Float, modifier: Modifier = Modifier) {
+internal fun CardLyrics(model: DetailModel, beat: () -> Float, modifier: Modifier = Modifier) {
     val lines = model.previewLyrics
-    AnimatedVisibility(
-        lines.isNotEmpty() && model.previewPlaying, modifier,
-        enter = fadeIn(tween(600)), exit = fadeOut(tween(300)),
-    ) {
-        val (active, position) = rememberLyricsPosition(model)
-        val colors = MaterialTheme.colorScheme
-        // The lighter tone of the theme, in light mode as in dark mode: the picture is darkened under it
-        val light = if (colors.onPrimaryContainer.luminance() > colors.primaryContainer.luminance()) {
-            colors.onPrimaryContainer
-        } else {
-            colors.primaryContainer
-        }
-        Box(
-            Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color.Black.copy(alpha = 0.65f), 1f to Color.Black.copy(alpha = 0.85f)))
-                .padding(horizontal = 8.dp),
-        ) {
-            SyncedLines(lines, active, height, position, fontSize = 26.sp, color = light, beat = beat)
+    val (active, position) = rememberLyricsPosition(model)
+    val color = MaterialTheme.colorScheme.onSurface
+    val reduced = LocalReducedMotion.current
+    val style = TextStyle(
+        color = color, fontSize = 22.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.3).sp, textAlign = TextAlign.Center,
+    )
+    AnimatedContent(
+        active,
+        modifier.graphicsLayer {
+            val k = if (reduced) 1f else 1f + 0.05f * beat()
+            scaleX = k
+            scaleY = k
+        },
+        transitionSpec = {
+            (fadeIn(tween(300, delayMillis = 80)) + slideInVertically(tween(380, easing = FastOutSlowInEasing)) { it / 3 }) togetherWith
+                (fadeOut(tween(150)) + slideOutVertically(tween(300)) { -it / 3 })
+        },
+        contentAlignment = Alignment.Center, label = "cardLyric",
+    ) { index ->
+        val line = lines.getOrNull(index)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            when {
+                line == null -> {}
+                line.text.isEmpty() -> {
+                    val end = lines.getOrNull(index + 1)?.time ?: line.time
+                    if (end - line.time >= LONG_GAP_SEC) Interlude(line.time, end, color, position)
+                }
+                line.words.isNotEmpty() -> WordByWordLine(line, style, Modifier.fillMaxWidth(), { 1f }, position)
+                else -> Text(line.text, Modifier.fillMaxWidth(), style = style)
+            }
         }
     }
 }
@@ -181,11 +199,8 @@ internal fun SyncedLines(
     active: Int,
     height: Dp,
     position: () -> Double,
-    // Size and line height of Metrolist on Android (36 sp, 1.3)
-    fontSize: TextUnit = 36.sp,
-    color: Color = MaterialTheme.colorScheme.onPrimaryContainer,
-    beat: () -> Float = { 0f },
 ) {
+    val color = MaterialTheme.colorScheme.onPrimaryContainer
     val reduced = LocalReducedMotion.current
     val centers = remember(lines) { mutableStateMapOf<Int, Float>() }
     val middle = with(LocalDensity.current) { height.toPx() / 2 }
@@ -236,7 +251,7 @@ internal fun SyncedLines(
                     tween(LINE_MS), label = "lyricBlur",
                 )
                 val style = TextStyle(
-                    color = color, fontSize = fontSize, lineHeight = fontSize * 1.3f,
+                    color = color, fontSize = 22.sp, lineHeight = 28.sp,
                     fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp,
                 )
                 val placed = Modifier.fillMaxWidth()
@@ -245,19 +260,24 @@ internal fun SyncedLines(
                         val y = scroll.value
                         translationY = if (y.isNaN()) 0f else y
                         alpha = if (y.isNaN()) 0f else 1f
-                        val k = scale * (1f + 0.035f * beat() * lit)
-                        scaleX = k
-                        scaleY = k
+                        scaleX = scale
+                        scaleY = scale
                         transformOrigin = TransformOrigin(0f, 0.5f)
                     }
                     .blur(blur, BlurredEdgeTreatment.Unbounded)
-                    .padding(top = 8.dp, bottom = 8.dp, end = 20.dp)
-                if (line.text.isEmpty() && i == active) {
-                    InterludeDots(line.time, lines.getOrNull(i + 1)?.time ?: (line.time + 5.0), color, placed, position)
+                    .padding(vertical = if (line.text.isEmpty()) 0.dp else 7.dp)
+                if (line.text.isEmpty()) {
+                    // A silence takes room only while it lasts, and only when it is long
+                    val end = lines.getOrNull(i + 1)?.time ?: line.time
+                    val open = i == active && end - line.time >= LONG_GAP_SEC
+                    val room by animateDpAsState(if (open) 56.dp else 0.dp, tween(500, easing = FastOutSlowInEasing), label = "gap")
+                    Box(placed.height(room), contentAlignment = Alignment.CenterStart) {
+                        if (open) Interlude(line.time, end, color, position)
+                    }
                 } else if (line.words.isNotEmpty()) {
-                    WordByWordLine(line, style, placed, { lit }, reduced, position)
+                    WordByWordLine(line, style, placed, { lit }, position)
                 } else {
-                    Text(line.text.ifEmpty { "♪" }, placed.graphicsLayer { alpha = DIMMED + (1f - DIMMED) * lit }, style = style)
+                    Text(line.text, placed.graphicsLayer { alpha = DIMMED + (1f - DIMMED) * lit }, style = style)
                 }
             }
         }
@@ -265,9 +285,8 @@ internal fun SyncedLines(
 }
 
 /**
- * A line with timed words, drawn letter by letter: a soft edge fills it, each syllable rises as it is
- * sung and a short word that is held swells and glows. [lit] goes from 0 (not sung) to 1 (current).
- * Timings and amounts follow Metrolist's "Apple" animation (words/Apple.kt).
+ * A line with timed words, filled letter by letter with a soft edge, as Metrolist does.
+ * [lit] goes from 0 (not sung) to 1 (current).
  */
 @Composable
 private fun WordByWordLine(
@@ -275,7 +294,6 @@ private fun WordByWordLine(
     style: TextStyle,
     modifier: Modifier,
     lit: () -> Float,
-    reduced: Boolean,
     position: () -> Double,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
@@ -288,17 +306,14 @@ private fun WordByWordLine(
             val light = lit()
             // Only the current line follows the clock, the others are not redrawn at each frame
             val at = if (light > 0f) position() else -1.0
-            val em = style.fontSize.toPx()
-            val edge = em
+            val edge = style.fontSize.toPx()
             val dim = style.color.copy(alpha = DIMMED)
             val full = style.color.copy(alpha = DIMMED + (1f - DIMMED) * light)
 
             var start = 0
             for (word in line.words) {
-                val letters = word.text.trimEnd().length
-                val end = (start + letters).coerceAtMost(line.text.length)
-                val duration = (word.end - word.start).coerceAtLeast(0.01)
-                val done = ((at - word.start) / duration).coerceIn(0.0, 1.0).toFloat()
+                val end = (start + word.text.trimEnd().length).coerceAtMost(line.text.length)
+                val done = ((at - word.start) / (word.end - word.start).coerceAtLeast(0.01)).coerceIn(0.0, 1.0).toFloat()
 
                 // The fill runs over the letters of the word, even when they wrap on two lines
                 var total = 0f
@@ -306,49 +321,25 @@ private fun WordByWordLine(
                 val filled = done * (total + edge) - edge / 2
                 var before = 0f
 
-                val rise = FastOutSlowInEasing.transform((at - word.start).toFloat().coerceIn(0f, 1f))
-                val held = duration >= 1.0 && letters <= 7 && !reduced
-
                 for (c in start until end) {
                     val box = text.getBoundingBox(c)
                     val x = box.left + (filled - before)
                     before += box.width
-
-                    var pulse = 0f
-                    var glow = 0f
-                    if (held) {
-                        // The letters of a held word swell one after the other
-                        val delay = (c - start + 1) * (duration / letters * 0.4).coerceAtMost(0.4)
-                        val since = (at - word.start - delay).toFloat()
-                        val response = duration.toFloat().coerceAtMost(3f)
-                        val hold = (2 * duration / letters).toFloat()
-                        pulse = spring(since, response) * (1f - spring(since - hold, response)) *
-                            (duration - 1.0).toFloat().coerceIn(0f, 1f)
-                        val strength = 0.45f * ((duration.toFloat() - 1f) / 0.5f).coerceIn(0f, 1f)
-                        val fraction = (since / (hold + 2 * response)).coerceIn(0f, 1f)
-                        glow = strength * sin(PI.toFloat() * fraction) * light
-                    }
-                    val lift = if (reduced) 0f else -em * (0.05f * rise * light + 0.035f * pulse)
                     val glyph = glyphs[c]
-                    val top = Offset(box.left, text.getLineBaseline(text.getLineForOffset(c)) - glyph.firstBaseline + lift)
-                    val shadow = if (glow > 0f) Shadow(style.color.copy(alpha = glow), Offset.Zero, em * 0.3f) else null
-
-                    scale(1f + 0.1f * pulse, pivot = Offset(box.center.x, box.bottom)) {
-                        when {
-                            done <= 0f || x <= box.left - edge / 2 -> drawText(glyph, color = dim, topLeft = top, shadow = shadow)
-                            done >= 1f || x >= box.right + edge / 2 -> drawText(glyph, color = full, topLeft = top, shadow = shadow)
-                            else -> drawText(
-                                glyph,
-                                // In the coordinates of the glyph, which is drawn from its own corner
-                                brush = Brush.horizontalGradient(
-                                    listOf(full, dim),
-                                    startX = x - box.left - edge / 2,
-                                    endX = x - box.left + edge / 2,
-                                ),
-                                topLeft = top,
-                                shadow = shadow,
-                            )
-                        }
+                    val top = Offset(box.left, text.getLineBaseline(text.getLineForOffset(c)) - glyph.firstBaseline)
+                    when {
+                        done <= 0f || x <= box.left - edge / 2 -> drawText(glyph, color = dim, topLeft = top)
+                        done >= 1f || x >= box.right + edge / 2 -> drawText(glyph, color = full, topLeft = top)
+                        else -> drawText(
+                            glyph,
+                            // In the coordinates of the glyph, which is drawn from its own corner
+                            brush = Brush.horizontalGradient(
+                                listOf(full, dim),
+                                startX = x - box.left - edge / 2,
+                                endX = x - box.left + edge / 2,
+                            ),
+                            topLeft = top,
+                        )
                     }
                 }
                 // Spaces are not drawn
@@ -361,22 +352,36 @@ private fun WordByWordLine(
     )
 }
 
-/** A spring without overshoot, from 0 to 1 in about [response] seconds. */
-private fun spring(t: Float, response: Float): Float {
-    if (t <= 0f) return 0f
-    val i = 2f * PI.toFloat() * t / response
-    return 1f - (1f + i) * exp(-i)
-}
-
-/** Three dots that light up one after the other during an instrumental part. */
+/**
+ * A long silence: a wavy ring that fills until the voice comes back, then swells and closes.
+ * Follows Metrolist's IntervalIndicator.
+ */
 @Composable
-private fun InterludeDots(from: Double, to: Double, color: Color, modifier: Modifier, position: () -> Double) {
-    Canvas(modifier.fillMaxWidth().height(30.dp)) {
-        val done = ((position() - from) / (to - from).coerceAtLeast(0.1)).toFloat().coerceIn(0f, 1f)
-        val r = 6.dp.toPx()
-        for (i in 0 until 3) {
-            val light = (done * 3 - i).coerceIn(0f, 1f)
-            drawCircle(color.copy(alpha = DIMMED + (1f - DIMMED) * light), r, Offset(r + i * r * 3.2f, size.height / 2))
+private fun Interlude(from: Double, to: Double, color: Color, position: () -> Double) {
+    Canvas(Modifier.size(36.dp)) {
+        val now = position()
+        val done = ((now - from) / (to - from).coerceAtLeast(0.1)).toFloat().coerceIn(0f, 1f)
+        val shown = ((now - from - 0.3) / 0.2).toFloat().coerceIn(0f, 1f)
+        // The last 0.8 s: up to 1.2 times its size, then nothing
+        val ending = ((now - (to - 0.8)) / 0.8).toFloat().coerceIn(0f, 1f)
+        val size = if (ending < 0.35f) 1f + 0.2f * ending / 0.35f else 1.2f * (1f - ending) / 0.65f
+        val radius = 15.dp.toPx() * size
+        val wave = 1.4.dp.toPx() * size
+        val turn = (now * 2.0 * PI % (2.0 * PI)).toFloat()
+        fun ring(part: Float): Path {
+            val path = Path()
+            val steps = (120 * part).toInt()
+            for (i in 0..steps) {
+                val angle = i / 120f * 2f * PI.toFloat()
+                val r = radius + wave * sin(angle * 9 + turn)
+                val x = center.x + r * cos(angle - PI.toFloat() / 2)
+                val y = center.y + r * sin(angle - PI.toFloat() / 2)
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            return path
         }
+        val stroke = Stroke(3.5.dp.toPx() * size, cap = StrokeCap.Round)
+        drawPath(ring(1f), color.copy(alpha = 0.4f * shown), style = stroke)
+        if (done > 0f) drawPath(ring(done), color.copy(alpha = shown), style = stroke)
     }
 }

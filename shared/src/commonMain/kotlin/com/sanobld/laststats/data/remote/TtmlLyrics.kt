@@ -7,9 +7,6 @@ package com.sanobld.laststats.data.remote
 
 private const val MAX_TTML_CHARS = 1024 * 1024
 
-/** A silence this long between two lines is shown as an instrumental part. */
-private const val GAP_SEC = 5.0
-
 /** Reads a TTML document: one [LyricLine] per paragraph, with the time of each word or syllable. */
 fun parseTtml(ttml: String): List<LyricLine> {
     if (ttml.length > MAX_TTML_CHARS) return emptyList()
@@ -26,10 +23,12 @@ fun parseTtml(ttml: String): List<LyricLine> {
             ?: words.firstOrNull()?.start ?: continue
         val text = if (words.isEmpty()) p.textContent.trim() else words.joinToString("") { it.text }.trimEnd()
         if (text.isEmpty()) continue
-        lastEnd?.let { if (begin - it >= GAP_SEC) out.add(LyricLine(it.coerceAtLeast(0.0), "")) }
+        lastEnd?.let { if (begin - it >= LONG_GAP_SEC) out.add(LyricLine(it.coerceAtLeast(0.0), "")) }
         out.add(LyricLine(begin.coerceAtLeast(0.0), text, words))
         lastEnd = p.getAttribute("end").ifEmpty { null }?.let { parseTime(it) + offset }
     }
+    // The introduction of the song is a silence too
+    if (out.isNotEmpty() && out.minOf { it.time } >= LONG_GAP_SEC) out.add(LyricLine(0.0, ""))
     return out.sortedBy { it.time }
 }
 
