@@ -84,6 +84,38 @@
     runSearch();
   }
 
+  /* ---------------- install guides: one device at a time ---------------- */
+  // the visitor's own device is picked first; a link to a guide picks the device of that guide
+  const picker = document.getElementById('help-device');
+  const deviceBtns = picker ? Array.from(picker.querySelectorAll('button')) : [];
+  function ownDevice() {
+    const ua = navigator.userAgent;
+    if (/iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    if (/Mac/.test(ua)) return 'mac';
+    if (/Linux|X11|CrOS/.test(ua)) return 'linux';
+    return 'windows';
+  }
+  function pickDevice(id) {
+    deviceBtns.forEach((b) => {
+      const on = b.dataset.device === id;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    root.querySelectorAll('.help-card[data-device]').forEach((c) => { c.hidden = c.dataset.device !== id; });
+  }
+  if (picker) {
+    picker.hidden = false;
+    picker.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      pickDevice(b.dataset.device);
+      buildRail(sec(current));
+      history.replaceState(null, '', '#install-' + b.dataset.device);
+    });
+    pickDevice(ownDevice());
+  }
+
   /* ---------------- search across every card / question ---------------- */
   // "theme" also finds "thème"
   const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -124,7 +156,7 @@
   function buildRail(section) {
     inner.querySelectorAll('.rel-nav-item').forEach((n) => n.remove());
     entries = [];
-    const cards = section ? Array.from(section.querySelectorAll('.help-card[data-toc]')) : [];
+    const cards = section ? Array.from(section.querySelectorAll('.help-card[data-toc]')).filter((c) => !c.hidden) : [];
     rail.hidden = cards.length < 2; // one card (or the FAQ list) does not need a side menu
     if (rail.hidden) return;
     cards.forEach((el) => {
@@ -208,14 +240,16 @@
     layout.hidden = false;
     search.value = '';
     runSearch();
-    buildRail(section);
     const target = targetId && targetId !== id ? document.getElementById(targetId) : null;
+    if (target && target.dataset.device) pickDevice(target.dataset.device);
+    buildRail(section);
     if (target) {
       if (target.tagName === 'DETAILS') target.open = true;
       setTimeout(() => scrollToEl(target), 60);
     } else if (changed) {
       window.scrollTo({ top: 0 });
       bar.scrollIntoView({ block: 'start' });
+      document.dispatchEvent(new Event('nav:show'));
     }
   }
 
