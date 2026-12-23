@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T22:56:08Z",
+  "updated": "2026-12-23T23:06:21Z",
   "commits": [
+    {
+      "sha": "64d43a74bd8515dc8ffef87d67b4e9f8998da751",
+      "message": "feat: ajouter une option de réduction maximale dans M3PressRow et ajuster les couleurs des boutons de traduction",
+      "date": "2026-12-23T23:05:49Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/64d43a74bd8515dc8ffef87d67b4e9f8998da751",
+      "tags": []
+    },
     {
       "sha": "4eca8a3ce32ab0d68c98c705aa5020247b5bc238",
       "message": "feat: améliorer l'interface des boutons et ajuster le positionnement des éléments dans les détails",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/cb2af379c355c71197872801c10889fe9fa16e06",
-      "tags": []
-    },
-    {
-      "sha": "ea5b04c39322a89c2cfc484427b354a5dc49aa34",
-      "message": "fix: ajouter une mention de remerciement pour la traduction des nouveaux textes dans le changelog",
-      "date": "2026-10-14T17:48:36Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/ea5b04c39322a89c2cfc484427b354a5dc49aa34",
       "tags": []
     }
   ]
