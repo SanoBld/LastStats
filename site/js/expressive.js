@@ -4,9 +4,33 @@
 (function () {
   const GROUPS = '.project-actions, .gh-stats, .footer-buttons, .rel-filter, .color-modes, .nav-toggles, .cm-actions';
   const ALONE = '.contact-links a, .about-cta, .back-link, .help-external-link, .dl-option, .dl-rec, .dl-back, .cm-btn, .cm-sha, ' +
-    '.rel-gh, .rel-more, .rel-toggle, .rel-asset, .rel-plat-sum, .cm-tr-btn, .color-random, .m3-carousel-btn, .film-play, .logo-live, .tab';
+    '.rel-gh, .rel-more, .rel-toggle, .rel-asset, .rel-plat-sum, .cm-tr-btn, .color-random, .m3-carousel-btn, .logo-live, .tab';
   const GROW = .15, GIVE = .18, HOLD = 160; // same shares as the app
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // What a box holds keeps its size while the box moves: the text never wraps, so the row keeps its height.
+  // Returns what undoes it and the room the box can give, its side padding (the text itself is never cut).
+  function hold(c) {
+    const box = c.matches('a, button') ? c : c.querySelector('a, button') || c;
+    const oneLine = (node) => { const g = document.createRange(); g.selectNodeContents(node); return new Set([...g.getClientRects()].map((q) => Math.round(q.bottom / 6))).size <= 1; };
+    const css = getComputedStyle(box), undo = [];
+    const set = (el, prop, value) => { const old = el.style[prop]; el.style[prop] = value; undo.push(() => { el.style[prop] = old; }); };
+    const kids = [...box.children].filter((k) => k.offsetWidth && getComputedStyle(k).position !== 'absolute');
+    const sizes = kids.map((k) => [k.getBoundingClientRect().width, oneLine(k)]);
+    const loose = [...box.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+    const single = loose && oneLine(box);
+    kids.forEach((k, i) => {
+      if (k.tagName !== 'svg') set(k, 'width', sizes[i][0] + 'px');
+      set(k, 'flexShrink', '0');
+      if (sizes[i][1]) set(k, 'whiteSpace', 'nowrap');
+    });
+    if (single) set(box, 'whiteSpace', 'nowrap');
+    // centred content can use both sides, content set at the start only the end side
+    const column = css.flexDirection.startsWith('column');
+    const centred = (css.display.includes('flex') ? (column ? css.alignItems : css.justifyContent) : css.textAlign) === 'center';
+    const start = parseFloat(css.paddingInlineStart), end = parseFloat(css.paddingInlineEnd);
+    return { room: Math.max(0, centred ? start + end - 12 : end - 4), undo: () => undo.forEach((f) => f()) };
+  }
 
   // widths of the pressed child and of its neighbours on the same line
   function widen(child) {
@@ -14,18 +38,30 @@
     const i = row.indexOf(child);
     const near = [row[i - 1], row[i + 1]].filter(Boolean);
     if (!near.length) return null;
-    const widths = new Map(row.map((c) => [c, c.getBoundingClientRect().width]));
+    // layout width, without the zoom of the pressed box
+    const widths = new Map(row.map((c) => { const w = parseFloat(getComputedStyle(c).width); return [c, Number.isFinite(w) && getComputedStyle(c).boxSizing === 'border-box' ? w : c.offsetWidth]; }));
+    // a row on one line stays on one line, whatever the rounding of the widths
+    const parent = child.parentElement, wrap = parent.style.flexWrap;
+    const shown = [...parent.children].filter((c) => c.offsetWidth);
+    const oneRow = row.length === shown.length;
+    if (oneRow) parent.style.flexWrap = 'nowrap';
+    // on several lines, the first box of a line keeps its width: smaller, it would jump to the line above
+    const first = !oneRow && row[0] !== shown[0] ? row[0] : null;
+    const held = new Map(row.map((c) => [c, hold(c)]));
     const want = Math.max(12, widths.get(child) * GROW) / near.length;
     let gain = 0;
     const target = new Map(widths);
-    near.forEach((c) => { const g = Math.min(want, widths.get(c) * GIVE); gain += g; target.set(c, widths.get(c) - g); });
-    target.set(child, widths.get(child) + gain);
+    near.forEach((c) => { const g = c === first ? 0 : Math.min(want, widths.get(c) * GIVE, held.get(c).room); gain += g; target.set(c, widths.get(c) - g); });
+    target.set(child, widths.get(child) + Math.max(0, gain - 1)); // 1 px spare: a full line never wraps
     row.forEach((c) => { c.style.flex = 'none'; c.style.width = widths.get(c) + 'px'; });
     void child.offsetWidth; // the widths above are the start of the movement
     row.forEach((c) => { c.classList.add('is-giving'); c.style.width = target.get(c) + 'px'; });
     return () => {
       row.forEach((c) => { c.style.width = widths.get(c) + 'px'; });
-      setTimeout(() => row.forEach((c) => { c.classList.remove('is-giving'); c.style.flex = c.style.width = ''; }), 380);
+      setTimeout(() => {
+        row.forEach((c) => { c.classList.remove('is-giving'); c.style.flex = c.style.width = ''; held.get(c).undo(); });
+        parent.style.flexWrap = wrap;
+      }, 380);
     };
   }
 

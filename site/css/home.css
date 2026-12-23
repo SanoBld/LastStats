@@ -1,4 +1,4 @@
-/* Home page (index.html): the hero, the film and the blocks. Colours come from the palette of the app. */
+/* Home page (index.html): the hero, the overview clip and the blocks. Colours come from the palette of the app. */
 
 .home { --block-r: 36px; --block-pad: clamp(1.25rem, 2.6vw, 2rem); --screen: 740 / 1656; }
 .home section { max-width: 1240px; }
@@ -75,32 +75,15 @@ html.from-site .hero-phone { animation: none; }
   .hero-phone.is-right { --x: 36%; --s: .82; --r: 6deg; }
 }
 
-/* ---------- The film ---------- */
+/* ---------- The app at a glance ---------- */
 .home .film-section { padding-block: 1.5rem; }
 .film-card { padding: var(--block-pad); border-radius: var(--block-r); background: var(--md-primary-container); color: var(--md-on-primary-container); }
 .film-text { margin-bottom: 1.25rem; }
 .film-text h2 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); line-height: 1.15; margin-bottom: .4rem; }
 .film-text p { opacity: .86; }
-.film { position: relative; aspect-ratio: 16 / 9; border-radius: 24px; overflow: hidden; background: #12060c; }
-.film > img, .film > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.film > video { object-fit: contain; }
-.film.is-playing .film-play { display: none; }
-/* play: a Material cookie that turns under the pointer */
-.film-play {
-  position: absolute; inset: 0; margin: auto; width: clamp(84px, 11vw, 128px); aspect-ratio: 1; padding: 0; border: 0; background: none;
-  color: var(--md-on-primary); cursor: pointer; display: grid; place-items: center;
-  transition: transform .35s var(--spring-fast);
-}
-.film-play::before { content: ""; position: absolute; inset: -100vmax; } /* the whole picture starts the film */
-.film-play-shape {
-  position: absolute; inset: 0; background: var(--md-primary); transition: transform .65s var(--spring-slow);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M99.2 50.0L98.6 52.8L96.8 55.5L94.3 57.8L91.7 59.9L89.6 61.9L88.3 64.0L88.0 66.4L88.3 69.3L89.0 72.5L89.4 75.9L89.0 79.0L87.7 81.6L85.4 83.4L82.3 84.3L78.9 84.5L75.6 84.4L72.7 84.6L70.4 85.3L68.6 87.0L67.0 89.4L65.4 92.3L63.5 95.1L61.2 97.3L58.5 98.5L55.6 98.3L52.7 97.0L50.0 95.0L47.5 92.8L45.2 91.1L42.9 90.2L40.5 90.2L37.7 91.1L34.6 92.3L31.3 93.2L28.2 93.5L25.4 92.6L23.3 90.6L21.9 87.8L21.1 84.5L20.6 81.2L19.9 78.4L18.7 76.2L16.8 74.7L14.2 73.6L11.0 72.5L7.9 71.1L5.3 69.3L3.8 66.8L3.4 63.9L4.2 60.9L5.7 57.8L7.4 55.0L8.7 52.4L9.2 50.0L8.7 47.6L7.4 45.0L5.7 42.2L4.2 39.1L3.4 36.1L3.8 33.2L5.3 30.7L7.9 28.9L11.0 27.5L14.2 26.4L16.8 25.3L18.7 23.8L19.9 21.6L20.6 18.8L21.1 15.5L21.9 12.2L23.3 9.4L25.4 7.4L28.2 6.5L31.3 6.8L34.6 7.7L37.7 8.9L40.5 9.8L42.9 9.8L45.2 8.9L47.5 7.2L50.0 5.0L52.7 3.0L55.6 1.7L58.5 1.5L61.2 2.7L63.5 4.9L65.4 7.7L67.0 10.6L68.6 13.0L70.4 14.7L72.7 15.4L75.6 15.6L78.9 15.5L82.3 15.7L85.4 16.6L87.7 18.4L89.0 21.0L89.4 24.1L89.0 27.5L88.3 30.7L88.0 33.6L88.3 36.0L89.6 38.1L91.7 40.1L94.3 42.2L96.8 44.5L98.6 47.2z'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M99.2 50.0L98.6 52.8L96.8 55.5L94.3 57.8L91.7 59.9L89.6 61.9L88.3 64.0L88.0 66.4L88.3 69.3L89.0 72.5L89.4 75.9L89.0 79.0L87.7 81.6L85.4 83.4L82.3 84.3L78.9 84.5L75.6 84.4L72.7 84.6L70.4 85.3L68.6 87.0L67.0 89.4L65.4 92.3L63.5 95.1L61.2 97.3L58.5 98.5L55.6 98.3L52.7 97.0L50.0 95.0L47.5 92.8L45.2 91.1L42.9 90.2L40.5 90.2L37.7 91.1L34.6 92.3L31.3 93.2L28.2 93.5L25.4 92.6L23.3 90.6L21.9 87.8L21.1 84.5L20.6 81.2L19.9 78.4L18.7 76.2L16.8 74.7L14.2 73.6L11.0 72.5L7.9 71.1L5.3 69.3L3.8 66.8L3.4 63.9L4.2 60.9L5.7 57.8L7.4 55.0L8.7 52.4L9.2 50.0L8.7 47.6L7.4 45.0L5.7 42.2L4.2 39.1L3.4 36.1L3.8 33.2L5.3 30.7L7.9 28.9L11.0 27.5L14.2 26.4L16.8 25.3L18.7 23.8L19.9 21.6L20.6 18.8L21.1 15.5L21.9 12.2L23.3 9.4L25.4 7.4L28.2 6.5L31.3 6.8L34.6 7.7L37.7 8.9L40.5 9.8L42.9 9.8L45.2 8.9L47.5 7.2L50.0 5.0L52.7 3.0L55.6 1.7L58.5 1.5L61.2 2.7L63.5 4.9L65.4 7.7L67.0 10.6L68.6 13.0L70.4 14.7L72.7 15.4L75.6 15.6L78.9 15.5L82.3 15.7L85.4 16.6L87.7 18.4L89.0 21.0L89.4 24.1L89.0 27.5L88.3 30.7L88.0 33.6L88.3 36.0L89.6 38.1L91.7 40.1L94.3 42.2L96.8 44.5L98.6 47.2z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.film-play .ms { position: relative; font-size: clamp(44px, 5.5vw, 64px); font-variation-settings: 'FILL' 1; }
-.film-play:focus-visible .film-play-shape { background: var(--md-tertiary); }
-.film-play.is-pressed { transform: scale(1.1); }
-@media (hover: hover) and (pointer: fine) { .film-play:hover .film-play-shape { transform: rotate(80deg); } }
+.film { aspect-ratio: 16 / 9; border-radius: 24px; background: #12060c; }
+/* 1 px over each edge: no dark line when the height is not a whole number of pixels */
+.film > img, .film > video { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); max-width: none; object-fit: cover; }
 
 /* ---------- About the app: two blocks side by side ---------- */
 .home .film-section + section { padding-top: 0; }

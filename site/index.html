@@ -105,17 +105,14 @@
     </div>
   </section>
 
-  <!-- the presentation film, downloaded only when played (js/home.js) -->
+  <!-- the whole app at a glance: a silent loop, played only while it is on screen (js/showcase-video.js) -->
   <section class="film-section">
     <div class="film-card reveal">
       <div class="film-text">
-        <h2 data-i18n="index.film_title">L'app en une minute et demie</h2>
-        <p data-i18n="index.film_text">Du tableau de bord au Wrapped, tout LastStats en musique et en 1 min 28. Avec le son, c'est mieux.</p>
+        <h2 data-i18n="index.film_title">Toute votre musique au même endroit</h2>
+        <p data-i18n="index.film_text">Tableau de bord, classements, historique, graphiques, couleurs et récap de l'année : la même app sur téléphone et sur ordinateur.</p>
       </div>
-      <div class="film" id="film" data-src="assets/video/film.mp4">
-        <img src="assets/video/film.webp" alt="" width="1600" height="900" loading="lazy" decoding="async">
-        <button type="button" class="film-play" id="film-play" aria-label="Regarder la vidéo" data-i18n-aria="index.film_play"><span class="film-play-shape" aria-hidden="true"></span><span class="ms" aria-hidden="true">play_arrow</span></button>
-      </div>
+      <span class="clip film"><img src="assets/video/film.webp" alt="" width="1440" height="810" loading="lazy" decoding="async"><video class="showcase-video" src="assets/video/film.mp4" poster="assets/video/film.webp" width="1440" height="810" muted loop playsinline preload="none"></video></span>
     </div>
   </section>
 

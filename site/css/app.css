@@ -106,6 +106,7 @@
 /* the accent colour and the pill already tell which one is picked: no check mark, as in the app */
 .rel-filter .rel-filter-btn:not(.cm-tr-btn)::before, .color-modes button::before { content: none; }
 .color-modes { gap: 2px; }
+.color-modes button { justify-content: center; }
 
 /* ---------- Page headers ---------- */
 .project-page-header:not(.home *) { padding-top: 7.5rem; padding-bottom: 2.5rem; }
