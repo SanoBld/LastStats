@@ -473,7 +473,7 @@ fun BioCard(model: DetailModel) {
                 L.detailBiography, Modifier.weight(1f), fontWeight = FontWeight.ExtraBold,
                 style = MaterialTheme.typography.titleMedium, color = s.onPrimaryContainer,
             )
-            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
+            com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp, maxShrink = 0f) {
                 M3TonalButton(
                     onClick = { M3Overlay.openUrl(url) }, color = s.secondaryContainer, width = 48.dp, height = 40.dp,
                     modifier = Modifier.ownWidth(), radius = M3Corners(20.dp, 8.dp, 8.dp, 20.dp),
@@ -482,23 +482,25 @@ fun BioCard(model: DetailModel) {
                     androidx.compose.material3.Icon(Icons.Rounded.OpenInNew, null, tint = s.onSecondaryContainer, modifier = Modifier.size(20.dp).align(Alignment.Center))
                 }
                 M3TonalButton(
-                    onClick = { if (!model.translating) model.toggleTranslate() }, color = s.secondaryContainer, height = 40.dp,
+                    onClick = { if (!model.translating) model.toggleTranslate() }, color = if (model.showTranslated) s.primary else s.secondaryContainer, height = 40.dp,
                     modifier = Modifier.ownWidth(), radius = M3Corners(8.dp, 20.dp, 20.dp, 8.dp),
                     padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
                 ) {
+                    val ink = if (model.showTranslated) s.onPrimary else s.onSecondaryContainer
                     Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
                         if (model.translating) {
-                            M3Spinner(Modifier.size(20.dp), color = s.onSecondaryContainer)
+                            M3Spinner(Modifier.size(20.dp), color = ink)
                         } else {
                             androidx.compose.material3.Icon(
                                 if (model.showTranslated) Icons.Rounded.Undo else Icons.Rounded.Translate,
-                                null, tint = s.onSecondaryContainer, modifier = Modifier.size(18.dp),
+                                null, tint = ink, modifier = Modifier.size(18.dp),
                             )
                         }
                         Spacer(Modifier.width(6.dp))
                         Text(
                             if (model.showTranslated) L.detailShowOriginal else L.detailTranslate,
-                            color = s.onSecondaryContainer, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 1, softWrap = false,
                         )
                     }
                 }
