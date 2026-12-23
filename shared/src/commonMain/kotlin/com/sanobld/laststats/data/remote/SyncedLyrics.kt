@@ -1,7 +1,10 @@
 package com.sanobld.laststats.data.remote
 
 /** One line of synced lyrics: [text] is sung from second [time]. Blank during an instrumental part. */
-data class LyricLine(val time: Double, val text: String)
+data class LyricLine(val time: Double, val text: String, val words: List<LyricWord> = emptyList())
+
+/** A word or a syllable, sung from [start] to [end]. [text] keeps the space that follows it. */
+data class LyricWord(val text: String, val start: Double, val end: Double)
 
 private val stamp = Regex("\\[(\\d{1,3}):(\\d{1,2}(?:[.:]\\d{1,3})?)\\]")
 private val wordStamp = Regex("<\\d{1,3}:\\d{1,2}(?:[.:]\\d{1,3})?>")
@@ -38,7 +41,7 @@ fun linesInPreview(lines: List<LyricLine>, start: Double, length: Double = 30.0)
     for ((i, l) in lines.withIndex()) {
         val from = l.time - start
         val to = (lines.getOrNull(i + 1)?.time ?: Double.MAX_VALUE) - start
-        if (to > 0 && from < length) out.add(LyricLine(from, l.text))
+        if (to > 0 && from < length) out.add(LyricLine(from, l.text, l.words.map { it.copy(start = it.start - start, end = it.end - start) }))
     }
     return if (out.any { it.text.isNotEmpty() }) out else emptyList()
 }

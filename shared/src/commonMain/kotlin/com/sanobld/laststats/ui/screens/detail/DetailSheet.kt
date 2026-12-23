@@ -865,6 +865,8 @@ internal fun SourcesFooter(model: DetailModel) {
     val rows = buildList {
         addAll(base)
         if (model.lyrics.isNotEmpty()) add(Triple("LRCLIB", "", tx("src_lyrics")))
+        if (model.previewLyrics.any { it.words.isNotEmpty() }) add(Triple("BetterLyrics", "", tx("src_lyrics")))
+        else if (model.previewLyrics.isNotEmpty()) add(Triple("LRCLIB", "", tx("src_lyrics")))
         if (model.previewLyrics.isNotEmpty()) add(Triple("Shazam", "", tx("src_lyrics")))
         if (model.bio.isNotEmpty()) add(Triple(if (model.showTranslated) "Last.fm · Google Translate" else "Last.fm", "lastfm", tx("src_bio")))
         if (model.events?.isEmpty == false) add(Triple("MusicBrainz", "musicbrainz", tx("dt_events_t")))

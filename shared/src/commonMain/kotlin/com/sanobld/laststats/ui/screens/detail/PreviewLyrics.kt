@@ -31,19 +31,25 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -77,13 +83,32 @@ internal fun PreviewLyricsCard(model: DetailModel) {
                 delay(50)
             }
         }
-        AccentCard { SyncedLines(lines, active, 190.dp) }
+        // Time of the preview, refreshed at each frame so the words fill smoothly
+        val clock = remember(lines) { mutableStateOf(-1.0) }
+        LaunchedEffect(lines, model.previewPlaying) {
+            var last = -1.0
+            var since = 0L
+            while (model.previewPlaying && lines.any { it.words.isNotEmpty() }) {
+                withFrameNanos { now ->
+                    val at = model.previewPositionSec
+                    if (at >= 0) {
+                        // Some players update their position in steps: fill in between them
+                        if (at != last) {
+                            last = at
+                            since = now
+                        }
+                        clock.value = at + ((now - since) / 1e9).coerceIn(0.0, 0.25)
+                    }
+                }
+            }
+        }
+        AccentCard { SyncedLines(lines, active, 190.dp) { clock.value } }
     }
 }
 
 /** The lines, with the one at [active] lit and kept in the middle. */
 @Composable
-internal fun SyncedLines(lines: List<LyricLine>, active: Int, height: Dp) {
+internal fun SyncedLines(lines: List<LyricLine>, active: Int, height: Dp, position: () -> Double) {
     val s = MaterialTheme.colorScheme
     val reduced = LocalReducedMotion.current
     val centers = remember(lines) { mutableStateMapOf<Int, Float>() }
@@ -123,21 +148,59 @@ internal fun SyncedLines(lines: List<LyricLine>, active: Int, height: Dp) {
                     if (i == active) 1f else if (distance <= 1) 0.97f else 0.93f,
                     if (reduced) snap() else tween(LINE_MS + 50, easing = FastOutSlowInEasing), label = "lyricScale",
                 )
-                Text(
-                    line.text.ifEmpty { "♪" },
-                    Modifier.fillMaxWidth()
-                        .onPlaced { centers[i] = it.positionInParent().y + it.size.height / 2f }
-                        .graphicsLayer {
-                            alpha = lit
-                            scaleX = scale
-                            scaleY = scale
-                            transformOrigin = TransformOrigin(0f, 0.5f)
-                        }
-                        .padding(vertical = 7.dp),
+                val style = TextStyle(
                     color = s.onPrimaryContainer, fontSize = 22.sp, lineHeight = 28.sp,
                     fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp,
                 )
+                val placed = Modifier.fillMaxWidth()
+                    .onPlaced { centers[i] = it.positionInParent().y + it.size.height / 2f }
+                    .graphicsLayer {
+                        alpha = if (i == active && line.words.isNotEmpty()) 1f else lit
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(0f, 0.5f)
+                    }
+                    .padding(vertical = 7.dp)
+                if (i == active && line.words.isNotEmpty()) {
+                    WordByWordLine(line, style, placed, position)
+                } else {
+                    Text(line.text.ifEmpty { "♪" }, placed, style = style)
+                }
             }
         }
+    }
+}
+
+/** The line, dimmed, with the part already sung drawn over it at full strength. */
+@Composable
+private fun WordByWordLine(line: LyricLine, style: TextStyle, modifier: Modifier, position: () -> Double) {
+    var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
+    Box(modifier) {
+        Text(line.text, Modifier.fillMaxWidth(), style = style.copy(color = style.color.copy(alpha = DIMMED)))
+        Text(
+            line.text,
+            Modifier.fillMaxWidth().drawWithContent {
+                val text = layout ?: return@drawWithContent
+                val at = position()
+                val sung = Path()
+                var index = 0
+                for (word in line.words) {
+                    val done = ((at - word.start) / (word.end - word.start).coerceAtLeast(0.01)).coerceIn(0.0, 1.0)
+                    // Letters of this word already sung, the last one possibly in part
+                    var left = (done * word.text.trimEnd().length).toFloat()
+                    var c = index
+                    while (left > 0f && c < line.text.length) {
+                        val box = text.getBoundingBox(c)
+                        sung.addRect(Rect(box.left, box.top, box.left + box.width * left.coerceAtMost(1f), box.bottom))
+                        left -= 1f
+                        c++
+                    }
+                    index += word.text.length
+                }
+                clipPath(sung) { this@drawWithContent.drawContent() }
+            },
+            style = style,
+            onTextLayout = { layout = it },
+        )
     }
 }

@@ -89,6 +89,11 @@ object ApiRegistry {
             hosts = listOf("lrclib.net"), needsUserAgent = true,
         ),
         ApiDef(
+            id = "betterlyrics", name = "BetterLyrics", category = ApiCategory.Lyrics,
+            hosts = listOf("lyrics-api.boidu.dev"), needsUserAgent = true,
+            ceiling = ApiRule(10, 10_000), maxWaitMs = 3_000, unofficial = true,
+        ),
+        ApiDef(
             id = "shazam", name = "Shazam (position of the previews)", category = ApiCategory.Lyrics,
             hosts = listOf("amp.shazam.com"),
             // Answers 429 after about 17 calls in a minute (measured in December 2026)

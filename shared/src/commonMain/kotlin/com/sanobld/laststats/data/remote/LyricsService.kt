@@ -8,7 +8,7 @@ import com.sanobld.laststats.core.text
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonElement
 
-/** Lyrics from LRCLIB, then lyrics.ovh. Returns "" when nothing is found. */
+/** Synced lyrics from BetterLyrics then LRCLIB; plain lyrics from LRCLIB then lyrics.ovh. Returns "" when nothing is found. */
 object LyricsService {
     private const val TIMEOUT_MS = 8_000L
 
@@ -45,12 +45,19 @@ object LyricsService {
     }
 
     /**
-     * Synced lyrics of the recording that lasts [durationSec], empty when LRCLIB has none.
+     * Synced lyrics of the recording that lasts [durationSec], empty when there are none.
+     * BetterLyrics (word by word, the source Metrolist uses) comes first, then LRCLIB.
      * Another length is another edition, whose lines come at other times: it is never used.
      */
     suspend fun getSynced(artist: String, track: String, durationSec: Int): List<LyricLine> {
         if (artist.isEmpty() || track.isEmpty() || durationSec <= 0) return emptyList()
-        for ((a, t) in listOf(artist to track, mainArtist(artist) to cleanTitle(track)).distinct()) {
+        val pairs = listOf(artist to track, mainArtist(artist) to cleanTitle(track)).distinct()
+        for ((a, t) in pairs) {
+            if (t.isEmpty()) continue
+            val lines = fromBetterLyrics(a, t, durationSec)
+            if (lines.isNotEmpty()) return lines
+        }
+        for ((a, t) in pairs) {
             if (t.isEmpty()) continue
             val q = mapOf("artist_name" to a, "track_name" to t)
             val exact = attempt {
@@ -67,6 +74,19 @@ object LyricsService {
             if (found.isNotEmpty()) return parseLrc(found)
         }
         return emptyList()
+    }
+
+    private suspend fun fromBetterLyrics(artist: String, track: String, durationSec: Int): List<LyricLine> = try {
+        val q = mapOf("s" to track, "a" to artist, "d" to "$durationSec")
+        val res = ApiHttp.get(ApiHttp.url("lyrics-api.boidu.dev", "/getLyrics", q), timeoutMs = TIMEOUT_MS)
+        val ttml = if (res.status == 200) parseJson(res.text).asObject()?.get("ttml").text() else ""
+        val lines = if (ttml.isEmpty()) emptyList() else parseTtml(ttml)
+        // A line sung after the end of the song means another edition
+        if (lines.any { it.time > durationSec + MAX_LENGTH_GAP }) emptyList() else lines
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
     }
 
     private fun syncedOf(d: JsonElement?, durationSec: Int): String {
