@@ -24,9 +24,11 @@
   // order of the tiles + icon (Material Symbols Rounded) + description key
   const THEMES = [
     { id: 'start', icon: 'flag', desc: 'hp.hub.d.start' },
+    { id: 'install', icon: 'download', desc: 'hp.hub.d.in' },
     { id: 'understand', icon: 'school', desc: 'hp.hub.d.understand' },
     { id: 'scrobblers', icon: 'headphones', desc: 'hp.hub.d.scrobblers' },
     { id: 'listenbrainz', icon: 'radio', desc: 'hp.hub.d.listenbrainz' },
+    { id: 'features', icon: 'auto_awesome', desc: 'hp.hub.d.fe' },
     { id: 'app', icon: 'smartphone', desc: 'hp.hub.d.app' },
     { id: 'trouble', icon: 'healing', desc: 'hp.hub.d.trouble' },
     { id: 'faq', icon: 'live_help', desc: 'hp.hub.d.faq' },
@@ -83,8 +85,10 @@
   }
 
   /* ---------------- search across every card / question ---------------- */
+  // "theme" also finds "thème"
+  const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   function runSearch() {
-    const q = search.value.trim().toLowerCase();
+    const q = plain(search.value.trim());
     results.textContent = '';
     if (!q) {
       grid.hidden = false; results.hidden = true; emptyMsg.hidden = true;
@@ -94,7 +98,7 @@
     THEMES.forEach((th) => {
       const section = sec(th.id);
       section.querySelectorAll('.help-card, .faq-item').forEach((el) => {
-        if (!el.textContent.toLowerCase().includes(q)) return;
+        if (!plain(el.textContent).includes(q)) return;
         hits++;
         const a = document.createElement('a');
         a.className = 'help-result md-ripple';

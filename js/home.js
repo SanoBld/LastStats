@@ -1,24 +1,6 @@
-// Home page: the presentation film and the "your colours, live" block.
+// Home page: the "your colours, live" block.
 (function () {
   'use strict';
-
-  // The film (6 MB) is only downloaded when it is asked for; until then the page shows a picture of it.
-  const film = document.getElementById('film');
-  const playBtn = document.getElementById('film-play');
-  if (film && playBtn) {
-    playBtn.addEventListener('click', () => {
-      const v = document.createElement('video');
-      v.src = film.dataset.src;
-      v.poster = film.querySelector('img').currentSrc;
-      v.controls = true;
-      v.playsInline = true;
-      v.setAttribute('aria-label', playBtn.getAttribute('aria-label') || 'LastStats');
-      film.appendChild(v);
-      film.classList.add('is-playing');
-      v.play().catch(() => {}); // refused by the browser: its own controls are there
-      v.focus({ preventScroll: true });
-    });
-  }
 
   // The block repaints the whole site with the same colours and styles as the app (js/palette.js).
   const box = document.getElementById('colors-live');
