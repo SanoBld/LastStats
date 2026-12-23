@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T21:52:32Z",
+  "updated": "2026-12-23T22:03:46Z",
   "commits": [
+    {
+      "sha": "aae6f176cda528354cd1109913932125fa9949f3",
+      "message": "feat: ajouter la fonctionnalité de synchronisation des paroles avec animation et interludes instrumentaux",
+      "date": "2026-12-23T22:03:15Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/aae6f176cda528354cd1109913932125fa9949f3",
+      "tags": []
+    },
     {
       "sha": "b9df65bcfd2671d6491f056c8154c7236f9b7d36",
       "message": "feat: améliorer l'animation des paroles synchronisées avec un défilement et un flou dynamiques",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/532e1ef00e8d2b4e3964121940079cb1ec05030e",
-      "tags": []
-    },
-    {
-      "sha": "af5fcb355580904c4a8a8e034e91f29e1a1ac95f",
-      "message": "fix: ajuster les contraintes et les espacements dans les pages de paramètres pour une meilleure présentation",
-      "date": "2026-10-13T21:01:45Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/af5fcb355580904c4a8a8e034e91f29e1a1ac95f",
       "tags": []
     }
   ]
