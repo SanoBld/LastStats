@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T21:38:33Z",
+  "updated": "2026-12-23T21:51:56Z",
   "commits": [
+    {
+      "sha": "b9df65bcfd2671d6491f056c8154c7236f9b7d36",
+      "message": "feat: améliorer l'animation des paroles synchronisées avec un défilement et un flou dynamiques",
+      "date": "2026-12-23T21:51:07Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/b9df65bcfd2671d6491f056c8154c7236f9b7d36",
+      "tags": []
+    },
     {
       "sha": "3e406c2dde142fce93112a8c95a0fd4771f6999e",
       "message": "feat: ajouter le support de BetterLyrics pour les paroles synchronisées et améliorer le traitement des paroles dans l'interface",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/af5fcb355580904c4a8a8e034e91f29e1a1ac95f",
-      "tags": []
-    },
-    {
-      "sha": "f50dd781b7298e423967b18e9f0001f19f41a4a6",
-      "message": "Refactor code structure for improved readability and maintainability",
-      "date": "2026-10-13T18:27:31Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/f50dd781b7298e423967b18e9f0001f19f41a4a6",
       "tags": []
     }
   ]
