@@ -213,7 +213,7 @@
     document.addEventListener('click', (e) => {
       if (!wrap.contains(e.target)) { wrap.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
     });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') wrap.classList.remove('is-open'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { wrap.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); } });
     labels(); marks();
     if (window.i18n && window.i18n.onChange) window.i18n.onChange(labels);
   }

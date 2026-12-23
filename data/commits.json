@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T13:15:17Z",
+  "updated": "2026-12-23T14:29:35Z",
   "commits": [
+    {
+      "sha": "6f31438823c1263122f3536fdddf58424986261b",
+      "message": "Refactor installation guides and navigation behavior\n\n- Updated Chinese localization for installation instructions across various platforms, enhancing clarity and detail.\n- Implemented device detection to streamline installation guide selection based on user device.\n- Improved navigation auto-hide functionality to keep the navigation bar visible during specific interactions.\n- Enhanced accessibility by ensuring proper aria attributes are set during dropdown interactions.",
+      "date": "2026-12-23T14:28:59Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/6f31438823c1263122f3536fdddf58424986261b",
+      "tags": []
+    },
     {
       "sha": "271afbcf181ce17fa2ca42391a6b765f7957795d",
       "message": "Update Chinese localization and enhance home page video presentation\n\n- Revised the Chinese translations for various sections, including the film title and description, to better reflect the app's features.\n- Changed the home page video section to showcase the app's functionalities with a silent loop video instead of a play-on-demand film.\n- Improved the expressive.js script to enhance the layout and responsiveness of UI elements.\n- Added new help hub themes for installation and features, and improved search functionality for better user experience.\n- Removed the film playback functionality from home.js as it is no longer needed with the new video presentation approach.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/790dad7b2512d4de8993969f33e4a6c6389bda03",
-      "tags": []
-    },
-    {
-      "sha": "a8400df1a966794ba4eac6bfd8d52aa27f3ffe12",
-      "message": "Refactor code structure and remove redundant sections for improved readability and maintainability",
-      "date": "2026-10-13T15:29:12Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/a8400df1a966794ba4eac6bfd8d52aa27f3ffe12",
       "tags": []
     }
   ]

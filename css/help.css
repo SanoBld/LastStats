@@ -77,6 +77,26 @@
 }
 .help-external-link:hover { transform: translateY(-2px); }
 
+/* install guides: device picker, what is needed, download buttons, commands */
+.help-card[hidden], .help-device[hidden] { display: none; }
+.help-device { margin-bottom: 1.2rem; }
+.help-device p { margin-bottom: .7rem; font-weight: 500; color: var(--md-on-surface); }
+.help-need { font-weight: 500; }
+.help-dl { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 1.4rem; }
+.help-card .help-external-link { color: var(--md-on-secondary-container); text-decoration: none; }
+.help-dl .help-external-link { margin-top: 0; align-items: center; gap: .5rem; }
+.help-dl .ms { font-size: 20px; }
+.help-steps + p { margin-top: 1rem; }
+.help-card code {
+  padding: .15em .45em; border-radius: 8px; font-size: .88em; overflow-wrap: anywhere;
+  background: var(--md-surface-container-high); color: var(--md-on-surface); user-select: all;
+  direction: ltr; unicode-bidi: isolate; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+@media (max-width: 640px) {
+  .help-device .rel-filter { flex-wrap: wrap; gap: .4rem !important; }
+  .help-device .rel-filter .rel-filter-btn:not(.cm-tr-btn) { flex: 1 0 auto; padding: 0 .8rem; border-radius: var(--r-chip); }
+}
+
 /* FAQ accordion, built with plain <details>/<summary>, no JS needed */
 .faq-list {
   background: var(--md-surface-container-low);
