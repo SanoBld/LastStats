@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T23:07:00Z",
+  "updated": "2026-12-23T23:11:57Z",
   "commits": [
+    {
+      "sha": "e1d3fbede19748c5e066bd4da04dff20933ebafb",
+      "message": "feat: ajouter des clés de sauvegarde et mettre à jour l'icône de Metrolist dans l'écran de récapitulatif de l'année",
+      "date": "2026-12-23T23:11:25Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/e1d3fbede19748c5e066bd4da04dff20933ebafb",
+      "tags": []
+    },
     {
       "sha": "64d43a74bd8515dc8ffef87d67b4e9f8998da751",
       "message": "feat: ajouter une option de réduction maximale dans M3PressRow et ajuster les couleurs des boutons de traduction",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/63f0f9554f0c513077bd9dd288c8294dee8d4197",
-      "tags": []
-    },
-    {
-      "sha": "cb2af379c355c71197872801c10889fe9fa16e06",
-      "message": "fix: mettre à jour les couleurs des icônes pour une meilleure cohérence visuelle",
-      "date": "2026-10-14T20:12:57Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/cb2af379c355c71197872801c10889fe9fa16e06",
       "tags": []
     }
   ]
