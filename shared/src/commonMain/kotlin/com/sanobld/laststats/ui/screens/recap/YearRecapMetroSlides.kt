@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -618,10 +619,8 @@ internal fun YrMetroSummary(d: YearRecapData, year: Int, hoursText: String, shar
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        com.sanobld.laststats.ui.components.BrandIcon("metrolist", Icons.Rounded.Favorite, size = 26.dp, color = palette.fill)
-        Column {
-            Text("Thank you Metrolist", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = palette.ink, maxLines = 1)
-            Text(tx("yrm_thanks"), style = MaterialTheme.typography.bodySmall, color = palette.ink.copy(alpha = 0.78f))
-        }
+        Icon(Icons.Rounded.Favorite, null, tint = palette.fill, modifier = Modifier.size(26.dp))
+        Text("Metrolist", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = palette.ink, maxLines = 1)
+        com.sanobld.laststats.ui.components.BrandIcon("metrolist", Icons.Rounded.LibraryMusic, size = 26.dp, color = palette.fill)
     }
 }
