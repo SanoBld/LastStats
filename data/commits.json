@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T22:16:11Z",
+  "updated": "2026-12-23T22:30:44Z",
   "commits": [
+    {
+      "sha": "186bea356f9cdd8859e8d0df5f7df6b30fda5cc2",
+      "message": "feat: ajouter un effet de mise en valeur pour les mots maintenus dans les paroles",
+      "date": "2026-12-23T22:30:17Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/186bea356f9cdd8859e8d0df5f7df6b30fda5cc2",
+      "tags": []
+    },
     {
       "sha": "0fcb045d9cf278167de8b0859b2f3bcf0472a4e8",
       "message": "feat: ajouter une constante pour les silences longs et ajuster le traitement des paroles synchronisées",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/102bc402412f3f22777bcb043f5e301e0e3071e7",
-      "tags": []
-    },
-    {
-      "sha": "a4e426ce0d5c2ec8f372ee47d7afc1f813a7aa2e",
-      "message": "fix: améliorer le style et la présentation des cartes de statistiques et des éléments de l'interface utilisateur",
-      "date": "2026-10-14T17:16:16Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/a4e426ce0d5c2ec8f372ee47d7afc1f813a7aa2e",
       "tags": []
     }
   ]
