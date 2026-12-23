@@ -448,7 +448,9 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             androidx.compose.animation.core.tween(550, easing = com.sanobld.laststats.ui.theme.M3Motion.Emphasized), label = "lift",
         )
         val small = ((maxHeight - top - bottom - lyricsHeight) / h).coerceIn(0.5f, 1f)
-        val up = top + h * small / 2 - maxHeight / 2
+        // Its bottom sits just above the lyrics, never higher than the top buttons
+        val up = (maxHeight - bottom - lyricsHeight - h * small / 2 - maxHeight / 2)
+            .coerceAtLeast(top + h * small / 2 - maxHeight / 2)
         // The beat of the preview, shared by the card and the lyrics. No vibration here: the play button does it.
         val (cardBeat, _) = com.sanobld.laststats.ui.components.rememberBeatPulse(
             if (playing) model.previewPulse else null, { model.previewPositionSec }, haptics = false,

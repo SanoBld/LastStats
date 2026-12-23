@@ -54,9 +54,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
@@ -78,6 +80,7 @@ import com.sanobld.laststats.ui.theme.LocalReducedMotion
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
@@ -299,6 +302,8 @@ private fun WordByWordLine(
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
     val measurer = rememberTextMeasurer()
     val glyphs = remember(line, style) { line.text.map { measurer.measure(it.toString(), style) } }
+    val held = remember(line) { heldWords(line) }
+    val reduced = LocalReducedMotion.current
     Text(
         line.text,
         modifier.drawWithContent {
@@ -311,7 +316,9 @@ private fun WordByWordLine(
             val full = style.color.copy(alpha = DIMMED + (1f - DIMMED) * light)
 
             var start = 0
-            for (word in line.words) {
+            for ((n, word) in line.words.withIndex()) {
+                val long = held[n]?.takeIf { !reduced }
+                val middle = long?.let { (text.getBoundingBox(it.first).left + text.getBoundingBox(it.last).right) / 2 } ?: 0f
                 val end = (start + word.text.trimEnd().length).coerceAtMost(line.text.length)
                 val done = ((at - word.start) / (word.end - word.start).coerceAtLeast(0.01)).coerceIn(0.0, 1.0).toFloat()
 
@@ -326,8 +333,36 @@ private fun WordByWordLine(
                     val x = box.left + (filled - before)
                     before += box.width
                     val glyph = glyphs[c]
-                    val top = Offset(box.left, text.getLineBaseline(text.getLineForOffset(c)) - glyph.firstBaseline)
-                    when {
+                    // A held word: it swells with a bounce, waves, glows, then springs back
+                    var grow = 0f
+                    var wave = 0f
+                    var glow = 0f
+                    if (long != null && light > 0f && at >= long.start) {
+                        val length = long.end - long.start
+                        // Each letter starts a little after the one before
+                        val delay = (c - long.first) * (length * 0.5 / (long.last - long.first + 1))
+                        val p = ((at - long.start - delay) / (length * 0.6)).toFloat().coerceIn(0f, 1f)
+                        val out = ((at - long.end) / 0.6).toFloat().coerceIn(0f, 1f)
+                        val swell = 1f - exp(-3.5f * p) * cos(5f * p * PI.toFloat()) * (1f - p)
+                        val release = exp(-3.5f * out) * cos(5f * out * PI.toFloat()) * (1f - out)
+                        grow = 0.12f * light * if (out > 0f) release else swell
+                        val fade = ((at - long.start) / 0.2).toFloat().coerceIn(0f, 1f) *
+                            ((long.end - at) / 0.2).toFloat().coerceIn(0f, 1f)
+                        wave = sin((at * 6.0 + c * 0.4).toFloat()) * edge * 0.07f * fade * light
+                        glow = 0.6f * fade * light
+                    }
+                    val shift = if (long != null) (box.center.x - middle) * grow else 0f
+                    val top = Offset(
+                        box.left + shift,
+                        text.getLineBaseline(text.getLineForOffset(c)) - glyph.firstBaseline + wave,
+                    )
+                    if (glow > 0f) {
+                        drawText(
+                            glyph, color = Color.Transparent, topLeft = top,
+                            shadow = Shadow(style.color.copy(alpha = glow), Offset.Zero, edge * 0.45f),
+                        )
+                    }
+                    scale(1f + grow, pivot = Offset(box.center.x + shift, box.bottom + wave)) { when {
                         done <= 0f || x <= box.left - edge / 2 -> drawText(glyph, color = dim, topLeft = top)
                         done >= 1f || x >= box.right + edge / 2 -> drawText(glyph, color = full, topLeft = top)
                         else -> drawText(
@@ -340,7 +375,7 @@ private fun WordByWordLine(
                             ),
                             topLeft = top,
                         )
-                    }
+                    } }
                 }
                 // Spaces are not drawn
                 start += word.text.length
@@ -384,4 +419,31 @@ private fun Interlude(from: Double, to: Double, color: Color, position: () -> Do
         drawPath(ring(1f), color.copy(alpha = 0.4f * shown), style = stroke)
         if (done > 0f) drawPath(ring(done), color.copy(alpha = shown), style = stroke)
     }
+}
+
+/** A word held a long time: the letters from [first] to [last], sung from [start] to [end]. */
+private class HeldWord(val first: Int, val last: Int, val start: Double, val end: Double)
+
+/** For each word or syllable of the line, the held word it belongs to, if any. */
+private fun heldWords(line: LyricLine): List<HeldWord?> {
+    val out = MutableList<HeldWord?>(line.words.size) { null }
+    var from = 0
+    var char = 0
+    var firstChar = 0
+    line.words.forEachIndexed { i, word ->
+        char += word.text.length
+        // Syllables without a space between them make one word
+        if (word.text.endsWith(' ') || i == line.words.lastIndex) {
+            val start = line.words[from].start
+            val last = (firstChar + line.words.subList(from, i + 1).joinToString("") { it.text }.trimEnd().length - 1)
+                .coerceAtMost(line.text.lastIndex)
+            if (word.end - start >= 1.0 && last >= firstChar && last - firstChar < 14) {
+                val held = HeldWord(firstChar, last, start, word.end)
+                for (n in from..i) out[n] = held
+            }
+            from = i + 1
+            firstChar = char
+        }
+    }
+    return out
 }
