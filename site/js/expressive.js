@@ -4,7 +4,7 @@
 (function () {
   const GROUPS = '.project-actions, .gh-stats, .footer-buttons, .rel-filter, .color-modes, .nav-toggles, .cm-actions';
   const ALONE = '.contact-links a, .about-cta, .back-link, .help-external-link, .dl-option, .dl-rec, .dl-back, .cm-btn, .cm-sha, ' +
-    '.rel-gh, .rel-more, .rel-toggle, .rel-asset, .rel-plat-sum, .cm-tr-btn, .color-random, .m3-carousel-btn, .film-play, .logo-live, .tab';
+    '.rel-gh, .rel-more, .rel-toggle, .rel-asset, .rel-plat-sum, .cm-tr-btn, .color-random, .m3-carousel-btn, .logo-live, .tab';
   const GROW = .15, GIVE = .18, HOLD = 160; // same shares as the app
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
