@@ -236,7 +236,10 @@ object BackgroundTasks {
         if (!intervalOn && !grandOn) return
         val service = service() ?: return
         val count = try {
-            service.getUserInfo()?.playCount?.toInt()
+            service.getUserInfo()?.playCount?.let {
+                com.sanobld.laststats.data.local.ScrobblesStore.init()
+                com.sanobld.laststats.data.repository.ScrobblesRepository.displayTotal(it).toInt()
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

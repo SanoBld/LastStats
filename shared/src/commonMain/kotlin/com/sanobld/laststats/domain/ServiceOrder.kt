@@ -7,8 +7,8 @@ import com.sanobld.laststats.data.model.Scrobble
 
 /**
  * Which source wins when two of them hold the same play: Last.fm ("lfm"), ListenBrainz ("lb") and the
- * imported Spotify export ("sp"). The first source keeps all its plays, each next one only fills the holes
- * (see [HistoryMerge.fill]). The default is the main service, the other one, then Spotify.
+ * imported files (Spotify "sp", Deezer "dz"…, see [ImportSource]). The first source keeps all its plays, each next one only fills the holes
+ * (see [HistoryMerge.fill]). The default is the main service, the other one, then the imports.
  * The website's backup page has the same setting (site/js/backup.js, state.order).
  */
 object ServiceOrder {
@@ -16,15 +16,18 @@ object ServiceOrder {
     const val LB = "lb"
     const val SP = "sp"
 
+    /** The imported platforms, in their default place after the services. */
+    val imports: List<String> = ImportSource.entries.map { it.id }
+
     fun mainId(): String = if (DataSource.lb) LB else LFM
     fun otherId(): String = if (DataSource.lb) LFM else LB
 
-    /** The three sources in the saved order (unknown or missing ones completed in the default order). */
+    /** Every source in the saved order (unknown or missing ones completed in the default order). */
     fun order(settings: SettingsStore): List<String> = parse(settings.get(Prefs.priority))
 
     internal fun parse(saved: String): List<String> {
-        val out = saved.split(',').map { it.trim() }.filter { it == LFM || it == LB || it == SP }.distinct().toMutableList()
-        for (id in listOf(mainId(), otherId(), SP)) if (id !in out) out.add(id)
+        val out = saved.split(',').map { it.trim() }.filter { it == LFM || it == LB || it in imports }.distinct().toMutableList()
+        for (id in listOf(mainId(), otherId()) + imports) if (id !in out) out.add(id)
         return out
     }
 
@@ -32,8 +35,8 @@ object ServiceOrder {
         settings.put(Prefs.priority, parse(order.joinToString(",")).joinToString(","))
     }
 
-    /** True when the saved order is the default one (main, other, Spotify). */
-    fun isDefault(order: List<String>): Boolean = order == listOf(mainId(), otherId(), SP)
+    /** True when the saved order is the default one (main, other, imports). */
+    fun isDefault(order: List<String>): Boolean = order == listOf(mainId(), otherId()) + imports
 
     /**
      * True when going from [previous] to [next] puts the main service before a source that came before it.
@@ -47,10 +50,10 @@ object ServiceOrder {
         return previous.take(pm.coerceAtLeast(0)).any { next.indexOf(it) > nm }
     }
 
-    /** True when the imported plays come before the main service: Spotify's copy of a play is kept. */
-    fun spotifyBeforeMain(settings: SettingsStore): Boolean {
+    /** True when one of the imported [sources] comes before the main service: its copy of a play is kept. */
+    fun importBeforeMain(settings: SettingsStore, sources: Collection<String>): Boolean {
         val o = order(settings)
-        return o.indexOf(SP) < o.indexOf(mainId())
+        return sources.any { o.indexOf(it) < o.indexOf(mainId()) }
     }
 
     /** Joins the plays of each source in [order]: the first keeps everything, the next ones fill the holes. Sorted by time. */

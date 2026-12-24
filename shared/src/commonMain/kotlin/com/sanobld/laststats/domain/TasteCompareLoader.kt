@@ -116,18 +116,18 @@ object TasteCompareLoader {
 
         val needMyLists = !hasMeaningful && !isSelf
         val myArtistsJob = async {
-            if (needMyLists) TasteCompat.itemsOfArtists(service.getTopArtists(Period.Overall, TOP)) else null
+            if (needMyLists) TasteCompat.itemsOfArtists(com.sanobld.laststats.data.repository.LibraryRepository.topArtists(service, Period.Overall, TOP)) else null
         }
         val myTracksJob = async {
-            if (needMyLists) TasteCompat.itemsOfTracks(service.getTopTracks(Period.Overall, TOP)) else null
+            if (needMyLists) TasteCompat.itemsOfTracks(com.sanobld.laststats.data.repository.LibraryRepository.topTracks(service, Period.Overall, TOP)) else null
         }
         val myAlbumsJob = async {
-            if (needMyLists) TasteCompat.itemsOfAlbums(service.getTopAlbums(Period.Overall, TOP)) else null
+            if (needMyLists) TasteCompat.itemsOfAlbums(com.sanobld.laststats.data.repository.LibraryRepository.topAlbums(service, Period.Overall, TOP)) else null
         }
 
         val needSelfLists = isSelf && !hasMeaningful
         val selfArtistsJob = async {
-            if (needSelfLists) service.getTopArtists(Period.Overall, SELF_ARTISTS) else null
+            if (needSelfLists) com.sanobld.laststats.data.repository.LibraryRepository.topArtists(service, Period.Overall, SELF_ARTISTS) else null
         }
         val selfTracksJob = async {
             if (needSelfLists) service.getTopTracks(Period.Overall, 1) else null

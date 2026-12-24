@@ -434,8 +434,10 @@ object RecapEngine {
             }
         }
         val today = Instant.fromEpochMilliseconds(nowMs).toLocalDateTime(tz).date
-        val end = if (year == today.year) today else LocalDate(year, 12, 31)
-        val daysInRange = LocalDate(year, 1, 1).daysUntil(end) + 1
+        // All years: the range starts at the first play ever
+        val start = if (year == YEAR_ALL) Instant.fromEpochSeconds(records.minOf { it.ts }).toLocalDateTime(tz).date else LocalDate(year, 1, 1)
+        val end = if (year == YEAR_ALL || year == today.year) today else LocalDate(year, 12, 31)
+        val daysInRange = start.daysUntil(end) + 1
 
         // Tracks tied to specific slides.
         val bk = LinkedHashMap<String, Int>()
@@ -655,6 +657,7 @@ object RecapEngine {
 
     /** Unix second range of a year: from January 1st to now (current year) or to the next January 1st. */
     fun yearRangeSec(year: Int, nowMs: Long, tz: TimeZone): Pair<Long, Long> {
+        if (year == YEAR_ALL) return 1L to nowMs / 1000 + 60
         val from = LocalDate(year, 1, 1).atStartOfDayIn(tz).epochSeconds
         val today = Instant.fromEpochMilliseconds(nowMs).toLocalDateTime(tz).date
         val to = if (year == today.year) nowMs / 1000 + 60 else LocalDate(year + 1, 1, 1).atStartOfDayIn(tz).epochSeconds

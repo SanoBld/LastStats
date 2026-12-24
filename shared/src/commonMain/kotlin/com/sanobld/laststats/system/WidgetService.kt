@@ -80,7 +80,9 @@ object WidgetService {
             try {
                 val user = api.getUserInfo()
                 if (user != null) {
-                    data["total_scrobbles"] = user.playCount.toString()
+                    // Imported files and the other service count too
+                    com.sanobld.laststats.data.local.ScrobblesStore.init()
+                    data["total_scrobbles"] = com.sanobld.laststats.data.repository.ScrobblesRepository.displayTotal(user.playCount).toString()
                     data["avatar_url"] = user.image.real
                 }
             } catch (e: CancellationException) {
@@ -114,7 +116,12 @@ object WidgetService {
             try {
                 val nowSec = t / 1000
                 val week = api.getRecentTracks(limit = 1, from = nowSec - 7 * 24 * 3600, to = nowSec)
-                data["weekly_scrobbles"] = week.total.toString()
+                val local = if (com.sanobld.laststats.data.repository.ScrobblesRepository.localIsRicher()) {
+                    com.sanobld.laststats.data.repository.ScrobblesRepository.playsBetween(nowSec - 7 * 24 * 3600, nowSec + 1).size.toLong()
+                } else {
+                    0L
+                }
+                data["weekly_scrobbles"] = maxOf(week.total.toLong(), local).toString()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

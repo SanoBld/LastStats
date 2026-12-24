@@ -126,7 +126,7 @@ data class ItemTrend(
                 val fromTs = first.atStartOfDayIn(tz).epochSeconds
                 val counts = IntArray(count)
                 val clock = LocalClock(tz)
-                for (s in ScrobblesStore.recordsBetween(fromTs, end + 1)) {
+                for (s in com.sanobld.laststats.data.repository.ScrobblesRepository.playsBetween(fromTs, end + 1)) {
                     if (!hit(s)) continue
                     val d = clock.date(s.ts)
                     counts[(first.daysUntil(d) / step).coerceIn(0, count - 1)]++
@@ -137,10 +137,8 @@ data class ItemTrend(
             // All time: from the first saved play of the item
             val hits = ArrayList<LocalDate>()
             val clock = LocalClock(tz)
-            for (y in ScrobblesStore.getCachedYears()) {
-                for (s in ScrobblesStore.getRecords(y).orEmpty()) if (hit(s)) {
-                    hits.add(clock.date(s.ts))
-                }
+            for (s in com.sanobld.laststats.data.repository.ScrobblesRepository.playsBetween(1L, end + 1)) {
+                if (hit(s)) hits.add(clock.date(s.ts))
             }
             if (hits.size < 2) return null
             val firstHit = hits.minOrNull() ?: return null

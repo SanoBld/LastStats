@@ -107,7 +107,7 @@ internal fun YrMetroCover(d: YearRecapData, year: Int) {
         }
     }
     YrSticker(ytx("yr_intro_h"))
-    YrHeadline("$year", Modifier.fillMaxWidth().yrEntrance(1), maxFontSize = 168.sp, maxLines = 1)
+    YrHeadline(yrYearLabel(year), Modifier.fillMaxWidth().yrEntrance(1), maxFontSize = 168.sp, maxLines = 1)
     YrPills(
         listOf(
             tx("yrm_scrobbles", mapOf("n" to yrFmt(d.total))),
@@ -299,6 +299,8 @@ internal fun YrMetroStreak(d: YearRecapData, year: Int, dateLabel: (String) -> S
     val run = remember(d.calendar) { longestRun(d.calendar) }
     val most = (d.calendar.values.maxOrNull() ?: 1).coerceAtLeast(1)
     val pop = rememberYrReveal(yrMotion(), 120, Spring.StiffnessLow, 0.6f)
+    // Over all years, the calendar is the year of the longest streak
+    val shown = if (year == com.sanobld.laststats.domain.YEAR_ALL) run?.first?.year ?: 2000 else year
     YrStage(YrPattern.CHEVRONS) { side ->
         Canvas(Modifier.size(side * 0.86f).yrCard(palette, RoundedCornerShape(28.dp))) {
             val pad = size.width * 0.07f
@@ -306,7 +308,7 @@ internal fun YrMetroStreak(d: YearRecapData, year: Int, dateLabel: (String) -> S
             val monthHeight = (size.height - pad * 2) / 4
             val cell = min(monthWidth / 8, monthHeight / 6)
             for (month in 1..12) {
-                val start = LocalDate(year, month, 1)
+                val start = LocalDate(shown, month, 1)
                 val left = pad + (month - 1) % 3 * monthWidth + (monthWidth - cell * 7) / 2
                 val top = pad + (month - 1) / 3 * monthHeight + (monthHeight - cell * 5) / 2
                 repeat(start.daysUntil(start.plus(1, DateTimeUnit.MONTH))) { index ->
@@ -591,7 +593,7 @@ internal fun YrMetroSummary(d: YearRecapData, year: Int, hoursText: String, shar
         }
     }
     YrSticker(ytx("yr_intro_h"))
-    YrHeadline("$year", Modifier.fillMaxWidth().yrEntrance(1), maxFontSize = 72.sp, maxLines = 1)
+    YrHeadline(yrYearLabel(year), Modifier.fillMaxWidth().yrEntrance(1), maxFontSize = 72.sp, maxLines = 1)
     Column {
         YrFigure(d.total.toLong(), { yrFmt(it.toInt()) }, maxFontSize = 72.sp)
         Text(tx("yr_scrobbles"), style = yrLabelStyle(), color = palette.ink, maxLines = 1)

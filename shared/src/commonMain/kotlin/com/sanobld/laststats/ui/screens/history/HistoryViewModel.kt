@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.history
 
+import com.sanobld.laststats.data.local.ImportedPlaysStore
 import com.sanobld.laststats.data.local.ScrobblesStore
 import com.sanobld.laststats.data.model.Scrobble
 import com.sanobld.laststats.data.remote.LastFmService
@@ -7,6 +8,7 @@ import com.sanobld.laststats.data.remote.NetStatus
 import com.sanobld.laststats.data.repository.ScrobblesRepository
 import com.sanobld.laststats.domain.DayTrack
 import com.sanobld.laststats.domain.HistoryEngine
+import com.sanobld.laststats.domain.HistoryMerge
 import com.sanobld.laststats.domain.LibraryMerge
 import com.sanobld.laststats.domain.PeriodStats
 import com.sanobld.laststats.domain.PeriodStatsEngine
@@ -20,6 +22,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.Instant
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
@@ -79,11 +83,33 @@ class HistoryViewModel(private val service: LastFmService, private val scope: Co
 
     // A year can hold tens of thousands of scrobbles: filter them off the UI thread.
     private suspend fun localDay(d: LocalDate): List<DayTrack> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val (from, to) = HistoryEngine.dayBounds(d, tz)
         // Only the plays of that day (binary search), not the whole year scanned at each tap
-        if (!ScrobblesStore.isYearCached(d.year)) return@withContext emptyList()
-        val from = d.atStartOfDayIn(tz).epochSeconds
-        val to = d.plus(1, kotlinx.datetime.DateTimeUnit.DAY).atStartOfDayIn(tz).epochSeconds
-        HistoryEngine.localDay(ScrobblesStore.recordsBetween(from, to), d, tz)
+        val saved = ScrobblesStore.recordsBetween(from, to)
+        // Imported Spotify plays of a year not downloaded yet are shown too
+        val imported = ImportedPlaysStore.between(from, to)
+        val all = if (imported.isEmpty()) saved else saved + HistoryMerge.fill(saved, imported)
+        HistoryEngine.localDay(all, d, tz)
+    }
+
+    /** The plays of the service, completed by those only the device has (Spotify import, other service). */
+    private suspend fun completed(remote: List<DayTrack>, local: List<DayTrack>): List<DayTrack> {
+        if (local.isEmpty() || !ScrobblesRepository.localIsRicher()) return remote
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val extra = HistoryMerge.fill(remote.map { Scrobble(it.ts, it.name, it.artist, it.album) }, local.map { Scrobble(it.ts, it.name, it.artist, it.album) })
+            (remote + extra.map { DayTrack(it.track, it.artist, it.album, it.ts) }).sortedByDescending { it.ts }
+        }
+    }
+
+    /** Days of [month] that hold at least one play on this device: the dots of the calendar. */
+    suspend fun daysWithPlays(year: Int, month: Int): Set<Int> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val first = LocalDate(year, month, 1)
+        val from = first.atStartOfDayIn(tz).epochSeconds
+        val to = first.plus(1, DateTimeUnit.MONTH).atStartOfDayIn(tz).epochSeconds
+        val out = HashSet<Int>()
+        for (r in ScrobblesStore.recordsBetween(from, to)) out.add(Instant.fromEpochSeconds(r.ts).toLocalDateTime(tz).dayOfMonth)
+        for (r in ImportedPlaysStore.between(from, to)) out.add(Instant.fromEpochSeconds(r.ts).toLocalDateTime(tz).dayOfMonth)
+        out
     }
 
     /** The history on the device goes back to the first plays: only then can a play be called the first one. */
@@ -133,8 +159,8 @@ class HistoryViewModel(private val service: LastFmService, private val scope: Co
     private suspend fun run() {
         val d = _state.value.date
         var bg = false
+        val loc = localDay(d)
         if (!ScrobblesRepository.isFirstLoad) {
-            val loc = localDay(d)
             if (loc.isNotEmpty()) {
                 bg = true
                 _state.update { it.copy(tracks = loc, loading = false, error = null) }
@@ -154,16 +180,21 @@ class HistoryViewModel(private val service: LastFmService, private val scope: Co
                 if (page >= data.totalPages) break
                 page++
             }
+            val day = completed(all, loc)
             if (bg) {
-                if (HistoryEngine.daySig(all) != HistoryEngine.daySig(_state.value.tracks)) _state.update { it.copy(tracks = all) }
+                if (HistoryEngine.daySig(day) != HistoryEngine.daySig(_state.value.tracks)) _state.update { it.copy(tracks = day) }
             } else {
-                _state.update { it.copy(tracks = all, loading = false, direction = 0) }
+                _state.update { it.copy(tracks = day, loading = false, direction = 0) }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             val msg = e.message ?: e.toString()
-            if (bg) NetStatus.report(msg) else _state.update { it.copy(error = msg, loading = false, direction = 0) }
+            // Offline, a day known only from the device (imported plays) is still shown
+            if (!bg && loc.isNotEmpty()) {
+                _state.update { it.copy(tracks = loc, loading = false, direction = 0) }
+                NetStatus.report(msg)
+            } else if (bg) NetStatus.report(msg) else _state.update { it.copy(error = msg, loading = false, direction = 0) }
         }
     }
 }
