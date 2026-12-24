@@ -1,7 +1,143 @@
 {
-  "updated": "2026-12-24T00:40:24Z",
+  "updated": "2026-12-24T00:42:57Z",
   "stars": 8,
   "releases": [
+    {
+      "tag_name": "v5.1.0",
+      "name": "LastStats v5.1.0",
+      "published_at": "2026-12-24T00:40:25Z",
+      "prerelease": false,
+      "draft": false,
+      "body": "## LastStats v5.1.0\n\n### Highlights\n- **Lyrics, redone like Metrolist:** they follow the 30-second preview word by word and syllable by syllable, with expressive animations, and on the full screen 3D cover too\n- **Wrapped, redesigned:** full screen posters in Metrolist's style, your genres of the year and vibrations that follow the music\n- **Charts, much richer:** new charts, tabs and filters, and \"Me vs me\" to compare two of your years\n- **Devices:** link your phone and your computer, and sign in a new device without typing your account\n- **Settings, artist pages and About:** all redone\n\n### New\n\n**Lyrics**\n- Synced lyrics from BetterLyrics (word by word), with LRCLIB as a fallback. They only show when their timing is certain\n- Soft fill, progressive blur, staggered scrolling and effects on held syllables, in the colours of your theme\n- A wavy circle animates the long instrumental parts\n- On the 3D cover, the picture moves up and the current line shows below it, bouncing on the beat\n\n**Charts and statistics**\n- Charts sorted in tabs (Habits, Tops, Genres, Roots, Calendar, all): hide the ones you don't use, pin your favourites\n- New charts: discoveries, genres over the years, tags, week hour by hour, artists' origins and decades. All follow the chosen year and can be shared\n- New bars for months, hours, weekdays and intensity, a bigger activity calendar (tap a day to read it) and an overview of the period\n- \"Me vs me\": compare two years of your listening\n- History statistics by day, week, month or year: comparison with the period before, longest session, peak hour, discoveries, top lists and the same day in other years\n- Activity card on the dashboard: your plays over 7 days, 30 days, the month or the year, with three tiles you choose\n\n**Wrapped**\n- Posters with their own colours and animated patterns, shaped artworks, stickers and pills, also on the shared pictures\n- Your top artists, songs and albums full screen: touch a rank to bring it on stage and play its song\n- New pages: genres of the year, genres month by month, biggest day, friends (board, music twin, friend tree, comparison) and a \"Thank you Metrolist\"\n- Pages move on by themselves (hold to pause, can be turned off). Swipe, tap the edges, or use the keyboard and mouse wheel\n- Vibrations follow the real tempo of each song when Deezer knows it\n\n**Artists, albums and songs**\n- Artist \"About\" card and page: photo gallery, monthly audience, total views, fans, biography and key facts\n- Song credits: writers, producers, musicians, mix and samples. Tap a name to open its page\n- More details: release date, label, genre, tempo, origin, featured artists, popularity, track number, format, fans and explicit content\n- Latest release, similar artists, number of albums and singles on artist pages\n- A \"New\" badge on tracks you play for the first time\n\n**Devices and people**\n- Link phone and computer over Wi-Fi with a 6-digit code or a QR code: same theme, send settings, history or your account\n- Sign in a new device by typing a code\n- Make a device ring, send it a link or a text, and reconnect forgotten devices\n- Meet people around you at a concert or a stadium (Bluetooth and Wi-Fi) and add them as friends\n\n**Elsewhere**\n- Spotify import: add your streaming history, even from before Last.fm or ListenBrainz, and choose which service wins on duplicates\n- Hour-by-hour widget on the home screen\n- Richer friend pages: last 7 days, last 5 plays, genres, tops for any period and \"You and them\"\n- A ninth shortcut in the profile menu: your profile card with its QR code\n- Many more greetings on the dashboard\n\n### Changes\n\n**Design (Material 3 Expressive)**\n- Buttons side by side are glued in one group, and the pressed one widens\n- Same top bar on every page: back and the page's buttons on the left, then the title, in your theme colour\n- Biography: the link and translate buttons form one group. Lyrics: round copy button\n- Period filters, yes / no dialogs, friend pages, folders and music compatibility use the same pressed effect\n- Settings redone in Metrolist's style, and its search finds every sub-page\n- Profile menu, profile scanner, About and API pages redone\n\n**Pages**\n- Big pictures scroll slower than the page (parallax), and the artwork beats with the preview\n- Bigger heart and buttons on the artwork\n- Artist and album pages show 3 songs and albums first\n- Dashboard cards use your theme colours (can be turned off), and recaps are redone with \"Your tags\"\n- Global trends also use the Deezer and Apple Music charts\n- Calmer chart cards, chart categories as shaped icons, hours as bars or as a clock\n- Version history lists every release down to v1.2.0\n\n**Comfort and performance**\n- Faster start and less memory used\n- Battery saver and lite mode also calm the new animations and vibrations\n- Draggable scrollbar, scrolling long titles, animated \"now playing\" bars and full day and month names\n- Predictive back on Android, mouse dragging on computers, margins on carousels\n- Tapping outside a search field closes the keyboard\n- Wavy progress circle on long tasks\n- Your own tags come first, and a long press adds a popular one to yours\n- Charts and Rankings open on the latest year\n- Release notes no longer cut a word in half\n- Backups include the new settings\n- macOS and Linux install updates from the app, and desktop builds carry complete app details\n- iPhone: lighter app and clearer permission requests\n\n### Fixes\n\n**Crashes**\n- Android: the app no longer closes right after loading, and shows the error on the next launch if it does\n- iPhone: \"Save image\" no longer closes the app\n- Search no longer crashes after a few letters\n- A device link error or a very large Spotify export no longer closes the app\n\n**Display**\n- Colour transitions no longer jump at the end\n- Wrapped: no more cut text, white on white or slides skipping on their own, and swiping works everywhere\n- Calendar: one record day no longer makes the others look pale\n- The band under the dashboard clock no longer stays at the top\n- Computers: scrolling up with a trackpad no longer shows the refresh loader\n\n**Data and accounts**\n- History: plays between 11 pm and midnight are at the top of the day\n- \"Your musical genres\" follows the chosen year\n- Added and removed tags are saved and shown correctly\n- Spotify login works again, and explains why Google, Facebook or Apple sign-in cannot be used\n- Devices: the QR code works on a valid Wi-Fi and is easier to scan\n\n### Website\n- New look matching the app, with smoother page and theme transitions\n- New home page: presentation film, animated logo, live charts and Wrapped clips\n- \"Your colours, live\": try the app's colours and styles on the page\n- New screenshot viewer with zoom and keyboard support\n- Add your Spotify export to your history from the backup page\n- Shazam added to the legal page, lighter pages, and broken icons and screenshot hover fixed\n\n### Android\n| File | Use case |\n|------|----------|\n| `app-universal-release.apk` | Works on any phone (biggest file) |\n| `app-arm64-v8a-release.apk` | Most modern phones (2018+) |\n| `app-armeabi-v7a-release.apk` | Older 32-bit phones |\n| `app-x86_64-release.apk` | Emulators / x86 tablets |\n\n### Desktop\n| File | Platform |\n|------|----------|\n| `LastStats-Setup.exe` | **Windows (x64) — recommended installer** (also used by the in-app updater) |\n| `laststats-windows.zip` | Windows (x64), portable / no install |\n| `laststats-linux.deb` / `laststats-linux-arm64.deb` | **Linux (Debian/Ubuntu/Mint) — recommended** |\n| `laststats-linux.rpm` / `laststats-linux-arm64.rpm` | **Linux (Fedora/openSUSE/RHEL) — recommended** |\n| `LastStats.AppImage` / `LastStats-arm64.AppImage` | Linux x64 / ARM64, any distro (portable) |\n| `laststats-linux.zip` / `laststats-linux-arm64.zip` | Linux, manual install |\n| `LastStats-macos-arm64.dmg` | **macOS Apple Silicon (M1 and later) — recommended installer** |\n| `LastStats-macos-x64.dmg` | **macOS Intel — recommended installer** |\n| `laststats-macos-arm64.zip` / `laststats-macos-x64.zip` | macOS, manual install |\n**Full Changelog**: https://github.com/SanoBld/LastStats/compare/v5.0.1...v5.1.0",
+      "assets": [
+        {
+          "name": "app-arm64-v8a-release.apk",
+          "size": 44906089,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/app-arm64-v8a-release.apk"
+        },
+        {
+          "name": "app-armeabi-v7a-release.apk",
+          "size": 42807557,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/app-armeabi-v7a-release.apk"
+        },
+        {
+          "name": "app-universal-release.apk",
+          "size": 66092167,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/app-universal-release.apk"
+        },
+        {
+          "name": "app-x86_64-release.apk",
+          "size": 45987511,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/app-x86_64-release.apk"
+        },
+        {
+          "name": "LastStats-arm64.AppImage",
+          "size": 130107912,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats-arm64.AppImage"
+        },
+        {
+          "name": "laststats-linux-arm64.deb",
+          "size": 120818354,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux-arm64.deb"
+        },
+        {
+          "name": "laststats-linux-arm64.rpm",
+          "size": 132783297,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux-arm64.rpm"
+        },
+        {
+          "name": "laststats-linux-arm64.zip",
+          "size": 133047278,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux-arm64.zip"
+        },
+        {
+          "name": "laststats-linux.deb",
+          "size": 121341428,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux.deb"
+        },
+        {
+          "name": "laststats-linux.rpm",
+          "size": 121395942,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux.rpm"
+        },
+        {
+          "name": "laststats-linux.zip",
+          "size": 133783910,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux.zip"
+        },
+        {
+          "name": "LastStats-macos-arm64.dmg",
+          "size": 131926473,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats-macos-arm64.dmg"
+        },
+        {
+          "name": "laststats-macos-arm64.zip",
+          "size": 126486061,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-macos-arm64.zip"
+        },
+        {
+          "name": "LastStats-macos-x64.dmg",
+          "size": 134000322,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats-macos-x64.dmg"
+        },
+        {
+          "name": "laststats-macos-x64.zip",
+          "size": 128078794,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-macos-x64.zip"
+        },
+        {
+          "name": "LastStats-Setup-arm64.exe",
+          "size": 114802140,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats-Setup-arm64.exe"
+        },
+        {
+          "name": "LastStats-Setup.exe",
+          "size": 116631934,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats-Setup.exe"
+        },
+        {
+          "name": "laststats-windows-arm64.zip",
+          "size": 127095490,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-windows-arm64.zip"
+        },
+        {
+          "name": "laststats-windows.zip",
+          "size": 129868724,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-windows.zip"
+        },
+        {
+          "name": "LastStats.AppImage",
+          "size": 130951672,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats.AppImage"
+        },
+        {
+          "name": "LastStats.ipa",
+          "size": 26877800,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats.ipa"
+        }
+      ]
+    },
     {
       "tag_name": "v5.0.1",
       "name": "LastStats v5.0.1",
