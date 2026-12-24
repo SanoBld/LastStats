@@ -1,6 +1,33 @@
 {
-  "updated": "2026-12-24T22:33:52Z",
+  "updated": "2026-12-24T23:52:15Z",
   "commits": [
+    {
+      "sha": "18b470d0dad94fd7a702c1936a8fb73699671ecc",
+      "message": "chore: sync app version with changelog [skip ci]",
+      "date": "2026-12-24T23:52:05Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/18b470d0dad94fd7a702c1936a8fb73699671ecc",
+      "tags": []
+    },
+    {
+      "sha": "af7fb8024dad40daca5375b14944ff638561485e",
+      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
+      "date": "2026-12-24T23:51:45Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/af7fb8024dad40daca5375b14944ff638561485e",
+      "tags": []
+    },
+    {
+      "sha": "5c9fd6d672a166bbbc8f2a202f76e200cebe8f10",
+      "message": "Add import functionality for various music platforms and enhance tests\n\n- Implemented `forEachZipEntry` function to handle zip archives.\n- Created `ImportFilesStore` to manage imported files and their metadata.\n- Developed `ImportFormats` to read and parse listening history files from Spotify, Deezer, Apple Music, YouTube Music, and Amazon Music.\n- Added `YearColors` for consistent year color coding in recaps.\n- Introduced tests for import formats covering various scenarios including Spotify, Deezer, Apple Music, YouTube Music, and Amazon Music.\n- Enhanced `ServiceOrderTest` to include additional platforms in parsing tests.",
+      "date": "2026-12-24T23:51:35Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/5c9fd6d672a166bbbc8f2a202f76e200cebe8f10",
+      "tags": []
+    },
     {
       "sha": "504b0e645fc77f738ce8010f0d6b09627b96bf7c",
       "message": "chore: bump version to 5.1.0 [skip ci]",
@@ -2694,33 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/d753e27932b2df036757c8e3685d4bd9e307c1e4",
-      "tags": []
-    },
-    {
-      "sha": "286405ca8ffb0d33b641c3e806f7f9a4c2c717d6",
-      "message": "Refactor localization strings for multiple languages, enhancing clarity and consistency in notifications and FAQs. Update Italian, Japanese, Portuguese, Russian, and Chinese translations. Improve source logo handling in the fullscreen image viewer and add Deezer icon asset. Adjust home screen imports to include brand icons.",
-      "date": "2026-10-14T20:35:09Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/286405ca8ffb0d33b641c3e806f7f9a4c2c717d6",
-      "tags": []
-    },
-    {
-      "sha": "ffa89e0061e456dc4984932991d80eda94f492d1",
-      "message": "Update localization strings for multiple languages:\n- Italian (strings_it.dart): Improved clarity and specificity in various phrases related to scrobbles, settings, and user prompts.\n- Japanese (strings_ja.dart): Enhanced descriptions for settings and user interactions, ensuring better understanding for users.\n- Portuguese (strings_pt.dart): Refined translations for music-related features and user guidance, improving overall user experience.\n- Russian (strings_ru.dart): Clarified phrases regarding music history and settings, making them more user-friendly.\n- Chinese (strings_zh.dart): Updated translations to provide clearer instructions and descriptions for app functionalities.",
-      "date": "2026-10-14T20:29:06Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/ffa89e0061e456dc4984932991d80eda94f492d1",
-      "tags": []
-    },
-    {
-      "sha": "ae2afbba9884a95d54d0f409bdc2be37ceb053e7",
-      "message": "Update localization strings for Portuguese, Russian, and Chinese\n\n- Enhanced descriptions for Material You settings in Portuguese, Russian, and Chinese.\n- Clarified automatic update settings in all three languages.\n- Improved error messages for update checks and backup imports to provide better user guidance.\n- Updated various UI strings to enhance clarity and user experience across all languages.",
-      "date": "2026-10-14T20:26:25Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/ae2afbba9884a95d54d0f409bdc2be37ceb053e7",
       "tags": []
     }
   ]
