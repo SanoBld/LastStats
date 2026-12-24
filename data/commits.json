@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-23T23:12:29Z",
+  "updated": "2026-12-24T00:40:26Z",
   "commits": [
+    {
+      "sha": "504b0e645fc77f738ce8010f0d6b09627b96bf7c",
+      "message": "chore: bump version to 5.1.0 [skip ci]",
+      "date": "2026-12-23T23:13:50Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/504b0e645fc77f738ce8010f0d6b09627b96bf7c",
+      "tags": []
+    },
     {
       "sha": "e1d3fbede19748c5e066bd4da04dff20933ebafb",
       "message": "feat: ajouter des clés de sauvegarde et mettre à jour l'icône de Metrolist dans l'écran de récapitulatif de l'année",
@@ -8,7 +17,9 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/e1d3fbede19748c5e066bd4da04dff20933ebafb",
-      "tags": []
+      "tags": [
+        "v5.1.0"
+      ]
     },
     {
       "sha": "64d43a74bd8515dc8ffef87d67b4e9f8998da751",
@@ -2710,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/ae2afbba9884a95d54d0f409bdc2be37ceb053e7",
-      "tags": []
-    },
-    {
-      "sha": "63f0f9554f0c513077bd9dd288c8294dee8d4197",
-      "message": "fix: ajuster la taille et les couleurs des icônes pour une meilleure intégration visuelle",
-      "date": "2026-10-14T20:20:32Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/63f0f9554f0c513077bd9dd288c8294dee8d4197",
       "tags": []
     }
   ]
