@@ -171,6 +171,11 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
                 }
             }
             if (!bg) _state.update { it.copy(loading = true, error = null) }
+            // The service only counts its own plays: the tops of the device are the right ones here
+            if (bg && ScrobblesRepository.localIsRicher()) {
+                afterTops()
+                return@launch
+            }
             try {
                 if (bg) launch { afterTops() }
                 val (a, b) = coroutineScope {

@@ -48,7 +48,6 @@ import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.DataSource
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.repository.ScrobblesRepository
-import com.sanobld.laststats.data.repository.SpotifyImport
 import com.sanobld.laststats.domain.PrefetchService
 import com.sanobld.laststats.domain.ServiceOrder
 import com.sanobld.laststats.system.NotificationCenter
@@ -61,7 +60,7 @@ import kotlinx.coroutines.launch
 internal fun sourceName(id: String): String = when (id) {
     ServiceOrder.LFM -> "Last.fm"
     ServiceOrder.LB -> "ListenBrainz"
-    else -> "Spotify"
+    else -> com.sanobld.laststats.domain.ImportSource.of(id)?.label ?: id
 }
 
 /**
@@ -120,14 +119,13 @@ fun PriorityPage(nav: NavController) {
     val settings = AppContainer.instance.settings
     val scheme = MaterialTheme.colorScheme
     val merged = DataSource.mergeActive(settings)
-    var hasSpotify by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { hasSpotify = SpotifyImport.importedCount() > 0 }
+    val imported = remember { com.sanobld.laststats.data.local.ImportedPlaysStore.sources() }
 
     // The sources in use, in the saved order
-    fun inUse(id: String) = id == ServiceOrder.mainId() || (id == ServiceOrder.otherId() && merged) || (id == ServiceOrder.SP && hasSpotify)
+    fun inUse(id: String) = id == ServiceOrder.mainId() || (id == ServiceOrder.otherId() && merged) || id in imported
     var saved by remember { mutableStateOf(ServiceOrder.order(settings)) }
     val order = remember { mutableStateListOf<String>() }
-    LaunchedEffect(hasSpotify) {
+    LaunchedEffect(Unit) {
         order.clear()
         order.addAll(saved.filter { inUse(it) })
     }
@@ -155,7 +153,7 @@ fun PriorityPage(nav: NavController) {
                                     when (id) {
                                         ServiceOrder.LFM -> BrandIcon("assets/icons/lastfm.svg", Icons.Rounded.BarChart, size = 22.dp, color = scheme.onPrimaryContainer)
                                         ServiceOrder.LB -> BrandIcon("assets/icons/listenbrainz.svg", Icons.Rounded.Favorite, size = 22.dp, color = scheme.onPrimaryContainer)
-                                        else -> BrandIcon("spotify", Icons.Rounded.GraphicEq, size = 22.dp, color = scheme.onPrimaryContainer)
+                                        else -> BrandIcon(com.sanobld.laststats.domain.ImportSource.of(id)?.icon.orEmpty(), Icons.Rounded.GraphicEq, size = 22.dp, color = scheme.onPrimaryContainer)
                                     }
                                 }
                             },

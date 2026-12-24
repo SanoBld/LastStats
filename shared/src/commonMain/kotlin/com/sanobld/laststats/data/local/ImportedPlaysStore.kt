@@ -3,7 +3,9 @@ package com.sanobld.laststats.data.local
 import com.sanobld.laststats.core.AppJson
 import com.sanobld.laststats.core.appDataDirectory
 import com.sanobld.laststats.core.asArray
+import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.data.model.Scrobble
+import com.sanobld.laststats.domain.ServiceOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,11 +16,11 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonArray
 
 /**
- * Plays imported from a file (a Spotify data export), kept apart from the synced history.
+ * Plays imported from files (Spotify, Deezer and other data exports), kept apart from the synced history.
  *
  * They are added to the history when their year is on the device, and also kept here: when a year is downloaded again from Last.fm or
  * ListenBrainz, it replaces the whole year, so its imported plays are merged in again from this store.
- * One file per year, in the format of the history backups ([ts, track, artist, album]).
+ * One file per platform and year, in the format of the history backups ([ts, track, artist, album]).
  *
  * Plays of a year not downloaded yet wait here only, and join the history when that year is downloaded.
  */
@@ -35,14 +37,24 @@ object ImportedPlaysStore {
     /** Prefix of the entries of a history backup that hold these plays, one per year. */
     const val BACKUP_PREFIX = "imported_"
 
-    private fun file(year: Int) = dir / "$year.json"
+    /** A year of one platform. Spotify, the first one imported, keeps the bare year of older versions. */
+    private fun name(source: String, year: Int) = if (source == "sp") "$year" else "$source-$year"
+
+    private fun file(name: String) = dir / "$name.json"
+
+    private fun sourceOf(name: String) = if ('-' in name) name.substringBefore('-') else "sp"
+
+    private fun yearOfName(name: String) = name.substringAfter('-').toIntOrNull()
+
+    private fun names(): List<String> = StorageIo.list(dir).map { it.name }.filter { it.endsWith(".json") }
+        .map { it.removeSuffix(".json") }.filter { yearOfName(it) != null }.sorted()
 
     private fun yearOf(ts: Long): Int = Instant.fromEpochSeconds(ts).toLocalDateTime(TimeZone.currentSystemDefault()).year
 
-    private fun key(r: Scrobble) = "${r.ts}\u0001${r.track}\u0001${r.artist}"
+    fun key(r: Scrobble) = "${r.ts}\u0001${r.track}\u0001${r.artist}"
 
-    private fun read(year: Int): List<Scrobble> {
-        val text = StorageIo.readText(file(year)) ?: return emptyList()
+    private fun read(name: String): List<Scrobble> {
+        val text = StorageIo.readText(file(name)) ?: return emptyList()
         return try {
             AppJson.parseToJsonElement(text).asArray()?.mapNotNull { Scrobble.fromJsonArray(it) } ?: emptyList()
         } catch (_: Exception) {
@@ -50,69 +62,84 @@ object ImportedPlaysStore {
         }
     }
 
-    private fun write(year: Int, records: List<Scrobble>) {
-        StorageIo.writeText(file(year), JsonArray(records.map { it.toJsonArray() }).toString())
+    private fun write(name: String, records: List<Scrobble>) {
+        if (records.isEmpty()) StorageIo.delete(file(name))
+        else StorageIo.writeText(file(name), JsonArray(records.map { it.toJsonArray() }).toString())
     }
 
-    /** Keeps [plays] (a play already kept is not added twice). */
-    suspend fun add(plays: List<Scrobble>) = withContext(Dispatchers.Default) {
+    /** Keeps [plays] of a platform (a play already kept is not added twice). */
+    suspend fun add(source: String, plays: List<Scrobble>) = withContext(Dispatchers.Default) {
         lock.withLock {
             for ((year, list) in plays.groupBy { yearOf(it.ts) }) {
+                val n = name(source, year)
                 val seen = HashSet<String>()
                 val merged = ArrayList<Scrobble>()
-                for (r in read(year) + list) if (seen.add(key(r))) merged.add(r)
+                for (r in read(n) + list) if (seen.add(key(r))) merged.add(r)
                 merged.sortBy { it.ts }
-                write(year, merged)
+                write(n, merged)
             }
         }
     }
 
-    /** Kept plays between two Unix times (end excluded), oldest first. */
-    suspend fun between(fromTs: Long, toTs: Long): List<Scrobble> = withContext(Dispatchers.Default) {
-        if (toTs <= fromTs) return@withContext emptyList()
+    /** Forgets these plays of a platform. */
+    suspend fun remove(source: String, plays: List<Scrobble>) = withContext(Dispatchers.Default) {
+        val keys = plays.mapTo(HashSet()) { key(it) }
         lock.withLock {
-            val out = ArrayList<Scrobble>()
-            for (y in yearOf(fromTs) - 1..yearOf(toTs - 1) + 1) {
-                for (r in read(y)) if (r.ts in fromTs until toTs) out.add(r)
+            for (n in names()) {
+                if (sourceOf(n) != source) continue
+                val list = read(n)
+                val left = list.filter { key(it) !in keys }
+                if (left.size != list.size) write(n, left)
             }
-            out.sortBy { it.ts }
+        }
+    }
+
+    /** Years that have kept plays, without reading them. */
+    fun years(): List<Int> = names().mapNotNull { yearOfName(it) }.distinct().sorted()
+
+    /** Platforms that have kept plays, without reading them. */
+    fun sources(): List<String> = names().map { sourceOf(it) }.distinct()
+
+    /** Kept plays of each platform between two Unix times (end excluded), oldest first. */
+    suspend fun bySource(fromTs: Long, toTs: Long): Map<String, List<Scrobble>> = withContext(Dispatchers.Default) {
+        if (toTs <= fromTs) return@withContext emptyMap()
+        val years = yearOf(fromTs) - 1..yearOf(toTs - 1) + 1
+        lock.withLock {
+            val out = LinkedHashMap<String, ArrayList<Scrobble>>()
+            for (n in names()) {
+                if (yearOfName(n)!! !in years) continue
+                for (r in read(n)) if (r.ts in fromTs until toTs) out.getOrPut(sourceOf(n)) { ArrayList() }.add(r)
+            }
+            for (list in out.values) list.sortBy { it.ts }
             out
         }
     }
 
-    /**
-     * Forgets the kept plays between two Unix times (end excluded) that are not in [keep]: they were found in
-     * the history of the service, so they are not needed any more.
-     */
-    suspend fun keepOnly(fromTs: Long, toTs: Long, keep: List<Scrobble>) = withContext(Dispatchers.Default) {
-        if (toTs <= fromTs) return@withContext
-        val keys = keep.mapTo(HashSet()) { key(it) }
-        lock.withLock {
-            for (y in yearOf(fromTs) - 1..yearOf(toTs - 1) + 1) {
-                val list = read(y)
-                if (list.isEmpty()) continue
-                val left = list.filter { it.ts !in fromTs until toTs || key(it) in keys }
-                if (left.size == list.size) continue
-                if (left.isEmpty()) StorageIo.delete(file(y)) else write(y, left)
-            }
-        }
+    /** Kept plays between two Unix times, the same play of two platforms once (first in the saved order). */
+    suspend fun between(fromTs: Long, toTs: Long): List<Scrobble> {
+        val map = bySource(fromTs, toTs)
+        if (map.size <= 1) return map.values.firstOrNull().orEmpty()
+        return withContext(Dispatchers.Default) { ServiceOrder.combine(map, ServiceOrder.order(AppContainer.instance.settings)) }
     }
 
-    /** Every kept play, by the year of its file. */
-    suspend fun byYear(): Map<Int, List<Scrobble>> = withContext(Dispatchers.Default) {
-        lock.withLock {
-            StorageIo.list(dir).mapNotNull { p -> p.name.removeSuffix(".json").toIntOrNull() }
-                .sorted().associateWith { read(it) }.filterValues { it.isNotEmpty() }
-        }
+    /** Every kept play, by file: "2020" (Spotify) or "dz-2020". */
+    private suspend fun all(): Map<String, List<Scrobble>> = withContext(Dispatchers.Default) {
+        lock.withLock { names().associateWith { read(it) }.filterValues { it.isNotEmpty() } }
+    }
+
+    /** Every kept play of each platform. */
+    suspend fun everything(): Map<String, List<Scrobble>> {
+        val out = LinkedHashMap<String, ArrayList<Scrobble>>()
+        for ((n, list) in all()) out.getOrPut(sourceOf(n)) { ArrayList() }.addAll(list)
+        return out
     }
 
     /** The kept plays as backup entries ([BACKUP_PREFIX] + year to the JSON text of the year). */
     suspend fun exportRaw(): Map<String, String> =
-        byYear().entries.associate { (y, list) -> "$BACKUP_PREFIX$y" to JsonArray(list.map { it.toJsonArray() }).toString() }
+        all().entries.associate { (n, list) -> "$BACKUP_PREFIX$n" to JsonArray(list.map { it.toJsonArray() }).toString() }
 
     /** Keeps the plays of the [BACKUP_PREFIX] entries of a backup. Other entries are skipped. */
     suspend fun importRaw(raw: Map<String, String>) {
-        val plays = ArrayList<Scrobble>()
         for ((k, text) in raw) {
             if (!k.startsWith(BACKUP_PREFIX)) continue
             val list = try {
@@ -120,16 +147,16 @@ object ImportedPlaysStore {
             } catch (_: Exception) {
                 null
             }
-            if (list != null) plays.addAll(list)
+            if (!list.isNullOrEmpty()) add(sourceOf(k.removePrefix(BACKUP_PREFIX)), list)
         }
-        if (plays.isNotEmpty()) add(plays)
     }
 
     /** Number of kept plays. */
-    suspend fun count(): Int = byYear().values.sumOf { it.size }
+    suspend fun count(): Int = all().values.sumOf { it.size }
 
     /** Forgets every imported play (logout, account change, or on request). */
     suspend fun clear() = withContext(Dispatchers.Default) {
         lock.withLock { StorageIo.clearDir(dir) }
+        ImportFilesStore.clear()
     }
 }

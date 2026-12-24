@@ -140,15 +140,15 @@ private suspend fun resolveTop(kind: String, period: String, state: DashboardSta
     val p = periodOf(period)
     return when (kind) {
         "top_track" -> {
-            val t = if (p == Period.Overall) state.topTrack else service.getTopTracks(p, 1).firstOrNull()
+            val t = if (p == Period.Overall) state.topTrack else com.sanobld.laststats.data.repository.LibraryRepository.topTracks(service, p, 1).firstOrNull()
             if (t == null) "" else ImageService.resolveTrack(t.name, t.artist, t.image.real.ifEmpty { null })
         }
         "top_album" -> {
-            val a = if (p == Period.Overall) state.topAlbum else service.getTopAlbums(p, 1).firstOrNull()
+            val a = if (p == Period.Overall) state.topAlbum else com.sanobld.laststats.data.repository.LibraryRepository.topAlbums(service, p, 1).firstOrNull()
             if (a == null) "" else ImageService.resolveAlbum(a.name, a.artist, a.image.real.ifEmpty { null })
         }
         "top_artist" -> {
-            val a = if (p == Period.Overall) state.topArtist else service.getTopArtists(p, 1).firstOrNull()
+            val a = if (p == Period.Overall) state.topArtist else com.sanobld.laststats.data.repository.LibraryRepository.topArtists(service, p, 1).firstOrNull()
             if (a == null) "" else ImageService.resolveArtist(a.name, a.image.real.ifEmpty { null })
         }
         else -> ""

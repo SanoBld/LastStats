@@ -1,12 +1,12 @@
 package com.sanobld.laststats.data.repository
 
-import com.sanobld.laststats.AppContainer
-import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.data.local.ImportedPlaysStore
 import com.sanobld.laststats.data.local.ScrobblesStore
 import com.sanobld.laststats.data.model.Album
 import com.sanobld.laststats.data.model.Artist
 import com.sanobld.laststats.data.model.Period
 import com.sanobld.laststats.data.model.Track
+import com.sanobld.laststats.data.remote.ItemStats
 import com.sanobld.laststats.data.remote.LastFmService
 import com.sanobld.laststats.domain.LibraryMerge
 import kotlinx.coroutines.sync.Mutex
@@ -20,14 +20,16 @@ import kotlinx.datetime.Clock
  * Top lists of a user with the merge and split options applied.
  * With both options off the lists come straight from the service.
  * With one on, up to 3 raw pages (600 entries) are merged, kept for 3 minutes and sliced like a plain page.
- * When Last.fm and ListenBrainz are joined, the lists of the account itself are counted from the saved history
- * ([LocalTops]) because a service only knows its own plays. Other users always come from the service.
+ * When Last.fm and ListenBrainz are joined, or Spotify plays were imported, the lists of the account itself are
+ * counted from the saved history ([LocalTops]) because a service only knows its own plays. While that history is
+ * not fully downloaded, each item keeps the larger of the two counts. Other users always come from the service.
  */
 object LibraryRepository {
     private const val TTL_MS = 180_000L
     private const val RAW_PAGE = 200
     private const val RAW_PAGES = 3
     private const val KNOWN_LIMIT = 500
+    private const val EVERYTHING = 10_000_000
 
     /** [rev] is the revision of the saved history a local list was counted from (0 for lists of the service). */
     private class Hit<T>(val at: Long, val list: List<T>, val rev: Long = 0L)
@@ -43,22 +45,38 @@ object LibraryRepository {
         "${(user ?: s.username).lowercase()}|$type|${period.apiValue}|${LibraryMerge.mergeOn}|${LibraryMerge.splitOn}|${useLocal(s, user)}"
 
     /**
-     * True when the list must be counted from the saved history: own account, both services joined,
-     * and a history that is fully downloaded (a half history would give wrong numbers).
+     * True when the list must be counted from the saved history: own account, both services joined or
+     * files imported.
      */
     private fun useLocal(s: LastFmService, user: String?): Boolean {
         if (user != null && !user.equals(s.username, ignoreCase = true)) return false
-        if (!DataSource.mergeActive(AppContainer.instance.settings)) return false
-        return ScrobblesStore.getMeta() != null &&
-            ScrobblesStore.getTotalScrobbleCount() > 0 &&
-            ScrobblesStore.incompleteYears().isEmpty()
+        return ScrobblesRepository.localIsRicher()
+    }
+
+    /** Changes when the saved history or the imported plays do: local lists are then counted again. */
+    private suspend fun localRev(): Long = ScrobblesStore.revision.value * 1_000_003L + ImportedPlaysStore.count()
+
+    /**
+     * [local] as it is when the whole history is on the device. Before that, each item takes the larger of
+     * its local count and the one of the service, which knows the years still to download.
+     */
+    private fun <T> withService(local: List<T>, service: List<T>, key: (T) -> String, plays: (T) -> Long, set: (T, Long) -> T): List<T> {
+        if (ScrobblesRepository.historyComplete()) return local
+        val out = LinkedHashMap<String, T>()
+        for (item in local) out[key(item)] = item
+        for (item in service) {
+            val k = key(item)
+            val mine = out[k]
+            if (mine == null) out[k] = item else if (plays(item) > plays(mine)) out[k] = set(mine, plays(item))
+        }
+        return out.values.sortedByDescending(plays)
     }
 
     /** Saved scrobbles of the period. The periods of the service are rolling windows ending now. */
     private suspend fun localRecords(period: Period): List<com.sanobld.laststats.data.model.Scrobble> {
         val nowS = now() / 1000L
         val from = period.days?.let { nowS - it * 86_400L } ?: 0L
-        return withContext(Dispatchers.Default) { ScrobblesStore.recordsBetween(from, nowS + 1) }
+        return ScrobblesRepository.playsBetween(from, nowS + 1)
     }
 
     /** Pictures and links come from the service when it answers; the counts never do. */
@@ -125,13 +143,35 @@ object LibraryRepository {
         return fresh
     }
 
+    /**
+     * Rank and plays of one item of the account, counted like its rankings. Null when the device knows no more
+     * than the service, or does not know the item. [type]: "artists", "albums" or "tracks".
+     */
+    suspend fun ownItemStats(s: LastFmService, type: String, name: String, artist: String, period: Period): ItemStats? {
+        if (!useLocal(s, null)) return null
+        val wanted = when (type) {
+            "artists" -> LocalTops.artistKey(name)
+            "albums" -> LocalTops.albumKey(name, artist)
+            else -> LocalTops.trackKey(name, artist)
+        }
+        val list: List<Pair<String, Long>> = when (type) {
+            "artists" -> topArtists(s, period, EVERYTHING).map { LocalTops.artistKey(it.name) to it.playCount }
+            "albums" -> topAlbums(s, period, EVERYTHING).map { LocalTops.albumKey(it.name, it.artist) to it.playCount }
+            else -> topTracks(s, period, EVERYTHING).map { LocalTops.trackKey(it.name, it.artist) to it.playCount }
+        }
+        val i = list.indexOfFirst { it.first == wanted }
+        if (i < 0) return null
+        return ItemStats(i + 1, list[i].second.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+    }
+
     suspend fun topArtists(s: LastFmService, period: Period, limit: Int, page: Int = 1, user: String? = null): List<Artist> {
         if (useLocal(s, user)) {
-            val list = cached(artistHits, keyOf(s, user, "artists", period), ScrobblesStore.revision.value) {
+            val list = cached(artistHits, keyOf(s, user, "artists", period), localRev()) {
                 val counted = LocalTops.artists(localRecords(period))
                 val service = serviceList { s.getTopArtists(period, RAW_PAGE, 1, user) }.associateBy { LocalTops.artistKey(it.name) }
                 val withPics = counted.map { a -> service[LocalTops.artistKey(a.name)]?.let { a.copy(image = it.image, url = it.url, mbid = it.mbid) } ?: a }
-                if (LibraryMerge.active) LibraryMerge.processArtists(withPics, ensureKnown(s, user)) else withPics
+                val all = withService(withPics, service.values.toList(), { LocalTops.artistKey(it.name) }, { it.playCount }) { a, n -> a.copy(playCount = n) }
+                if (LibraryMerge.active) LibraryMerge.processArtists(all, ensureKnown(s, user)) else all
             }
             return slice(list, limit, page)
         }
@@ -145,11 +185,12 @@ object LibraryRepository {
 
     suspend fun topAlbums(s: LastFmService, period: Period, limit: Int, page: Int = 1, user: String? = null): List<Album> {
         if (useLocal(s, user)) {
-            val list = cached(albumHits, keyOf(s, user, "albums", period), ScrobblesStore.revision.value) {
+            val list = cached(albumHits, keyOf(s, user, "albums", period), localRev()) {
                 val counted = LocalTops.albums(localRecords(period))
                 val service = serviceList { s.getTopAlbums(period, RAW_PAGE, 1, user) }.associateBy { LocalTops.albumKey(it.name, it.artist) }
                 val withPics = counted.map { a -> service[LocalTops.albumKey(a.name, a.artist)]?.let { a.copy(image = it.image, url = it.url, mbid = it.mbid) } ?: a }
-                if (LibraryMerge.mergeOn) LibraryMerge.processAlbums(withPics, ensureKnown(s, user)) else withPics
+                val all = withService(withPics, service.values.toList(), { LocalTops.albumKey(it.name, it.artist) }, { it.playCount }) { a, n -> a.copy(playCount = n) }
+                if (LibraryMerge.mergeOn) LibraryMerge.processAlbums(all, ensureKnown(s, user)) else all
             }
             return slice(list, limit, page)
         }
@@ -163,11 +204,12 @@ object LibraryRepository {
 
     suspend fun topTracks(s: LastFmService, period: Period, limit: Int, page: Int = 1, user: String? = null): List<Track> {
         if (useLocal(s, user)) {
-            val list = cached(trackHits, keyOf(s, user, "tracks", period), ScrobblesStore.revision.value) {
+            val list = cached(trackHits, keyOf(s, user, "tracks", period), localRev()) {
                 val counted = LocalTops.tracks(localRecords(period))
                 val service = serviceList { s.getTopTracks(period, RAW_PAGE, 1, user) }.associateBy { LocalTops.trackKey(it.name, it.artist) }
                 val withPics = counted.map { t -> service[LocalTops.trackKey(t.name, t.artist)]?.let { t.copy(image = it.image, url = it.url, mbid = it.mbid, durationSeconds = it.durationSeconds) } ?: t }
-                if (LibraryMerge.mergeOn) LibraryMerge.processTracks(withPics, ensureKnown(s, user)) else withPics
+                val all = withService(withPics, service.values.toList(), { LocalTops.trackKey(it.name, it.artist) }, { it.playCount }) { t, n -> t.copy(playCount = n) }
+                if (LibraryMerge.mergeOn) LibraryMerge.processTracks(all, ensureKnown(s, user)) else all
             }
             return slice(list, limit, page)
         }

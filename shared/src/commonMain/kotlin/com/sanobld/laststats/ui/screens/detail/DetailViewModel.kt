@@ -309,10 +309,20 @@ class DetailModel(
         } catch (_: Exception) {
             null
         }
-        if (stats != null && stats.plays == 0 && p == Period.Overall && infoUserPlays > 0) {
+        // Imported files and the other service add plays the main one does not know
+        val own = try {
+            com.sanobld.laststats.data.repository.LibraryRepository.ownItemStats(service, type, name, startArtist, p)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        if (own != null && own.plays >= (stats?.plays ?: 0)) {
+            stats = own
+        } else if (stats != null && stats.plays == 0 && p == Period.Overall && infoUserPlays > 0) {
             stats = com.sanobld.laststats.data.remote.ItemStats(stats.rank, infoUserPlays)
         }
-        userPlays = stats?.plays ?: if (p == Period.Overall) infoUserPlays else 0
+        userPlays = maxOf(stats?.plays ?: 0, if (p == Period.Overall) infoUserPlays else 0)
         userRank = stats?.rank ?: -1
         loadingUser = false
     }

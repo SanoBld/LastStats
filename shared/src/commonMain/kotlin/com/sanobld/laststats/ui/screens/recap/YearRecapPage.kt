@@ -128,6 +128,7 @@ import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.encodePng
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.Prefs
+import com.sanobld.laststats.data.local.ImportedPlaysStore
 import com.sanobld.laststats.data.local.ScrobblesStore
 import com.sanobld.laststats.data.local.collectAsState
 import com.sanobld.laststats.data.model.RankedEntry
@@ -138,6 +139,8 @@ import com.sanobld.laststats.data.remote.LastFmService
 import com.sanobld.laststats.data.repository.ScrobblesRepository
 import com.sanobld.laststats.domain.LibraryMerge
 import com.sanobld.laststats.domain.RecapEngine
+import com.sanobld.laststats.domain.YEAR_ALL
+import com.sanobld.laststats.domain.yearArgb
 import com.sanobld.laststats.domain.YearFriendsLoader
 import com.sanobld.laststats.system.AppShare
 import com.sanobld.laststats.ui.components.M3Chip
@@ -160,6 +163,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.max
@@ -262,8 +266,10 @@ fun YearRecapPage(nav: NavController) {
     val target = remember(seed, dark, harmony, oled, app, themeMode) {
         val sd = seed
         if (sd == null) app else {
-            val sc = com.sanobld.laststats.ui.theme.buildAppScheme(sd, dark, harmony, fromImage = true)
-            if (dark && oled) com.sanobld.laststats.ui.theme.applyOled(sc, harmony) else sc
+            // A year colour is built the same way on every device, whatever colour style is set
+            val style = if (isYearColour(sd)) "" else harmony
+            val sc = com.sanobld.laststats.ui.theme.buildAppScheme(sd, dark, style, fromImage = true)
+            if (dark && oled) com.sanobld.laststats.ui.theme.applyOled(sc, style) else sc
         }
     }
     var from by remember { mutableStateOf(app) }
@@ -284,9 +290,36 @@ fun YearRecapPage(nav: NavController) {
     }
 }
 
-/** A colour of its own for each year (the "ready?" screen of 2025 is not the one of 2026). */
-private fun yearSeed(year: Int): Color =
-    Color.hsv(((year * 67) % 360).toFloat(), 0.62f, 0.86f)
+/** A colour of its own for each year, and one for "All years". */
+private fun yearSeed(year: Int): Color = Color(yearArgb(year))
+
+/** Black or white, whichever reads better on a year colour. */
+private fun onYearColour(c: Color): Color = if (c.luminance() > 0.38f) Color.Black else Color.White
+
+private fun isYearColour(c: Color): Boolean = (2002..2013).any { yearSeed(it) == c } || yearSeed(YEAR_ALL) == c
+
+/**
+ * The plays of a year for the recap, imported files included. A year that is not on the device yet is
+ * downloaded first; when that fails, the imported plays are still shown.
+ */
+private suspend fun yrYearPlays(year: Int, service: LastFmService, onProgress: (Float?) -> Unit): List<Scrobble> {
+    var error: Exception? = null
+    var downloaded: List<Scrobble> = emptyList()
+    // The saved history is used at once, even when a few scrobbles lack their details:
+    // downloading the whole year again could take minutes (ListenBrainz) and looked frozen.
+    if (ScrobblesStore.getRecords(year).isNullOrEmpty()) {
+        try {
+            downloaded = ScrobblesRepository.loadYear(year, service, onProgress = { l, t -> onProgress(if (t > 0) (l.toFloat() / t).coerceIn(0f, 1f) else null) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e
+        }
+    }
+    val plays = ScrobblesRepository.recordsWithImports(year).ifEmpty { downloaded }
+    if (plays.isEmpty()) error?.let { throw it }
+    return plays
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -307,9 +340,10 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         val n = Clock.System.now().toLocalDateTime(tz)
         if (n.monthNumber == 12) n.year else n.year - 1
     }
+    // From the first year with plays, which an import can put before the account
     val years = remember {
-        val reg = ScrobblesRepository.registrationYear().coerceIn(2002, lastYear + 1)
-        (lastYear downTo min(reg, lastYear)).toList()
+        val first = ScrobblesRepository.firstYear().coerceAtMost(lastYear)
+        (lastYear downTo first).toList()
     }
     var year by remember { mutableStateOf(lastYear) }
     // The year is chosen first; nothing is downloaded before that
@@ -406,17 +440,29 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
             return@LaunchedEffect
         }
         try {
-            // The saved history is used at once, even when a few scrobbles lack their details:
-            // downloading the whole year again could take minutes (ListenBrainz) and looked frozen.
-            val saved = ScrobblesStore.getRecords(year)
-            val records = if (!saved.isNullOrEmpty()) {
-                saved
+            val records = if (year == YEAR_ALL) {
+                val first = ScrobblesRepository.firstYear()
+                val last = Clock.System.now().toLocalDateTime(tz).year
+                val all = ArrayList<Scrobble>()
+                var error: Exception? = null
+                for (y in first..last) {
+                    try {
+                        all.addAll(yrYearPlays(y, service) {})
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        error = e
+                    }
+                    progress = (y - first + 1f) / (last - first + 1)
+                }
+                if (all.isEmpty()) error?.let { throw it }
+                all
             } else {
-                ScrobblesRepository.loadYear(year, service, onProgress = { l, t -> progress = if (t > 0) (l.toFloat() / t).coerceIn(0f, 1f) else null })
+                yrYearPlays(year, service) { progress = it }
             }
             yearRecords = records
-            val reg = ScrobblesRepository.registrationYear()
-            var prior: MutableList<List<Scrobble>>? = ArrayList()
+            val reg = ScrobblesRepository.firstYear()
+            var prior: MutableList<List<Scrobble>>? = if (year == YEAR_ALL) null else ArrayList()
             for (y in reg until year) {
                 val rs = if (ScrobblesStore.isYearCached(y)) ScrobblesStore.getRecords(y) else null
                 if (rs == null) {
@@ -524,6 +570,15 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
     val yrHaptics by settings.collectAsState(Prefs.yearHaptics)
     val pulse = rememberYrPulse(!LocalReducedMotion.current, preview, yrHaptics)
 
+    // "2019–2026" for the recap over all years
+    val span = if (year != YEAR_ALL) null else remember(yearRecords, chosen) {
+        val from = yearRecords.minOfOrNull { it.ts }?.let { Instant.fromEpochSeconds(it).toLocalDateTime(tz).year } ?: years.last()
+        val to = yearRecords.maxOfOrNull { it.ts }?.let { Instant.fromEpochSeconds(it).toLocalDateTime(tz).year }
+            ?: Clock.System.now().toLocalDateTime(tz).year
+        if (from < to) "$from–$to" else "$to"
+    }
+
+    CompositionLocalProvider(LocalYrSpan provides span) {
     BoxWithConstraints(Modifier.fillMaxSize().background(base.surface)) {
         val cardW = min(maxWidth.value - 56f, 320f).coerceIn(180f, 320f).dp
 
@@ -544,7 +599,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         val blendSlide: @Composable () -> Unit = {
             YrBlendSlide(base, blendState, year, friends?.myImage?.ifEmpty { null } ?: photoUrl, candidates, service) { yearRecords }
         }
-        val slides = if (ready && d != null) buildYearSlides(d, year, friends, twinTrack, summary, blendSlide, blendReady = { blendState.result != null }, genres = genres) else emptyList()
+        val slides = if (ready && d != null) buildYearSlides(d, year, friends, twinTrack, summary, blendSlide.takeIf { year != YEAR_ALL }, blendReady = { blendState.result != null }, genres = genres) else emptyList()
         val count = slides.size
         SideEffect { if (pageCount != count) pageCount = count }
         val page = pagerState.currentPage.coerceIn(0, max(count - 1, 0))
@@ -618,12 +673,13 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
         }
         LaunchedEffect(page) { if (page > visited) visited = page }
         val coverColours by settings.collectAsState(Prefs.yearCoverColours)
+        val ownColour by settings.collectAsState(Prefs.yearOwnColour)
         val colourReq = cur?.bg
-        LaunchedEffect(started, ready, year, colourReq, coverColours) {
+        LaunchedEffect(started, ready, year, chosen, colourReq, coverColours, ownColour) {
             when {
-                // A colour chosen in the style sheet wins over the year colour
-                !coverColours -> onSeed(null)
-                !started || !ready -> onSeed(yearSeed(year))
+                // A colour chosen in the style sheet wins over the year colour; the picker keeps the app's
+                !chosen || (ownColour && !coverColours) -> onSeed(null)
+                !coverColours || !started || !ready -> onSeed(yearSeed(year))
                 colourReq != null -> {
                     val url = yrResolveUrl(colourReq.type, colourReq.name, colourReq.artist)
                     com.sanobld.laststats.ui.theme.ArtworkColor.seedOf(url)?.let { onSeed(it) }
@@ -796,11 +852,11 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                                             trailingIcon = {
                                                 androidx.compose.material3.Switch(
                                                     checked = coverOn,
-                                                    onCheckedChange = { settings.put(Prefs.yearCoverColours, it) },
+                                                    onCheckedChange = { settings.put(Prefs.yearCoverColours, it); settings.put(Prefs.yearOwnColour, false) },
                                                     modifier = Modifier.height(24.dp),
                                                 )
                                             },
-                                            onClick = { settings.put(Prefs.yearCoverColours, !coverOn) },
+                                            onClick = { settings.put(Prefs.yearCoverColours, !coverOn); settings.put(Prefs.yearOwnColour, false) },
                                         )
                                         DropdownMenuItem(
                                             text = { Text(tx("yr_auto")) },
@@ -875,12 +931,12 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                             Icon(if (failed) Icons.Rounded.CloudOff else Icons.Rounded.MusicOff, null, Modifier.size(48.dp), tint = yrSoft(base))
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                if (failed) tx("yr_error") else tx("yr_empty", mapOf("year" to "$year")),
+                                if (failed) tx("yr_error") else ytx("yr_empty", mapOf("year" to "$year")),
                                 textAlign = TextAlign.Center, color = yrSoft(base), fontSize = 15.sp,
                             )
                             Spacer(Modifier.height(16.dp))
                             Box {
-                                M3Chip("$year", false, { yearsOpen = true }, icon = Icons.Rounded.ExpandMore)
+                                M3Chip(if (year == YEAR_ALL) tx("yr_all") else "$year", false, { yearsOpen = true }, icon = Icons.Rounded.ExpandMore)
                                 YearMenu(yearsOpen, years, year, { yearsOpen = false }) {
                                     yearsOpen = false
                                     if (it != year) year = it
@@ -895,7 +951,7 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                             base, year,
                             yearChip = {
                                 Box {
-                                    M3Chip("$year", false, { yearsOpen = true }, icon = Icons.Rounded.ExpandMore)
+                                    M3Chip(if (year == YEAR_ALL) tx("yr_all") else "$year", false, { yearsOpen = true }, icon = Icons.Rounded.ExpandMore)
                                     YearMenu(yearsOpen, years, year, { yearsOpen = false }) {
                                         yearsOpen = false
                                         if (it != year) year = it
@@ -1086,12 +1142,13 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                     val onImg = cover != null && bgMode == YrBg.Full
                     @Composable { if (onImg) YrImageScheme(base, cover) { c() } else YrPosterScheme(base, idx) { c() } }
                 } else null,
-                fileName = if (j is ShareJob.Slide) "laststats_year_${me}_${year}_${idx + 1}.png" else "laststats_year_${me}_${year}_$kind.png",
+                fileName = "laststats_year_${me}_${if (year == YEAR_ALL) "all" else "$year"}_${if (j is ShareJob.Slide) "${idx + 1}" else kind}.png",
                 onDone = { job = null },
             )
             }
             }
         }
+    }
     }
 }
 
@@ -1099,10 +1156,11 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun YearMenu(open: Boolean, years: List<Int>, selected: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    val all = tx("yr_all")
     // Bubble menu with a bounce (Metrolist style); the old chip grid in a dropdown crashed (two scrolls)
     com.sanobld.laststats.ui.components.M3BubbleMenu(
-        expanded = open, onDismiss = onDismiss, options = years, selected = selected,
-        onSelect = onPick, label = { "$it" },
+        expanded = open, onDismiss = onDismiss, options = listOf(YEAR_ALL) + years, selected = selected,
+        onSelect = onPick, label = { if (it == YEAR_ALL) all else "$it" },
     )
 }
 
@@ -1429,11 +1487,15 @@ private fun YrLoading(s: ColorScheme, progress: Float?, label: String = tx("yr_p
 /** First screen of the recap: which year to relive. Nothing is downloaded before the choice. */
 @Composable
 private fun YrYearPicker(s: ColorScheme, years: List<Int>, onPick: (Int) -> Unit) {
-    val counts = remember(years) { years.associateWith { ScrobblesStore.yearSize(it) } }
+    // Years brought by imported files have plays to count before the history joins them
+    val counts by produceState(years.associateWith { ScrobblesStore.yearSize(it) }, years) {
+        val imported = ImportedPlaysStore.years().toSet()
+        value = years.associateWith { y ->
+            if (y in imported) ScrobblesRepository.recordsWithImports(y).size else ScrobblesStore.yearSize(y)
+        }
+    }
     val haptic = com.sanobld.laststats.core.rememberHaptics()
     val shapes = yrPulseShapes
-    val bgs = listOf(s.primaryContainer, s.tertiaryContainer, s.secondaryContainer)
-    val fgs = listOf(s.onPrimaryContainer, s.onTertiaryContainer, s.onSecondaryContainer)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1446,27 +1508,49 @@ private fun YrYearPicker(s: ColorScheme, years: List<Int>, onPick: (Int) -> Unit
         Spacer(Modifier.height(8.dp))
         YrReveal(250) { Text(tx("yr_pick_s"), textAlign = TextAlign.Center, color = yrSoft(s), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(24.dp))
+        // All years at once: on top, in the middle
+        YrReveal(280, pop = true) {
+            val bg = yearSeed(YEAR_ALL)
+            val fg = onYearColour(bg)
+            Column(
+                Modifier.widthIn(min = 200.dp).m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onPick(YEAR_ALL) })
+                    .clip(RoundedCornerShape(28.dp)).background(bg).padding(vertical = 20.dp, horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) {
+                    val clip = remember { shapes[1].toShape() }
+                    Box(Modifier.fillMaxSize().clip(clip).background(fg.copy(alpha = 0.16f)))
+                    Text("∞", color = fg, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(tx("yr_all"), color = fg, fontSize = 22.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                Text(tx("yr_all_s"), color = fg.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
         years.chunked(2).forEachIndexed { r, row ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEachIndexed { c, y ->
                     val i = r * 2 + c
                     YrReveal(300 + i * 70, pop = true, modifier = Modifier.weight(1f)) {
                         val clip = remember(i) { shapes[i % shapes.size].toShape() }
+                        val bg = yearSeed(y)
+                        val fg = onYearColour(bg)
                         Column(
-                            Modifier.fillMaxWidth().m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onPick(y) }).clip(RoundedCornerShape(28.dp)).background(bgs[i % 3])
+                            Modifier.fillMaxWidth().m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onPick(y) }).clip(RoundedCornerShape(28.dp)).background(bg)
                                 .padding(vertical = 18.dp, horizontal = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
-                                Box(Modifier.fillMaxSize().clip(clip).background(fgs[i % 3].copy(alpha = 0.14f)))
-                                Text("'${(y % 100).toString().padStart(2, '0')}", color = fgs[i % 3], fontSize = 18.sp, fontWeight = FontWeight.Black)
+                                Box(Modifier.fillMaxSize().clip(clip).background(fg.copy(alpha = 0.14f)))
+                                Text("'${(y % 100).toString().padStart(2, '0')}", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Black)
                             }
                             Spacer(Modifier.height(8.dp))
-                            Text("$y", color = fgs[i % 3], fontSize = 24.sp, fontWeight = FontWeight.Black)
+                            Text("$y", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Black)
                             val n = counts[y]
                             Text(
                                 if (n != null && n > 0) tx("yr_pick_n", mapOf("n" to yrFmt(n))) else tx("yr_pick_dl"),
-                                color = fgs[i % 3].copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                color = fg.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             )
                         }
                     }
@@ -1481,10 +1565,10 @@ private fun YrYearPicker(s: ColorScheme, years: List<Int>, onPick: (Int) -> Unit
 @Composable
 private fun YrGateScreen(s: ColorScheme, year: Int, yearChip: @Composable () -> Unit, onGo: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        YrYearTiles("$year", s)
+        YrYearTiles(if (year == YEAR_ALL) "∞" else "$year", s)
         Spacer(Modifier.height(36.dp))
         YrBlurTitle(
-            tx("yr_ready", mapOf("year" to "$year")),
+            ytx("yr_ready", mapOf("year" to "$year")),
             TextStyle(color = s.onSurface, fontSize = 30.sp, fontWeight = FontWeight.Black, lineHeight = 34.sp, textAlign = TextAlign.Center),
         )
         Spacer(Modifier.height(10.dp))

@@ -1,6 +1,8 @@
 package com.sanobld.laststats.ui.screens.settings
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Key
@@ -44,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.sanobld.laststats.core.DataSource
 import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.core.L
+import com.sanobld.laststats.core.fmtCompact
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.remote.MotionArtworkService
 import com.sanobld.laststats.data.remote.SpotifyCanvasService
@@ -73,7 +78,7 @@ fun ConnectionsPage(nav: NavController, username: String) {
     SettingsPageFrame(nav, tx("conn_btn_t")) {
         if (DataSource.lb) {
             ServiceCard(
-                logo = { BrandIcon("assets/icons/listenbrainz.svg", Icons.Rounded.Favorite, size = 28.dp, color = scheme.onPrimaryContainer) },
+                logo = { BrandIcon("assets/icons/listenbrainz.svg", Icons.Rounded.Favorite, size = 24.dp, color = scheme.onPrimaryContainer) },
                 title = "ListenBrainz",
                 status = "@$username",
                 connected = true,
@@ -85,7 +90,7 @@ fun ConnectionsPage(nav: NavController, username: String) {
             )
         } else {
             ServiceCard(
-                logo = { BrandIcon("assets/icons/lastfm.svg", Icons.Rounded.BarChart, size = 28.dp, color = scheme.onPrimaryContainer) },
+                logo = { BrandIcon("assets/icons/lastfm.svg", Icons.Rounded.BarChart, size = 24.dp, color = scheme.onPrimaryContainer) },
                 title = "Last.fm",
                 status = "@$username",
                 connected = true,
@@ -121,8 +126,8 @@ fun ConnectionsPage(nav: NavController, username: String) {
         }
         ServiceCard(
             logo = {
-                if (otherLb) BrandIcon("assets/icons/listenbrainz.svg", Icons.Rounded.Favorite, size = 28.dp, color = scheme.onPrimaryContainer)
-                else BrandIcon("assets/icons/lastfm.svg", Icons.Rounded.BarChart, size = 28.dp, color = scheme.onPrimaryContainer)
+                if (otherLb) BrandIcon("assets/icons/listenbrainz.svg", Icons.Rounded.Favorite, size = 24.dp, color = scheme.onPrimaryContainer)
+                else BrandIcon("assets/icons/lastfm.svg", Icons.Rounded.BarChart, size = 24.dp, color = scheme.onPrimaryContainer)
             },
             title = if (otherLb) "ListenBrainz" else "Last.fm",
             status = if (both) "@" + (if (otherLb) otherAcc.lbUser else otherAcc.lfmUser) else tx("sp_off"),
@@ -230,7 +235,7 @@ fun ConnectionsPage(nav: NavController, username: String) {
         }
 
         ServiceCard(
-            logo = { BrandIcon("assets/icons/spotify.svg", Icons.Rounded.GraphicEq, size = 28.dp, color = scheme.onPrimaryContainer) },
+            logo = { BrandIcon("assets/icons/spotify.svg", Icons.Rounded.GraphicEq, size = 24.dp, color = scheme.onPrimaryContainer) },
             title = "Spotify",
             status = tx(if (spOn) "sp_on" else "sp_off"),
             connected = spOn,
@@ -266,12 +271,20 @@ fun ConnectionsPage(nav: NavController, username: String) {
                         }
                     }
                 }
-                // The data export of Spotify needs no login: open to everyone
-                ActionButton(BtnStyle.Outlined, Icons.Rounded.History, tx("spi_title")) { nav.openSpotifyImport() }
             },
         )
-        // Which source wins when two of them have the same play (Last.fm, ListenBrainz, Spotify export)
+        // The history files (no login needed), and which source wins when two of them have the same play
         SettingsSection(tx("prio_section")) {
+            row {
+                val files = remember { com.sanobld.laststats.data.local.ImportFilesStore.list() }
+                SettingActionRow(
+                    icon = Icons.Rounded.History,
+                    title = tx("imp_title"),
+                    subtitle = if (files.isEmpty()) tx("imp_conn_s")
+                    else tx("imp_conn_n", mapOf("f" to "${files.size}", "n" to fmtCompact(files.sumOf { it.plays }))),
+                    onClick = { nav.openSpotifyImport() },
+                )
+            }
             row {
                 SettingActionRow(
                     icon = Icons.Rounded.MergeType,
@@ -297,7 +310,7 @@ private fun ActionButton(style: BtnStyle, icon: ImageVector, label: String, onCl
         modifier = Modifier.fillMaxWidth(),
         color = bg,
         width = null,
-        height = 52.dp,
+        height = 42.dp,
     ) {
         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
@@ -317,41 +330,37 @@ private fun ServiceCard(
     actions: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // The explanations open with a tap on the header: the whole page holds on one screen
+    var open by remember(title) { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(scheme.surfaceContainerHighest)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+            .animateContentSize()
+            .padding(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(scheme.primaryContainer),
+                Modifier.size(40.dp).clip(CircleShape).background(scheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) { logo() }
-            Spacer(Modifier.width(14.dp))
-            Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(if (connected) scheme.primaryContainer else scheme.surfaceContainerHigh)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(if (connected) scheme.primary else scheme.outline))
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    status,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (connected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (connected) scheme.primary else scheme.outline))
+                    Spacer(Modifier.width(6.dp))
+                    Text(status, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                }
             }
+            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, tx("imp_details"), tint = scheme.onSurfaceVariant)
         }
-        Spacer(Modifier.height(14.dp))
-        description()
-        Spacer(Modifier.height(16.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { actions() }
+        if (open) {
+            Spacer(Modifier.height(10.dp))
+            description()
+        }
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { actions() }
     }
 }
