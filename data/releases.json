@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T00:42:57Z",
+  "updated": "2026-12-24T05:12:40Z",
   "stars": 8,
   "releases": [
     {
@@ -13,127 +13,127 @@
         {
           "name": "app-arm64-v8a-release.apk",
           "size": 44906089,
-          "download_count": 0,
+          "download_count": 3,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/app-arm64-v8a-release.apk"
         },
         {
           "name": "app-armeabi-v7a-release.apk",
           "size": 42807557,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/app-armeabi-v7a-release.apk"
         },
         {
           "name": "app-universal-release.apk",
           "size": 66092167,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/app-universal-release.apk"
         },
         {
           "name": "app-x86_64-release.apk",
           "size": 45987511,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/app-x86_64-release.apk"
         },
         {
           "name": "LastStats-arm64.AppImage",
           "size": 130107912,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats-arm64.AppImage"
         },
         {
           "name": "laststats-linux-arm64.deb",
           "size": 120818354,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux-arm64.deb"
         },
         {
           "name": "laststats-linux-arm64.rpm",
           "size": 132783297,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux-arm64.rpm"
         },
         {
           "name": "laststats-linux-arm64.zip",
           "size": 133047278,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux-arm64.zip"
         },
         {
           "name": "laststats-linux.deb",
           "size": 121341428,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux.deb"
         },
         {
           "name": "laststats-linux.rpm",
           "size": 121395942,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux.rpm"
         },
         {
           "name": "laststats-linux.zip",
           "size": 133783910,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-linux.zip"
         },
         {
           "name": "LastStats-macos-arm64.dmg",
           "size": 131926473,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats-macos-arm64.dmg"
         },
         {
           "name": "laststats-macos-arm64.zip",
           "size": 126486061,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-macos-arm64.zip"
         },
         {
           "name": "LastStats-macos-x64.dmg",
           "size": 134000322,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats-macos-x64.dmg"
         },
         {
           "name": "laststats-macos-x64.zip",
           "size": 128078794,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-macos-x64.zip"
         },
         {
           "name": "LastStats-Setup-arm64.exe",
           "size": 114802140,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats-Setup-arm64.exe"
         },
         {
           "name": "LastStats-Setup.exe",
           "size": 116631934,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats-Setup.exe"
         },
         {
           "name": "laststats-windows-arm64.zip",
           "size": 127095490,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-windows-arm64.zip"
         },
         {
           "name": "laststats-windows.zip",
           "size": 129868724,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/laststats-windows.zip"
         },
         {
           "name": "LastStats.AppImage",
           "size": 130951672,
-          "download_count": 0,
+          "download_count": 1,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats.AppImage"
         },
         {
           "name": "LastStats.ipa",
           "size": 26877800,
-          "download_count": 0,
+          "download_count": 9,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats.ipa"
         }
       ]
@@ -269,7 +269,7 @@
         {
           "name": "LastStats.ipa",
           "size": 28762302,
-          "download_count": 139,
+          "download_count": 140,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.ipa"
         }
       ]
@@ -1221,7 +1221,7 @@
         {
           "name": "LastStats-ios.ipa",
           "size": 25473603,
-          "download_count": 155,
+          "download_count": 156,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.2.1/LastStats-ios.ipa"
         },
         {
