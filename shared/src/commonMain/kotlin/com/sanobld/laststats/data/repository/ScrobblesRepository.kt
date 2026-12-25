@@ -71,6 +71,7 @@ data class SyncProgress(
  * When both services are linked and the merge is on, the other service fills the holes (see [HistoryMerge]).
  */
 object ScrobblesRepository {
+    private const val FAR_FUTURE = 4_000_000_000L
     /** What makes two records the same play: the key of the database. */
     private data class PlayId(val ts: Long, val track: String, val artist: String)
 
@@ -265,6 +266,7 @@ object ScrobblesRepository {
                 }
                 // The imported plays all stay kept, even those the services have too: the order can change
                 // later and put Spotify first, its copy must then still be there.
+                ImportedPlaysStore.remember(own + other, records, imported.values.flatten())
                 ScrobblesStore.setYear(year, records, complete = ok)
             }
             // An older year says nothing about the newest scrobbles: it does not move the date of the last sync
@@ -383,6 +385,11 @@ object ScrobblesRepository {
             if (syncOk) {
                 // With nothing new this still saves the time of the sync.
                 added = ScrobblesStore.addNew(newRecords)
+                // A scrobble that a file already had word for word is the service's too
+                if (newRecords.isNotEmpty() && ImportedPlaysStore.years().isNotEmpty()) {
+                    val files = ImportedPlaysStore.between(newRecords.minOf { it.ts }, newRecords.maxOf { it.ts } + 1)
+                    ImportedPlaysStore.remember(newRecords, newRecords, files)
+                }
                 try {
                     SpotifyImport.settle()
                 } catch (e: CancellationException) {
@@ -503,6 +510,17 @@ object ScrobblesRepository {
         return lo
     }
 
+    /** Every play on this device, oldest first: the saved history and the imported files. */
+    suspend fun allPlays(): List<Scrobble> = playsBetween(0L, FAR_FUTURE)
+
+    /** Years with something on this device, downloaded or imported, oldest first. */
+    fun localYears(): List<Int> = (ScrobblesStore.getCachedYears() + ImportedPlaysStore.years()).distinct().sorted()
+
+    fun hasYear(year: Int): Boolean = ScrobblesStore.isYearCached(year) || year in ImportedPlaysStore.years()
+
+    /** Changes with the saved history and with the imports: for what is computed from both. */
+    fun dataRevision(): Long = ScrobblesStore.revision.value * 1_000_003L + ImportedPlaysStore.revision
+
     /** The saved scrobbles of [year] with the imported plays they lack, even those not joined in yet. */
     suspend fun recordsWithImports(year: Int): List<Scrobble> = joinedYear(year)
 
@@ -555,6 +573,8 @@ object ScrobblesRepository {
                         )
                     }
                     if (joined != local) {
+                        val files = imported.toHashSet()
+                        ImportedPlaysStore.remember(local.filter { it !in files }, joined, emptyList())
                         ScrobblesStore.setYear(y, joined, ScrobblesStore.isYearComplete(y))
                         changed++
                     }

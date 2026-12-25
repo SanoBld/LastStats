@@ -1,5 +1,6 @@
 package com.sanobld.laststats.domain
 
+import com.sanobld.laststats.data.repository.ScrobblesRepository
 import com.sanobld.laststats.core.LocalClock
 import com.sanobld.laststats.data.repository.LibraryRepository
 import com.sanobld.laststats.data.local.ScrobblesStore
@@ -349,7 +350,7 @@ private class TasteTtlCache<V : Any>(private val max: Int, private val ttlMs: Lo
 class TasteEngine(
     private val s: LastFmService,
     private val history: suspend () -> Map<Int, List<Scrobble>> = {
-        ScrobblesStore.getCachedYears().associateWith { ScrobblesStore.getRecords(it).orEmpty() }
+        ScrobblesRepository.localYears().associateWith { ScrobblesRepository.recordsWithImports(it) }
     },
 ) {
     companion object {

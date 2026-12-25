@@ -601,7 +601,7 @@ private fun CardBackStat(value: String, label: String) {
 private fun DetailSourcesSheet(model: DetailModel, tier: com.sanobld.laststats.data.model.CardTier, onDismiss: () -> Unit) {
     val s = MaterialTheme.colorScheme
     val lb = com.sanobld.laststats.core.DataSource.lb
-    val rows = rememberSourceRows(model)
+    val rows = rememberDetailSources(model)
     val achievements = AppContainer.instance.settings.get(Prefs.achievementsEnabled)
     val plays = model.userPlays
     val next = AchievementsEngine.nextPlayThreshold(plays)
@@ -626,8 +626,10 @@ private fun DetailSourcesSheet(model: DetailModel, tier: com.sanobld.laststats.d
                         asset, Icons.Rounded.Image, size = 22.dp, color = s.primary,
                     )
                     Spacer(Modifier.width(14.dp))
-                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(what, style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(what, style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
+                    }
                 }
             }
             if (achievements) {
@@ -677,6 +679,12 @@ private fun brandAssetOf(name: String): String = when (name) {
     "Apple Music", "iTunes" -> "applemusic"
     "Spotify" -> "spotify"
     "Deezer" -> "deezer"
+    "TheAudioDB" -> "audiodb"
+    "Wikipedia" -> "wikipedia"
+    "LRCLIB" -> "lrclib"
+    "BetterLyrics" -> "betterlyrics"
+    "Shazam" -> "shazam"
+    "Google Translate" -> "googletranslate"
     else -> ""
 }
 
@@ -925,10 +933,9 @@ internal fun rememberSourceRows(model: DetailModel): List<Triple<String, String,
     return rows
 }
 
-/** Sources at the bottom of the page, like on the original app's posters and share cards. */
+/** Everything a detail page shows and where it comes from, one line for each source. */
 @Composable
-internal fun SourcesFooter(model: DetailModel) {
-    val s = MaterialTheme.colorScheme
+private fun rememberDetailSources(model: DetailModel): List<Triple<String, String, String>> {
     val base = rememberSourceRows(model)
     val rows = buildList {
         addAll(base)
@@ -936,16 +943,26 @@ internal fun SourcesFooter(model: DetailModel) {
         if (model.previewLyrics.any { it.words.isNotEmpty() }) add(Triple("BetterLyrics", "", tx("src_lyrics")))
         else if (model.previewLyrics.isNotEmpty()) add(Triple("LRCLIB", "", tx("src_lyrics")))
         if (model.previewLyrics.isNotEmpty()) add(Triple("Shazam", "", tx("src_lyrics")))
-        if (model.bio.isNotEmpty()) add(Triple(if (model.showTranslated) "Last.fm · Google Translate" else "Last.fm", "lastfm", tx("src_bio")))
-        if (model.events?.isEmpty == false) add(Triple("MusicBrainz", "musicbrainz", tx("dt_events_t")))
-        if (model.origin != null && model.events?.isEmpty != false) add(Triple("MusicBrainz", "musicbrainz", tx("src_origin")))
-        if (model.about.monthlyAudience > 0 || model.about.totalViews > 0) add(Triple("YouTube Music", "ytmusic", tx("src_audience")))
-        if (model.about.fans > 0) add(Triple("Deezer", "deezer", tx("src_audience")))
-        val photoSources = model.about.photos.map { it.source }.distinct()
-        if (photoSources.isNotEmpty()) add(Triple(photoSources.joinToString(" · "), brandAssetOf(photoSources.first()), tx("src_photos")))
-        if (model.credits.hasPeople) add(Triple("MusicBrainz", "musicbrainz", tx("dt_credits")))
-        if (model.release?.isEmpty == false) add(Triple("Deezer", "deezer", tx("src_release")))
+        if (model.bio.isNotEmpty()) {
+            add(Triple(if (model.bioFromWiki) "Wikipedia" else "Last.fm", "", tx("src_bio")))
+            if (model.showTranslated) add(Triple("Google Translate", "", tx("src_bio")))
+        }
+        if (model.events?.isEmpty == false) add(Triple("MusicBrainz", "", tx("dt_events_t")))
+        if (model.origin != null && model.events?.isEmpty != false) add(Triple("MusicBrainz", "", tx("src_origin")))
+        if (model.about.monthlyAudience > 0 || model.about.totalViews > 0) add(Triple("YouTube Music", "", tx("src_audience")))
+        if (model.about.fans > 0) add(Triple("Deezer", "", tx("src_audience")))
+        for (from in model.about.photos.map { it.source }.distinct()) add(Triple(from, "", tx("src_photos")))
+        if (model.credits.hasPeople) add(Triple("MusicBrainz", "", tx("dt_credits")))
+        if (model.release?.isEmpty == false) add(Triple("Deezer", "", tx("src_release")))
     }
+    return rows.groupBy { it.first }.map { (name, of) -> Triple(name, brandAssetOf(name), of.map { it.third }.distinct().joinToString(" · ")) }
+}
+
+/** Sources at the bottom of the page, like on the original app's posters and share cards. */
+@Composable
+internal fun SourcesFooter(model: DetailModel) {
+    val s = MaterialTheme.colorScheme
+    val rows = rememberDetailSources(model)
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Info, null, tint = s.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -965,8 +982,10 @@ internal fun SourcesFooter(model: DetailModel) {
             ) {
                 com.sanobld.laststats.ui.components.BrandIcon(asset, Icons.Rounded.Info, size = 18.dp, color = s.primary)
                 Spacer(Modifier.width(12.dp))
-                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(what, style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(what, style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
+                }
             }
         }
         Spacer(Modifier.height(8.dp))

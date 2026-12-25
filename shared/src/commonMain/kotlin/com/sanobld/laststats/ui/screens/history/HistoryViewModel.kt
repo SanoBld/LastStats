@@ -122,7 +122,7 @@ class HistoryViewModel(private val service: LastFmService, private val scope: Co
     /** Keys ([PeriodStatsEngine.trackKey]) of the tracks played for the first time ever on [date]. */
     suspend fun firstPlays(date: LocalDate, tracks: List<DayTrack>): Set<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
         if (tracks.isEmpty() || !wholeHistory()) return@withContext emptySet()
-        val earlier = ScrobblesStore.recordsBetween(1L, HistoryEngine.dayBounds(date, tz).first)
+        val earlier = ScrobblesRepository.playsBetween(1L, HistoryEngine.dayBounds(date, tz).first)
         if (earlier.isEmpty()) emptySet() else PeriodStatsEngine.firstPlays(tracks.map { Scrobble(it.ts, it.name, it.artist, it.album) }, earlier)
     }
 
@@ -132,11 +132,11 @@ class HistoryViewModel(private val service: LastFmService, private val scope: Co
      */
     suspend fun stats(scope: StatScope, date: LocalDate, tracks: List<DayTrack>): PeriodStats? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
         val (from, to) = PeriodStatsEngine.range(scope, date)
-        if (scope != StatScope.Day && !ScrobblesStore.isYearCached(from.year) && !ScrobblesStore.isYearCached(to.year)) return@withContext null
+        if (scope != StatScope.Day && !ScrobblesRepository.hasYear(from.year) && !ScrobblesRepository.hasYear(to.year)) return@withContext null
         val end = to.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).epochSeconds
         val bounds = from.atStartOfDayIn(tz).epochSeconds until end
         val stats = PeriodStatsEngine.compute(
-            scope, date, ScrobblesStore.recordsBetween(1L, end), Clock.System.now().epochSeconds, LibraryMerge.knownSync(service.username), tz,
+            scope, date, ScrobblesRepository.playsBetween(1L, end), Clock.System.now().epochSeconds, LibraryMerge.knownSync(service.username), tz,
             // Right after a move the list can still be the one of another day
             current = if (scope == StatScope.Day) tracks.filter { it.ts in bounds }.map { Scrobble(it.ts, it.name, it.artist, it.album) } else null,
         )

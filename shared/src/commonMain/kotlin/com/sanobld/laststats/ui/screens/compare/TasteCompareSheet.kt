@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.compare
 
+import com.sanobld.laststats.data.repository.ScrobblesRepository
 import androidx.compose.material.icons.rounded.Mic
 import com.sanobld.laststats.ui.theme.m3Clickable
 import androidx.compose.animation.fadeIn
@@ -126,7 +127,7 @@ fun TasteComparePage(target: String, nav: NavController) {
         try {
             // Reading the years and counting is heavy with a long history: never on the main thread
             val history = withContext(Dispatchers.Default) {
-                ScrobblesStore.getCachedYears().associateWith { ScrobblesStore.getRecords(it).orEmpty() }
+                ScrobblesRepository.localYears().associateWith { ScrobblesRepository.recordsWithImports(it) }
             }
             val r = TasteCompareLoader.load(service, target, AppContainer.instance.friendsLibrary, history, appScope)
             result = r
