@@ -10,6 +10,7 @@
   const EASE_IN = 'cubic-bezier(.05,.7,.1,1)';   // emphasized decelerate: things arriving
   const EASE_OUT = 'cubic-bezier(.3,0,.8,.15)';  // emphasized accelerate: things leaving
   const busy = new WeakMap();
+  const leaving = new WeakSet(); // blocks folding away, not hidden yet
   let own = false; // our own changes of "hidden" must not start a second animation
 
   function setHidden(el, v) { own = true; el.hidden = v; Promise.resolve().then(() => { own = false; }); }
@@ -39,6 +40,13 @@
 
   function show(el, opts) {
     if (!el) return;
+    // Shown again while folding away: stop that, or it would hide the block once done.
+    if (leaving.has(el)) {
+      leaving.delete(el);
+      busy.get(el).cancel();
+      unfold(el, opts);
+      return;
+    }
     if (!el.hidden) { if (opts && opts.scroll) scrollTo(el); return; }
     setHidden(el, false);
     unfold(el, opts);
@@ -56,8 +64,9 @@
       { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', overflow: 'hidden' },
     ], { duration: Math.min(380, 180 + h * 0.25), easing: EASE_OUT });
     busy.set(el, a);
-    a.onfinish = () => { busy.delete(el); setHidden(el, true); };
-    a.oncancel = () => busy.delete(el);
+    leaving.add(el);
+    a.onfinish = () => { leaving.delete(el); busy.delete(el); setHidden(el, true); };
+    a.oncancel = () => { if (busy.get(el) === a) busy.delete(el); };
   }
 
   const toggle = (el, on, opts) => (on ? show(el, opts) : hide(el));

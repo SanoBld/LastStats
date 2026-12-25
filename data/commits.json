@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-25T17:51:43Z",
+  "updated": "2026-12-25T17:59:01Z",
   "commits": [
+    {
+      "sha": "ee00a92573b578b7571cd2d9ec9f560e050261db",
+      "message": "feat: Ajouter la gestion des lectures uniquement journalières et améliorer l'importation des pistes",
+      "date": "2026-12-25T17:58:29Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/ee00a92573b578b7571cd2d9ec9f560e050261db",
+      "tags": []
+    },
     {
       "sha": "4d00cc436117585527c1dd5a501e628c7b8bc5d3",
       "message": "feat: Add RecapAudioCache for managing song extracts and haptic feedback components\n\n- Implemented RecapAudioCache to store and manage song extracts for the year recap, ensuring efficient retrieval and storage.\n- Introduced MusicHaptics component to provide haptic feedback during music playback based on user settings.\n- Created platform-specific MusicMotor implementations for desktop and iOS to handle haptic feedback.\n- Added tests for HapticScore to ensure accurate haptic feedback generation based on audio input.\n- Included brand icons for various platforms in the web assets.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/f1ef1b1e71ab4adcce04bab01c9a77df9b55e8e1",
-      "tags": []
-    },
-    {
-      "sha": "c52370dcf11085ae846b25d4442d7a9d30f95576",
-      "message": "Add legal information regarding data usage and AI assistance in translations\n\n- Updated French, Italian, Japanese, Portuguese, Russian, and Chinese translations to include new legal statements about Spotify session data, app data usage, and AI involvement in translations.\n- Enhanced legal HTML page to reflect these updates, including new sections for AI and additional data sources.",
-      "date": "2026-10-16T20:26:17Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/c52370dcf11085ae846b25d4442d7a9d30f95576",
       "tags": []
     }
   ]
