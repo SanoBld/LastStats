@@ -87,32 +87,64 @@
   const sameArtist = (a, b) => a === b || (a.length >= 3 && b.length >= 3 && (a.includes(b) || b.includes(a))) || near(a, b);
 
   // The records of `extra` that are not already in `base`: same title and artist within 60 s = same play,
-  // also when a name is written with one character apart. One base record absorbs one extra record, so a
-  // real repeat stays; an exact match is preferred to a near one. Same rules as the app (HistoryMerge.fill).
+  // also when a name is written with one character apart. A day-only record (see BkImport.isDayOnly) matches
+  // the same song of that day. One base record absorbs one extra record, so a real repeat stays; an exact
+  // match is preferred to a near one. Same rules as the app (HistoryMerge.fill).
   // onMatch(baseRecord, extraRecord) is called for each pair found as the same play.
   const TOLERANCE = 60;
+  // How far the real time of a play can be from a day-only one (time zones included).
+  const DAY_WINDOW = 14 * 3600;
   function fill(base, extra, onMatch) {
+    const isDayOnly = window.BkImport.isDayOnly;
     const B = base.slice().sort(byTs);
+    const n = B.length;
     const ts = B.map((r) => r.ts);
-    const titles = B.map((r) => alnum(cleanTrack(r.track)));
-    const artists = B.map((r) => artistKey(r.artist));
-    const used = new Uint8Array(B.length);
+    // Each name is cleaned once, and only for the plays that have to be compared
+    const titleOf = new Map(), artistOf = new Map();
+    const memo = (map, make, s) => { let v = map.get(s); if (v === undefined) { v = make(s); map.set(s, v); } return v; };
+    const titleKey = (s) => memo(titleOf, (x) => alnum(cleanTrack(x)), s);
+    const artKey = (s) => memo(artistOf, artistKey, s);
+    const used = new Uint8Array(n);
     const out = [];
-    for (const r of extra.slice().sort(byTs)) {
-      const k = alnum(cleanTrack(r.track));
-      const a = artistKey(r.artist);
-      let lo = 0, hi = B.length;
-      while (lo < hi) { const m = (lo + hi) >>> 1; if (ts[m] < r.ts - TOLERANCE) lo = m + 1; else hi = m; }
-      let hit = -1, bestExact = false, best = Infinity;
-      for (let i = lo; i < B.length && ts[i] <= r.ts + TOLERANCE; i++) {
-        if (used[i] || !near(titles[i], k) || !sameArtist(artists[i], a)) continue;
-        const exact = titles[i] === k && artists[i] === a;
-        const d = Math.abs(ts[i] - r.ts);
-        if ((exact && !bestExact) || (exact === bestExact && d < best)) { hit = i; bestExact = exact; best = d; }
+    const vague = [];
+    for (let i = 0; i < n; i++) if (isDayOnly(ts[i])) vague.push(i);
+    const firstFrom = (length, at, min) => {
+      let lo = 0, hi = length;
+      while (lo < hi) { const m = (lo + hi) >>> 1; if (at(m) < min) lo = m + 1; else hi = m; }
+      return lo;
+    };
+    // Day-only plays go last: they take what the plays with a real time have left
+    for (const r of extra.slice().sort((a, b) => isDayOnly(a.ts) - isDayOnly(b.ts) || a.ts - b.ts)) {
+      const span = isDayOnly(r.ts) ? DAY_WINDOW : TOLERANCE;
+      const lo = firstFrom(n, (i) => ts[i], r.ts - span);
+      let hit = -1;
+      // Most often the very same record: nothing can beat it
+      for (let i = lo; i < n && ts[i] <= r.ts; i++) {
+        if (!used[i] && ts[i] === r.ts && B[i].track === r.track && B[i].artist === r.artist) { hit = i; break; }
+      }
+      if (hit < 0 && lo < n && ts[lo] <= r.ts + span) {
+        const k = titleKey(r.track), a = artKey(r.artist);
+        let bestExact = false, best = Infinity;
+        for (let i = lo; i < n && ts[i] <= r.ts + span; i++) {
+          if (used[i]) continue;
+          const bt = titleKey(B[i].track), ba = artKey(B[i].artist);
+          if (!near(bt, k) || !sameArtist(ba, a)) continue;
+          const exact = bt === k && ba === a;
+          const d = Math.abs(ts[i] - r.ts);
+          if ((exact && !bestExact) || (exact === bestExact && d < best)) { hit = i; bestExact = exact; best = d; }
+        }
+      }
+      // A play with a real time can be one the history only knows by its day
+      if (hit < 0 && span === TOLERANCE && vague.length) {
+        let v = firstFrom(vague.length, (i) => ts[vague[i]], r.ts - DAY_WINDOW);
+        while (hit < 0 && v < vague.length && ts[vague[v]] <= r.ts + DAY_WINDOW) {
+          const j = vague[v++];
+          if (!used[j] && near(titleKey(B[j].track), titleKey(r.track)) && sameArtist(artKey(B[j].artist), artKey(r.artist))) hit = j;
+        }
       }
       if (hit >= 0) { used[hit] = 1; if (onMatch) onMatch(B[hit], r); } else out.push(r);
     }
-    return out;
+    return out.sort(byTs);
   }
 
   // Same play twice in one service (same second, title and artist): kept once, like the app's store.
@@ -453,7 +485,21 @@
   const state = { order: SERVICES.slice(), range: 'all' };
   // The picked files: {source, name, plays, tooShort, podcasts, noArtist}
   let imports = [];
-  const importPlays = (id) => [].concat(...imports.filter((f) => f.source === id).map((f) => f.plays));
+  // All the plays of one platform. A play in two exports of one period is kept once, even written a few
+  // seconds apart (ImportedPlaysStore.add). Worked out again from the files left, so removing one loses nothing.
+  function importPlays(id) {
+    let out = [];
+    const seen = new Set();
+    for (const f of imports) {
+      if (f.source !== id) continue;
+      const fresh = f.plays.filter((r) => {
+        const k = r.ts + '\u0001' + r.track + '\u0001' + r.artist;
+        return !seen.has(k) && !!seen.add(k);
+      });
+      out = out.concat(fill(out, fresh)).sort(byTs);
+    }
+    return out;
+  }
   // Pictures in the files: off by default; services in the app's order, all on
   const imgState = { on: false, sources: (window.BkImages ? window.BkImages.SOURCES : []).slice() };
   const S = window.Smooth || { show: (e) => { e.hidden = false; }, hide: (e) => { e.hidden = true; }, toggle: (e, on) => { e.hidden = !on; } };
@@ -567,7 +613,7 @@
       const r = await window.BkImport.readFiles(files);
       for (const f of r.files) {
         // The same file picked again replaces its earlier reading
-        imports = imports.filter((x) => !(x.name === f.name && x.source === f.source));
+        imports = imports.filter((x) => !(x.id === f.id && x.source === f.source));
         imports.push(f);
       }
       if (r.failed.length) {
@@ -734,7 +780,7 @@
     const got = {};
     // Plays of the files in the chosen period, copied so a second run starts from the files again
     const files = order.filter((k) => k !== 'lfm' && k !== 'lb');
-    for (const k of files) got[k] = dedupe(importPlays(k).filter((s) => s.ts >= from && s.ts <= to).map((s) => Object.assign({}, s)).sort(byTs));
+    for (const k of files) got[k] = importPlays(k).filter((s) => s.ts >= from && s.ts <= to).map((s) => Object.assign({}, s));
     if (lfm) {
       const p = progressRow('lfm', 'Last.fm: ' + lfm);
       jobs.push(fetchLastFm(lfm, key, from, to, p.set).then((l) => { got.lfm = dedupe(l.sort(byTs)); p.done(got.lfm.length); }, (e) => { p.fail(); throw e; }));
