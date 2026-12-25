@@ -126,7 +126,7 @@
 
   function xlsx(r, L) {
     const t = tops(r.list);
-    const src = { lfm: 'Last.fm', lb: 'ListenBrainz', sp: 'Spotify' };
+    const src = r.names;
     // Pictures, when asked: the address of each one in a last column (a workbook cannot hold them well)
     const pics = r.images && r.images.size ? r.images : null;
     const withPic = (row, kind, e) => {
@@ -302,7 +302,7 @@ footer a{color:var(--md-primary)}
   // Script of the report: everything is computed from the scrobbles when the file opens.
   const REPORT_JS = `
 (function(){
-var D=JSON.parse(document.getElementById('data').textContent),L=D.labels,R=D.rows,SRC=['Last.fm','ListenBrainz','Spotify'];
+var D=JSON.parse(document.getElementById('data').textContent),L=D.labels,R=D.rows,SRC=D.srcNames;
 var nf=new Intl.NumberFormat(D.lang),dfl=new Intl.DateTimeFormat(D.lang,{dateStyle:'long',timeStyle:'short'}),dfs=new Intl.DateTimeFormat(D.lang,{dateStyle:'medium',timeStyle:'short'}),dfd=new Intl.DateTimeFormat(D.lang,{dateStyle:'long'}),dfm=new Intl.DateTimeFormat(D.lang,{month:'short'}),dfw=new Intl.DateTimeFormat(D.lang,{weekday:'short'});
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
@@ -311,7 +311,7 @@ function low(s){return String(s||'').trim().toLowerCase()}
 var tabs=document.querySelectorAll('.tabs button');
 tabs.forEach(function(b){b.addEventListener('click',function(){tabs.forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('section.view').forEach(function(s){s.classList.toggle('on',s.id===b.dataset.v)});})});
 // ---- overview
-var years={},months={},hours=new Array(24).fill(0),wd=new Array(7).fill(0),days={},src=[0,0,0];
+var years={},months={},hours=new Array(24).fill(0),wd=new Array(7).fill(0),days={},src=SRC.map(function(){return 0});
 var A=new Map(),T=new Map(),B=new Map();
 function add(m,k,lab,ts){if(!k)return;var e=m.get(k);if(e){e.n++;if(ts<e.f)e.f=ts}else m.set(k,{n:1,l:lab,f:ts,k:k})}
 for(var i=0;i<R.length;i++){var r=R[i],d=new Date(r[0]*1000),y=d.getFullYear(),mo=d.getMonth();
@@ -349,7 +349,7 @@ var st=tile(nf.format(R.length),L.total)+tile(nf.format(LA.length),L.artists)+ti
 var secs=0,known=0,loved=0;for(var j=0;j<R.length;j++){if(R[j][5]){secs+=R[j][5];known++}if(R[j][9])loved++}
 if(known){var hh=Math.round(secs/3600);st+=tile(nf.format(hh)+' h',L.listenTime+(known<R.length?' ('+Math.round(known/R.length*100)+' %)':''))}
 if(loved)st+=tile(nf.format(loved),L.lovedCount);
-if(src[0])st+=tile(nf.format(src[0]),'Last.fm');if(src[1])st+=tile(nf.format(src[1]),'ListenBrainz');if(src[2])st+=tile(nf.format(src[2]),'Spotify');
+src.forEach(function(n,i){if(n)st+=tile(nf.format(n),SRC[i])});
 if(R.length){st+=tile(dfl.format(new Date(first*1000)),L.first,1)+tile(dfl.format(new Date(last*1000)),L.last,1)+tile(D.duration,L.length,1);
  if(best){var bd=new Date(Math.floor(best/10000),Math.floor(best/100)%100-1,best%100);st+=tile(dfd.format(bd)+', '+nf.format(days[best]),L.bestDay,1)}}
 $('stats').innerHTML=st;
@@ -395,8 +395,8 @@ function links(r){var lf=r[8]||(r[2]&&r[1]?'https://www.last.fm/music/'+lfmPart(
  if(r[7])o+='<a class="lk" href="'+esc(r[7])+'" target="_blank" rel="noopener">'+esc(host(r[7])||L.colListen)+'</a>';return o}
 hp.draw=function(rows){$('hbody').innerHTML=rows.length?rows.map(function(r){return '<tr><td class="d">'+esc(dfs.format(new Date(r[0]*1000)))+'</td><td>'+esc(r[2])+'</td><td>'+(r[9]?'<span class="heart" aria-hidden="true">\u2665</span> ':'')+esc(r[1])+'</td><td class="hide-s">'+esc(r[3])+'</td><td class="n d hide-s">'+(r[5]?mmss(r[5]):'')+'</td><td class="s hide-s">'+SRC[r[4]]+(r[10]?'<br><small>'+esc(r[10])+'</small>':'')+'</td><td class="links">'+links(r)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">'+esc(L.noMatch)+'</td></tr>'};
 var ysel=$('hy');ysel.innerHTML='<option value="">'+esc(L.allYears)+'</option>'+ys.slice().reverse().map(function(y){return '<option>'+y+'</option>'}).join('');
-var ssel=$('hs');ssel.innerHTML='<option value="">'+esc(L.sources)+': '+esc(L.all)+'</option>'+(src[0]?'<option value="0">Last.fm</option>':'')+(src[1]?'<option value="1">ListenBrainz</option>':'')+(src[2]?'<option value="2">Spotify</option>':'');
-if((src[0]?1:0)+(src[1]?1:0)+(src[2]?1:0)<2)ssel.hidden=true;
+var ssel=$('hs');ssel.innerHTML='<option value="">'+esc(L.sources)+': '+esc(L.all)+'</option>'+SRC.map(function(n,i){return src[i]?'<option value="'+i+'">'+esc(n)+'</option>':''}).join('');
+if(src.filter(Boolean).length<2)ssel.hidden=true;
 function hfilter(){var q=$('hq').value.trim().toLowerCase(),y=ysel.value,s=ssel.value;
  hp.set((q||y||s)?R.filter(function(r){if(y&&new Date(r[0]*1000).getFullYear()!=y)return false;if(s!==''&&r[4]!=s)return false;return !q||(r[1]+'\\u0001'+r[2]+'\\u0001'+r[3]).toLowerCase().indexOf(q)>=0}):R)}
 var ht;$('hq').addEventListener('input',function(){clearTimeout(ht);ht=setTimeout(hfilter,200)});ysel.addEventListener('change',hfilter);ssel.addEventListener('change',hfilter);
@@ -406,15 +406,16 @@ hfilter();
   async function report(r, L) {
     const fonts = await siteFonts();
     const list = r.list;
-    const who = Object.entries(r.users).map(([k, u]) => ({ lfm: 'Last.fm', lb: 'ListenBrainz', sp: 'Spotify' }[k] || k) + (u ? ': ' + u : '')).join(', ');
+    const who = Object.entries(r.users).map(([k, u]) => (r.names[k] || k) + (u ? ': ' + u : '')).join(', ');
     const period = list.length ? L.periodText(list[0].ts, list[list.length - 1].ts) : '';
-    // Newest first, compact rows: [ts, track, artist, album, source (0 Last.fm, 1 ListenBrainz, 2 Spotify)]
-    const rows = [];
+    // Newest first, compact rows: [ts, track, artist, album, source (place in srcNames)]
     // then the details: [5] length in s, [6] MusicBrainz recording, [7] where to listen, [8] Last.fm page
     // (given by Last.fm; the report makes it from the names otherwise), [9] loved, [10] player
+    const ids = Object.keys(r.names);
+    const rows = [];
     for (let i = list.length - 1; i >= 0; i--) {
       const s = list[i];
-      rows.push([s.ts, s.track, s.artist, s.album, s.src === 'lb' ? 1 : s.src === 'sp' ? 2 : 0, s.dur || 0, s.mb || '', s.play || '', s.lfm || '', s.loved ? 1 : 0, s.client || '']);
+      rows.push([s.ts, s.track, s.artist, s.album, ids.indexOf(s.src), s.dur || 0, s.mb || '', s.play || '', s.lfm || '', s.loved ? 1 : 0, s.client || '']);
     }
     const keep = ['total', 'artists', 'tracks', 'albums', 'activeDays', 'perDay', 'first', 'last', 'length', 'bestDay', 'page', 'colArtist',
       'colTrack', 'colAlbum', 'colPlays', 'firstListen', 'noMatch', 'allYears', 'sources', 'all', 'listenTime', 'lovedCount', 'colListen'];
@@ -424,7 +425,7 @@ hfilter();
     const img = {};
     if (r.images) r.images.forEach((v, k) => { img[k] = v.data; });
     const data = JSON.stringify({
-      lang: L.lang, labels, rows, img,
+      lang: L.lang, labels, rows, img, srcNames: ids.map((k) => r.names[k]),
       // the services that find the pictures of the other rows when the file is opened (needs internet)
       srcs: r.images ? r.imgSources || [] : [], artistOrder: window.BkImages ? window.BkImages.ARTIST_ORDER : [],
       duration: list.length ? L.duration(list[0].ts, list[list.length - 1].ts) : '',
