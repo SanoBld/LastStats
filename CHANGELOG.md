@@ -44,6 +44,7 @@
 - Shorter Connections page.
 - Charts, rankings and history statistics count imported files too.
 - Missing source logos added, and each source is listed once on artist, album and track pages.
+- Year in review: song extracts stay on the device for 30 days, so opening it again no longer downloads them. They can be cleared in Settings.
 - Much faster with a long imported history, especially when opening artist and album pages.
 
 ### Fixes

@@ -1012,6 +1012,8 @@
     "tx_cache_img_limit_t": "写真キャッシュの上限",
     "tx_cache_memory_section": "メモリ",
     "tx_cache_storage_section": "ストレージ",
+    "tx_cache_recap_s": "{size} · 最後の再生から30日間保存",
+    "tx_cache_recap_t": "年間まとめの試聴音源",
     "tx_cache_vid_disk_s": "{size} · 保存済みのアニメーションカバー",
     "tx_cache_vid_disk_t": "保存済みの動くカバー",
     "tx_cache_vid_limit_s": "オフラインで再生できるよう、動くカバーを端末に保存します（Android）。",

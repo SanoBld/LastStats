@@ -1025,6 +1025,8 @@
     "tx_cache_img_limit_t": "Limite do cache de fotos",
     "tx_cache_memory_section": "Memória",
     "tx_cache_storage_section": "Armazenamento",
+    "tx_cache_recap_s": "{size} · Guardados 30 dias após a última reprodução",
+    "tx_cache_recap_t": "Trechos da retrospectiva",
     "tx_cache_vid_disk_s": "{size} · Capas animadas guardadas",
     "tx_cache_vid_disk_t": "Capas animadas no armazenamento",
     "tx_cache_vid_limit_s": "Capas animadas guardadas no dispositivo para reproduzir offline (Android).",

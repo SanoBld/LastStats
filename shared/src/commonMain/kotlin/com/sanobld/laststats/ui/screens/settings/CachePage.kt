@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.MovieFilter
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.AlertDialog
@@ -191,6 +192,14 @@ fun CachePage(nav: NavController) {
                 }
                 row {
                     SettingActionRow(
+                        icon = Icons.Rounded.MusicNote,
+                        title = tx("cache_recap_t"),
+                        subtitle = tx("cache_recap_s", mapOf("size" to StorageManager.formatBytes(s.recapBytes))),
+                        onClick = { ask(tx("cache_confirm_t"), confirmBody(tx("cache_recap_t"))) { StorageManager.clearRecapAudio() } },
+                    )
+                }
+                row {
+                    SettingActionRow(
                         icon = Icons.Rounded.Api,
                         title = L.cacheApiData,
                         subtitle = "${StorageManager.formatBytes(s.apiBytes)} · ${L.cacheApiDataSubtitle}",
@@ -282,6 +291,8 @@ private fun UsageCard(stats: StorageStats) {
         UsageBar(L.cacheImages, stats.imageBytes, total, stats.maxBytes, scheme.primary)
         Spacer(Modifier.height(8.dp))
         UsageBar(tx("cache_video_short"), stats.videoBytes, total, stats.videoMaxBytes, scheme.error)
+        Spacer(Modifier.height(8.dp))
+        UsageBar(tx("cache_recap_t"), stats.recapBytes, total, 0L, scheme.inversePrimary)
         Spacer(Modifier.height(8.dp))
         UsageBar(L.cacheApiData, stats.apiBytes, total, stats.apiMaxBytes, scheme.secondary)
         Spacer(Modifier.height(8.dp))

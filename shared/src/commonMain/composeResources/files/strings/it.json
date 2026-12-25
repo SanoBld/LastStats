@@ -1025,6 +1025,8 @@
     "tx_cache_img_limit_t": "Limite cache foto",
     "tx_cache_memory_section": "Memoria",
     "tx_cache_storage_section": "Archivio",
+    "tx_cache_recap_s": "{size} · Conservati 30 giorni dopo l’ultimo ascolto",
+    "tx_cache_recap_t": "Estratti del riepilogo annuale",
     "tx_cache_vid_disk_s": "{size} · Copertine animate salvate",
     "tx_cache_vid_disk_t": "Copertine animate su disco",
     "tx_cache_vid_limit_s": "Copertine animate conservate sul dispositivo per rivederle offline (Android).",

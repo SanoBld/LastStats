@@ -1025,6 +1025,8 @@
     "tx_cache_img_limit_t": "Limit für Foto-Cache",
     "tx_cache_memory_section": "Speicher",
     "tx_cache_storage_section": "Speicher",
+    "tx_cache_recap_s": "{size} · 30 Tage nach dem letzten Abspielen gespeichert",
+    "tx_cache_recap_t": "Ausschnitte im Jahresrückblick",
     "tx_cache_vid_disk_s": "{size} · Gespeicherte animierte Cover",
     "tx_cache_vid_disk_t": "Animierte Cover auf dem Speicher",
     "tx_cache_vid_limit_s": "Animierte Cover, die auf dem Gerät gespeichert werden, um sie offline abzuspielen (Android).",
