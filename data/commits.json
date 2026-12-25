@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-25T00:19:56Z",
+  "updated": "2026-12-25T00:42:16Z",
   "commits": [
+    {
+      "sha": "3716046cb1593df19972efe03f54a3175a1762bc",
+      "message": "feat: Update version to 5.1.1 and enhance year recap features\n\n- Updated CHANGELOG.md to reflect version 5.1.1 with highlights and improvements.\n- Added new strings for \"My Tracks\" section in multiple languages (ar, de, en, es, fr, it, ja, pt, ru, zh).\n- Introduced `monthArtists` to `YearRecapData` to track the most played artist for each month.\n- Enhanced `RecapEngine` to compute monthly artist data and previous year comparisons.\n- Updated UI components to display monthly artist data and year-over-year comparisons in the recap slides.\n- Created `MyTracks` domain model to manage and display user-specific track data.\n- Added unit tests for `MyTracks` functionality to ensure accurate track counting and merging.",
+      "date": "2026-12-25T00:41:47Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/3716046cb1593df19972efe03f54a3175a1762bc",
+      "tags": []
+    },
     {
       "sha": "18b470d0dad94fd7a702c1936a8fb73699671ecc",
       "message": "chore: sync app version with changelog [skip ci]",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/096cd261f4dd1f459677d509d4c7dfc79c6d1727",
-      "tags": []
-    },
-    {
-      "sha": "d753e27932b2df036757c8e3685d4bd9e307c1e4",
-      "message": "Refactor snack bar handling to use showAppSnackBar for consistency across settings pages. Update HTML files to remove unnecessary inline styles for better readability.",
-      "date": "2026-10-15T19:27:12Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/d753e27932b2df036757c8e3685d4bd9e307c1e4",
       "tags": []
     }
   ]
