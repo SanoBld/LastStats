@@ -54,7 +54,7 @@ object LibraryRepository {
     }
 
     /** Changes when the saved history or the imported plays do: local lists are then counted again. */
-    private suspend fun localRev(): Long = ScrobblesStore.revision.value * 1_000_003L + ImportedPlaysStore.count()
+    private fun localRev(): Long = ScrobblesStore.revision.value * 1_000_003L + ImportedPlaysStore.revision
 
     /**
      * [local] as it is when the whole history is on the device. Before that, each item takes the larger of
@@ -137,7 +137,10 @@ object LibraryRepository {
         build: suspend () -> List<T>,
     ): List<T> {
         val hit = lock.withLock { hits[key] }
-        if (hit != null && hit.rev == rev && now() - hit.at <= TTL_MS) return hit.list
+        // A list of the whole history counted from the device only changes with it (see [localRev]): kept, as
+        // counting it again takes time on a small device
+        val lasting = rev != 0L && "|${Period.Overall.apiValue}|" in key && ScrobblesRepository.historyComplete()
+        if (hit != null && hit.rev == rev && (lasting || now() - hit.at <= TTL_MS)) return hit.list
         val fresh = build()
         lock.withLock { hits[key] = Hit(now(), fresh, rev) }
         return fresh
@@ -154,10 +157,12 @@ object LibraryRepository {
             "albums" -> LocalTops.albumKey(name, artist)
             else -> LocalTops.trackKey(name, artist)
         }
-        val list: List<Pair<String, Long>> = when (type) {
-            "artists" -> topArtists(s, period, EVERYTHING).map { LocalTops.artistKey(it.name) to it.playCount }
-            "albums" -> topAlbums(s, period, EVERYTHING).map { LocalTops.albumKey(it.name, it.artist) to it.playCount }
-            else -> topTracks(s, period, EVERYTHING).map { LocalTops.trackKey(it.name, it.artist) to it.playCount }
+        val list: List<Pair<String, Long>> = withContext(Dispatchers.Default) {
+            when (type) {
+                "artists" -> topArtists(s, period, EVERYTHING).map { LocalTops.artistKey(it.name) to it.playCount }
+                "albums" -> topAlbums(s, period, EVERYTHING).map { LocalTops.albumKey(it.name, it.artist) to it.playCount }
+                else -> topTracks(s, period, EVERYTHING).map { LocalTops.trackKey(it.name, it.artist) to it.playCount }
+            }
         }
         val i = list.indexOfFirst { it.first == wanted }
         if (i < 0) return null
@@ -167,11 +172,13 @@ object LibraryRepository {
     suspend fun topArtists(s: LastFmService, period: Period, limit: Int, page: Int = 1, user: String? = null): List<Artist> {
         if (useLocal(s, user)) {
             val list = cached(artistHits, keyOf(s, user, "artists", period), localRev()) {
+              withContext(Dispatchers.Default) {
                 val counted = LocalTops.artists(localRecords(period))
                 val service = serviceList { s.getTopArtists(period, RAW_PAGE, 1, user) }.associateBy { LocalTops.artistKey(it.name) }
                 val withPics = counted.map { a -> service[LocalTops.artistKey(a.name)]?.let { a.copy(image = it.image, url = it.url, mbid = it.mbid) } ?: a }
                 val all = withService(withPics, service.values.toList(), { LocalTops.artistKey(it.name) }, { it.playCount }) { a, n -> a.copy(playCount = n) }
                 if (LibraryMerge.active) LibraryMerge.processArtists(all, ensureKnown(s, user)) else all
+              }
             }
             return slice(list, limit, page)
         }
@@ -186,11 +193,13 @@ object LibraryRepository {
     suspend fun topAlbums(s: LastFmService, period: Period, limit: Int, page: Int = 1, user: String? = null): List<Album> {
         if (useLocal(s, user)) {
             val list = cached(albumHits, keyOf(s, user, "albums", period), localRev()) {
+              withContext(Dispatchers.Default) {
                 val counted = LocalTops.albums(localRecords(period))
                 val service = serviceList { s.getTopAlbums(period, RAW_PAGE, 1, user) }.associateBy { LocalTops.albumKey(it.name, it.artist) }
                 val withPics = counted.map { a -> service[LocalTops.albumKey(a.name, a.artist)]?.let { a.copy(image = it.image, url = it.url, mbid = it.mbid) } ?: a }
                 val all = withService(withPics, service.values.toList(), { LocalTops.albumKey(it.name, it.artist) }, { it.playCount }) { a, n -> a.copy(playCount = n) }
                 if (LibraryMerge.mergeOn) LibraryMerge.processAlbums(all, ensureKnown(s, user)) else all
+              }
             }
             return slice(list, limit, page)
         }
@@ -205,11 +214,13 @@ object LibraryRepository {
     suspend fun topTracks(s: LastFmService, period: Period, limit: Int, page: Int = 1, user: String? = null): List<Track> {
         if (useLocal(s, user)) {
             val list = cached(trackHits, keyOf(s, user, "tracks", period), localRev()) {
+              withContext(Dispatchers.Default) {
                 val counted = LocalTops.tracks(localRecords(period))
                 val service = serviceList { s.getTopTracks(period, RAW_PAGE, 1, user) }.associateBy { LocalTops.trackKey(it.name, it.artist) }
                 val withPics = counted.map { t -> service[LocalTops.trackKey(t.name, t.artist)]?.let { t.copy(image = it.image, url = it.url, mbid = it.mbid, durationSeconds = it.durationSeconds) } ?: t }
                 val all = withService(withPics, service.values.toList(), { LocalTops.trackKey(it.name, it.artist) }, { it.playCount }) { t, n -> t.copy(playCount = n) }
                 if (LibraryMerge.mergeOn) LibraryMerge.processTracks(all, ensureKnown(s, user)) else all
+              }
             }
             return slice(list, limit, page)
         }

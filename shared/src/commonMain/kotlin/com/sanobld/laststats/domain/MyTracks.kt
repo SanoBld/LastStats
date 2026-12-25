@@ -22,8 +22,10 @@ object MyTracks {
         val listed = tracklist.mapTo(HashSet()) { trackKey(it) }
         val counts = LinkedHashMap<String, Int>()
         val shown = HashMap<String, Scrobble>()
+        // A long history repeats the same artists: each spelling is compared once
+        val artists = HashMap<String, Boolean>()
         for (r in records) {
-            if (!sameArtist(r.artist, artist)) continue
+            if (!artists.getOrPut(r.artist) { sameArtist(r.artist, artist) }) continue
             val k = trackKey(r.track)
             if (album != null && key(r.album) != key(album) && !(r.album.isBlank() && k in listed)) continue
             counts[k] = (counts[k] ?: 0) + 1

@@ -183,10 +183,11 @@ fun Tilt3DCard(
         }
     }
 
-    // Phone tilt. Off in eco mode, and on a computer (the mouse hover drives the tilt there)
-    DisposableEffect(eco) {
+    // Phone tilt. Off (and the sensor asleep) with battery saver, light mode or reduced animations, and on a
+    // computer (the mouse hover drives the tilt there)
+    DisposableEffect(eco, reduced, enabled) {
         var stop: () -> Unit = {}
-        if (!eco && PlatformCaps.name != "desktop") {
+        if (!eco && !reduced && enabled && PlatformCaps.name != "desktop") {
             stop = TiltSensor.start { rawX, rawY ->
                 if (!st.calibrated) {
                     st.lastAx = rawX

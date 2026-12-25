@@ -309,18 +309,24 @@ class DetailModel(
     private suspend fun loadUser() {
         loadingUser = true
         val p = period
-        // Capped: for "All time" this can page through a whole library; past 15 s the play count
-        // from the item info is shown instead of a loader that never ends.
-        var stats = try {
-            kotlinx.coroutines.withTimeoutOrNull(15_000) { service.getUserItemStats(type, name, startArtist, p) }
+        // Imported files and the other service add plays the main one does not know. Counted on the device,
+        // so shown at once: the service can take many seconds to answer
+        val own = try {
+            com.sanobld.laststats.data.repository.LibraryRepository.ownItemStats(service, type, name, startArtist, p)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             null
         }
-        // Imported files and the other service add plays the main one does not know
-        val own = try {
-            com.sanobld.laststats.data.repository.LibraryRepository.ownItemStats(service, type, name, startArtist, p)
+        if (own != null) {
+            userPlays = maxOf(own.plays, if (p == Period.Overall) infoUserPlays else 0)
+            userRank = own.rank
+            loadingUser = false
+        }
+        // Capped: for "All time" this can page through a whole library; past 15 s the play count
+        // from the item info is shown instead of a loader that never ends.
+        var stats = try {
+            kotlinx.coroutines.withTimeoutOrNull(15_000) { service.getUserItemStats(type, name, startArtist, p) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

@@ -42,7 +42,9 @@
 - Year in review: two new slides, your artist of each month and the comparison with the year before.
 - The calendar marks the days and years that have plays.
 - Shorter Connections page.
+- Much faster with a long imported history, especially when opening artist and album pages.
 
 ### Fixes
 - Plays found only in imported files now count on artist, album and track pages, rankings, the year in review, history, profile, widgets and recommendations.
 - Imported years from before your account show in the year in review.
+- Battery saver, light mode and reduced animations now also stop animated covers, the card tilt and the About page spin.
