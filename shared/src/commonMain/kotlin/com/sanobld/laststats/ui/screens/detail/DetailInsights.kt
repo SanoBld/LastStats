@@ -109,11 +109,14 @@ data class ItemTrend(
             val endDay = Instant.fromEpochSeconds(end).toLocalDateTime(tz).date
             val n = key(name)
             val a = key(artist)
+            // A long history repeats the same names: each spelling is cleaned once
+            val keys = HashMap<String, String>()
+            fun k(s: String) = keys.getOrPut(s) { key(s) }
 
             fun hit(s: com.sanobld.laststats.data.model.Scrobble): Boolean = when (type) {
-                "artists" -> key(s.artist) == n
-                "albums" -> key(s.album) == n && key(s.artist) == a
-                else -> key(s.track) == n && key(s.artist) == a
+                "artists" -> k(s.artist) == n
+                "albums" -> k(s.album) == n && k(s.artist) == a
+                else -> k(s.track) == n && k(s.artist) == a
             }
 
             val days = period.days

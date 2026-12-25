@@ -4,6 +4,7 @@ import com.sanobld.laststats.core.AppJson
 import com.sanobld.laststats.core.appDataDirectory
 import com.sanobld.laststats.core.asArray
 import com.sanobld.laststats.AppContainer
+import kotlin.concurrent.Volatile
 import com.sanobld.laststats.data.model.Scrobble
 import com.sanobld.laststats.domain.ServiceOrder
 import kotlinx.coroutines.Dispatchers
@@ -23,10 +24,23 @@ import kotlinx.serialization.json.JsonArray
  * One file per platform and year, in the format of the history backups ([ts, track, artist, album]).
  *
  * Plays of a year not downloaded yet wait here only, and join the history when that year is downloaded.
+ *
+ * A file is read and parsed once, then kept in memory: a long history holds hundreds of thousands of plays and
+ * most screens ask for them.
  */
 object ImportedPlaysStore {
     private val dir by lazy { StorageIo.path(appDataDirectory(), "imported_plays") }
     private val lock = Mutex()
+
+    /** Names of the files, listed once until a file changes. */
+    @Volatile private var cachedNames: List<String>? = null
+
+    /** Plays of the files already read, sorted by time. Only touched with [lock] held. */
+    private val parsed = HashMap<String, List<Scrobble>>()
+
+    /** Grows with every change of the kept plays: what was computed from them is then computed again. */
+    @Volatile var revision = 0L
+        private set
 
     /**
      * Held while a year of the history and its imported plays are put together (a download, an import), so a
@@ -46,25 +60,48 @@ object ImportedPlaysStore {
 
     private fun yearOfName(name: String) = name.substringAfter('-').toIntOrNull()
 
-    private fun names(): List<String> = StorageIo.list(dir).map { it.name }.filter { it.endsWith(".json") }
-        .map { it.removeSuffix(".json") }.filter { yearOfName(it) != null }.sorted()
+    private fun names(): List<String> {
+        cachedNames?.let { return it }
+        val before = revision
+        val list = StorageIo.list(dir).map { it.name }.filter { it.endsWith(".json") }
+            .map { it.removeSuffix(".json") }.filter { yearOfName(it) != null }.sorted()
+        if (before == revision) cachedNames = list
+        return list
+    }
 
     private fun yearOf(ts: Long): Int = Instant.fromEpochSeconds(ts).toLocalDateTime(TimeZone.currentSystemDefault()).year
 
     fun key(r: Scrobble) = "${r.ts}\u0001${r.track}\u0001${r.artist}"
 
+    /** The plays of one file, oldest first. Call with [lock] held. */
     private fun read(name: String): List<Scrobble> {
+        parsed[name]?.let { return it }
         val text = StorageIo.readText(file(name)) ?: return emptyList()
-        return try {
+        val list = try {
             AppJson.parseToJsonElement(text).asArray()?.mapNotNull { Scrobble.fromJsonArray(it) } ?: emptyList()
         } catch (_: Exception) {
             emptyList()
         }
+        // The same artist and album come back thousands of times: one copy of each text in memory
+        val pool = HashMap<String, String>()
+        fun one(s: String) = pool.getOrPut(s) { s }
+        val shared = list.map { Scrobble(it.ts, one(it.track), one(it.artist), one(it.album)) }.sortedBy { it.ts }
+        parsed[name] = shared
+        return shared
     }
 
+    /** Call with [lock] held. */
     private fun write(name: String, records: List<Scrobble>) {
         if (records.isEmpty()) StorageIo.delete(file(name))
         else StorageIo.writeText(file(name), JsonArray(records.map { it.toJsonArray() }).toString())
+        // Read again from the file next time, so a failed write is not taken for a done one
+        parsed.remove(name)
+        changed()
+    }
+
+    private fun changed() {
+        revision++
+        cachedNames = null
     }
 
     /** Keeps [plays] of a platform (a play already kept is not added twice). */
@@ -100,6 +137,17 @@ object ImportedPlaysStore {
     /** Platforms that have kept plays, without reading them. */
     fun sources(): List<String> = names().map { sourceOf(it) }.distinct()
 
+    /** First index whose time is at least [ts], in a list sorted by time. */
+    private fun lowerBound(list: List<Scrobble>, ts: Long): Int {
+        var lo = 0
+        var hi = list.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (list[mid].ts < ts) lo = mid + 1 else hi = mid
+        }
+        return lo
+    }
+
     /** Kept plays of each platform between two Unix times (end excluded), oldest first. */
     suspend fun bySource(fromTs: Long, toTs: Long): Map<String, List<Scrobble>> = withContext(Dispatchers.Default) {
         if (toTs <= fromTs) return@withContext emptyMap()
@@ -108,7 +156,11 @@ object ImportedPlaysStore {
             val out = LinkedHashMap<String, ArrayList<Scrobble>>()
             for (n in names()) {
                 if (yearOfName(n)!! !in years) continue
-                for (r in read(n)) if (r.ts in fromTs until toTs) out.getOrPut(sourceOf(n)) { ArrayList() }.add(r)
+                // Sorted by time: jump straight to the range
+                val list = read(n)
+                val start = lowerBound(list, fromTs)
+                val end = lowerBound(list, toTs)
+                if (start < end) out.getOrPut(sourceOf(n)) { ArrayList() }.addAll(list.subList(start, end))
             }
             for (list in out.values) list.sortBy { it.ts }
             out
@@ -152,11 +204,15 @@ object ImportedPlaysStore {
     }
 
     /** Number of kept plays. */
-    suspend fun count(): Int = all().values.sumOf { it.size }
+    suspend fun count(): Int = withContext(Dispatchers.Default) { lock.withLock { names().sumOf { read(it).size } } }
 
     /** Forgets every imported play (logout, account change, or on request). */
     suspend fun clear() = withContext(Dispatchers.Default) {
-        lock.withLock { StorageIo.clearDir(dir) }
+        lock.withLock {
+            StorageIo.clearDir(dir)
+            parsed.clear()
+            changed()
+        }
         ImportFilesStore.clear()
     }
 }

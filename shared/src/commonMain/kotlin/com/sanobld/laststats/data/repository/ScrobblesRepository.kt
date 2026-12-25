@@ -71,6 +71,9 @@ data class SyncProgress(
  * When both services are linked and the merge is on, the other service fills the holes (see [HistoryMerge]).
  */
 object ScrobblesRepository {
+    /** What makes two records the same play: the key of the database. */
+    private data class PlayId(val ts: Long, val track: String, val artist: String)
+
     private const val PAGE_DELAY_MS = 200L
     private const val PAGE_SIZE = 200
 
@@ -142,9 +145,9 @@ object ScrobblesRepository {
      * Two different tracks at the same second are both kept.
      */
     fun dedupeSorted(records: List<Scrobble>): List<Scrobble> {
-        val seen = HashSet<String>(records.size * 2)
+        val seen = HashSet<PlayId>(records.size * 2)
         val out = ArrayList<Scrobble>(records.size)
-        for (r in records) if (seen.add("${r.ts}\u0001${r.track}\u0001${r.artist}")) out.add(r)
+        for (r in records) if (seen.add(PlayId(r.ts, r.track, r.artist))) out.add(r)
         out.sortBy { it.ts }
         return out
     }
@@ -423,25 +426,85 @@ object ScrobblesRepository {
     fun historyComplete(): Boolean =
         ScrobblesStore.getMeta() != null && ScrobblesStore.getTotalScrobbleCount() > 0 && ScrobblesStore.incompleteYears().isEmpty()
 
+    /** A year joined with its imported plays, and what it was joined from. */
+    private class Joined(
+        val before: List<Scrobble>?, val year: List<Scrobble>?, val after: List<Scrobble>?,
+        val imports: Long, val order: List<String>, val plays: List<Scrobble>,
+    )
+
+    private val joinedLock = Mutex()
+    private val joinedYears = HashMap<Int, Joined>()
+
+    /**
+     * The saved plays of [year] with the imported plays they lack. Joining them is the slow part for a long
+     * history, and most screens ask for it: it is done again only when the year, the imports or the order of
+     * the sources change.
+     */
+    private suspend fun joinedYear(year: Int): List<Scrobble> = joinedLock.withLock {
+        val tz = TimeZone.currentSystemDefault()
+        val from = LocalDate(year, 1, 1).atStartOfDayIn(tz).epochSeconds
+        val to = LocalDate(year + 1, 1, 1).atStartOfDayIn(tz).epochSeconds
+        // Read before the data: a change made meanwhile is then seen at the next call
+        val imports = ImportedPlaysStore.revision
+        val order = ServiceOrder.order(settings)
+        val before = ScrobblesStore.getRecords(year - 1)
+        val own = ScrobblesStore.getRecords(year)
+        val after = ScrobblesStore.getRecords(year + 1)
+        joinedYears[year]?.let {
+            if (it.before === before && it.year === own && it.after === after && it.imports == imports && it.order == order) {
+                return@withLock it.plays
+            }
+        }
+        val saved = ScrobblesStore.recordsBetween(from, to)
+        val imported = ImportedPlaysStore.between(from, to)
+        val plays = if (imported.isEmpty()) saved else withContext(Dispatchers.Default) {
+            // A play saved just across midnight of the new year is the same play
+            val around = ScrobblesStore.recordsBetween(from - HistoryMerge.TOLERANCE, to + HistoryMerge.TOLERANCE)
+            dedupeSorted(saved + HistoryMerge.fill(around, imported))
+        }
+        joinedYears[year] = Joined(before, own, after, imports, order, plays)
+        plays
+    }
+
     /**
      * The saved scrobbles between two Unix times (end excluded) with the imported plays they lack, even those
      * not joined in yet (they wait for the history to be downloaded).
      */
-    suspend fun playsBetween(from: Long, to: Long): List<Scrobble> {
-        val saved = ScrobblesStore.recordsBetween(from, to)
-        val imported = ImportedPlaysStore.between(from, to)
-        if (imported.isEmpty()) return saved
-        return withContext(Dispatchers.Default) { dedupeSorted(saved + HistoryMerge.fill(saved, imported)) }
+    suspend fun playsBetween(from: Long, to: Long): List<Scrobble> = withContext(Dispatchers.Default) {
+        if (to <= from) return@withContext emptyList()
+        val imported = ImportedPlaysStore.years()
+        if (imported.isEmpty()) return@withContext ScrobblesStore.recordsBetween(from, to)
+        val tz = TimeZone.currentSystemDefault()
+        fun yearOf(ts: Long) = Instant.fromEpochSeconds(ts).toLocalDateTime(tz).year
+        val years = imported + ScrobblesStore.getCachedYears()
+        // One year of margin: a change of time zone can move a few plays to the next year
+        val first = maxOf(yearOf(from), years.min() - 1)
+        val last = minOf(yearOf(to - 1), years.max() + 1)
+        val parts = ArrayList<List<Scrobble>>()
+        for (y in first..last) {
+            val plays = joinedYear(y)
+            val start = lowerBound(plays, from)
+            val end = lowerBound(plays, to)
+            if (start < end) parts.add(if (start == 0 && end == plays.size) plays else plays.subList(start, end))
+        }
+        if (parts.size <= 1) return@withContext parts.firstOrNull().orEmpty()
+        val out = ArrayList<Scrobble>(parts.sumOf { it.size })
+        for (part in parts) out.addAll(part)
+        out
+    }
+
+    private fun lowerBound(list: List<Scrobble>, ts: Long): Int {
+        var lo = 0
+        var hi = list.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (list[mid].ts < ts) lo = mid + 1 else hi = mid
+        }
+        return lo
     }
 
     /** The saved scrobbles of [year] with the imported plays they lack, even those not joined in yet. */
-    suspend fun recordsWithImports(year: Int): List<Scrobble> {
-        val saved = ScrobblesStore.getRecords(year).orEmpty()
-        val (from, to) = yearRange(year)
-        val imported = ImportedPlaysStore.between(from, to)
-        if (imported.isEmpty()) return saved
-        return withContext(Dispatchers.Default) { dedupeSorted(saved + HistoryMerge.fill(saved, imported)) }
-    }
+    suspend fun recordsWithImports(year: Int): List<Scrobble> = joinedYear(year)
 
     /** Number of plays to show for the account itself: the larger of the service counter and the joined history. */
     fun displayTotal(remote: Long): Long = maxOf(remote, mergedLocalCount())
