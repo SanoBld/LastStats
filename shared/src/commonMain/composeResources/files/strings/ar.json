@@ -1020,6 +1020,8 @@
     "tx_cache_img_limit_t": "حد ذاكرة الصور المؤقتة",
     "tx_cache_memory_section": "الذاكرة",
     "tx_cache_storage_section": "التخزين",
+    "tx_cache_recap_s": "{size} · تُحفظ 30 يومًا بعد آخر تشغيل",
+    "tx_cache_recap_t": "مقاطع ملخص السنة",
     "tx_cache_vid_disk_s": "{size} · أغلفة متحركة محفوظة",
     "tx_cache_vid_disk_t": "الأغلفة المتحركة المحفوظة على الجهاز",
     "tx_cache_vid_limit_s": "أغلفة متحركة محفوظة على الجهاز لتشغيلها دون اتصال (Android).",

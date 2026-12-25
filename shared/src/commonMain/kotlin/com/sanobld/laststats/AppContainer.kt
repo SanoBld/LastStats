@@ -1,5 +1,7 @@
 package com.sanobld.laststats
 
+import kotlinx.coroutines.launch
+import com.sanobld.laststats.data.local.RecapAudioCache
 import com.sanobld.laststats.core.AppState
 import com.sanobld.laststats.core.DataSource
 import com.sanobld.laststats.data.local.AccountManager
@@ -59,6 +61,8 @@ class AppContainer(
         OfflineImageCache.init()
         friendsLibrary.init()
         _storageReady.value = true
+        // Recap extracts older than 30 days leave, after the screen is up
+        appScope.launch { RecapAudioCache.prune() }
     }
 
     /** Call after the account or the data source changed, before cached data is read again. */

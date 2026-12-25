@@ -1,5 +1,9 @@
 package com.sanobld.laststats.ui.screens.recap
 
+import kotlinx.coroutines.launch
+import com.sanobld.laststats.data.local.StorageIo
+import com.sanobld.laststats.data.local.RecapAudioCache
+import com.sanobld.laststats.AppContainer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -57,7 +61,7 @@ internal class YrPreview {
     private var player: PreviewPlayer? = null
     private val cache = HashMap<String, PvRes?>()
 
-    /** Songs downloaded before the story starts: web link -> local file (deleted when the story closes). */
+    /** Songs kept on the device (see [RecapAudioCache]): web link -> local file. */
     private val local = HashMap<String, String>()
     private fun src(url: String) = local[url] ?: url
 
@@ -69,15 +73,13 @@ internal class YrPreview {
         for (q in reqs) {
             try {
                 val res = lookup(q)
-                if (res != null && !local.containsKey(res.url)) {
-                    val r = ApiHttp.get(res.url, timeoutMs = 15_000)
-                    if (r.status == 200 && r.bytes.size > 4096) {
-                        if (!pulseCache.containsKey(res.url)) {
-                            pulseCache[res.url] = analyze(r.bytes, res)
-                        }
-                        val name = "s" + (res.url.hashCode().toLong() and 0xffffffffL) + ".mp3"
-                        val path = com.sanobld.laststats.data.local.StorageIo.path(com.sanobld.laststats.core.appDataDirectory(), "yr_tmp", name)
-                        if (com.sanobld.laststats.data.local.StorageIo.writeAtomic(path, r.bytes)) local[res.url] = "file://$path"
+                if (res != null) {
+                    if (!local.containsKey(res.url)) {
+                        download(q, res, 15_000)
+                    } else {
+                        // Two requests can play the same song: both find it next time
+                        RecapAudioCache.save(keyOf(q), res.url, res.title, res.cover, res.id)
+                        if (!pulseCache.containsKey(res.url)) pulseCache[res.url] = localBytes(res.url)?.let { analyze(it, res) }
                     }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -89,15 +91,18 @@ internal class YrPreview {
         }
     }
 
-    /** Deletes the songs downloaded for the story. */
-    private fun clearLocal() {
-        try {
-            val dir = com.sanobld.laststats.data.local.StorageIo.path(com.sanobld.laststats.core.appDataDirectory(), "yr_tmp")
-            val fs = com.sanobld.laststats.data.local.StorageIo.fs
-            if (fs.exists(dir)) fs.deleteRecursively(dir)
-        } catch (_: Exception) {
-        }
-        local.clear()
+    private fun keyOf(q: PvReq) = "${q.type}|${q.artist}|${q.name}"
+
+    private fun localBytes(url: String): ByteArray? =
+        local[url]?.let { StorageIo.readBytes(StorageIo.path(it.removePrefix("file://"))) }
+
+    /** Downloads the song of [res], keeps it on the device and reads its beats. */
+    private suspend fun download(q: PvReq, res: PvRes, timeoutMs: Long) {
+        val r = ApiHttp.get(res.url, timeoutMs = timeoutMs)
+        if (r.status != 200 || r.bytes.size <= 4096) return
+        if (!pulseCache.containsKey(res.url)) pulseCache[res.url] = analyze(r.bytes, res)
+        // Not kept (disk full): this song will stream instead
+        RecapAudioCache.save(keyOf(q), res.url, res.title, res.cover, res.id, r.bytes)?.let { local[res.url] = "file://$it" }
     }
     private var token = 0
     private var userPaused = false
@@ -151,24 +156,19 @@ internal class YrPreview {
         val tok = token
         title = res.title
         cover = res.cover
-        pulse = pulseCache[res.url]
         if (!pulseCache.containsKey(res.url)) {
             // The beat of the song, so the shapes and the vibrations follow the music
-            pulse = try {
-                val r = ApiHttp.get(res.url, timeoutMs = 10_000)
-                if (r.status == 200 && r.bytes.size > 4096) {
-                    analyze(r.bytes, res)
-                } else {
-                    null
-                }
+            try {
+                val saved = localBytes(res.url)
+                if (saved != null) pulseCache[res.url] = analyze(saved, res) else download(req, res, 10_000)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
-                null
+                // No beats: the song still plays.
             }
-            pulseCache[res.url] = pulse
             if (tok != token) return
         }
+        pulse = pulseCache[res.url]
         if (userPaused) {
             pendingUrl = res.url
             return
@@ -318,7 +318,8 @@ internal class YrPreview {
             // Nothing more to free.
         }
         player = null
-        clearLocal()
+        local.clear()
+        AppContainer.instance.appScope.launch { RecapAudioCache.prune() }
     }
 
     private fun same(a: String, b: String) = a.trim().equals(b.trim(), ignoreCase = true)
@@ -391,8 +392,13 @@ internal class YrPreview {
     }
 
     private suspend fun lookup(q: PvReq): PvRes? {
-        val key = "${q.type}|${q.artist}|${q.name}"
+        val key = keyOf(q)
         if (cache.containsKey(key)) return cache[key]
+        // Kept from an earlier visit: no request at all
+        RecapAudioCache.find(key)?.let { saved ->
+            local[saved.url] = "file://${RecapAudioCache.pathOf(saved)}"
+            return PvRes(saved.url, saved.title, saved.cover, saved.id).also { cache[key] = it }
+        }
         var res: PvRes? = null
         // True when Deezer really answered "nothing": only then the result is remembered
         var definitive = true

@@ -1025,6 +1025,8 @@
     "tx_cache_img_limit_t": "Limite du cache photos",
     "tx_cache_memory_section": "Mémoire",
     "tx_cache_storage_section": "Stockage",
+    "tx_cache_recap_s": "{size} · Gardés 30 jours après la dernière écoute",
+    "tx_cache_recap_t": "Extraits du récap",
     "tx_cache_vid_disk_s": "{size} · Pochettes animées enregistrées",
     "tx_cache_vid_disk_t": "Pochettes animées sur le disque",
     "tx_cache_vid_limit_s": "Pochettes animées conservées sur l'appareil pour les relire hors ligne (Android).",
