@@ -267,8 +267,10 @@ fun YearRecapPage(nav: NavController) {
         val sd = seed
         if (sd == null) app else {
             // A year colour is built the same way on every device, whatever colour style is set
-            val style = if (isYearColour(sd)) "" else harmony
-            val sc = com.sanobld.laststats.ui.theme.buildAppScheme(sd, dark, style, fromImage = true)
+            // and with Material's calm tonal tones, not the stronger ones of a cover
+            val year = isYearColour(sd)
+            val style = if (year) "" else harmony
+            val sc = com.sanobld.laststats.ui.theme.buildAppScheme(sd, dark, style, fromImage = !year)
             if (dark && oled) com.sanobld.laststats.ui.theme.applyOled(sc, style) else sc
         }
     }
@@ -292,9 +294,6 @@ fun YearRecapPage(nav: NavController) {
 
 /** A colour of its own for each year, and one for "All years". */
 private fun yearSeed(year: Int): Color = Color(yearArgb(year))
-
-/** Black or white, whichever reads better on a year colour. */
-private fun onYearColour(c: Color): Color = if (c.luminance() > 0.38f) Color.Black else Color.White
 
 private fun isYearColour(c: Color): Boolean = (2002..2013).any { yearSeed(it) == c } || yearSeed(YEAR_ALL) == c
 
@@ -479,8 +478,11 @@ private fun YearRecapBody(nav: NavController, onSeed: (Color?) -> Unit) {
                 LibraryMerge.knownSync(me)
             }
             val nowMs = Clock.System.now().toEpochMilliseconds()
+            // The year before, to compare with: only when it is wholly on the device
+            val before = if (year != YEAR_ALL && ScrobblesStore.isYearCached(year - 1)) ScrobblesRepository.recordsWithImports(year - 1) else emptyList()
             val result = withContext(Dispatchers.Default) {
                 RecapEngine.computeYear(records, year, reg, known, prior, nowMs, tz)
+                    .copy(prevTotal = before.size, prevArtists = before.mapTo(HashSet()) { it.artist.lowercase() }.size)
             }
             // Everything is gathered first, then published in one go: no slide fills up while it is watched
             var fr: YearFriends? = null
@@ -1496,6 +1498,14 @@ private fun YrYearPicker(s: ColorScheme, years: List<Int>, onPick: (Int) -> Unit
     }
     val haptic = com.sanobld.laststats.core.rememberHaptics()
     val shapes = yrPulseShapes
+    // Each year's own soft Material container, the same on every device
+    val dark = s.surface.luminance() < 0.5f
+    val tones = remember(years, dark) {
+        (years + YEAR_ALL).associateWith {
+            val sc = com.sanobld.laststats.ui.theme.buildAppScheme(yearSeed(it), dark, "")
+            sc.primaryContainer to sc.onPrimaryContainer
+        }
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1510,8 +1520,7 @@ private fun YrYearPicker(s: ColorScheme, years: List<Int>, onPick: (Int) -> Unit
         Spacer(Modifier.height(24.dp))
         // All years at once: on top, in the middle
         YrReveal(280, pop = true) {
-            val bg = yearSeed(YEAR_ALL)
-            val fg = onYearColour(bg)
+            val (bg, fg) = tones.getValue(YEAR_ALL)
             Column(
                 Modifier.widthIn(min = 200.dp).m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onPick(YEAR_ALL) })
                     .clip(RoundedCornerShape(28.dp)).background(bg).padding(vertical = 20.dp, horizontal = 24.dp),
@@ -1534,8 +1543,7 @@ private fun YrYearPicker(s: ColorScheme, years: List<Int>, onPick: (Int) -> Unit
                     val i = r * 2 + c
                     YrReveal(300 + i * 70, pop = true, modifier = Modifier.weight(1f)) {
                         val clip = remember(i) { shapes[i % shapes.size].toShape() }
-                        val bg = yearSeed(y)
-                        val fg = onYearColour(bg)
+                        val (bg, fg) = tones.getValue(y)
                         Column(
                             Modifier.fillMaxWidth().m3Clickable(onClick = { haptic(com.sanobld.laststats.core.M3Haptic.Light); onPick(y) }).clip(RoundedCornerShape(28.dp)).background(bg)
                                 .padding(vertical = 18.dp, horizontal = 12.dp),

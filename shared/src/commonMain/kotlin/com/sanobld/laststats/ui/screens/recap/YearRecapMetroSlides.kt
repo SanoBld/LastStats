@@ -8,6 +8,7 @@
 
 package com.sanobld.laststats.ui.screens.recap
 
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -625,4 +626,65 @@ internal fun YrMetroSummary(d: YearRecapData, year: Int, hoursText: String, shar
         Text("Metrolist", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = palette.ink, maxLines = 1)
         com.sanobld.laststats.ui.components.BrandIcon("metrolist", Icons.Rounded.LibraryMusic, size = 26.dp, color = palette.fill)
     }
+}
+
+/** Twelve lines, a month and the artist played most in it, on an outlined card. */
+@Composable
+internal fun YrMetroMonthArtists(artists: List<com.sanobld.laststats.data.model.RankedEntry?>, monthNames: List<String>) {
+    val palette = yrPoster()
+    YrSticker(ytx("yr_month_artists_h"))
+    Column(
+        Modifier.fillMaxWidth().yrCard(palette, RoundedCornerShape(28.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        artists.forEachIndexed { i, a ->
+            if (a == null) return@forEachIndexed
+            Row(Modifier.fillMaxWidth().yrEntrance(1 + i / 3), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    monthNames.getOrElse(i) { "" }.replaceFirstChar { it.uppercase() }, Modifier.width(96.dp),
+                    style = MaterialTheme.typography.labelLarge, color = palette.ink.copy(alpha = 0.75f), maxLines = 1,
+                )
+                Text(
+                    a.name, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold, color = palette.ink, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(yrFmt(a.count), style = MaterialTheme.typography.labelLarge, color = palette.ink, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** The year against the one before: the change in a disc, then what it means. */
+@Composable
+internal fun YrMetroVersus(d: YearRecapData, year: Int) {
+    val percent = kotlin.math.round((d.total - d.prevTotal) * 100.0 / d.prevTotal).toInt()
+    val before = "${year - 1}"
+    YrStage(YrPattern.RINGS, bottomBleed = 24.dp) { side ->
+        // Its own text size: a signed percentage is wider than the counts the other discs hold
+        val disc = side * 0.6f
+        val text = if (percent > 0) "+$percent %" else "$percent %"
+        Box(Modifier.yrEntrance(1).size(disc).background(yrPoster().sticker, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+            Text(
+                text, color = yrPoster().onSticker, maxLines = 1, softWrap = false,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontWeight = FontWeight.Black, fontSize = (disc.value * 1.15f / text.length.coerceAtLeast(5)).sp,
+                ),
+            )
+        }
+    }
+    YrSticker(tx("yr_vs_h", mapOf("year" to before)), tilt = -2.5f, delayMillis = 80)
+    val line = when {
+        percent >= 5 -> "yr_vs_more"
+        percent <= -5 -> "yr_vs_less"
+        else -> "yr_vs_same"
+    }
+    YrHeadline(ytx(line), Modifier.fillMaxWidth().yrEntrance(2), maxFontSize = 40.sp, minFontSize = 22.sp, maxLines = 4)
+    YrPills(
+        listOf(
+            "$year · " + tx("yrm_scrobbles", mapOf("n" to yrFmt(d.total))),
+            "$before · " + tx("yrm_scrobbles", mapOf("n" to yrFmt(d.prevTotal))),
+            tx("yr_vs_artists", mapOf("n" to yrFmt(d.uniqueArtists), "m" to yrFmt(d.prevArtists))),
+        ),
+    )
 }

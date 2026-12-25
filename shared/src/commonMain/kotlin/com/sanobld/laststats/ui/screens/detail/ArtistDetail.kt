@@ -41,6 +41,7 @@ import kotlinx.datetime.LocalDate
 @Composable
 fun ArtistSections(model: DetailModel, image: String, onAbout: () -> Unit) {
     com.sanobld.laststats.ui.theme.M3FadeIn { Column { ArtistAboutCard(model, image, onAbout) } }
+    MyTracksSection(model)
     LatestRelease(model)
     val hasPopular = model.topTracks.isNotEmpty()
     val hasRecent = model.recentSongs.isNotEmpty()
@@ -88,6 +89,24 @@ fun ArtistSections(model: DetailModel, image: String, onAbout: () -> Unit) {
     ArtistFacts(model)
     SimilarArtists(model)
 }
+
+/** The songs the person played of this artist or album, with their counts. */
+@Composable
+internal fun MyTracksSection(model: DetailModel) {
+    val mine = model.myTracks
+    if (mine.isEmpty()) return
+    val max = mine.first().plays
+    SectionHeader(tx("dt_my_tracks"))
+    TopList(mine.take(MY_TRACKS), Modifier.padding(horizontal = 16.dp)) { i, t ->
+        ItemTile(
+            i, t.name, if (model.type == "albums") "" else t.album, fmtCompact(t.plays.toLong()), "",
+            t.plays.toFloat() / max, type = "tracks", artist = model.artist,
+        ) { DetailLauncher.open("tracks", t.name, model.artist) }
+    }
+}
+
+/** Songs the list holds once unrolled. */
+private const val MY_TRACKS = 50
 
 /** The newest single or album (Deezer), with its cover and its day. */
 @Composable

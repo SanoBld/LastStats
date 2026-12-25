@@ -346,6 +346,20 @@ object RecapEngine {
             artistCount[name] = (artistCount[name] ?: 0) + (artistByKey[k] ?: 0)
         }
         val canonName: (String) -> String = { a -> displayOfKey[artistKeyOf(a)] ?: a }
+        // The artist of each month
+        val byMonth = List(12) { LinkedHashMap<String, Int>() }
+        for (i in 0 until n) {
+            val a0 = records[i].artist
+            if (a0.isEmpty()) continue
+            val counts = byMonth[dts[i].monthNumber - 1]
+            for (a in partsMemo[a0] ?: listOf(a0)) {
+                if (a.isEmpty()) continue
+                val name = canonName(a)
+                counts[name] = (counts[name] ?: 0) + 1
+            }
+        }
+        val monthArtists = byMonth.map { m -> m.entries.maxByOrNull { it.value }?.let { RankedEntry(name = it.key, count = it.value) } }
+
         val calendar = LinkedHashMap<String, Int>()
         for (k in dayStrs.indices) calendar[dayStrs[k]] = dayCounts[k]
 
@@ -535,6 +549,7 @@ object RecapEngine {
             firstTrack = firstRec?.let { RankedEntry(name = it.track, artist = it.artist, count = 1) },
             firstTs = firstRec?.ts ?: 0L,
             cardInfo = cardInfo,
+            monthArtists = monthArtists,
             total = n,
             activeDays = calendar.size,
             daysInRange = daysInRange,

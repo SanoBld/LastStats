@@ -30,14 +30,16 @@
 -->
 
 
-## v5.2.0
+## v5.1.1
 
 ### Highlights
 - Import your history from Deezer, Apple Music, YouTube Music, Amazon Music or any CSV, as well as Spotify.
-- Year in review over all your years at once, and a colour of its own for each year.
+- Year in review over all your years at once, and a soft colour of its own for each year.
 
 ### Improvements
 - New "Imported history" page: every file is kept, with its years and details, and can be removed on its own.
+- Artist and album pages list the songs you listened to.
+- Year in review: two new slides, your artist of each month and the comparison with the year before.
 - The calendar marks the days and years that have plays.
 - Shorter Connections page.
 

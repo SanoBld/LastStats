@@ -2661,6 +2661,15 @@
     "tx_yr_tree_s_all_me": "我最活跃的好友，以及我们的连接",
     "tx_yr_genres_h_all": "历年的曲风",
     "tx_yr_genres_h_all_me": "我历年的曲风",
-    "tx_yrm_share_all": "占全部播放的 {p}"
+    "tx_yrm_share_all": "占全部播放的 {p}",
+    "tx_dt_my_tracks": "你听过的歌曲",
+    "tx_yr_month_artists_h": "你每个月的头号艺人",
+    "tx_yr_month_artists_h_me": "我每个月的头号艺人",
+    "tx_yr_vs_h": "与 {year} 年相比",
+    "tx_yr_vs_more": "你听的音乐比前一年多",
+    "tx_yr_vs_more_me": "我听的音乐比前一年多",
+    "tx_yr_vs_less": "比前一年安静一些",
+    "tx_yr_vs_same": "和前一年听得差不多",
+    "tx_yr_vs_artists": "{n} 位艺人，前一年 {m} 位"
   }
 }

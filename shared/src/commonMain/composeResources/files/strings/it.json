@@ -2674,6 +2674,15 @@
     "tx_yr_tree_s_all_me": "I miei amici più attivi e cosa ci lega",
     "tx_yr_genres_h_all": "I tuoi generi negli anni",
     "tx_yr_genres_h_all_me": "I miei generi negli anni",
-    "tx_yrm_share_all": "{p} di tutti gli ascolti"
+    "tx_yrm_share_all": "{p} di tutti gli ascolti",
+    "tx_dt_my_tracks": "Brani che hai ascoltato",
+    "tx_yr_month_artists_h": "Il tuo artista di ogni mese",
+    "tx_yr_month_artists_h_me": "Il mio artista di ogni mese",
+    "tx_yr_vs_h": "Rispetto al {year}",
+    "tx_yr_vs_more": "Hai ascoltato più musica dell'anno prima",
+    "tx_yr_vs_more_me": "Ho ascoltato più musica dell'anno prima",
+    "tx_yr_vs_less": "Un anno più tranquillo del precedente",
+    "tx_yr_vs_same": "Più o meno la stessa musica dell'anno prima",
+    "tx_yr_vs_artists": "{n} artisti, contro {m}"
   }
 }

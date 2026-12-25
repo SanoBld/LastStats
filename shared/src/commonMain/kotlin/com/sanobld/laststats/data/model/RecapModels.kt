@@ -71,6 +71,11 @@ data class YearRecapData(
     val firstTs: Long = 0,
     /** Collectible card details of the top 5 items, keyed by [yearCardKey]. */
     val cardInfo: Map<String, YearCardInfo> = emptyMap(),
+    /** Most played artist of each month (January first), null for a month without plays. */
+    val monthArtists: List<RankedEntry?> = emptyList(),
+    /** Plays and artists of the year before, 0 when that year is not on the device. */
+    val prevTotal: Int = 0,
+    val prevArtists: Int = 0,
 )
 
 /** [first] is the first listen (YYYY-MM-DD); [extra] the favourite track, or the favourite month index for a track. */

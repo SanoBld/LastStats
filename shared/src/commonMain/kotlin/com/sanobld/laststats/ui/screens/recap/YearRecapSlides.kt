@@ -92,6 +92,9 @@ private object YrSlideColors {
     operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): ColorScheme = MaterialTheme.colorScheme
 }
 
+/** Fewer plays than this the year before (an account just opened) make no comparison. */
+private const val MIN_PREVIOUS = 100
+
 /**
  * Builds every slide of the year story.
  * [summary] is the last slide.
@@ -412,6 +415,22 @@ internal fun buildYearSlides(
         YrMetroSlide {
             YrMetroMonths(d, months, monthFull(bestMonth))
             d.monthTrack?.let { CtxTrack(s, tx("yr_ctx_month", mapOf("m" to monthFull(bestMonth))), it) }
+        }
+    }
+
+    // 5a. Who led each month (one year only, and enough months to make a list)
+    if (year != com.sanobld.laststats.domain.YEAR_ALL && d.monthArtists.count { it != null } >= 3) {
+        cur = uniqT(d.randomTrack)
+        add {
+            YrMetroSlide { YrMetroMonthArtists(d.monthArtists, List(12) { monthFull(it) }) }
+        }
+    }
+
+    // 5a'. Against the year before, when it says something
+    if (year != com.sanobld.laststats.domain.YEAR_ALL && d.prevTotal >= MIN_PREVIOUS) {
+        cur = uniqT(d.streakTrack)
+        add {
+            YrMetroSlide { YrMetroVersus(d, year) }
         }
     }
 
