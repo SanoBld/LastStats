@@ -1,6 +1,7 @@
 package com.sanobld.laststats.domain
 
 import com.sanobld.laststats.core.LocalClock
+import com.sanobld.laststats.data.repository.LibraryRepository
 import com.sanobld.laststats.data.local.ScrobblesStore
 import com.sanobld.laststats.data.model.Album
 import com.sanobld.laststats.data.model.Artist
@@ -414,12 +415,12 @@ class TasteEngine(
     }
 
     private suspend fun buildProfile(): TasteProfile = coroutineScope {
-        val aAll = async { safeCall(emptyList<Artist>()) { s.getTopArtists(Period.Overall, 500) } }
-        val a3 = async { safeCall(emptyList<Artist>()) { s.getTopArtists(Period.Quarter, 50) } }
-        val a1 = async { safeCall(emptyList<Artist>()) { s.getTopArtists(Period.Month, 30) } }
-        val tAll = async { safeCall(emptyList<Track>()) { s.getTopTracks(Period.Overall, 500) } }
-        val t3 = async { safeCall(emptyList<Track>()) { s.getTopTracks(Period.Quarter, 200) } }
-        val alAll = async { safeCall(emptyList<Album>()) { s.getTopAlbums(Period.Overall, 300) } }
+        val aAll = async { safeCall(emptyList<Artist>()) { LibraryRepository.topArtists(s, Period.Overall, 500) } }
+        val a3 = async { safeCall(emptyList<Artist>()) { LibraryRepository.topArtists(s, Period.Quarter, 50) } }
+        val a1 = async { safeCall(emptyList<Artist>()) { LibraryRepository.topArtists(s, Period.Month, 30) } }
+        val tAll = async { safeCall(emptyList<Track>()) { LibraryRepository.topTracks(s, Period.Overall, 500) } }
+        val t3 = async { safeCall(emptyList<Track>()) { LibraryRepository.topTracks(s, Period.Quarter, 200) } }
+        val alAll = async { safeCall(emptyList<Album>()) { LibraryRepository.topAlbums(s, Period.Overall, 300) } }
         val loved = async { safeCall(emptyList<Track>()) { s.getLovedTracks(200) } }
         TasteScoring.buildProfile(
             artistsAll = aAll.await(),

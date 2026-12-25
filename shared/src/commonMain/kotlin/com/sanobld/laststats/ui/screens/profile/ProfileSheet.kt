@@ -124,6 +124,12 @@ private suspend fun loadProfile(service: LastFmService, user: String): ProfileDa
         val r = async { optional { service.getRecentTracks(limit = RECENT, user = user).tracks }.orEmpty() }
         Triple(i.await(), t.await(), r.await())
     }
+    // One's own count includes the imported files and the other service
+    val shown = if (info != null && user.equals(service.username, ignoreCase = true)) {
+        info.copy(playCount = com.sanobld.laststats.data.repository.ScrobblesRepository.displayTotal(info.playCount))
+    } else {
+        info
+    }
     val np = recent.firstOrNull()?.takeIf { it.nowPlaying }
     val first = tops.artists.firstOrNull()
     // The page works without a banner
@@ -132,7 +138,7 @@ private suspend fun loadProfile(service: LastFmService, user: String): ProfileDa
         if (track.isEmpty() && first != null) ImageService.resolveArtist(first.name, first.image.real.ifEmpty { null }) else track
     }.orEmpty()
     // The playing track has its own card, and Last.fm adds it on top of the number asked
-    ProfileData(info, tops, recent.filter { !it.nowPlaying }.take(RECENT), np, banner)
+    ProfileData(shown, tops, recent.filter { !it.nowPlaying }.take(RECENT), np, banner)
 } catch (e: CancellationException) {
     throw e
 } catch (_: Exception) {

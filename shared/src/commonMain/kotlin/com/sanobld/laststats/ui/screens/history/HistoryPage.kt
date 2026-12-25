@@ -235,6 +235,8 @@ fun HistoryPage() {
         M3DatePickerDialog(
             initial = state.date, first = LocalDate(2000, 1, 1), last = vm.today(),
             onDismiss = { picking = false }, onPick = { picking = false; vm.pick(it) }, title = L.historySelectDate,
+            marks = { y, m -> vm.daysWithPlays(y, m) },
+            markedYears = ScrobblesStore.getCachedYears().filter { (ScrobblesStore.yearSize(it) ?: 0) > 0 }.toSet(),
         )
     }
 }

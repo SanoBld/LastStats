@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -43,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,8 +81,14 @@ fun M3DatePickerDialog(
     onDismiss: () -> Unit,
     onPick: (LocalDate) -> Unit,
     title: String? = null,
+    /** Days of a month (1 to 12) that hold data: a dot is drawn under them. */
+    marks: (suspend (year: Int, month: Int) -> Set<Int>)? = null,
+    /** Years that hold data, marked the same way in the list of years. */
+    markedYears: Set<Int> = emptySet(),
 ) {
     M3CalendarDialog(
+        marks = marks,
+        markedYears = markedYears,
         range = false,
         initialStart = initial,
         initialEnd = initial,
@@ -132,6 +140,8 @@ private fun M3CalendarDialog(
     title: String?,
     onDismiss: () -> Unit,
     onPick: (LocalDate, LocalDate) -> Unit,
+    marks: (suspend (year: Int, month: Int) -> Set<Int>)? = null,
+    markedYears: Set<Int> = emptySet(),
 ) {
     val scheme = MaterialTheme.colorScheme
     val buzz = rememberHaptics()
@@ -259,6 +269,7 @@ private fun M3CalendarDialog(
                                     firstYear = first.year,
                                     lastYear = last.year,
                                     selectedYear = month / 12,
+                                    marked = markedYears,
                                     onYear = { y ->
                                         month = (y * 12 + month % 12).coerceIn(firstM, lastM)
                                         yearsOpen = false
@@ -273,6 +284,7 @@ private fun M3CalendarDialog(
                                     end = end,
                                     range = range,
                                     onTap = ::tap,
+                                    marks = marks,
                                 )
                             }
                         }
@@ -299,7 +311,7 @@ private fun M3CalendarDialog(
 }
 
 @Composable
-private fun YearsGrid(firstYear: Int, lastYear: Int, selectedYear: Int, onYear: (Int) -> Unit) {
+private fun YearsGrid(firstYear: Int, lastYear: Int, selectedYear: Int, marked: Set<Int>, onYear: (Int) -> Unit) {
     val years = remember(firstYear, lastYear) { (lastYear downTo firstYear).toList() }
     LazyVerticalGrid(
         columns = GridCells.Fixed(4),
@@ -310,6 +322,7 @@ private fun YearsGrid(firstYear: Int, lastYear: Int, selectedYear: Int, onYear: 
         items(years) { y ->
             Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) {
                 M3Chip(label = "$y", selected = y == selectedYear, onSelected = { onYear(y) })
+                if (y in marked) DataDot(MaterialTheme.colorScheme.tertiary, Modifier.align(Alignment.TopEnd))
             }
         }
     }
@@ -324,6 +337,7 @@ private fun DaysGrid(
     end: LocalDate?,
     range: Boolean,
     onTap: (LocalDate) -> Unit,
+    marks: (suspend (year: Int, month: Int) -> Set<Int>)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val year = monthIdx / 12
@@ -333,6 +347,7 @@ private fun DaysGrid(
     val daysIn = daysInMonth(year, monthNumber)
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val hasRange = range && start != null && end != null && end != start
+    val marked by produceState(emptySet<Int>(), monthIdx) { value = marks?.invoke(year, monthNumber).orEmpty() }
 
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth()) {
@@ -409,10 +424,22 @@ private fun DaysGrid(
                                 color = fg,
                                 fontWeight = if (selected || isToday) FontWeight.ExtraBold else FontWeight.Medium,
                             )
+                            if (n in marked) {
+                                DataDot(
+                                    if (selected) scheme.onPrimary else scheme.tertiary,
+                                    Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp),
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** The mark of a day (or a year) that has listening data. */
+@Composable
+private fun DataDot(color: Color, modifier: Modifier = Modifier) {
+    Box(modifier.size(6.dp).background(color, CircleShape))
 }

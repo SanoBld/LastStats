@@ -109,11 +109,14 @@ data class ItemTrend(
             val endDay = Instant.fromEpochSeconds(end).toLocalDateTime(tz).date
             val n = key(name)
             val a = key(artist)
+            // A long history repeats the same names: each spelling is cleaned once
+            val keys = HashMap<String, String>()
+            fun k(s: String) = keys.getOrPut(s) { key(s) }
 
             fun hit(s: com.sanobld.laststats.data.model.Scrobble): Boolean = when (type) {
-                "artists" -> key(s.artist) == n
-                "albums" -> key(s.album) == n && key(s.artist) == a
-                else -> key(s.track) == n && key(s.artist) == a
+                "artists" -> k(s.artist) == n
+                "albums" -> k(s.album) == n && k(s.artist) == a
+                else -> k(s.track) == n && k(s.artist) == a
             }
 
             val days = period.days
@@ -126,7 +129,7 @@ data class ItemTrend(
                 val fromTs = first.atStartOfDayIn(tz).epochSeconds
                 val counts = IntArray(count)
                 val clock = LocalClock(tz)
-                for (s in ScrobblesStore.recordsBetween(fromTs, end + 1)) {
+                for (s in com.sanobld.laststats.data.repository.ScrobblesRepository.playsBetween(fromTs, end + 1)) {
                     if (!hit(s)) continue
                     val d = clock.date(s.ts)
                     counts[(first.daysUntil(d) / step).coerceIn(0, count - 1)]++
@@ -137,10 +140,8 @@ data class ItemTrend(
             // All time: from the first saved play of the item
             val hits = ArrayList<LocalDate>()
             val clock = LocalClock(tz)
-            for (y in ScrobblesStore.getCachedYears()) {
-                for (s in ScrobblesStore.getRecords(y).orEmpty()) if (hit(s)) {
-                    hits.add(clock.date(s.ts))
-                }
+            for (s in com.sanobld.laststats.data.repository.ScrobblesRepository.playsBetween(1L, end + 1)) {
+                if (hit(s)) hits.add(clock.date(s.ts))
             }
             if (hits.size < 2) return null
             val firstHit = hits.minOrNull() ?: return null

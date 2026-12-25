@@ -231,7 +231,9 @@ object Prefs {
     val yearStyleBackup = StringPref("ls_year_style_backup")
     val yearBg = StringPref("ls_year_bg")
     val yearHaptics = BoolPref("ls_year_haptics", true)
-    val yearCoverColours = BoolPref("ls_year_cover_colours", true)
+    val yearCoverColours = BoolPref("ls_year_cover_colours2", false)
+    /** A colour picked in the recap style sheet replaces the colour of each year. */
+    val yearOwnColour = BoolPref("ls_year_own_colour", false)
 
     /** The Wrapped goes to the next slide by itself. */
     val yearAutoPlay = BoolPref("ls_year_auto_play", true)

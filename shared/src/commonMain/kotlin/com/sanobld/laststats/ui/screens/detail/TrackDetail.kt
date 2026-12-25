@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,8 +86,15 @@ fun LyricsCard(model: DetailModel) {
                 style = MaterialTheme.typography.titleMedium, color = s.onPrimaryContainer,
             )
             if (model.lyrics.isNotEmpty()) {
-                IconButton(onClick = { M3Overlay.copy(model.lyrics, L.detailLyricsCopied) }) {
-                    Icon(Icons.Rounded.ContentCopy, L.detailCopyLyrics, tint = s.onPrimaryContainer, modifier = Modifier.size(18.dp))
+                com.sanobld.laststats.ui.components.M3TonalButton(
+                    onClick = { M3Overlay.copy(model.lyrics, L.detailLyricsCopied) }, color = s.secondaryContainer,
+                    width = 40.dp, height = 40.dp, radius = com.sanobld.laststats.ui.components.M3Corners.all(20.dp),
+                    padding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                ) {
+                    Icon(
+                        Icons.Rounded.ContentCopy, L.detailCopyLyrics, tint = s.onSecondaryContainer,
+                        modifier = Modifier.size(18.dp).align(Alignment.Center),
+                    )
                 }
             }
         }

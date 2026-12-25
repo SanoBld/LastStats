@@ -1,5 +1,8 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -435,15 +438,35 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                 Brush.radialGradient(0f to Color.Transparent, 1f to edge.copy(alpha = 0.93f), radius = 1.2f * maxOf(constraints.maxWidth, constraints.maxHeight) / 2f),
             ).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { nav.pop() },
         )
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // With lyrics, the card goes up (and shrinks if the screen is short) to leave them room below
+        val lyricsShown = canPlay && playing && model.previewLyrics.isNotEmpty()
+        val top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 68.dp
+        val bottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 120.dp
+        val lyricsHeight = 120.dp
+        val lift by androidx.compose.animation.core.animateFloatAsState(
+            if (lyricsShown) 1f else 0f,
+            androidx.compose.animation.core.tween(550, easing = com.sanobld.laststats.ui.theme.M3Motion.Emphasized), label = "lift",
+        )
+        val small = ((maxHeight - top - bottom - lyricsHeight) / h).coerceIn(0.5f, 1f)
+        // Its bottom sits just above the lyrics, never higher than the top buttons
+        val up = (maxHeight - bottom - lyricsHeight - 24.dp - h * small / 2 - maxHeight / 2)
+            .coerceAtLeast(top + h * small / 2 - maxHeight / 2)
+        // The beat of the preview, shared by the card and the lyrics. No vibration here: the play button does it.
+        val (cardBeat, _) = com.sanobld.laststats.ui.components.rememberBeatPulse(
+            if (playing) model.previewPulse else null, { model.previewPositionSec }, haptics = false,
+        )
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                val k = 1f + (small - 1f) * lift
+                scaleX = k
+                scaleY = k
+                translationY = up.toPx() * lift
+            },
+            contentAlignment = Alignment.Center,
+        ) {
             // Soft pulsing glow behind the card, only while the preview plays.
             val glow by androidx.compose.animation.core.animateFloatAsState(if (playing) 1f else 0f, androidx.compose.animation.core.tween(300), label = "glow")
             val pulse = com.sanobld.laststats.ui.theme.rememberLoop(2800, enabled = playing)
-            // The card follows the beat of the preview like the play button (a smaller boom), only while it plays.
-            // No vibration here: the play button already does it.
-            val (cardBeat, _) = com.sanobld.laststats.ui.components.rememberBeatPulse(
-                if (playing) model.previewPulse else null, { model.previewPositionSec }, haptics = false,
-            )
             if (glow > 0.01f) {
                 // Radial light instead of a blur effect (the blur crashed some phones while playing)
                 Box(
@@ -541,6 +564,13 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                     )
                 }
             }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            lyricsShown, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(400, delayMillis = 200)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)),
+        ) {
+            CardLyrics(model, { cardBeat.beat }, Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(lyricsHeight))
         }
         if (canPlay) {
             Box(
@@ -865,6 +895,8 @@ internal fun SourcesFooter(model: DetailModel) {
     val rows = buildList {
         addAll(base)
         if (model.lyrics.isNotEmpty()) add(Triple("LRCLIB", "", tx("src_lyrics")))
+        if (model.previewLyrics.any { it.words.isNotEmpty() }) add(Triple("BetterLyrics", "", tx("src_lyrics")))
+        else if (model.previewLyrics.isNotEmpty()) add(Triple("LRCLIB", "", tx("src_lyrics")))
         if (model.previewLyrics.isNotEmpty()) add(Triple("Shazam", "", tx("src_lyrics")))
         if (model.bio.isNotEmpty()) add(Triple(if (model.showTranslated) "Last.fm · Google Translate" else "Last.fm", "lastfm", tx("src_bio")))
         if (model.events?.isEmpty == false) add(Triple("MusicBrainz", "musicbrainz", tx("dt_events_t")))

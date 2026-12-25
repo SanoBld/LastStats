@@ -346,6 +346,20 @@ object RecapEngine {
             artistCount[name] = (artistCount[name] ?: 0) + (artistByKey[k] ?: 0)
         }
         val canonName: (String) -> String = { a -> displayOfKey[artistKeyOf(a)] ?: a }
+        // The artist of each month
+        val byMonth = List(12) { LinkedHashMap<String, Int>() }
+        for (i in 0 until n) {
+            val a0 = records[i].artist
+            if (a0.isEmpty()) continue
+            val counts = byMonth[dts[i].monthNumber - 1]
+            for (a in partsMemo[a0] ?: listOf(a0)) {
+                if (a.isEmpty()) continue
+                val name = canonName(a)
+                counts[name] = (counts[name] ?: 0) + 1
+            }
+        }
+        val monthArtists = byMonth.map { m -> m.entries.maxByOrNull { it.value }?.let { RankedEntry(name = it.key, count = it.value) } }
+
         val calendar = LinkedHashMap<String, Int>()
         for (k in dayStrs.indices) calendar[dayStrs[k]] = dayCounts[k]
 
@@ -434,8 +448,10 @@ object RecapEngine {
             }
         }
         val today = Instant.fromEpochMilliseconds(nowMs).toLocalDateTime(tz).date
-        val end = if (year == today.year) today else LocalDate(year, 12, 31)
-        val daysInRange = LocalDate(year, 1, 1).daysUntil(end) + 1
+        // All years: the range starts at the first play ever
+        val start = if (year == YEAR_ALL) Instant.fromEpochSeconds(records.minOf { it.ts }).toLocalDateTime(tz).date else LocalDate(year, 1, 1)
+        val end = if (year == YEAR_ALL || year == today.year) today else LocalDate(year, 12, 31)
+        val daysInRange = start.daysUntil(end) + 1
 
         // Tracks tied to specific slides.
         val bk = LinkedHashMap<String, Int>()
@@ -533,6 +549,7 @@ object RecapEngine {
             firstTrack = firstRec?.let { RankedEntry(name = it.track, artist = it.artist, count = 1) },
             firstTs = firstRec?.ts ?: 0L,
             cardInfo = cardInfo,
+            monthArtists = monthArtists,
             total = n,
             activeDays = calendar.size,
             daysInRange = daysInRange,
@@ -655,6 +672,7 @@ object RecapEngine {
 
     /** Unix second range of a year: from January 1st to now (current year) or to the next January 1st. */
     fun yearRangeSec(year: Int, nowMs: Long, tz: TimeZone): Pair<Long, Long> {
+        if (year == YEAR_ALL) return 1L to nowMs / 1000 + 60
         val from = LocalDate(year, 1, 1).atStartOfDayIn(tz).epochSeconds
         val today = Instant.fromEpochMilliseconds(nowMs).toLocalDateTime(tz).date
         val to = if (year == today.year) nowMs / 1000 + 60 else LocalDate(year + 1, 1, 1).atStartOfDayIn(tz).epochSeconds

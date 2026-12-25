@@ -11,7 +11,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 
-/** Plays read from one or more Spotify export files. */
+/** Plays read from the history file of a platform (Spotify first, hence the name; see [ImportFormats]). */
 data class SpotifyPlays(
     val plays: List<Scrobble>,
     /** Music plays shorter than [SpotifyHistory.MIN_MS]: they would not have been scrobbled. */
@@ -20,6 +20,13 @@ data class SpotifyPlays(
     val podcasts: Int,
     /** Files that were read as a Spotify listening history. */
     val files: Int,
+    /** Id of the platform, see [ImportSource]. */
+    val source: String = "sp",
+    /** Plays the file names no artist for, left out. */
+    val noArtist: Int = 0,
+    /** The picked file, kept on the device with the import. */
+    val fileName: String = "",
+    val original: ByteArray? = null,
 )
 
 /**
@@ -54,7 +61,7 @@ object SpotifyHistory {
         val plays = ArrayList<Scrobble>(parts.sumOf { it.plays.size })
         for (p in parts) plays.addAll(p.plays)
         plays.sortBy { it.ts }
-        return SpotifyPlays(plays, parts.sumOf { it.tooShort }, parts.sumOf { it.podcasts }, parts.sumOf { it.files })
+        return SpotifyPlays(plays, parts.sumOf { it.tooShort }, parts.sumOf { it.podcasts }, parts.sumOf { it.files }, noArtist = parts.sumOf { it.noArtist })
     }
 
     /** Reads one file. Null when it is not a Spotify listening history. */

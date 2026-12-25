@@ -315,13 +315,8 @@ fun AboutPage(nav: NavController) {
 @Composable
 private fun AboutHero(onShare: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val reduced = com.sanobld.laststats.ui.theme.LocalReducedMotion.current
-    val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "about")
-    val turn by spin.animateFloat(
-        0f, 360f,
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(24_000, easing = androidx.compose.animation.core.LinearEasing)),
-        label = "turn",
-    )
+    // No frame at all with reduced animations or battery saver
+    val turn = com.sanobld.laststats.ui.theme.rememberLoop(24_000)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(scheme.primaryContainer).padding(top = 28.dp, bottom = 20.dp, start = 20.dp, end = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -329,7 +324,7 @@ private fun AboutHero(onShare: () -> Unit) {
         Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
             Box(
                 Modifier.matchParentSize()
-                    .graphicsLayer { rotationZ = if (reduced) 0f else turn }
+                    .graphicsLayer { rotationZ = turn.value * 360f }
                     .clip(androidx.compose.material3.MaterialShapes.Cookie12Sided.toShape())
                     .background(scheme.primary.copy(alpha = 0.22f)),
             )

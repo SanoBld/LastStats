@@ -92,6 +92,9 @@ private object YrSlideColors {
     operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): ColorScheme = MaterialTheme.colorScheme
 }
 
+/** Fewer plays than this the year before (an account just opened) make no comparison. */
+private const val MIN_PREVIOUS = 100
+
 /**
  * Builds every slide of the year story.
  * [summary] is the last slide.
@@ -117,6 +120,8 @@ internal fun buildYearSlides(
         else -> null
     }
     val hours = yrHours(d.total)
+    // Outside a composable, the "All years" wording is chosen by its key
+    val allKey = if (year == com.sanobld.laststats.domain.YEAR_ALL) "_all" else ""
     var cur: PvReq? = null
     // Song of the slide before, for the slides that let it go on
     var lastPv: PvReq? = null
@@ -203,7 +208,9 @@ internal fun buildYearSlides(
     fun dayLabel(key: String): String {
         val p = key.split("-")
         val m = p[1].toInt()
-        return tx("yr_day_fmt", mapOf("d" to "${p[2].toInt()}", "m" to if (m - 1 < monthsGen.size) monthsGen[m - 1] else p[1]))
+        val day = tx("yr_day_fmt", mapOf("d" to "${p[2].toInt()}", "m" to if (m - 1 < monthsGen.size) monthsGen[m - 1] else p[1]))
+        // Over all years the day alone does not say when
+        return if (year == com.sanobld.laststats.domain.YEAR_ALL) "$day ${p[0]}" else day
     }
 
     // 1. Opening: the year in dancing shapes, a teasing headline, and how to move on
@@ -223,7 +230,7 @@ internal fun buildYearSlides(
 
     // 2. Teaser, then the total lands after a short suspense (same song keeps playing)
     cur = introSong
-    teaser(tx("yr_total_t"), tx("yr_total_s"), Icons.Rounded.Calculate, yrPulseShapes[0])
+    teaser(tx("yr_total_t$allKey"), tx("yr_total_s"), Icons.Rounded.Calculate, yrPulseShapes[0])
     val tier = when {
         d.total < 2000 -> 1
         d.total < 10000 -> 2
@@ -273,7 +280,7 @@ internal fun buildYearSlides(
         return listOfNotNull(
             r.artist.ifEmpty { null },
             tx("yr_plays", mapOf("n" to yrFmt(r.count))),
-            tx("yrm_share", mapOf("p" to pct(r.count))),
+            tx("yrm_share$allKey", mapOf("p" to pct(r.count))),
             more,
         )
     }
@@ -294,7 +301,7 @@ internal fun buildYearSlides(
     }
     // Top artists: "you listened to N artists, and your five favourites are…"
     if (d.artists.isNotEmpty()) {
-        teaser(tx("yr_artists_t", mapOf("n" to yrFmt(d.uniqueArtists))), tx("yr_pack_intro"), Icons.Rounded.Person, yrPulseShapes[2])
+        teaser(tx("yr_artists_t$allKey", mapOf("n" to yrFmt(d.uniqueArtists))), tx("yr_pack_intro"), Icons.Rounded.Person, yrPulseShapes[2])
     }
     leaders("artists", d.artists, "yr_pack_title", hint = true)
 
@@ -408,6 +415,22 @@ internal fun buildYearSlides(
         YrMetroSlide {
             YrMetroMonths(d, months, monthFull(bestMonth))
             d.monthTrack?.let { CtxTrack(s, tx("yr_ctx_month", mapOf("m" to monthFull(bestMonth))), it) }
+        }
+    }
+
+    // 5a. Who led each month (one year only, and enough months to make a list)
+    if (year != com.sanobld.laststats.domain.YEAR_ALL && d.monthArtists.count { it != null } >= 3) {
+        cur = uniqT(d.randomTrack)
+        add {
+            YrMetroSlide { YrMetroMonthArtists(d.monthArtists, List(12) { monthFull(it) }) }
+        }
+    }
+
+    // 5a'. Against the year before, when it says something
+    if (year != com.sanobld.laststats.domain.YEAR_ALL && d.prevTotal >= MIN_PREVIOUS) {
+        cur = uniqT(d.streakTrack)
+        add {
+            YrMetroSlide { YrMetroVersus(d, year) }
         }
     }
 

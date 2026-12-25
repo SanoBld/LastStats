@@ -45,6 +45,7 @@ import com.sanobld.laststats.core.fmtPercent
 import com.sanobld.laststats.core.nowSeconds
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.ScrobblesStore
+import com.sanobld.laststats.data.repository.LibraryRepository
 import com.sanobld.laststats.data.model.Album
 import com.sanobld.laststats.data.model.Artist
 import com.sanobld.laststats.data.model.LibraryItem
@@ -108,9 +109,11 @@ internal suspend fun <T> optional(block: suspend () -> T): T? = try {
 }
 
 internal suspend fun loadTops(service: LastFmService, user: String, period: Period): ProfileTops = coroutineScope {
-    val a = async { optional { service.getTopArtists(period, TOPS, user = user) }.orEmpty() }
-    val b = async { optional { service.getTopAlbums(period, TOPS, user = user) }.orEmpty() }
-    val c = async { optional { service.getTopTracks(period, TOPS, user = user) }.orEmpty() }
+    // One's own profile is counted like the rankings, imported files included
+    val own = user.equals(service.username, ignoreCase = true)
+    val a = async { optional { if (own) LibraryRepository.topArtists(service, period, TOPS) else service.getTopArtists(period, TOPS, user = user) }.orEmpty() }
+    val b = async { optional { if (own) LibraryRepository.topAlbums(service, period, TOPS) else service.getTopAlbums(period, TOPS, user = user) }.orEmpty() }
+    val c = async { optional { if (own) LibraryRepository.topTracks(service, period, TOPS) else service.getTopTracks(period, TOPS, user = user) }.orEmpty() }
     ProfileTops(a.await(), b.await(), c.await())
 }
 
@@ -137,9 +140,9 @@ internal suspend fun loadGenres(service: LastFmService, artists: List<Artist>): 
 
 /** My library: the history on the device, or my top lists when it is not there. */
 private suspend fun myCounts(service: LastFmService): TasteCounts = withContext(Dispatchers.Default) {
-    val years = ScrobblesStore.getCachedYears()
+    val years = (ScrobblesStore.getCachedYears() + com.sanobld.laststats.data.local.ImportedPlaysStore.years()).distinct().sorted()
     if (years.isNotEmpty()) {
-        val history = years.associateWith { ScrobblesStore.getRecords(it).orEmpty() }
+        val history = years.associateWith { com.sanobld.laststats.data.repository.ScrobblesRepository.recordsWithImports(it) }
         TasteCompat.countsFromHistory(history, LibraryMerge.knownSync(service.username))
     } else {
         coroutineScope {

@@ -36,6 +36,9 @@ import com.sanobld.laststats.data.remote.WikiBioService
 import com.sanobld.laststats.data.repository.FavoritesRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import com.sanobld.laststats.data.repository.ScrobblesRepository
+import com.sanobld.laststats.domain.MyTrack
+import com.sanobld.laststats.domain.MyTracks
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -106,6 +109,10 @@ class DetailModel(
 
     /** The person's plays of this item week by week, from the history saved on the device. */
     var trend by mutableStateOf<ItemTrend?>(null)
+    /** The songs the person played of this artist or album, over the period chosen on the page. */
+    var myTracks by mutableStateOf<List<MyTrack>>(emptyList())
+        private set
+    private var mineJob: Job? = null
     /** Concerts and festivals of the artist (artist pages only). */
     var events by mutableStateOf<com.sanobld.laststats.data.remote.ArtistEvents?>(null)
     /** Where and when the artist started, from MusicBrainz (artist pages only). */
@@ -177,6 +184,7 @@ class DetailModel(
         scope.launch { loadUser() }
         scope.launch { loadMotion() }
         loadTrend()
+        loadMine()
         if (type == "artists") {
             scope.launch {
                 val today = kotlinx.datetime.Instant.fromEpochSeconds(com.sanobld.laststats.core.nowSeconds())
@@ -239,6 +247,7 @@ class DetailModel(
                         globalListeners = a.listeners
                         infoImage = a.image.real
                         tracklist = a.tracks
+                        loadMine()
                         released = a.published.substringBefore(',').trim()
                         infoUserPlays = a.userPlayCount.toInt()
                         durationSeconds = a.tracks.sumOf { it.durationSeconds }
@@ -300,6 +309,20 @@ class DetailModel(
     private suspend fun loadUser() {
         loadingUser = true
         val p = period
+        // Imported files and the other service add plays the main one does not know. Counted on the device,
+        // so shown at once: the service can take many seconds to answer
+        val own = try {
+            com.sanobld.laststats.data.repository.LibraryRepository.ownItemStats(service, type, name, startArtist, p)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        if (own != null) {
+            userPlays = maxOf(own.plays, if (p == Period.Overall) infoUserPlays else 0)
+            userRank = own.rank
+            loadingUser = false
+        }
         // Capped: for "All time" this can page through a whole library; past 15 s the play count
         // from the item info is shown instead of a loader that never ends.
         var stats = try {
@@ -309,10 +332,12 @@ class DetailModel(
         } catch (_: Exception) {
             null
         }
-        if (stats != null && stats.plays == 0 && p == Period.Overall && infoUserPlays > 0) {
+        if (own != null && own.plays >= (stats?.plays ?: 0)) {
+            stats = own
+        } else if (stats != null && stats.plays == 0 && p == Period.Overall && infoUserPlays > 0) {
             stats = com.sanobld.laststats.data.remote.ItemStats(stats.rank, infoUserPlays)
         }
-        userPlays = stats?.plays ?: if (p == Period.Overall) infoUserPlays else 0
+        userPlays = maxOf(stats?.plays ?: 0, if (p == Period.Overall) infoUserPlays else 0)
         userRank = stats?.rank ?: -1
         loadingUser = false
     }
@@ -324,6 +349,37 @@ class DetailModel(
         userJob = scope.launch { loadUser() }
         // The chart under the plays follows the same period
         loadTrend()
+        loadMine()
+    }
+
+    private fun loadMine() {
+        if (type == "tracks") return
+        mineJob?.cancel()
+        val p = period
+        mineJob = scope.launch {
+            try {
+                val now = com.sanobld.laststats.core.nowSeconds()
+                val from = p.days?.let { now - it * 86_400L } ?: 0L
+                val records = ScrobblesRepository.playsBetween(from, now + 1)
+                val album = name.takeIf { type == "albums" }
+                val listed = tracklist.map { it.name }
+                val local = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    MyTracks.of(records, artist, album, listed)
+                }
+                myTracks = local
+                if (ScrobblesRepository.historyComplete()) return@launch
+                // Years still to download: the service knows the most played songs of the whole account
+                val wanted = listed.mapTo(HashSet()) { it.trim().lowercase() }
+                val others = service.getTopTracks(p, 1000)
+                    .filter { it.artist.equals(artist, ignoreCase = true) && (album == null || it.name.trim().lowercase() in wanted) }
+                    .map { it.name to it.playCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt() }
+                myTracks = MyTracks.merged(local, others)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The section stays with what is on the device
+            }
+        }
     }
 
     private var trendJob: Job? = null

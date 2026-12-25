@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Restore
@@ -81,7 +82,8 @@ internal class YrStyleBackup {
     private var font = ""
     private var harmony = ""
     private var shape = ""
-    private var coverColours = true
+    private var coverColours = false
+    private var ownColour = false
 
     /** Saves the current look the first time it is called. */
     fun save() {
@@ -97,6 +99,7 @@ internal class YrStyleBackup {
         harmony = s.get(Prefs.colorHarmony)
         shape = s.get(Prefs.imageShape)
         coverColours = s.get(Prefs.yearCoverColours)
+        ownColour = s.get(Prefs.yearOwnColour)
         saved = true
         dirty = true
         // Kept on disk: if the app is closed before [restore], the next recap puts the look back
@@ -104,7 +107,7 @@ internal class YrStyleBackup {
             Prefs.yearStyleBackup,
             listOf(
                 accent, flag(dynamic), flag(nowPlaying), flag(artwork), flag(dayNight),
-                theme, font, harmony, shape, flag(coverColours),
+                theme, font, harmony, shape, flag(coverColours), flag(ownColour),
             ).joinToString(SEP),
         )
     }
@@ -115,10 +118,10 @@ internal class YrStyleBackup {
         val raw = s.get(Prefs.yearStyleBackup)
         if (raw.isEmpty()) return
         val p = raw.split(SEP)
-        if (p.size == 10) {
+        if (p.size == 11) {
             accent = p[0]; dynamic = p[1] == "1"; nowPlaying = p[2] == "1"; artwork = p[3] == "1"
             dayNight = p[4] == "1"; theme = p[5]; font = p[6]; harmony = p[7]; shape = p[8]
-            coverColours = p[9] == "1"
+            coverColours = p[9] == "1"; ownColour = p[10] == "1"
             saved = true
             restore()
         } else {
@@ -144,6 +147,7 @@ internal class YrStyleBackup {
         s.put(Prefs.colorHarmony, harmony)
         s.put(Prefs.imageShape, shape)
         s.put(Prefs.yearCoverColours, coverColours)
+        s.put(Prefs.yearOwnColour, ownColour)
     }
 }
 
@@ -167,6 +171,7 @@ internal fun YearRecapStyleSheet(backup: YrStyleBackup, onDismiss: () -> Unit) {
     val shape by settings.collectAsState(Prefs.imageShape)
     val font by settings.collectAsState(Prefs.appFont)
     val coverColours by settings.collectAsState(Prefs.yearCoverColours)
+    val ownColour by settings.collectAsState(Prefs.yearOwnColour)
     val customFamily by CustomFontStore.family.collectFlowAsState()
 
     // Half open and without a dark veil: the card stays visible above the sheet
@@ -210,15 +215,28 @@ internal fun YearRecapStyleSheet(backup: YrStyleBackup, onDismiss: () -> Unit) {
 
             StyleTitle(tx("yr_accent_t"))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                // The story follows the colours of each cover by default; choosing a colour turns that off
+                // Each year has its own colour by default; the covers or a picked colour can replace it
+                M3Chip(
+                    tx("yr_year_colour"), !coverColours && !ownColour,
+                    {
+                        backup.save()
+                        settings.put(Prefs.yearCoverColours, false)
+                        settings.put(Prefs.yearOwnColour, false)
+                    },
+                    icon = Icons.Rounded.CalendarMonth,
+                )
                 M3Chip(
                     tx("yr_cover_colours"), coverColours,
-                    { backup.save(); settings.put(Prefs.yearCoverColours, true) },
+                    {
+                        backup.save()
+                        settings.put(Prefs.yearCoverColours, true)
+                        settings.put(Prefs.yearOwnColour, false)
+                    },
                     icon = Icons.Rounded.AutoAwesome,
                 )
                 for (hex in Swatches) {
                     val c = Color(0xFF000000L.toInt() or hex.substring(1).toLong(16).toInt())
-                    val on = !coverColours && accent.equals(hex, true)
+                    val on = !coverColours && ownColour && accent.equals(hex, true)
                     Box(
                         Modifier.size(40.dp).m3Clickable(onClick = {
                                 backup.save()
@@ -227,6 +245,7 @@ internal fun YearRecapStyleSheet(backup: YrStyleBackup, onDismiss: () -> Unit) {
                                 settings.put(Prefs.artworkColorTheme, false)
                                 settings.put(Prefs.useDayNightAccent, false)
                                 settings.put(Prefs.yearCoverColours, false)
+                                settings.put(Prefs.yearOwnColour, true)
                                 settings.put(Prefs.accent, hex)
                             }).clip(CircleShape).background(c)
                             .border(BorderStroke(3.dp, if (on) sc.onSurface else Color.Transparent), CircleShape),

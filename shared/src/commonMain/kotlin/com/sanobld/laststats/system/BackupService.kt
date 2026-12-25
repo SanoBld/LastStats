@@ -93,6 +93,7 @@ object BackupService {
         "ls_notif_news_last_id", "ls_notif_year_last", "ls_story_last_seen_date", "ls_auto_backup_last",
         "ls_auto_backup_task", "ls_scrobble_sync_task", "ls_widget_refresh_task", "ls_fav_stat_migrated",
         "ls_news_readall_pending", "ls_local_update_news", "ls_update_pending_ver",
+        "ls_api_usage_v1",
         // The look saved while the share style of the year recap is tried: a runtime copy, never restored
         "ls_year_style_backup",
         // The installer kept for a pending update: a file of this device only
@@ -113,7 +114,7 @@ object BackupService {
         "ls_motion_quality", "ls_motion_tracks", "ls_motion_albums", "ls_motion_artists", "ls_image_shape",
         "ls_nav_labels", "ls_rail_collapsed", "ls_pc_mode", "ls_widget_tint", "ls_widget_bg", "ls_widget_images", "ls_year_share_profile",
         "ls_use_daynight_accent", "ls_accent_dark", "ls_daynight_use_hours", "ls_daynight_day_start_hour",
-        "ls_daynight_night_start_hour",
+        "ls_daynight_night_start_hour", "ls_year_bg", "ls_year_sum_bg", "ls_year_cover_colours",
         // Also part of the look: font (custom one included), floating bar, moving covers on the dashboard
         "ls_app_font", "ls_custom_font_b64", "ls_custom_font_name", "ls_nav_floating", "ls_nav_style", "ls_dash_motion",
         "ls_motion_yt_dash", "ls_last_artwork_color",
@@ -128,23 +129,23 @@ object BackupService {
         "ls_show_friends", "ls_show_favorites", "ls_dashboard_chart", "ls_stat_cards", "ls_section_order",
         "ls_infinite_scroll", "ls_discover_smart", "ls_discover_solo", "ls_discover_sources", "ls_startup_tab",
         // Activity card and coloured stat cards
-        "ls_show_pulse", "ls_pulse_period", "ls_pulse_tiles", "ls_dash_colorful",
+        "ls_show_pulse", "ls_pulse_period", "ls_pulse_tiles", "ls_dash_colorful", "ls_header_local_b64",
     )
 
     private val notificationKeys = setOf(
         "ls_notif_news_enabled", "ls_notif_sync_enabled", "ls_notif_sync_progress_detail", "ls_notif_download_enabled",
         "ls_notif_daily_enabled", "ls_notif_daily_hour", "ls_notif_daily_min", "ls_notif_weekly_enabled",
         "ls_notif_weekly_day", "ls_notif_weekly_hour", "ls_notif_weekly_min", "ls_notif_milestone_enabled",
-        "ls_notif_milestone_interval", "ls_notif_grand_enabled", "ls_show_news_badge", "ls_show_loved_badge",
+        "ls_notif_milestone_interval", "ls_notif_sync_full_enabled", "ls_notif_grand_enabled", "ls_show_news_badge", "ls_show_loved_badge",
         "ls_auto_update_check", "ls_beta_channel", "ls_scrobble_sync_enabled", "ls_scrobble_sync_freq_hours",
     )
 
-    private val profileKeys = setOf("ls_fav_profiles", "ls_fav_friends", "ls_friends_combine", "ls_friend_links", "ls_friend_links_no")
+    private val profileKeys = setOf("ls_fav_profiles", "ls_fav_friends", "ls_friends_combine", "ls_friends_same_name", "ls_friends_sync_interval_h", "ls_friend_links", "ls_friend_links_no")
 
     private val loginKeys = setOf(
         "ls_apikey", "ls_username", "ls_accounts", "ls_active_account", "ls_lb_token", "ls_lb_username",
         // Second service (Last.fm + ListenBrainz together): its account goes with the logins
-        "ls_merge_lfm_user",
+        "ls_merge_lfm_user", "ls_merge_lfm_key",
     )
 
     private val secretKeys = setOf("ls_secret_key", "ls_session_key")

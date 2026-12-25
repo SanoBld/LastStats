@@ -63,13 +63,15 @@ object HistoryMerge {
         val sortedBase = base.sortedBy { it.ts }
         val n = sortedBase.size
         val ts = LongArray(n) { sortedBase[it].ts }
-        val titles = Array(n) { title(sortedBase[it].track) }
-        val artists = Array(n) { artist(sortedBase[it].artist) }
+        // The same names come back thousands of times, and cleaning them is the slow part: each one once,
+        // and only for the plays that have to be compared
+        val titleOf = HashMap<String, String>()
+        val artistOf = HashMap<String, String>()
+        fun titleKey(s: String) = titleOf.getOrPut(s) { title(s) }
+        fun artistKey(s: String) = artistOf.getOrPut(s) { artist(s) }
         val used = BooleanArray(n)
         val out = ArrayList<Scrobble>()
         for (r in extra.sortedBy { it.ts }) {
-            val k = title(r.track)
-            val a = artist(r.artist)
             // First main record not older than the window
             var lo = 0
             var hi = n
@@ -79,20 +81,38 @@ object HistoryMerge {
             }
             // Best free record in the window: exact names first, then the closest in time
             var hit = -1
-            var bestExact = false
-            var best = Long.MAX_VALUE
+            // Most often the very same record (an import already joined to the history): nothing can beat it
             var i = lo
-            while (i < n && ts[i] <= r.ts + TOLERANCE) {
-                if (!used[i] && near(titles[i], k) && sameArtist(artists[i], a)) {
-                    val exact = titles[i] == k && artists[i] == a
-                    val d = abs(ts[i] - r.ts)
-                    if ((exact && !bestExact) || (exact == bestExact && d < best)) {
-                        hit = i
-                        bestExact = exact
-                        best = d
-                    }
+            while (i < n && ts[i] <= r.ts) {
+                val b = sortedBase[i]
+                if (!used[i] && ts[i] == r.ts && b.track == r.track && b.artist == r.artist) {
+                    hit = i
+                    break
                 }
                 i++
+            }
+            if (hit < 0 && lo < n && ts[lo] <= r.ts + TOLERANCE) {
+                val k = titleKey(r.track)
+                val a = artistKey(r.artist)
+                var bestExact = false
+                var best = Long.MAX_VALUE
+                i = lo
+                while (i < n && ts[i] <= r.ts + TOLERANCE) {
+                    if (!used[i]) {
+                        val bt = titleKey(sortedBase[i].track)
+                        val ba = artistKey(sortedBase[i].artist)
+                        if (near(bt, k) && sameArtist(ba, a)) {
+                            val exact = bt == k && ba == a
+                            val d = abs(ts[i] - r.ts)
+                            if ((exact && !bestExact) || (exact == bestExact && d < best)) {
+                                hit = i
+                                bestExact = exact
+                                best = d
+                            }
+                        }
+                    }
+                    i++
+                }
             }
             if (hit >= 0) used[hit] = true else out.add(r)
         }

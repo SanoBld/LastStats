@@ -855,7 +855,6 @@ private fun SpotifyOnbCard() {
                                 if (f != null) {
                                     when (val r = com.sanobld.laststats.data.repository.SpotifyImport.read(f.name, f.bytes)) {
                                         is com.sanobld.laststats.data.repository.ImportRead.Ok -> OnboardingSync.queueSpotify(r.plays)
-                                        com.sanobld.laststats.data.repository.ImportRead.ZipUnsupported -> error = tx("spi_zip_unsupported")
                                         com.sanobld.laststats.data.repository.ImportRead.NotSpotify -> error = tx("spi_not_spotify")
                                     }
                                 }

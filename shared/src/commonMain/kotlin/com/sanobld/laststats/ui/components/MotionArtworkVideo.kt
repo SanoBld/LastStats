@@ -94,6 +94,8 @@ private fun percentDecode(s: String): String {
  */
 @Composable
 fun MotionArtworkVideo(url: String, modifier: Modifier = Modifier, onFailed: (() -> Unit)? = null) {
+    // A looping video is an animation: battery saver, light mode and reduced animations keep the still cover
+    if (com.sanobld.laststats.ui.theme.LocalReducedMotion.current) return
     val failedCallback by rememberUpdatedState(onFailed)
     val player = remember(url) { createMotionPlayer() }
     var ready by remember(url) { mutableStateOf(false) }

@@ -71,6 +71,9 @@ data class SyncProgress(
  * When both services are linked and the merge is on, the other service fills the holes (see [HistoryMerge]).
  */
 object ScrobblesRepository {
+    /** What makes two records the same play: the key of the database. */
+    private data class PlayId(val ts: Long, val track: String, val artist: String)
+
     private const val PAGE_DELAY_MS = 200L
     private const val PAGE_SIZE = 200
 
@@ -79,7 +82,7 @@ object ScrobblesRepository {
      * sends its plays later with their old times: asking only for "newer than the last one" would lose them.
      * Plays already saved are recognised and kept once.
      */
-    private const val OVERLAP_SECONDS = 3L * 86_400L
+    internal const val OVERLAP_SECONDS = 3L * 86_400L
 
     private val _progress = MutableStateFlow(SyncProgress.Idle)
 
@@ -142,9 +145,9 @@ object ScrobblesRepository {
      * Two different tracks at the same second are both kept.
      */
     fun dedupeSorted(records: List<Scrobble>): List<Scrobble> {
-        val seen = HashSet<String>(records.size * 2)
+        val seen = HashSet<PlayId>(records.size * 2)
         val out = ArrayList<Scrobble>(records.size)
-        for (r in records) if (seen.add("${r.ts}\u0001${r.track}\u0001${r.artist}")) out.add(r)
+        for (r in records) if (seen.add(PlayId(r.ts, r.track, r.artist))) out.add(r)
         out.sortBy { it.ts }
         return out
     }
@@ -252,11 +255,11 @@ object ScrobblesRepository {
             // (see ServiceOrder): the first keeps all its plays, the next ones fill the holes.
             var records: List<Scrobble>
             ImportedPlaysStore.mergeLock.withLock {
-                val imported = ImportedPlaysStore.between(from, to)
+                val imported = ImportedPlaysStore.bySource(from, to)
                 val order = ServiceOrder.order(settings)
                 records = withContext(Dispatchers.Default) {
                     ServiceOrder.combine(
-                        mapOf(ServiceOrder.mainId() to own, ServiceOrder.otherId() to other, ServiceOrder.SP to imported),
+                        mapOf(ServiceOrder.mainId() to own, ServiceOrder.otherId() to other) + imported,
                         order,
                     )
                 }
@@ -264,7 +267,8 @@ object ScrobblesRepository {
                 // later and put Spotify first, its copy must then still be there.
                 ScrobblesStore.setYear(year, records, complete = ok)
             }
-            ScrobblesStore.setLastSync()
+            // An older year says nothing about the newest scrobbles: it does not move the date of the last sync
+            if ((ok && year == yearOf(nowSec())) || (ScrobblesStore.getMeta()?.lastSyncTs ?: 0L) == 0L) ScrobblesStore.setLastSync()
             return records
         } finally {
             yearLock.withLock { yearsInLoading.remove(year) }
@@ -291,7 +295,7 @@ object ScrobblesRepository {
             }
             // Imported plays of years the service has nothing to download for (before the account was created)
             try {
-                SpotifyImport.settle()
+                SpotifyImport.settle(force = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -333,7 +337,10 @@ object ScrobblesRepository {
         var failed = false
         try {
             val now = nowSec()
-            val fetchFrom = (lastTs + 1 - OVERLAP_SECONDS).coerceAtLeast(1L)
+            // From the last sync when it is older than the newest play (an imported one can be newer)
+            val synced = (ScrobblesStore.getMeta()?.lastSyncTs ?: 0L) / 1000L
+            val since = if (synced > 0L) minOf(lastTs + 1, synced) else lastTs + 1
+            val fetchFrom = (since - OVERLAP_SECONDS).coerceAtLeast(1L)
             val fetched = fetchMain(service, fetchFrom, if (DataSource.lb) null else now) { l, t ->
                 _progress.value = SyncProgress(true, SyncMode.Incremental, totalYears = 1, loaded = l, total = t)
             }
@@ -376,6 +383,12 @@ object ScrobblesRepository {
             if (syncOk) {
                 // With nothing new this still saves the time of the sync.
                 added = ScrobblesStore.addNew(newRecords)
+                try {
+                    SpotifyImport.settle()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
             } else {
                 failed = true
             }
@@ -395,7 +408,103 @@ object ScrobblesRepository {
      * The counter of the profile comes from one service only: it does not know the plays of the other one.
      */
     fun mergedLocalCount(): Long =
-        if (DataSource.mergeActive(settings)) ScrobblesStore.getTotalScrobbleCount().toLong() else 0L
+        if (localIsRicher()) ScrobblesStore.getTotalScrobbleCount().toLong() else 0L
+
+    /**
+     * True when the history on the device holds more than the main service knows: the other service joined in,
+     * or plays imported from Spotify. Counts and tops of the account then come from the device.
+     */
+    fun localIsRicher(): Boolean = DataSource.mergeActive(settings) || ImportedPlaysStore.years().isNotEmpty()
+
+    /** First year with something to show: the account's, or an earlier one brought by an import. */
+    fun firstYear(): Int {
+        val local = ScrobblesStore.getCachedYears().firstOrNull { (ScrobblesStore.yearSize(it) ?: 0) > 0 }
+        return listOfNotNull(registrationYear(), local, ImportedPlaysStore.years().firstOrNull()).min()
+    }
+
+    /** True when the whole history of the account is on the device. */
+    fun historyComplete(): Boolean =
+        ScrobblesStore.getMeta() != null && ScrobblesStore.getTotalScrobbleCount() > 0 && ScrobblesStore.incompleteYears().isEmpty()
+
+    /** A year joined with its imported plays, and what it was joined from. */
+    private class Joined(
+        val before: List<Scrobble>?, val year: List<Scrobble>?, val after: List<Scrobble>?,
+        val imports: Long, val order: List<String>, val plays: List<Scrobble>,
+    )
+
+    private val joinedLock = Mutex()
+    private val joinedYears = HashMap<Int, Joined>()
+
+    /**
+     * The saved plays of [year] with the imported plays they lack. Joining them is the slow part for a long
+     * history, and most screens ask for it: it is done again only when the year, the imports or the order of
+     * the sources change.
+     */
+    private suspend fun joinedYear(year: Int): List<Scrobble> = joinedLock.withLock {
+        val tz = TimeZone.currentSystemDefault()
+        val from = LocalDate(year, 1, 1).atStartOfDayIn(tz).epochSeconds
+        val to = LocalDate(year + 1, 1, 1).atStartOfDayIn(tz).epochSeconds
+        // Read before the data: a change made meanwhile is then seen at the next call
+        val imports = ImportedPlaysStore.revision
+        val order = ServiceOrder.order(settings)
+        val before = ScrobblesStore.getRecords(year - 1)
+        val own = ScrobblesStore.getRecords(year)
+        val after = ScrobblesStore.getRecords(year + 1)
+        joinedYears[year]?.let {
+            if (it.before === before && it.year === own && it.after === after && it.imports == imports && it.order == order) {
+                return@withLock it.plays
+            }
+        }
+        val saved = ScrobblesStore.recordsBetween(from, to)
+        val imported = ImportedPlaysStore.between(from, to)
+        val plays = if (imported.isEmpty()) saved else withContext(Dispatchers.Default) {
+            // A play saved just across midnight of the new year is the same play
+            val around = ScrobblesStore.recordsBetween(from - HistoryMerge.TOLERANCE, to + HistoryMerge.TOLERANCE)
+            dedupeSorted(saved + HistoryMerge.fill(around, imported))
+        }
+        joinedYears[year] = Joined(before, own, after, imports, order, plays)
+        plays
+    }
+
+    /**
+     * The saved scrobbles between two Unix times (end excluded) with the imported plays they lack, even those
+     * not joined in yet (they wait for the history to be downloaded).
+     */
+    suspend fun playsBetween(from: Long, to: Long): List<Scrobble> = withContext(Dispatchers.Default) {
+        if (to <= from) return@withContext emptyList()
+        val imported = ImportedPlaysStore.years()
+        if (imported.isEmpty()) return@withContext ScrobblesStore.recordsBetween(from, to)
+        val tz = TimeZone.currentSystemDefault()
+        fun yearOf(ts: Long) = Instant.fromEpochSeconds(ts).toLocalDateTime(tz).year
+        val years = imported + ScrobblesStore.getCachedYears()
+        // One year of margin: a change of time zone can move a few plays to the next year
+        val first = maxOf(yearOf(from), years.min() - 1)
+        val last = minOf(yearOf(to - 1), years.max() + 1)
+        val parts = ArrayList<List<Scrobble>>()
+        for (y in first..last) {
+            val plays = joinedYear(y)
+            val start = lowerBound(plays, from)
+            val end = lowerBound(plays, to)
+            if (start < end) parts.add(if (start == 0 && end == plays.size) plays else plays.subList(start, end))
+        }
+        if (parts.size <= 1) return@withContext parts.firstOrNull().orEmpty()
+        val out = ArrayList<Scrobble>(parts.sumOf { it.size })
+        for (part in parts) out.addAll(part)
+        out
+    }
+
+    private fun lowerBound(list: List<Scrobble>, ts: Long): Int {
+        var lo = 0
+        var hi = list.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (list[mid].ts < ts) lo = mid + 1 else hi = mid
+        }
+        return lo
+    }
+
+    /** The saved scrobbles of [year] with the imported plays they lack, even those not joined in yet. */
+    suspend fun recordsWithImports(year: Int): List<Scrobble> = joinedYear(year)
 
     /** Number of plays to show for the account itself: the larger of the service counter and the joined history. */
     fun displayTotal(remote: Long): Long = maxOf(remote, mergedLocalCount())
@@ -418,7 +527,7 @@ object ScrobblesRepository {
             val years = ScrobblesStore.getCachedYears().sorted()
             val merged = DataSource.mergeActive(settings)
             val order = ServiceOrder.order(settings)
-            val cutoff = ScrobblesStore.lastCachedTimestamp()
+            val cutoff = SpotifyImport.cutoff()
             // The main service's own copy of a play is on the device only where it came first. Moved before a
             // source that used to beat it, its copies are downloaded again: every year is rebuilt from scratch.
             val full = ServiceOrder.needsMainAgain(previous, order)
@@ -434,13 +543,14 @@ object ScrobblesRepository {
                 val (from, to) = yearRange(y)
                 val other = if (merged) HistoryMerge.fetchOther(settings, from, to) else emptyList()
                 ImportedPlaysStore.mergeLock.withLock {
-                    val imported = ImportedPlaysStore.between(from, to).filter { it.ts <= cutoff }
+                    val bySource = ImportedPlaysStore.bySource(from, to).mapValues { (_, l) -> l.filter { it.ts <= cutoff } }
+                    val imported = bySource.values.flatten()
                     if (other.isEmpty() && imported.isEmpty()) return@withLock
                     val local = ScrobblesStore.getRecords(y).orEmpty()
                     val joined = withContext(Dispatchers.Default) {
                         val main = ServiceOrder.mainOnly(local, other, imported)
                         ServiceOrder.combine(
-                            mapOf(ServiceOrder.mainId() to main, ServiceOrder.otherId() to other, ServiceOrder.SP to imported),
+                            mapOf(ServiceOrder.mainId() to main, ServiceOrder.otherId() to other) + bySource,
                             order,
                         )
                     }

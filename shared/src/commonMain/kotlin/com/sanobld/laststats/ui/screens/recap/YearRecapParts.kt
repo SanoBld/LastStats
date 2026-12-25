@@ -506,10 +506,26 @@ internal fun YrCardCover(req: PvReq, full: Boolean, bandHeight: androidx.compose
 /** True inside a share card: its lines say "I", since the person posts them about themselves. */
 internal val LocalYrMe = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/** [tx] for the story: inside a share card, the first person version (key + "_me") when there is one. */
+/** "2019–2026" when the recap covers every year, null for a single year. */
+internal val LocalYrSpan = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
+
+/** The year as written big on the slides: the range of years for the "All years" recap. */
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+internal fun yrYearLabel(year: Int): String = LocalYrSpan.current ?: "$year"
+
+/** [tx] for the story: with all years, the key + "_all" when there is one; inside a share card, the first person version (key + "_me") when there is one. */
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 internal fun ytx(key: String, args: Map<String, String>? = null): String {
+    if (LocalYrSpan.current != null) {
+        if (LocalYrMe.current) {
+            val me = tx(key + "_all_me", args)
+            if (me != key + "_all_me") return me
+        }
+        val all = tx(key + "_all", args)
+        if (all != key + "_all") return all
+    }
     if (LocalYrMe.current) {
         val me = tx(key + "_me", args)
         if (me != key + "_me") return me
@@ -821,7 +837,7 @@ private fun ShareCardHeader(displayName: String, title: String, year: Int, c1: C
                 .background(if (onImage) Color.White.copy(alpha = 0.22f) else scheme.primary)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
-            Text("$year", color = if (onImage) Color.White else scheme.onPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
+            Text(yrYearLabel(year), color = if (onImage) Color.White else scheme.onPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -1041,7 +1057,7 @@ internal suspend fun yrLoadGenres(d: YearRecapData, service: com.sanobld.laststa
     // The stream needs the tags of more artists: without them in time, the slide shows the shares only
     val stream = kotlinx.coroutines.withTimeoutOrNull(9_000) {
         try {
-            com.sanobld.laststats.ui.screens.charts.chartTagStream(year, service)
+            com.sanobld.laststats.ui.screens.charts.chartTagStream(year.takeIf { it != com.sanobld.laststats.domain.YEAR_ALL }, service)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
