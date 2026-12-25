@@ -2661,6 +2661,15 @@
     "tx_yr_tree_s_all_me": "よく聴く友だちと、私との共通点",
     "tx_yr_genres_h_all": "年ごとのジャンル",
     "tx_yr_genres_h_all_me": "年ごとの私のジャンル",
-    "tx_yrm_share_all": "全再生の{p}"
+    "tx_yrm_share_all": "全再生の{p}",
+    "tx_dt_my_tracks": "あなたが聴いた曲",
+    "tx_yr_month_artists_h": "毎月のトップアーティスト",
+    "tx_yr_month_artists_h_me": "私の毎月のトップアーティスト",
+    "tx_yr_vs_h": "{year}年との比較",
+    "tx_yr_vs_more": "前の年よりたくさん音楽を聴きました",
+    "tx_yr_vs_more_me": "私は前の年よりたくさん音楽を聴きました",
+    "tx_yr_vs_less": "前の年より静かな一年でした",
+    "tx_yr_vs_same": "前の年とほぼ同じくらい聴きました",
+    "tx_yr_vs_artists": "アーティスト {n} 組（前年 {m} 組）"
   }
 }

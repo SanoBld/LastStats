@@ -12,6 +12,7 @@ import com.sanobld.laststats.ui.navigation.DetailLauncher
 @Composable
 fun AlbumSections(model: DetailModel) {
     AlbumRelease(model)
+    MyTracksSection(model)
     if (model.tracklist.isEmpty()) return
     SectionHeader(L.detailTracklist)
     TopList(model.tracklist, Modifier.padding(horizontal = 16.dp)) { i, t ->
