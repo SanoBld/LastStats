@@ -1,5 +1,7 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.asPaddingValues
@@ -576,6 +578,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             Box(
                 Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp),
             ) { ViewerPlayButton(model) }
+            ViewerHapticStyle(model, Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, bottom = 42.dp))
         }
     }
     if (sharing) DetailShare(model, image) { sharing = false }
@@ -675,6 +678,41 @@ private fun brandAssetOf(name: String): String = when (name) {
     "Spotify" -> "spotify"
     "Deezer" -> "deezer"
     else -> ""
+}
+
+/** Small button on the viewer that goes through the vibration styles, to compare them on the song. */
+@Composable
+private fun ViewerHapticStyle(model: DetailModel, modifier: Modifier) {
+    val settings = AppContainer.instance.settings
+    val master by settings.collectAsState(Prefs.hapticFeedback)
+    val preview by settings.collectAsState(Prefs.previewHaptics)
+    val id by settings.collectAsState(Prefs.musicHapticStyle)
+    val motor = com.sanobld.laststats.core.rememberMusicMotor()
+    val score = model.previewPulse?.haptics
+    if (!master || !preview || score == null) return
+    val styles = com.sanobld.laststats.core.HapticStyle.entries.filter { it != com.sanobld.laststats.core.HapticStyle.Wave || motor.canWave }
+    val style = com.sanobld.laststats.core.HapticStyle.of(id)
+    // "Auto" says which style it chose for this song
+    val label = if (style == com.sanobld.laststats.core.HapticStyle.Auto) {
+        "${tx("hs_auto")} · ${tx("hs_${score.auto.id}")}"
+    } else {
+        tx("hs_${style.id}")
+    }
+    val s = MaterialTheme.colorScheme
+    val buzz = com.sanobld.laststats.core.rememberHaptics()
+    Row(
+        modifier.widthIn(max = 124.dp)
+            .m3Clickable(onClick = {
+                buzz(com.sanobld.laststats.core.M3Haptic.Selection)
+                settings.put(Prefs.musicHapticStyle, styles[(styles.indexOf(style) + 1) % styles.size].id)
+            })
+            .clip(RoundedCornerShape(50)).background(s.secondaryContainer).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Vibration, tx("hs_style_t"), tint = s.onSecondaryContainer, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = s.onSecondaryContainer, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 14.sp)
+    }
 }
 
 /** Round play button; while the preview plays it becomes a slowly turning cookie. */

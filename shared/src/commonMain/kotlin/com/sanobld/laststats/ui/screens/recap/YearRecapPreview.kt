@@ -39,7 +39,8 @@ internal class YrPreview {
     private suspend fun analyze(bytes: ByteArray, res: PvRes): PulseTrack? {
         val track = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { analyzeMp3Pulse(bytes) } ?: return null
         val catalog = if (res.id.isNotEmpty()) com.sanobld.laststats.data.remote.TrackTempo.bpm(res.id) else null
-        return if (catalog != null) track.withCatalogTempo(catalog) else track
+        val refined = if (catalog != null) track.withCatalogTempo(catalog) else track
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { refined.withHaptics(bytes) }
     }
 
     /** Play position in seconds, or -1 when nothing plays. */

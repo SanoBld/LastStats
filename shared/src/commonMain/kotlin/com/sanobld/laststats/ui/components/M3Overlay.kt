@@ -20,6 +20,8 @@ import com.sanobld.laststats.system.NotificationRouter
 import com.sanobld.laststats.ui.theme.AppSnackbarHost
 import com.sanobld.laststats.ui.theme.showApp
 import kotlinx.coroutines.launch
+import com.sanobld.laststats.core.M3Haptic
+import com.sanobld.laststats.core.rememberHaptics
 
 /**
  * Things that float over the whole app and can be started from anywhere without a context:
@@ -31,8 +33,11 @@ object M3Overlay {
     internal var uriHandler: UriHandler? = null
     internal var clipboard: ClipboardManager? = null
 
-    /** Shows [message] in the shared snackbar. */
-    fun toast(message: String) {
+    internal var vibrate: ((M3Haptic) -> Unit)? = null
+
+    /** Shows [message] in the shared snackbar. [haptic] says how something ended (success or error). */
+    fun toast(message: String, haptic: M3Haptic? = null) {
+        if (haptic != null) vibrate?.invoke(haptic)
         val scope = AppContainer.instanceOrNull?.appScope ?: return
         scope.launch { snackbar.showApp(message) }
     }
@@ -58,7 +63,9 @@ object M3Overlay {
 fun M3OverlayHost() {
     val uri = LocalUriHandler.current
     val clip = LocalClipboardManager.current
+    val haptics = rememberHaptics()
     SideEffect {
+        M3Overlay.vibrate = haptics
         M3Overlay.uriHandler = uri
         M3Overlay.clipboard = clip
     }

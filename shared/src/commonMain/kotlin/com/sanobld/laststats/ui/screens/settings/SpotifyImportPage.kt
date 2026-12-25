@@ -200,7 +200,7 @@ fun SpotifyImportPage(nav: NavController) {
                             try {
                                 val done = SpotifyImport.apply(current, picked.filterValues { it }.keys) { step = it }
                                 if (done.waiting > 0) {
-                                    M3Overlay.toast(tx("spi_done_waiting", mapOf("n" to fmtCompact(done.added), "w" to fmtCompact(done.waiting))))
+                                    M3Overlay.toast(tx("spi_done_waiting", mapOf("n" to fmtCompact(done.added), "w" to fmtCompact(done.waiting))), com.sanobld.laststats.core.M3Haptic.Success)
                                     // The years still to download get their plays with the download: start it now
                                     if (!progress.isLoading) {
                                         val s = AppContainer.instance.settings
@@ -216,7 +216,7 @@ fun SpotifyImportPage(nav: NavController) {
                                         }
                                     }
                                 } else {
-                                    M3Overlay.toast(tx("spi_done", mapOf("n" to fmtCompact(done.added))))
+                                    M3Overlay.toast(tx("spi_done", mapOf("n" to fmtCompact(done.added))), com.sanobld.laststats.core.M3Haptic.Success)
                                 }
                             } catch (e: CancellationException) {
                                 throw e

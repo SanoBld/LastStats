@@ -135,7 +135,7 @@ fun TasteComparePage(target: String, nav: NavController) {
             throw e
         } catch (_: Exception) {
             failed = true
-            haptic(M3Haptic.Heavy)
+            haptic(M3Haptic.Error)
         }
     }
 

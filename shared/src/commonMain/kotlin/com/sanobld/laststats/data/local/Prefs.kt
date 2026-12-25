@@ -250,4 +250,10 @@ object Prefs {
 
     /** Vibrations on the beats of a 30 s preview (song pages). The "haptic feedback" setting comes first. */
     val previewHaptics = BoolPref("ls_preview_haptics", true)
+
+    /** How vibrations follow music: "auto", "rhythm", "bass", "full" or "wave" (see HapticStyle). */
+    val musicHapticStyle = StringPref("ls_music_haptic_style", "auto")
+
+    /** Strength of the music vibrations: "soft", "normal" or "strong". */
+    val musicHapticPower = StringPref("ls_music_haptic_power", "normal")
 }
