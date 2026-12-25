@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-25T17:59:01Z",
+  "updated": "2026-12-25T19:18:16Z",
   "commits": [
+    {
+      "sha": "67880af3d5f402b40689b586602ae8877a82e202",
+      "message": "chore: bump version to 5.1.1 [skip ci]",
+      "date": "2026-12-25T18:09:41Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/67880af3d5f402b40689b586602ae8877a82e202",
+      "tags": []
+    },
     {
       "sha": "ee00a92573b578b7571cd2d9ec9f560e050261db",
       "message": "feat: Ajouter la gestion des lectures uniquement journalières et améliorer l'importation des pistes",
@@ -8,7 +17,9 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/ee00a92573b578b7571cd2d9ec9f560e050261db",
-      "tags": []
+      "tags": [
+        "v5.1.1"
+      ]
     },
     {
       "sha": "4d00cc436117585527c1dd5a501e628c7b8bc5d3",
@@ -2710,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/108bee502089795bdfa81e9b979449a3b6607e7d",
-      "tags": []
-    },
-    {
-      "sha": "f1ef1b1e71ab4adcce04bab01c9a77df9b55e8e1",
-      "message": "Refactor legal page content for clarity and conciseness in French translation",
-      "date": "2026-10-17T08:52:24Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/f1ef1b1e71ab4adcce04bab01c9a77df9b55e8e1",
       "tags": []
     }
   ]
