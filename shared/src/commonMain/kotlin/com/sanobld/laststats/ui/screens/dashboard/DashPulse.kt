@@ -147,7 +147,7 @@ internal suspend fun computePulse(tz: TimeZone, period: String = "7d"): Pulse? =
     }
     val streakFrom = today.minus(STREAK_DAYS, DateTimeUnit.DAY)
     val readFrom = minOf(prevFrom, streakFrom).atStartOfDayIn(tz).epochSeconds
-    val rows = ScrobblesStore.recordsBetween(readFrom, Clock.System.now().epochSeconds + 1)
+    val rows = com.sanobld.laststats.data.repository.ScrobblesRepository.playsBetween(readFrom, Clock.System.now().epochSeconds + 1)
     val curStart = curFrom.atStartOfDayIn(tz).epochSeconds
     val clock = LocalClock(tz)
     val perDay = HashMap<LocalDate, Int>()
