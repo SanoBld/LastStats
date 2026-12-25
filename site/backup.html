@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LastStats | Sauvegarde</title>
-<meta name="description" content="Téléchargez tout votre historique Last.fm et ListenBrainz dans un fichier : pour l'app LastStats, Excel, une page web ou un PDF.">
+<meta name="description" content="Téléchargez tout votre historique Last.fm et ListenBrainz, avec Spotify, Deezer, Apple Music, YouTube Music ou Amazon Music, dans un fichier : pour l'app LastStats, Excel, une page web ou un PDF.">
 <meta name="theme-color" content="#10617D">
 <script src="js/page-transition.js"></script>
 <script src="js/palette-data.js"></script>
@@ -59,7 +59,7 @@
     <div class="project-hero-grid" aria-hidden="true"></div>
 
     <h1 class="project-page-title reveal" data-i18n="bk.title">Sauvegarder mes scrobbles</h1>
-    <p class="project-page-desc reveal" data-i18n="bk.desc">Téléchargez tout votre historique Last.fm et ListenBrainz, avec votre export Spotify si vous voulez, dans un fichier fusionné comme dans l’app. Tout se passe dans votre navigateur : rien n’est envoyé ailleurs qu’à Last.fm et ListenBrainz.</p>
+    <p class="project-page-desc reveal" data-i18n="bk.desc">Téléchargez tout votre historique Last.fm et ListenBrainz, avec celui de Spotify, Deezer, Apple Music, YouTube Music ou Amazon Music si vous voulez, dans un fichier fusionné comme dans l’app. Tout se passe dans votre navigateur : rien n’est envoyé ailleurs qu’à Last.fm et ListenBrainz.</p>
   </section>
 
   <section class="help-section bk-section">
@@ -104,36 +104,63 @@
               <p class="bk-hint" data-i18n-html="bk.token.hint">Il se trouve dans <a href="https://listenbrainz.org/settings/" target="_blank" rel="noopener">vos réglages ListenBrainz</a>. Il sert seulement à lire vos écoutes et n’est jamais enregistré.</p>
             </details>
           </div>
-          <!-- Spotify: a data export picked on the device, read in the browser -->
+          <!-- Other platforms: data exports picked on the device, read in the browser -->
           <div class="bk-account bk-account-wide" id="bk-sp-box">
-            <span class="bk-label">Spotify</span>
-            <p class="bk-hint" data-i18n="bk.sp.desc">Facultatif. Ajoutez votre historique Spotify, même d’avant Last.fm ou ListenBrainz : le fichier my_spotify_data.zip de votre export de données, ou ses fichiers JSON. Il est lu dans votre navigateur, rien n’est envoyé.</p>
-            <input id="bk-sp-file" type="file" accept=".zip,.json,application/zip,application/json" multiple hidden>
+            <span class="bk-label" data-i18n="bk.imp.title">Historique importé</span>
+            <p class="bk-hint" data-i18n="bk.imp.desc">Facultatif. Ajoutez l’historique d’écoute de Spotify, Deezer, Apple Music, YouTube Music ou Amazon Music, même d’avant Last.fm ou ListenBrainz. Les fichiers sont lus dans votre navigateur, rien n’est envoyé.</p>
+            <input id="bk-sp-file" type="file" accept=".zip,.json,.csv,.xlsx,.txt" multiple hidden>
+            <ul id="bk-imp-files" class="bk-imp-files" hidden></ul>
             <div class="bk-sp-row">
               <button type="button" id="bk-sp-pick" class="rel-gh md-ripple">
                 <span class="ms" aria-hidden="true">upload_file</span>
-                <span data-i18n="bk.sp.pick">Choisir l’export Spotify</span>
-              </button>
-              <button type="button" id="bk-sp-clear" class="bk-icon-btn md-ripple" aria-label="Retirer le fichier Spotify" data-i18n-aria="bk.sp.clear" hidden>
-                <span class="ms" aria-hidden="true">close</span>
+                <span data-i18n="bk.imp.add">Ajouter un fichier</span>
               </button>
             </div>
             <p id="bk-sp-status" class="bk-hint" role="status" aria-live="polite" hidden></p>
-            <details class="bk-details">
-              <summary data-i18n="bk.sp.how">Comment obtenir ce fichier</summary>
-              <ol class="bk-steps">
-                <li data-i18n-html="bk.sp.step1">Sur <a href="https://www.spotify.com/account/privacy/" target="_blank" rel="noopener">spotify.com › Compte › Confidentialité</a>, cochez « Historique de streaming étendu » et confirmez avec l’e-mail envoyé par Spotify.</li>
-                <li data-i18n="bk.sp.step2">Attendez l’e-mail de Spotify avec le lien de téléchargement : cela peut prendre de quelques jours à quelques semaines.</li>
-                <li data-i18n="bk.sp.step3">Téléchargez my_spotify_data.zip et choisissez-le ici.</li>
-              </ol>
-            </details>
+            <span class="bk-label bk-how-title" data-i18n="bk.imp.how">Récupérer vos données</span>
+            <div class="bk-hows">
+              <details class="bk-details bk-how">
+                <summary><span data-brand="sp"></span><span>Spotify</span></summary>
+                <ol class="bk-steps">
+                    <li data-i18n-html="bk.sp.step1">Sur <a href="https://www.spotify.com/account/privacy/" target="_blank" rel="noopener">spotify.com › Compte › Confidentialité</a>, cochez « Historique de streaming étendu » et confirmez avec l’e-mail envoyé par Spotify.</li>
+                    <li data-i18n="bk.sp.step2">Attendez l’e-mail de Spotify avec le lien de téléchargement : cela peut prendre de quelques jours à quelques semaines.</li>
+                    <li data-i18n="bk.sp.step3">Téléchargez my_spotify_data.zip et choisissez-le ici.</li>
+                </ol>
+                <a class="rel-gh md-ripple bk-how-link" href="https://www.spotify.com/account/privacy/" target="_blank" rel="noopener"><span class="ms" aria-hidden="true">open_in_new</span><span data-i18n="bk.imp.open">Ouvrir le site</span></a>
+              </details>
+              <details class="bk-details bk-how">
+                <summary><span data-brand="dz"></span><span>Deezer</span></summary>
+                <p class="bk-hint" data-i18n="bk.how.dz">Sur deezer.com : Paramètres du compte › Informations privées › Mes données personnelles › Demander mes données. Environ une semaine après, téléchargez le fichier Excel (.xlsx) et ajoutez-le ici tel quel.</p>
+                <a class="rel-gh md-ripple bk-how-link" href="https://www.deezer.com/account" target="_blank" rel="noopener"><span class="ms" aria-hidden="true">open_in_new</span><span data-i18n="bk.imp.open">Ouvrir le site</span></a>
+              </details>
+              <details class="bk-details bk-how">
+                <summary><span data-brand="am"></span><span>Apple Music</span></summary>
+                <p class="bk-hint" data-i18n="bk.how.am">Sur privacy.apple.com : Demander une copie de vos données › Informations sur Apple Media Services. Ajoutez le zip reçu (ou « Apple Music Play Activity.csv » et « Play History Daily Tracks.csv »).</p>
+                <a class="rel-gh md-ripple bk-how-link" href="https://privacy.apple.com" target="_blank" rel="noopener"><span class="ms" aria-hidden="true">open_in_new</span><span data-i18n="bk.imp.open">Ouvrir le site</span></a>
+              </details>
+              <details class="bk-details bk-how">
+                <summary><span data-brand="yt"></span><span>YouTube Music</span></summary>
+                <p class="bk-hint" data-i18n="bk.how.yt">Sur takeout.google.com, ne gardez que « YouTube et YouTube Music » › historique, et choisissez le format JSON au lieu de HTML. Ajoutez le zip ou watch-history.json.</p>
+                <a class="rel-gh md-ripple bk-how-link" href="https://takeout.google.com" target="_blank" rel="noopener"><span class="ms" aria-hidden="true">open_in_new</span><span data-i18n="bk.imp.open">Ouvrir le site</span></a>
+              </details>
+              <details class="bk-details bk-how">
+                <summary><span data-brand="az"></span><span>Amazon Music</span></summary>
+                <p class="bk-hint" data-i18n="bk.how.az">Sur Amazon, « Demander vos données » › Amazon Music. Ajoutez le zip : il faut « Listening History.csv » et « Saved Music.csv », qui donne les artistes. Les titres jamais enregistrés peuvent rester sans artiste.</p>
+                <a class="rel-gh md-ripple bk-how-link" href="https://www.amazon.com/hz/privacy-central/data-requests/preview.html" target="_blank" rel="noopener"><span class="ms" aria-hidden="true">open_in_new</span><span data-i18n="bk.imp.open">Ouvrir le site</span></a>
+              </details>
+              <details class="bk-details bk-how">
+                <summary><span data-brand="csv"></span><span>CSV</span></summary>
+                <p class="bk-hint" data-i18n="bk.how.csv">Tout CSV avec une colonne titre, artiste et date (album en option), venant d'un outil ou d'un autre service.</p>
+              </details>
+            </div>
+            <p class="bk-hint" data-i18n="bk.imp.others">SoundCloud ne fournit que les 1 000 dernières écoutes, et TIDAL comme Qobuz ne documentent pas leur export : un CSV avec titre, artiste et date fonctionne quand même.</p>
           </div>
         </div>
 
         <div id="bk-main" class="bk-main" hidden>
           <h4 data-i18n="bk.order.title">Ordre de priorité</h4>
           <ol id="bk-order" class="bk-order"></ol>
-          <p class="bk-hint" data-i18n="bk.order.hint">Le premier service garde toutes ses écoutes. Les suivants ajoutent seulement celles qui manquent : même titre et même artiste à moins d’une minute près, c’est la même écoute. Comme dans l’app, Last.fm ou ListenBrainz passe d’abord, puis Spotify.</p>
+          <p class="bk-hint" data-i18n="bk.order.hint">Le premier service garde toutes ses écoutes. Les suivants ajoutent seulement celles qui manquent : même titre et même artiste à moins d’une minute près, c’est la même écoute. Comme dans l’app, Last.fm ou ListenBrainz passe d’abord, puis vos fichiers.</p>
         </div>
       </div>
 
@@ -262,6 +289,7 @@
   <script src="js/backup-export.js"></script>
   <script src="js/backup-pdf.js"></script>
   <script src="js/backup-images.js"></script>
+  <script src="js/brand-icons.js"></script>
   <script src="js/backup-spotify.js"></script>
   <script src="js/backup.js"></script>
   <script src="js/page-ready.js"></script>

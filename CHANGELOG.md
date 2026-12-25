@@ -44,6 +44,9 @@
 - Shorter Connections page.
 - Charts, rankings and history statistics count imported files too.
 - Missing source logos added, and each source is listed once on artist, album and track pages.
+- Year in review: song extracts stay on the device for 30 days, so opening it again no longer downloads them. They can be cleared in Settings.
+- Vibrations during song extracts now follow the real sound: the kick, the beat or the accents, chosen for each song.
+- Clearer vibrations in the app: switches, success and errors each feel different.
 - Much faster with a long imported history, especially when opening artist and album pages.
 
 ### Fixes
@@ -52,3 +55,8 @@
 - Removing an imported file no longer removes plays your scrobbler also had.
 - No more double counts with Apple Music daily files, date-only CSVs or two exports of the same period.
 - Battery saver, light mode and reduced animations now also stop animated covers, the card tilt and the About page spin.
+
+### Website
+- Backup page: add your listening history from Deezer, Apple Music, YouTube Music, Amazon Music or any CSV, not only Spotify.
+- Backup page: step-by-step instructions for each platform, and the imports show up in all four files.
+- Help centre: the import guide covers every platform.

@@ -112,7 +112,7 @@ private fun CameraScanner(nav: NavController, onProfile: (String) -> Unit) {
         val user = QrLinkService.usernameFromScan(raw)
         if (user != null) {
             handled = true
-            haptic(M3Haptic.Medium)
+            haptic(M3Haptic.Success)
             onProfile(user)
             scope.launch {
                 delay(800)
@@ -122,6 +122,7 @@ private fun CameraScanner(nav: NavController, onProfile: (String) -> Unit) {
         }
         if (error != null) return
         error = tx("ui_qr_not_recognized_not_")
+        haptic(M3Haptic.Error)
         scope.launch {
             delay(2000)
             error = null
