@@ -1,6 +1,6 @@
 // Scrobble backup page (backup.html).
 // Downloads the whole listening history from Last.fm and/or ListenBrainz, straight from the browser, adds the
-// plays of a Spotify data export if one is picked (js/backup-spotify.js), joins them in the order the person
+// plays of the data exports of other platforms if files are picked (js/backup-spotify.js), joins them in the order the person
 // chose, like the app does (domain/HistoryMerge.kt), then offers several files.
 // The "LastStats" file is the app's own backup format (system/BackupService.kt + ScrobblesStore.kt),
 // so the app imports it from Settings > Backup > Import.
@@ -309,20 +309,22 @@
   // Years are split in local time, like the app. A year cut by the chosen dates is marked not complete,
   // so the app downloads the rest of it at its next sync.
   //
-  // Spotify plays are also written apart ("imported_<year>", as the app's own backups), so the app keeps them when
+  // Plays from files are also written apart ("imported_<year>", as the app's own backups), so the app keeps them when
   // it downloads a year again. With no Last.fm or ListenBrainz account, they are written only apart: the app
   // would otherwise believe those years are downloaded and never ask the service for them.
   function buildLastStats(r) {
     const years = new Map();
     const imported = new Map();
-    const put = (m, s) => {
-      const y = new Date(s.ts * 1000).getFullYear();
+    // Imported plays are named like the app's own files: "2020" for Spotify, "dz-2020" for the others
+    const put = (m, s, from) => {
+      const year = new Date(s.ts * 1000).getFullYear();
+      const y = !from || from === 'sp' ? year : from + '-' + year;
       if (!m.has(y)) m.set(y, []);
       m.get(y).push([s.ts, s.track, s.artist, s.album]);
     };
     for (const s of r.list) {
       if (r.services) put(years, s);
-      if (s.src === 'sp') put(imported, s);
+      if (s.src !== 'lfm' && s.src !== 'lb') put(imported, s, s.src);
     }
     const fromYear = r.from ? new Date(r.from * 1000).getFullYear() : null;
     const toYear = r.partialEnd ? new Date(r.to * 1000).getFullYear() : null;
@@ -334,7 +336,7 @@
       scrobbles['year_' + y] = JSON.stringify({ v: 2, ts: now, ok, data: years.get(y) });
     }
     if (sorted.length) scrobbles.meta = JSON.stringify({ ts: now, data: { loaded_years: sorted, last_sync_ts: now } });
-    for (const y of [...imported.keys()].sort((a, b) => a - b)) scrobbles['imported_' + y] = JSON.stringify(imported.get(y));
+    for (const y of [...imported.keys()].sort()) scrobbles['imported_' + y] = JSON.stringify(imported.get(y));
     return JSON.stringify({
       app: 'LastStats',
       version: '4',
@@ -440,15 +442,18 @@
     mainBox: $('bk-main'), rangeTo: $('bk-to'), rangeFrom: $('bk-from'), rangeBox: $('bk-range-dates'),
     start: $('bk-start'), stop: $('bk-stop'), status: $('bk-status'), progress: $('bk-progress'),
     result: $('bk-result'), summary: $('bk-summary'), notify: $('bk-notify'), notifyRow: $('bk-notify-row'),
-    order: $('bk-order'), spFile: $('bk-sp-file'), spPick: $('bk-sp-pick'), spClear: $('bk-sp-clear'), spStatus: $('bk-sp-status'),
+    order: $('bk-order'), spFile: $('bk-sp-file'), spPick: $('bk-sp-pick'), spStatus: $('bk-sp-status'), files: $('bk-imp-files'),
   };
   // order: which service wins when a play is in several of them (the first keeps all its plays, the next ones
-  // only add the plays missing so far). Same default as the app: Last.fm or ListenBrainz, then Spotify.
-  const SERVICES = ['lfm', 'lb', 'sp'];
-  const NAMES = { lfm: 'Last.fm', lb: 'ListenBrainz', sp: 'Spotify' };
+  // only add the plays missing so far). Same default as the app: Last.fm or ListenBrainz, then the files.
+  const IMPORTS = window.BkImport ? window.BkImport.SOURCES : [];
+  const SERVICES = ['lfm', 'lb'].concat(IMPORTS.map((x) => x.id));
+  const NAMES = { lfm: 'Last.fm', lb: 'ListenBrainz' };
+  IMPORTS.forEach((x) => { NAMES[x.id] = x.label; });
   const state = { order: SERVICES.slice(), range: 'all' };
-  // Plays read from the picked Spotify files, or null
-  let spotify = null;
+  // The picked files: {source, name, plays, tooShort, podcasts, noArtist}
+  let imports = [];
+  const importPlays = (id) => [].concat(...imports.filter((f) => f.source === id).map((f) => f.plays));
   // Pictures in the files: off by default; services in the app's order, all on
   const imgState = { on: false, sources: (window.BkImages ? window.BkImages.SOURCES : []).slice() };
   const S = window.Smooth || { show: (e) => { e.hidden = false; }, hide: (e) => { e.hidden = true; }, toggle: (e, on) => { e.hidden = !on; } };
@@ -474,7 +479,8 @@
 
   // The services filled in, in the order of priority.
   function activeOrder() {
-    const on = { lfm: !!el.lfmUser.value.trim(), lb: !!el.lbUser.value.trim(), sp: !!(spotify && spotify.plays.length) };
+    const on = { lfm: !!el.lfmUser.value.trim(), lb: !!el.lbUser.value.trim() };
+    imports.forEach((f) => { on[f.source] = true; });
     return state.order.filter((k) => on[k]);
   }
 
@@ -519,33 +525,58 @@
     S.toggle(el.rangeBox, state.range === 'dates');
     el.start.disabled = running || act.length === 0;
     if (el.spPick) el.spPick.disabled = running;
-    if (el.spClear) el.spClear.hidden = !spotify;
+    renderFiles();
   }
 
-  // The picked Spotify files: read at once, so the person sees what was found before starting.
-  async function readSpotify(files) {
-    if (!files || !files.length || !window.BkSpotify) return;
-    spotify = null;
+  // The picked files, one row each: platform, name, number of plays and a button to take it off.
+  function renderFiles() {
+    if (!el.files) return;
+    el.files.innerHTML = '';
+    el.files.hidden = !imports.length;
+    imports.forEach((f, i) => {
+      const li = document.createElement('li');
+      li.className = 'bk-file-row';
+      li.innerHTML = brandIcon(f.source) + '<span class="bk-file-info"><span class="bk-file-src"></span><span class="bk-file-meta"></span></span>' +
+        '<button type="button" class="bk-icon-btn md-ripple" data-remove="' + i + '"><span class="ms" aria-hidden="true">close</span></button>';
+      li.querySelector('.bk-file-src').textContent = NAMES[f.source] + ' · ' + f.name;
+      let meta = tr('bk.imp.read', '{n} écoutes lues', { n: nf(f.plays.length) });
+      const left = f.tooShort + f.podcasts;
+      if (left) meta += ' · ' + tr('bk.sp.left', '{n} ignorées (moins de 30 s, podcasts)', { n: nf(left) });
+      if (f.noArtist) meta += ' · ' + tr('bk.imp.unnamed', '{n} écoutes sans nom d’artiste dans le fichier sont ignorées.', { n: nf(f.noArtist) });
+      li.querySelector('.bk-file-meta').textContent = meta;
+      const b = li.querySelector('[data-remove]');
+      b.disabled = running;
+      b.setAttribute('aria-label', tr('bk.imp.remove', 'Retirer ce fichier') + ' : ' + f.name);
+      el.files.appendChild(li);
+    });
+  }
+
+  function brandIcon(id) {
+    const svg = window.BrandIcons && window.BrandIcons[id];
+    return svg ? '<span class="bk-brand" aria-hidden="true">' + svg + '</span>' : '<span class="bk-brand ms" aria-hidden="true">description</span>';
+  }
+
+  // Picked files are read at once, so the person sees what was found before starting.
+  async function readImports(files) {
+    if (!files || !files.length || !window.BkImport) return;
+    const fail = (key, fallback) => { el.spStatus.className = 'bk-hint bk-sp-error'; el.spStatus.textContent = tr(key, fallback); el.spStatus.hidden = false; };
     el.spStatus.className = 'bk-hint';
-    el.spStatus.textContent = tr('bk.sp.reading', 'Lecture de votre historique Spotify…');
+    el.spStatus.textContent = tr('bk.imp.reading', 'Lecture du fichier…');
     el.spStatus.hidden = false;
     try {
-      const r = await window.BkSpotify.readFiles(files);
-      if (!r.files) {
-        el.spStatus.textContent = tr('bk.sp.none', 'Ce fichier n’est pas un historique d’écoute Spotify. Choisissez my_spotify_data.zip ou un fichier Streaming_History_Audio.');
-        el.spStatus.className = 'bk-hint bk-sp-error';
-      } else {
-        spotify = r;
-        let msg = tr('bk.sp.read', '{n} écoutes Spotify lues', { n: nf(r.plays.length) });
-        const left = r.tooShort + r.podcasts;
-        if (left) msg += ' · ' + tr('bk.sp.left', '{n} ignorées (moins de 30 s, podcasts)', { n: nf(left) });
-        el.spStatus.textContent = msg;
+      const r = await window.BkImport.readFiles(files);
+      for (const f of r.files) {
+        // The same file picked again replaces its earlier reading
+        imports = imports.filter((x) => !(x.name === f.name && x.source === f.source));
+        imports.push(f);
       }
+      if (r.failed.length) {
+        fail('bk.imp.bad', 'Ce fichier n’est pas un historique d’écoute reconnu. Choisissez le zip de l’export ou l’un de ses fichiers d’historique.');
+        el.spStatus.textContent += ' (' + r.failed.join(', ') + ')';
+      } else el.spStatus.hidden = true;
     } catch (e) {
-      el.spStatus.className = 'bk-hint bk-sp-error';
-      el.spStatus.textContent = e instanceof window.BkSpotify.ZipUnsupported
-        ? tr('bk.sp.zip', 'Ce navigateur ne sait pas ouvrir les fichiers zip. Décompressez-le et choisissez les fichiers JSON Streaming_History_Audio.')
-        : tr('bk.sp.error', 'Le fichier n’a pas pu être lu. Il a peut-être été coupé pendant le téléchargement.');
+      if (e instanceof window.BkImport.ZipUnsupported) fail('bk.sp.zip', 'Ce navigateur ne sait pas ouvrir les fichiers zip. Décompressez le fichier et choisissez ceux qu’il contient.');
+      else fail('bk.sp.error', 'Le fichier n’a pas pu être lu. Il a peut-être été coupé pendant le téléchargement.');
     }
     refreshForm();
   }
@@ -563,8 +594,10 @@
       const s = JSON.parse(localStorage.getItem(STORE) || '{}');
       if (s.lfm) el.lfmUser.value = s.lfm;
       if (s.lb) el.lbUser.value = s.lb;
-      if (Array.isArray(s.order) && s.order.length === SERVICES.length && SERVICES.every((k) => s.order.includes(k))) state.order = s.order.slice();
-      else if (s.main === 'lb') state.order = ['lb', 'lfm', 'sp']; // saved before the order existed
+      // Unknown entries are dropped and missing ones added in the default order, like the app
+      let saved = Array.isArray(s.order) ? s.order : s.main === 'lb' ? ['lb', 'lfm'] : [];
+      saved = saved.filter((k, i) => SERVICES.includes(k) && saved.indexOf(k) === i);
+      state.order = saved.concat(SERVICES.filter((k) => !saved.includes(k)));
       el.notify.checked = !!s.notify && 'Notification' in window && Notification.permission === 'granted';
       imgState.on = !!s.img;
       if (Array.isArray(s.imgSources) && window.BkImages) imgState.sources = window.BkImages.SOURCES.filter((x) => s.imgSources.includes(x));
@@ -668,8 +701,7 @@
     const lfm = el.lfmUser.value.trim();
     const lb = el.lbUser.value.trim();
     const token = el.lbToken.value.trim();
-    const sp = spotify && spotify.plays.length ? spotify : null;
-    if (!lfm && !lb && !sp) return;
+    if (!lfm && !lb && !imports.length) return;
     const now = Math.floor(Date.now() / 1000);
     let from = 0, to = now, partialEnd = false;
     if (state.range === 'dates') {
@@ -700,8 +732,9 @@
     const order = activeOrder();
     const jobs = [];
     const got = {};
-    // Spotify plays of the chosen period, copied so a second run starts from the file again
-    if (sp) got.sp = dedupe(sp.plays.filter((s) => s.ts >= from && s.ts <= to).map((s) => Object.assign({}, s)));
+    // Plays of the files in the chosen period, copied so a second run starts from the files again
+    const files = order.filter((k) => k !== 'lfm' && k !== 'lb');
+    for (const k of files) got[k] = dedupe(importPlays(k).filter((s) => s.ts >= from && s.ts <= to).map((s) => Object.assign({}, s)).sort(byTs));
     if (lfm) {
       const p = progressRow('lfm', 'Last.fm: ' + lfm);
       jobs.push(fetchLastFm(lfm, key, from, to, p.set).then((l) => { got.lfm = dedupe(l.sort(byTs)); p.done(got.lfm.length); }, (e) => { p.fail(); throw e; }));
@@ -731,11 +764,13 @@
       }
       list.sort(byTs);
       // The account the app file is for: the first of Last.fm and ListenBrainz in the order
-      const main = order.find((k) => k !== 'sp') || 'sp';
+      const main = order.find((k) => k === 'lfm' || k === 'lb') || order[0];
+      const users = Object.assign({}, lfm ? { lfm } : {}, lb ? { lb } : {});
+      const fromFiles = {};
+      for (const k of files) { users[k] = ''; fromFiles[k] = got[k].length; }
       result = {
-        list, main, order, services: !!(lfm || lb), from, to, partialEnd,
-        users: Object.assign({}, lfm ? { lfm } : {}, lb ? { lb } : {}, got.sp ? { sp: '' } : {}),
-        counts: { lfm: got.lfm ? got.lfm.length : null, lb: got.lb ? got.lb.length : null, sp: got.sp ? got.sp.length : null, added },
+        list, main, order, services: !!(lfm || lb), from, to, partialEnd, users, names: NAMES,
+        counts: { lfm: got.lfm ? got.lfm.length : null, lb: got.lb ? got.lb.length : null, files: fromFiles, added },
       };
       setStatus('');
       S.hide(el.progress);
@@ -774,7 +809,9 @@
     el.summary.appendChild(tile(tr('bk.res.total', 'scrobbles au total'), nf(r.list.length)));
     if (r.counts.lfm !== null) el.summary.appendChild(tile(tr('bk.res.from_lfm', 'depuis Last.fm'), nf(r.counts.lfm)));
     if (r.counts.lb !== null) el.summary.appendChild(tile(tr('bk.res.from_lb', 'depuis ListenBrainz'), nf(r.counts.lb)));
-    if (r.counts.sp !== null) el.summary.appendChild(tile(tr('bk.res.from_sp', 'dans l’export Spotify'), nf(r.counts.sp)));
+    for (const k of Object.keys(r.counts.files)) {
+      el.summary.appendChild(tile(tr('bk.res.from_file', '{s}, dans vos fichiers', { s: NAMES[k] }), nf(r.counts.files[k])));
+    }
     for (const k of r.order.slice(1)) {
       el.summary.appendChild(tile(tr('bk.res.added', 'ajoutés par {s} à la fusion', { s: NAMES[k] }), nf(r.counts.added[k] || 0)));
     }
@@ -858,15 +895,17 @@
       if (!b || b.disabled || running) return;
       move(b.closest('[data-key]').dataset.key, Number(b.dataset.move));
     });
-    if (el.spPick && window.BkSpotify) {
+    if (el.spPick && window.BkImport) {
       el.spPick.addEventListener('click', () => { if (!running) el.spFile.click(); });
-      el.spFile.addEventListener('change', () => { readSpotify(el.spFile.files); el.spFile.value = ''; });
-      el.spClear.addEventListener('click', () => {
-        if (running) return;
-        spotify = null;
+      el.spFile.addEventListener('change', () => { readImports(Array.from(el.spFile.files)); el.spFile.value = ''; });
+      el.files.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-remove]');
+        if (!b || running) return;
+        imports.splice(Number(b.dataset.remove), 1);
         el.spStatus.hidden = true;
         refreshForm();
       });
+      document.querySelectorAll('[data-brand]').forEach((n) => { n.outerHTML = brandIcon(n.dataset.brand); });
     } else {
       const box = $('bk-sp-box');
       if (box) box.hidden = true;
