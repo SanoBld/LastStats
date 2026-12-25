@@ -105,14 +105,14 @@ fun RankingsPage() {
     // Opens on the latest year (the one being lived, or the last one with plays); "All years" stays one tap away
     var year by remember {
         mutableStateOf<Int?>(
-            ScrobblesStore.getCachedYears().maxOrNull()
+            ScrobblesRepository.localYears().maxOrNull()
                 ?: kotlinx.datetime.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault()).year,
         )
     }
     var month by remember { mutableStateOf(0) }
     var picking by remember { mutableStateOf(false) }
     val progress by ScrobblesRepository.progress.collectFlowAsState()
-    val years = remember(progress.loaded, progress.finished) { ScrobblesStore.getCachedYears().sortedDescending() }
+    val years = remember(progress.loaded, progress.finished) { ScrobblesRepository.localYears().reversed() }
 
     LaunchedEffect(lists, year, month) {
         for (l in lists) l.load(year, month)

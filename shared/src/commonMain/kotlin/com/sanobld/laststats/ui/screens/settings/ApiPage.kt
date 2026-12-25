@@ -349,9 +349,9 @@ private fun SourcesTab(
                     add(RankItem("apple", "Apple Music", Icons.Rounded.MusicNote, "assets/icons/applemusic.svg"))
                     add(RankItem("ytmusic", "YouTube Music", Icons.Rounded.MusicVideo, "assets/icons/ytmusic.svg"))
                     add(RankItem("deezer", "Deezer", Icons.Rounded.GraphicEq, "assets/icons/deezer.svg"))
-                    add(RankItem("audiodb", "TheAudioDB", Icons.Rounded.Album))
+                    add(RankItem("audiodb", "TheAudioDB", Icons.Rounded.Album, "assets/icons/audiodb.svg"))
                     add(RankItem("musicbrainz", "MusicBrainz", Icons.Rounded.LibraryMusic, "assets/icons/musicbrainz.svg"))
-                    add(RankItem("wikipedia", "Wikipedia", Icons.Rounded.Public))
+                    add(RankItem("wikipedia", "Wikipedia", Icons.Rounded.Public, "assets/icons/wikipedia.svg"))
                     if (!lb) add(RankItem("lastfm", "Last.fm", Icons.Rounded.BarChart, "assets/icons/lastfm.svg"))
                 },
                 enabled = imgOn,

@@ -168,8 +168,12 @@ object ImportFormats {
 
     private fun parseLocal(t: String): Long? = try {
         fun at(y: String, mo: Int, d: String, h: String, mi: String, sec: String): Long =
-            LocalDateTime(y.toInt(), mo, d.toInt(), h.toIntOrNull() ?: 12, mi.toIntOrNull() ?: 0, sec.toIntOrNull() ?: 0)
-                .toInstant(TimeZone.UTC).epochSeconds
+            if (h.isEmpty()) {
+                HistoryMerge.dayOnlyTime(LocalDateTime(y.toInt(), mo, d.toInt(), 0, 0, 0).toInstant(TimeZone.UTC).epochSeconds, 12, 0)
+            } else {
+                LocalDateTime(y.toInt(), mo, d.toInt(), h.toInt(), mi.toIntOrNull() ?: 0, sec.toIntOrNull() ?: 0)
+                    .toInstant(TimeZone.UTC).epochSeconds
+            }
         ISO.find(t)?.destructured?.let { (y, mo, d, h, mi, s) -> at(y, mo.toInt(), d, h, mi, s) }
             ?: DMY.find(t)?.destructured?.let { (d, mo, y, h, mi, s) -> at(y, mo.toInt(), d, h, mi, s) }
             ?: NAMED.find(t)?.destructured?.let { (d, mo, y, h, mi) -> at(y, MONTHS.indexOf(mo.lowercase()) + 1, d, h, mi, "") }
@@ -194,6 +198,8 @@ object ImportFormats {
         val seconds = t.col("listening time", "temps d'écoute", "durée d'écoute", "seconds played")
         val millis = t.col("ms_played", "ms played", "msplayed", "play duration milliseconds")
         val out = ArrayList<Scrobble>(rows.size)
+        // Plays of the same song on a day written without times: how many so far
+        val sameDay = HashMap<Scrobble, Int>()
         var short = 0
         for (r in t.body) {
             val name = r.at(title)
@@ -206,7 +212,13 @@ object ImportFormats {
                 short++
                 continue
             }
-            val ts = parseDate(r.at(date)) ?: continue
+            var ts = parseDate(r.at(date)) ?: continue
+            if (HistoryMerge.isDayOnly(ts) && ':' !in r.at(date)) {
+                val play = Scrobble(ts, name, by, "")
+                val n = sameDay[play] ?: 0
+                sameDay[play] = n + 1
+                ts = HistoryMerge.dayOnlyTime(ts - ts.mod(86_400L), 12, n)
+            }
             out.add(Scrobble(ts, name, by, r.at(album)))
         }
         if (out.isEmpty() && short == 0) return null
@@ -250,9 +262,11 @@ object ImportFormats {
                     }
                     val iso = if (day.all { it.isDigit() }) "${day.take(4)}-${day.substring(4, 6)}-${day.substring(6, 8)}" else day.take(10)
                     val hour = r.at(hours).substringBefore(',').trim().toIntOrNull()?.coerceIn(0, 23) ?: 12
-                    val at = parseDate("$iso ${hour.toString().padStart(2, '0')}:00") ?: continue
-                    // The plays of a day share one row: spread a few minutes apart so each one counts
-                    for (i in 0 until n.coerceAtMost(200)) out.add(Scrobble(at + i * 200L, text.substring(cut + 3).trim(), text.substring(0, cut).trim(), ""))
+                    val at = parseDate("$iso 00:00") ?: continue
+                    // The plays of a day share one row: one time each so they all count
+                    for (i in 0 until n.coerceAtMost(200)) {
+                        out.add(Scrobble(HistoryMerge.dayOnlyTime(at, hour, i), text.substring(cut + 3).trim(), text.substring(0, cut).trim(), ""))
+                    }
                 }
                 daily = result(ImportSource.AppleMusic, out, short, 0)
                 return true

@@ -55,9 +55,9 @@ class RankList(private val type: String, private val service: LastFmService, pri
     private suspend fun localTop(y: Int?): List<RankItem> = withContext(Dispatchers.Default) {
         val records = ArrayList<Scrobble>()
         if (y != null) {
-            records.addAll(ScrobblesStore.getRecords(y).orEmpty())
+            records.addAll(ScrobblesRepository.recordsWithImports(y))
         } else {
-            for (cy in ScrobblesStore.getCachedYears()) records.addAll(ScrobblesStore.getRecords(cy).orEmpty())
+            records.addAll(ScrobblesRepository.allPlays())
         }
         val filtered = RankingsEngine.filterMonth(records, month)
         if (filtered.isEmpty()) return@withContext emptyList()

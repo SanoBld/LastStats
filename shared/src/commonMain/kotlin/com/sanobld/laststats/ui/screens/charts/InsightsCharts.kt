@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.charts
 
+import com.sanobld.laststats.data.repository.ScrobblesRepository
 import com.sanobld.laststats.core.LocalClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -103,10 +104,10 @@ internal object InsightsLoader {
     private var index: ArtistIndex? = null
 
     suspend fun index(): ArtistIndex = lock.withLock {
-        val rev = ScrobblesStore.revision.value
+        val rev = ScrobblesRepository.dataRevision()
         index?.takeIf { builtFor == rev }?.let { return@withLock it }
         val byYear = LinkedHashMap<Int, List<Scrobble>>()
-        for (y in ScrobblesStore.getCachedYears()) byYear[y] = ScrobblesStore.getRecords(y).orEmpty()
+        for (y in ScrobblesRepository.localYears()) byYear[y] = ScrobblesRepository.recordsWithImports(y)
         val built = withContext(Dispatchers.Default) { InsightsEngine.buildIndex(byYear) }
         index = built
         builtFor = rev
@@ -118,8 +119,8 @@ internal object InsightsLoader {
         val idx = index()
         if (idx.total == 0) return null
         val y = if (year == 0) null else year
-        val lists = if (y == null) ScrobblesStore.getCachedYears().map { ScrobblesStore.getRecords(it).orEmpty() }
-        else listOf(ScrobblesStore.getRecords(y).orEmpty())
+        val lists = if (y == null) ScrobblesRepository.localYears().map { ScrobblesRepository.recordsWithImports(it) }
+        else listOf(ScrobblesRepository.recordsWithImports(y))
         return withContext(Dispatchers.Default) {
             val tz = TimeZone.currentSystemDefault()
             ChartInsights(
@@ -154,10 +155,10 @@ internal object InsightsLoader {
  */
 internal suspend fun chartTagStream(year: Int?, service: LastFmService): com.sanobld.laststats.ui.screens.recap.RecapTagStream? {
     val tz = TimeZone.currentSystemDefault()
-    val years = if (year == null) ScrobblesStore.getCachedYears().sorted().takeLast(12) else listOf(year)
+    val years = if (year == null) ScrobblesRepository.localYears().sorted().takeLast(12) else listOf(year)
     if (years.isEmpty() || (year == null && years.size < 2)) return null
     val n = if (year == null) years.size else 12
-    val perYear = years.map { ScrobblesStore.getRecords(it).orEmpty() }
+    val perYear = years.map { ScrobblesRepository.recordsWithImports(it) }
     val (buckets, totals, names) = withContext(Dispatchers.Default) {
         val b = List(n) { HashMap<String, Int>() }
         val tot = IntArray(n)
@@ -317,8 +318,8 @@ internal object RootsLoader {
         val y = if (year == 0) null else year
         if (idx.totalIn(y) == 0) return null
         val top = idx.top(y, TOP_ARTISTS).map { it.first.name to it.second }
-        val records = if (y == null) ScrobblesStore.getCachedYears().map { ScrobblesStore.getRecords(it).orEmpty() }
-        else listOf(ScrobblesStore.getRecords(y).orEmpty())
+        val records = if (y == null) ScrobblesRepository.localYears().map { ScrobblesRepository.recordsWithImports(it) }
+        else listOf(ScrobblesRepository.recordsWithImports(y))
         val albums = withContext(Dispatchers.Default) { InsightsEngine.topAlbums(records.asSequence().flatten().asIterable(), TOP_ALBUMS) }
         val (countries, years) = coroutineScope {
             val c = async { ArtistCountries.get(top.map { it.first }) }
