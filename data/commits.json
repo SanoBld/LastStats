@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-25T13:13:20Z",
+  "updated": "2026-12-25T17:23:10Z",
   "commits": [
+    {
+      "sha": "84b8eea5b53160460ade77a1c7ea999e52b0396d",
+      "message": "Refactor data access in UI components to use ScrobblesRepository\n\n- Updated AchievementsPage to retrieve years and timestamps from ScrobblesRepository.\n- Modified ChartsViewModel to utilize ScrobblesRepository for year data and records.\n- Refactored InsightsCharts to fetch data from ScrobblesRepository instead of ScrobblesStore.\n- Changed TasteCompareSheet to use ScrobblesRepository for history data.\n- Updated DashPulse to access records through ScrobblesRepository.\n- Refactored DashboardExtras to use playsBetween method from ScrobblesRepository.\n- Modified DetailSheet to remember detail sources using updated logic.\n- Updated HistoryPage and HistoryViewModel to utilize ScrobblesRepository for records and stats.\n- Refactored RankingsPage and RankingsViewModel to access local years and records from ScrobblesRepository.\n- Updated RecapExtras to fetch records using ScrobblesRepository.\n- Modified AboutPage and ApiPage to include asset references for various services.",
+      "date": "2026-12-25T17:22:36Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/84b8eea5b53160460ade77a1c7ea999e52b0396d",
+      "tags": []
+    },
     {
       "sha": "e7d157e57305b2a46000a3ff694137b2af47d864",
       "message": "feat: améliorer les performances et la gestion de l'historique importé, optimiser le traitement des doublons et ajuster les animations en mode économie d'énergie",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/560f32d3aef45326e480f4074f7da6d56eacf3a9",
-      "tags": []
-    },
-    {
-      "sha": "5444b2fbbcc33fb8342d8e363cccb0f3faad29db",
-      "message": "Add legal notices and privacy information to the About page\n\n- Updated localization files for Portuguese, Russian, and Chinese to include legal notices, privacy information, and licenses.\n- Enhanced the About page with new sections for legal notices, licenses, and contact information.\n- Updated links to the GitHub repository and adjusted references to the LastStats project.\n- Improved the footer and navigation links across various site pages to reflect the new repository structure.",
-      "date": "2026-10-16T19:58:00Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/5444b2fbbcc33fb8342d8e363cccb0f3faad29db",
       "tags": []
     }
   ]
