@@ -45,7 +45,7 @@
 - Charts, rankings and history statistics count imported files too.
 - Missing source logos added, and each source is listed once on artist, album and track pages.
 - Year in review: song extracts stay on the device for 30 days, so opening it again no longer downloads them. They can be cleared in Settings.
-- Vibrations during song extracts now follow the real sound, with styles (Auto, Rhythm, Bass, Whole sound, Continuous) and three strengths.
+- Vibrations during song extracts now follow the real sound: the kick, the beat or the accents, chosen for each song.
 - Clearer vibrations in the app: switches, success and errors each feel different.
 - Much faster with a long imported history, especially when opening artist and album pages.
 

@@ -6,12 +6,12 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 // Turns the real sound of a preview into vibrations: the decoded audio is split in three bands
-// (bass, middle, treble), the attacks of each band are found, and every style picks what it follows.
+// (bass, middle, treble), the attacks of each band are found, and the app picks what to follow: the
+// kick, the beat or every attack that stands out, depending on the song.
 
 /** What a hit sounds like: it decides how the motor plays it. */
 enum class HitKind { Bass, Body, Sharp }
@@ -19,45 +19,8 @@ enum class HitKind { Bass, Body, Sharp }
 /** One vibration: when (seconds from the start of the preview), how strong (0..1) and what kind. */
 class HapticHit(val time: Double, val strength: Float, val kind: HitKind)
 
-/** How the phone follows a song. [id] is what the setting stores. */
-enum class HapticStyle(val id: String) {
-    Auto("auto"),
-    Rhythm("rhythm"),
-    Bass("bass"),
-    Full("full"),
-    Wave("wave");
-
-    companion object {
-        fun of(id: String): HapticStyle = entries.firstOrNull { it.id == id } ?: Auto
-    }
-}
-
 /** All the vibrations of one preview, ready to be played. */
-class HapticScore(
-    val rhythm: List<HapticHit>,
-    val bass: List<HapticHit>,
-    val full: List<HapticHit>,
-    /** Strength (0..1) of the continuous style, one value every [WAVE_STEP] seconds. */
-    val wave: FloatArray,
-    /** What [HapticStyle.Auto] means for this song. */
-    val auto: HapticStyle,
-) {
-    fun resolve(style: HapticStyle): HapticStyle = if (style == HapticStyle.Auto) auto else style
-
-    fun hits(style: HapticStyle): List<HapticHit> = when (resolve(style)) {
-        HapticStyle.Bass -> bass
-        HapticStyle.Full, HapticStyle.Wave -> full
-        else -> rhythm
-    }
-
-    companion object {
-        const val WAVE_STEP = 0.02
-
-        /** Only the beats, for a preview whose audio could not be decoded. */
-        fun beatsOnly(beats: List<HapticHit>): HapticScore =
-            HapticScore(beats, beats, beats, FloatArray(0), HapticStyle.Rhythm)
-    }
-}
+class HapticScore(val hits: List<HapticHit>)
 
 /** Hops of analysis per second. */
 private const val HOPS = 100
@@ -177,7 +140,7 @@ private fun nearest(hits: List<HapticHit>, t: Double, within: Double): HapticHit
 
 /**
  * The vibrations of [pcm]. [bpm] (0 = unknown) and [phase] (time of one beat, seconds) give the beat grid
- * of the rhythm style: each beat is moved onto the real attack that is next to it.
+ * when the app follows the beat: each one is moved onto the real attack that is next to it.
  */
 fun buildHapticScore(pcm: MonoPcm, bpm: Double, phase: Double): HapticScore {
     val r = pcm.rate
@@ -225,21 +188,15 @@ fun buildHapticScore(pcm: MonoPcm, bpm: Double, phase: Double): HapticScore {
         spaced(full.filter { it.strength > 0.6f }, 0.45)
     }
 
-    val wave = FloatArray(n / 2) { i ->
-        val k = i * 2
-        val a = 0.75f * maxOf(low[k], low[k + 1]) + 0.25f * maxOf(all[k], all[k + 1])
-        if (a < 0.35f) 0f else min(1f, (a - 0.35f) / 0.65f).pow(1.6f) * softness
-    }
-
-    // Auto: the kick when it is what carries the song, else the tempo, else everything that stands out
+    // The kick when it is what carries the song, else the tempo, else everything that stands out.
+    // A quiet song has no beat to tap: its own notes, gently.
     val seconds = n.toDouble() / HOPS
     val kickShare = if (beats > 0) onBass.toDouble() / beats else 0.0
-    val auto = when {
-        // A quiet song has no beat to tap: its own notes, gently
-        softness < 1f -> HapticStyle.Full
-        bass.size >= seconds * 0.8 && kickShare >= 0.5 -> HapticStyle.Bass
-        bpm > 0 -> HapticStyle.Rhythm
-        else -> HapticStyle.Full
+    val hits = when {
+        softness < 1f -> full
+        bass.size >= seconds * 0.8 && kickShare >= 0.5 -> bass
+        bpm > 0 -> rhythm
+        else -> full
     }
-    return HapticScore(calmer(rhythm, softness), calmer(bass, softness), calmer(full, softness), wave, auto)
+    return HapticScore(calmer(hits, softness))
 }

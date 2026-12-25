@@ -20,8 +20,6 @@ private class AndroidMusicMotor(private val vibrator: Vibrator?) : MusicMotor {
     private val lowTick = primitives && supports(31, VibrationEffect.Composition.PRIMITIVE_LOW_TICK)
     private val amplitude = Build.VERSION.SDK_INT >= 26 && vibrator?.hasAmplitudeControl() == true
 
-    override val canWave: Boolean get() = amplitude
-
     private fun supports(api: Int, vararg ids: Int): Boolean {
         val v = vibrator ?: return false
         if (Build.VERSION.SDK_INT < api || Build.VERSION.SDK_INT < 30) return false
@@ -68,15 +66,6 @@ private class AndroidMusicMotor(private val vibrator: Vibrator?) : MusicMotor {
                 }
             }
         }
-    }
-
-    override fun wave(levels: FloatArray, stepMs: Int) {
-        if (!amplitude || Build.VERSION.SDK_INT < 26 || levels.isEmpty()) return
-        val amps = IntArray(levels.size) { (levels[it] * 255).toInt().coerceIn(0, 255) }
-        if (amps.all { it == 0 }) return stop()
-        // Ends at zero, so the motor brakes cleanly when no other piece follows
-        val timings = LongArray(amps.size + 1) { stepMs.toLong() }
-        runCatching { play(VibrationEffect.createWaveform(timings, amps.copyOf(amps.size + 1), -1)) }
     }
 
     override fun stop() {

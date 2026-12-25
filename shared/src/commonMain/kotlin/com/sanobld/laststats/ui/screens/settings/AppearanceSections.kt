@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.CallToAction
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -315,9 +314,6 @@ internal fun AppearanceInterfaceSections() {
     val previewHaptic by settings.collectAsState(Prefs.previewHaptics)
     val yearHaptic by settings.collectAsState(Prefs.yearHaptics)
     val blur by settings.collectAsState(Prefs.motionBlur)
-    val musicStyle by settings.collectAsState(Prefs.musicHapticStyle)
-    val musicPower by settings.collectAsState(Prefs.musicHapticPower)
-    val canWave = com.sanobld.laststats.core.rememberMusicMotor().canWave
 
     SettingsSection(L.apNavBarSection) {
         row {
@@ -377,29 +373,6 @@ internal fun AppearanceInterfaceSections() {
                 if (haptic) ({ v -> settings.put(Prefs.yearHaptics, v) }) else null,
                 subtitle = tx("set_yr_haptic_s"),
             )
-        }
-        if (haptic && (previewHaptic || yearHaptic)) {
-            row {
-                SettingChoiceRow(
-                    icon = Icons.Rounded.Tune,
-                    title = tx("hs_style_t"),
-                    description = tx("hs_style_s"),
-                    options = com.sanobld.laststats.core.HapticStyle.entries
-                        .filter { it != com.sanobld.laststats.core.HapticStyle.Wave || canWave }
-                        .map { ChoiceOption(it.id, tx("hs_${it.id}")) },
-                    value = musicStyle,
-                    onChanged = { settings.put(Prefs.musicHapticStyle, it) },
-                )
-            }
-            row {
-                SettingChoiceRow(
-                    icon = Icons.Rounded.Speed,
-                    title = tx("hs_power_t"),
-                    options = listOf("soft", "normal", "strong").map { ChoiceOption(it, tx("hs_$it")) },
-                    value = musicPower,
-                    onChanged = { settings.put(Prefs.musicHapticPower, it) },
-                )
-            }
         }
         row {
             SettingSwitchRow(

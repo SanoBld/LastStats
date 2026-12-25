@@ -14,8 +14,6 @@ private class IosMusicMotor : MusicMotor {
     private val body = UIImpactFeedbackGenerator(style = UIImpactFeedbackStyle.UIImpactFeedbackStyleMedium)
     private val sharp = UIImpactFeedbackGenerator(style = UIImpactFeedbackStyle.UIImpactFeedbackStyleRigid)
 
-    override val canWave = false
-
     override fun hit(kind: HitKind, strength: Float) {
         val g = when (kind) {
             HitKind.Bass -> bass
@@ -25,8 +23,6 @@ private class IosMusicMotor : MusicMotor {
         g.impactOccurredWithIntensity((if (kind == HitKind.Sharp) strength * 0.7f else strength).toDouble())
         g.prepare()
     }
-
-    override fun wave(levels: FloatArray, stepMs: Int) {}
 
     override fun stop() {}
 }

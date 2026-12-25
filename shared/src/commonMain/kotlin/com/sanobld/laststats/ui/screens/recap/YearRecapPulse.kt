@@ -37,7 +37,7 @@ internal class PulseTrack(
         haptics = if (pcm != null) {
             com.sanobld.laststats.core.buildHapticScore(pcm, bpm, phase)
         } else {
-            com.sanobld.laststats.core.HapticScore.beatsOnly(beatHits())
+            com.sanobld.laststats.core.HapticScore(beatHits())
         }
         return this
     }
