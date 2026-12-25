@@ -137,6 +137,10 @@ object SpotifyImport {
         val done = ImportedPlaysStore.mergeLock.withLock {
             val kept = chosen.flatMap { it.keep }
             val read = plan.read
+            // What is already in the history and no earlier file brought came from a service
+            val earlier = ImportedPlaysStore.everything().values.flatten().mapTo(HashSet()) { ImportedPlaysStore.key(it) }
+            val own = chosen.flatMap { ScrobblesStore.getRecords(it.year).orEmpty() }.filter { ImportedPlaysStore.key(it) !in earlier }
+            ImportedPlaysStore.remember(own, own, kept)
             ImportedPlaysStore.add(read.source, kept)
             ImportFilesStore.add(read.fileName, read.source, read.original, kept, read.tooShort, read.podcasts, read.noArtist)
             settled = false
@@ -173,6 +177,9 @@ object SpotifyImport {
                 ServiceOrder.combine(bySource + (ServiceOrder.mainId() to rest), ServiceOrder.order(AppContainer.instance.settings))
             }
             if (joined == base) return 0
+            // The plays of a service a file replaces are kept aside, to come back if the file goes
+            val files = bySource.values.flatten().mapTo(HashSet()) { ImportedPlaysStore.key(it) }
+            ImportedPlaysStore.remember(base.filter { ImportedPlaysStore.key(it) !in files }, joined, emptyList())
             ScrobblesStore.setYear(year, joined, !ScrobblesStore.isYearCached(year) || ScrobblesStore.isYearComplete(year))
             return (joined.size - base.size).coerceAtLeast(0)
         }
@@ -211,12 +218,14 @@ object SpotifyImport {
 
     /** Takes every imported play out of the history and forgets the files. */
     suspend fun removeAll() = ImportedPlaysStore.mergeLock.withLock {
-        takeOut(ImportedPlaysStore.everything().values.flatten())
+        val gone = ImportedPlaysStore.everything().values.flatten()
+        takeOut(gone)
+        restoreHidden(gone)
         ImportedPlaysStore.clear()
         PrefetchService.clearTopLists()
     }
 
-    /** Takes one imported file out: its plays leave the history, except those another file also has. */
+    /** Takes one imported file out: its plays leave the history, except those another file or a service also has. */
     suspend fun removeFile(file: ImportedFile) = ImportedPlaysStore.mergeLock.withLock {
         val others = ImportFilesStore.list().filter { it.id != file.id && it.source == file.source }
             .flatMapTo(HashSet()) { f -> ImportFilesStore.plays(f.id).map { ImportedPlaysStore.key(it) } }
@@ -224,17 +233,37 @@ object SpotifyImport {
         takeOut(gone)
         ImportedPlaysStore.remove(file.source, gone)
         ImportFilesStore.delete(file.id)
+        // A play also in a file that stays, written a little differently, was kept once: keep that one now
+        val left = ImportFilesStore.list().filter { it.source == file.source }.flatMap { ImportFilesStore.plays(it.id) }
+        if (left.isNotEmpty()) ImportedPlaysStore.add(file.source, left)
+        restoreHidden(gone)
+        // Another platform may hold the same plays at a slightly different time: its copy takes the place
+        for (y in gone.map { yearOf(it.ts) }.distinct()) if (ready(y)) addKept(y)
         PrefetchService.clearTopLists()
     }
 
-    /** Removes these plays from the history. */
+    /** Removes these plays from the history, except those a service brought too. */
     private suspend fun takeOut(plays: List<Scrobble>) {
-        val keys = plays.mapTo(HashSet()) { ImportedPlaysStore.key(it) }
+        val service = ImportedPlaysStore.serviceKeys()
+        val keys = plays.mapTo(HashSet()) { ImportedPlaysStore.key(it) }.apply { removeAll(service) }
         // A play can sit in the year next to its file (time zone change): look in both
         for (y in plays.map { yearOf(it.ts) }.distinct().sorted()) {
             val records = ScrobblesStore.getRecords(y) ?: continue
             val left = records.filter { ImportedPlaysStore.key(it) !in keys }
             if (left.size != records.size) ScrobblesStore.setYear(y, left, ScrobblesStore.isYearComplete(y))
+        }
+    }
+
+    /** Puts back the plays of a service that the [gone] files had replaced. */
+    private suspend fun restoreHidden(gone: List<Scrobble>) {
+        val hidden = ImportedPlaysStore.hidden()
+        if (hidden.isEmpty()) return
+        for (y in gone.map { yearOf(it.ts) }.distinct()) {
+            val records = ScrobblesStore.getRecords(y) ?: continue
+            val (from, to) = bounds(y)
+            val back = withContext(Dispatchers.Default) { HistoryMerge.fill(records, hidden.filter { it.ts >= from && it.ts < to }) }
+            if (back.isEmpty()) continue
+            ScrobblesStore.setYear(y, ScrobblesRepository.dedupeSorted(records + back), ScrobblesStore.isYearComplete(y))
         }
     }
 }

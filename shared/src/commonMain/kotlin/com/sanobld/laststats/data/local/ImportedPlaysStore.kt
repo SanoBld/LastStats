@@ -6,6 +6,7 @@ import com.sanobld.laststats.core.asArray
 import com.sanobld.laststats.AppContainer
 import kotlin.concurrent.Volatile
 import com.sanobld.laststats.data.model.Scrobble
+import com.sanobld.laststats.domain.HistoryMerge
 import com.sanobld.laststats.domain.ServiceOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -104,14 +105,19 @@ object ImportedPlaysStore {
         cachedNames = null
     }
 
-    /** Keeps [plays] of a platform (a play already kept is not added twice). */
+    /**
+     * Keeps [plays] of a platform. A play already kept is not added twice, even written a few seconds apart:
+     * the same platform can give two exports of one period (Spotify's one-year and extended histories).
+     */
     suspend fun add(source: String, plays: List<Scrobble>) = withContext(Dispatchers.Default) {
         lock.withLock {
             for ((year, list) in plays.groupBy { yearOf(it.ts) }) {
                 val n = name(source, year)
-                val seen = HashSet<String>()
-                val merged = ArrayList<Scrobble>()
-                for (r in read(n) + list) if (seen.add(key(r))) merged.add(r)
+                val old = read(n)
+                val seen = old.mapTo(HashSet()) { key(it) }
+                val fresh = HistoryMerge.fill(old, list.filter { seen.add(key(it)) })
+                val merged = ArrayList(old)
+                merged.addAll(fresh)
                 merged.sortBy { it.ts }
                 write(n, merged)
             }
@@ -200,6 +206,41 @@ object ImportedPlaysStore {
                 null
             }
             if (!list.isNullOrEmpty()) add(sourceOf(k.removePrefix(BACKUP_PREFIX)), list)
+        }
+    }
+
+    // What the services had before a file said the same: removing the file must not take it away. Kept in two
+    // files that are not years, so [names] leaves them out.
+
+    /** Keys ([key]) of the plays of the history a service brought and a file has too, word for word. */
+    suspend fun serviceKeys(): Set<String> = withContext(Dispatchers.Default) {
+        lock.withLock { read("shared").mapTo(HashSet()) { key(it) } }
+    }
+
+    /** Plays of a service that left the history because a file, placed before it, won. */
+    suspend fun hidden(): List<Scrobble> = withContext(Dispatchers.Default) { lock.withLock { read("hidden") } }
+
+    /**
+     * Notes what the files cover of the services: [service] are plays a service brought, [history] is the
+     * history after the join, [files] the kept plays of the same time.
+     */
+    suspend fun remember(service: List<Scrobble>, history: List<Scrobble>, files: List<Scrobble>) {
+        if (service.isEmpty()) return
+        withContext(Dispatchers.Default) {
+            val there = history.mapTo(HashSet()) { key(it) }
+            val inFiles = files.mapTo(HashSet()) { key(it) }
+            addTo("shared", service.filter { key(it) in inFiles && key(it) in there })
+            addTo("hidden", service.filter { key(it) !in there })
+        }
+    }
+
+    private suspend fun addTo(name: String, plays: List<Scrobble>) {
+        if (plays.isEmpty()) return
+        lock.withLock {
+            val old = read(name)
+            val seen = old.mapTo(HashSet()) { key(it) }
+            val fresh = plays.filter { seen.add(key(it)) }
+            if (fresh.isNotEmpty()) write(name, (old + fresh).sortedBy { it.ts })
         }
     }
 
