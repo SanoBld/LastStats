@@ -709,7 +709,7 @@ private fun ViewerHapticStyle(model: DetailModel, modifier: Modifier) {
     val s = MaterialTheme.colorScheme
     val buzz = com.sanobld.laststats.core.rememberHaptics()
     Row(
-        modifier.widthIn(max = 124.dp)
+        modifier.widthIn(max = 112.dp)
             .m3Clickable(onClick = {
                 buzz(com.sanobld.laststats.core.M3Haptic.Selection)
                 settings.put(Prefs.musicHapticStyle, styles[(styles.indexOf(style) + 1) % styles.size].id)
