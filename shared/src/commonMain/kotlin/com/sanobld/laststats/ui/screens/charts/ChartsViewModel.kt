@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.charts
 
+import com.sanobld.laststats.data.local.ImportedPlaysStore
 import com.sanobld.laststats.data.model.Scrobble
 import com.sanobld.laststats.core.sanitizeName
 import com.sanobld.laststats.data.local.ScrobblesStore
@@ -85,7 +86,7 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
 
     // Opens on the latest year: this one, or the last one with plays when this one has none yet
     private val _state = MutableStateFlow(
-        ChartsState(selectedYear = ScrobblesStore.getCachedYears().maxOrNull() ?: Clock.System.todayIn(TimeZone.currentSystemDefault()).year),
+        ChartsState(selectedYear = ScrobblesRepository.localYears().maxOrNull() ?: Clock.System.todayIn(TimeZone.currentSystemDefault()).year),
     )
     val state: StateFlow<ChartsState> = _state
 
@@ -114,7 +115,7 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
                 val year = _state.value.selectedYear
                 if (year == 0 || year == thisYear || !ScrobblesStore.isYearComplete(year)) {
                     yearCache.remove(year)
-                    if (ScrobblesStore.getRecords(year) != null || year == 0) loadYearData(year)
+                    if (ScrobblesRepository.hasYear(year) || year == 0) loadYearData(year)
                 }
             }
         }
@@ -131,24 +132,25 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
         _state.update { it.copy(history = p) }
         refreshYears()
         val s = _state.value
-        if (!s.isAllTime && !s.hasFullYearData && ScrobblesStore.isYearCached(s.selectedYear)) {
+        if (!s.isAllTime && !s.hasFullYearData && ScrobblesRepository.hasYear(s.selectedYear)) {
             _state.update { it.copy(hasFullYearData = true) }
             yearCache.remove(s.selectedYear)
             loadYearData(s.selectedYear)
         }
-        if (!p.isLoading && (_state.value.yearDataLoading || _state.value.calendarLoading) && !ScrobblesStore.isYearCached(s.selectedYear) && s.selectedYear != 0) {
+        if (!p.isLoading && (_state.value.yearDataLoading || _state.value.calendarLoading) && !ScrobblesRepository.hasYear(s.selectedYear) && s.selectedYear != 0) {
             _state.update { it.copy(yearDataLoading = false, calendarLoading = false) }
         }
     }
 
     private fun refreshYears() {
         val years = ScrobblesStore.getCachedYears().filter { (ScrobblesStore.yearSize(it) ?: 0) > 0 }.toMutableSet()
+        years.addAll(ImportedPlaysStore.years())
         years.add(thisYear)
         _state.update { it.copy(availableYears = years.sorted()) }
     }
 
     private suspend fun localTop(type: ItemType, all: List<Scrobble>? = null): List<ChartRow> = withContext(Dispatchers.Default) {
-        val records = all ?: ScrobblesStore.allRecords()
+        val records = all ?: ScrobblesRepository.allPlays()
         if (records.isEmpty()) return@withContext emptyList()
         val rows = ChartsEngine.localTop(records, type, LibraryMerge.knownSync(service.username), 10)
         rows.map { ChartRow(it.name, it.plays, if (type == ItemType.Artists) "" else it.artist) }
@@ -162,7 +164,7 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
             var bg = false
             if (!ScrobblesRepository.isFirstLoad) {
                 // The whole history is gathered once for both tops
-                val all = withContext(Dispatchers.Default) { ScrobblesStore.allRecords() }
+                val all = ScrobblesRepository.allPlays()
                 val a = localTop(ItemType.Artists, all)
                 val b = localTop(ItemType.Albums, all)
                 if (a.isNotEmpty()) {
@@ -203,7 +205,7 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
         refreshYears()
         loadTags()
         val year = _state.value.selectedYear
-        _state.update { it.copy(hasFullYearData = if (year == 0) ScrobblesStore.getCachedYears().isNotEmpty() else ScrobblesStore.isYearCached(year)) }
+        _state.update { it.copy(hasFullYearData = if (year == 0) ScrobblesRepository.localYears().isNotEmpty() else ScrobblesRepository.hasYear(year)) }
         loadYearDataNow(year)
         if (!ScrobblesRepository.progress.value.isLoading) {
             runCatching { ScrobblesRepository.loadAll(service) }
@@ -214,15 +216,15 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
     fun selectYear(year: Int) {
         if (year == _state.value.selectedYear) return
         // A year already on the device is drawn at once: no loading state, so no flash
-        val local = year == 0 || yearCache.containsKey(year) || ScrobblesStore.isYearCached(year)
+        val local = year == 0 || yearCache.containsKey(year) || ScrobblesRepository.hasYear(year)
         _state.update {
             it.copy(
                 selectedYear = year, yearDataLoading = !local, hourlyLoading = !local, calendarLoading = !local && year != 0,
-                hasFullYearData = if (year == 0) ScrobblesStore.getCachedYears().isNotEmpty() else ScrobblesStore.isYearCached(year),
+                hasFullYearData = if (year == 0) ScrobblesRepository.localYears().isNotEmpty() else ScrobblesRepository.hasYear(year),
             )
         }
         loadYearData(year)
-        if (!ScrobblesRepository.progress.value.isLoading && year != 0 && !ScrobblesStore.isYearCached(year)) {
+        if (!ScrobblesRepository.progress.value.isLoading && year != 0 && !ScrobblesRepository.hasYear(year)) {
             scope.launch { runCatching { ScrobblesRepository.loadAll(service) } }
         }
     }
@@ -240,11 +242,11 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
             return
         }
         val cached = yearCache[year]
-        if (cached != null && ScrobblesStore.getRecords(year) != null) {
+        if (cached != null && ScrobblesRepository.hasYear(year)) {
             apply(cached)
             return
         }
-        val records = ScrobblesStore.getRecords(year)
+        val records = if (ScrobblesRepository.hasYear(year)) ScrobblesRepository.recordsWithImports(year) else null
         if (records != null) {
             val data = withContext(Dispatchers.Default) {
                 val known = LibraryMerge.knownSync(service.username)
@@ -295,9 +297,9 @@ class ChartsViewModel(private val service: LastFmService, private val scope: Cor
 
     private suspend fun loadAllTime() {
         _state.update { it.copy(hourlyLoading = true, yearDataLoading = false, topArtistsYear = emptyList(), topAlbumsYear = emptyList(), calendarLoading = false) }
-        val years = ScrobblesStore.getCachedYears()
+        val years = ScrobblesRepository.localYears()
         val result = withContext(Dispatchers.Default) {
-            val lists = years.mapNotNull { ScrobblesStore.getRecords(it) }
+            val lists = years.map { ScrobblesRepository.recordsWithImports(it) }
             val habits = ChartsEngine.habits(lists, tz)
             var monthly: Map<String, Int> = emptyMap()
             var calendar: Map<String, Int> = emptyMap()

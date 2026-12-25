@@ -398,7 +398,7 @@ private suspend fun localChart(days: Int, tz: TimeZone): Pair<Map<String, Int>, 
         for (y in maxOf(fromYear, reg)..toYear) if (!store.isYearCached(y)) return@withContext null
         val cal = HashMap<String, Int>()
         val mon = HashMap<String, Int>()
-        for (r in store.recordsBetween(since, nowSec + 1)) {
+        for (r in com.sanobld.laststats.data.repository.ScrobblesRepository.playsBetween(since, nowSec + 1)) {
             val (d, m) = dayKeyOf(r.ts, tz)
             cal[d] = (cal[d] ?: 0) + 1
             mon[m] = (mon[m] ?: 0) + 1

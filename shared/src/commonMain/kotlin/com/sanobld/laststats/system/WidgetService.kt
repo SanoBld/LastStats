@@ -154,7 +154,7 @@ object WidgetService {
             val now = Clock.System.now()
             val year = now.toLocalDateTime(tz).year
             val startTs = kotlinx.datetime.LocalDateTime(year, 1, 1, 0, 0).toInstant(tz).epochSeconds
-            val records = com.sanobld.laststats.data.local.ScrobblesStore.recordsBetween(startTs, now.epochSeconds + 1)
+            val records = com.sanobld.laststats.data.repository.ScrobblesRepository.playsBetween(startTs, now.epochSeconds + 1)
             val months = IntArray(12)
             val artists = HashMap<String, Int>()
             val names = HashMap<String, String>()
@@ -212,7 +212,7 @@ object WidgetService {
                 if (store.getMeta() == null) return@withContext null
                 val now = Clock.System.now().epochSeconds
                 com.sanobld.laststats.domain.InsightsEngine.hourWeekGrid(
-                    store.recordsBetween(now - 365L * 86_400L, now + 1), TimeZone.currentSystemDefault(),
+                    com.sanobld.laststats.data.repository.ScrobblesRepository.playsBetween(now - 365L * 86_400L, now + 1), TimeZone.currentSystemDefault(),
                 )
             } ?: return
             if (grid.all { it == 0 }) return
@@ -235,7 +235,7 @@ object WidgetService {
             val now = Clock.System.now().epochSeconds
             val out = HashMap<String, Int>()
             val clock = LocalClock(tz)
-            for (r in store.recordsBetween(now - 371L * 86_400L, now + 1)) {
+            for (r in com.sanobld.laststats.data.repository.ScrobblesRepository.playsBetween(now - 371L * 86_400L, now + 1)) {
                 val k = clock.date(r.ts).toString()
                 out[k] = (out[k] ?: 0) + 1
             }

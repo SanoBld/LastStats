@@ -42,9 +42,13 @@
 - Year in review: two new slides, your artist of each month and the comparison with the year before.
 - The calendar marks the days and years that have plays.
 - Shorter Connections page.
+- Charts, rankings and history statistics count imported files too.
+- Missing source logos added, and each source is listed once on artist, album and track pages.
 - Much faster with a long imported history, especially when opening artist and album pages.
 
 ### Fixes
 - Plays found only in imported files now count on artist, album and track pages, rankings, the year in review, history, profile, widgets and recommendations.
 - Imported years from before your account show in the year in review.
+- Removing an imported file no longer removes plays your scrobbler also had.
+- No more double counts with Apple Music daily files, date-only CSVs or two exports of the same period.
 - Battery saver, light mode and reduced animations now also stop animated covers, the card tilt and the About page spin.

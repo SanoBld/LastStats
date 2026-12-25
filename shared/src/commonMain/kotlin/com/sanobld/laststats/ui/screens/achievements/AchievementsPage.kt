@@ -111,7 +111,7 @@ private suspend fun loadAchievements(service: LastFmService, username: String, m
         var day = 0
         if (isSelf) {
             val r = withContext(Dispatchers.Default) {
-                val perYear = ScrobblesStore.getCachedYears().map { y -> ScrobblesStore.getTimestamps(y) ?: emptyList() }
+                val perYear = ScrobblesRepository.localYears().map { y -> ScrobblesRepository.recordsWithImports(y).map { it.ts } }
                 AchievementsEngine.computeStreakAndMarathon(perYear.asSequence().flatMap { it.asSequence() })
             }
             streak = r.bestStreakDays
@@ -458,7 +458,7 @@ private fun LevelHistoryPage(nav: NavController) {
     val scheme = MaterialTheme.colorScheme
     val history by produceState<List<Pair<Int, Long>>?>(null) {
         value = withContext(Dispatchers.Default) {
-            val all = ScrobblesStore.getCachedYears().flatMap { y -> ScrobblesStore.getTimestamps(y) ?: emptyList() }.sorted()
+            val all = ScrobblesRepository.allPlays().map { it.ts }
             val out = ArrayList<Pair<Int, Long>>()
             var last = 0
             for (i in all.indices) {

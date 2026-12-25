@@ -23,6 +23,9 @@ import kotlin.math.abs
  */
 object HistoryMerge {
     const val TOLERANCE = 60L
+
+    /** How far the real time of a play can be from a day-only one (time zones included). */
+    private const val DAY_WINDOW = 14 * 3600L
     private const val PAGE_DELAY_MS = 200L
 
     private fun title(s: String): String = LibraryMerge.alnum(LibraryMerge.cleanTrack(s))
@@ -58,6 +61,16 @@ object HistoryMerge {
     private fun sameArtist(a: String, b: String): Boolean =
         a == b || (a.length >= 3 && b.length >= 3 && (a.contains(b) || b.contains(a))) || near(a, b)
 
+    /**
+     * Some files only say on which day a song was played (Apple Music "Daily Tracks", a CSV with dates and no
+     * times). Their plays end on the last seconds of an hour, which tells them apart here: they are matched
+     * with the same song of that day, not only within [TOLERANCE].
+     */
+    fun isDayOnly(ts: Long): Boolean = ts.mod(3600L) > 3590L
+
+    /** The time of the [n]th play (from 0) of one song on a day known without its time; [dayStart] is its midnight. */
+    fun dayOnlyTime(dayStart: Long, hour: Int, n: Int): Long = dayStart + (hour + n).mod(24) * 3600L + 3599L - (n / 24).coerceAtMost(8)
+
     /** The records of [extra] that are not already in [base], sorted by time. */
     fun fill(base: List<Scrobble>, extra: List<Scrobble>): List<Scrobble> {
         val sortedBase = base.sortedBy { it.ts }
@@ -71,13 +84,16 @@ object HistoryMerge {
         fun artistKey(s: String) = artistOf.getOrPut(s) { artist(s) }
         val used = BooleanArray(n)
         val out = ArrayList<Scrobble>()
-        for (r in extra.sortedBy { it.ts }) {
+        val vague = (0 until n).filter { isDayOnly(ts[it]) }
+        // Day-only plays go last: they take what the plays with a real time have left
+        for (r in extra.sortedWith(compareBy<Scrobble> { isDayOnly(it.ts) }.thenBy { it.ts })) {
+            val window = if (isDayOnly(r.ts)) DAY_WINDOW else TOLERANCE
             // First main record not older than the window
             var lo = 0
             var hi = n
             while (lo < hi) {
                 val m = (lo + hi) ushr 1
-                if (ts[m] < r.ts - TOLERANCE) lo = m + 1 else hi = m
+                if (ts[m] < r.ts - window) lo = m + 1 else hi = m
             }
             // Best free record in the window: exact names first, then the closest in time
             var hit = -1
@@ -91,13 +107,13 @@ object HistoryMerge {
                 }
                 i++
             }
-            if (hit < 0 && lo < n && ts[lo] <= r.ts + TOLERANCE) {
+            if (hit < 0 && lo < n && ts[lo] <= r.ts + window) {
                 val k = titleKey(r.track)
                 val a = artistKey(r.artist)
                 var bestExact = false
                 var best = Long.MAX_VALUE
                 i = lo
-                while (i < n && ts[i] <= r.ts + TOLERANCE) {
+                while (i < n && ts[i] <= r.ts + window) {
                     if (!used[i]) {
                         val bt = titleKey(sortedBase[i].track)
                         val ba = artistKey(sortedBase[i].artist)
@@ -114,8 +130,26 @@ object HistoryMerge {
                     i++
                 }
             }
+            // A play with a real time can be one the history only knows by its day
+            if (hit < 0 && window == TOLERANCE && vague.isNotEmpty()) {
+                var from = 0
+                var to = vague.size
+                while (from < to) {
+                    val m = (from + to) ushr 1
+                    if (ts[vague[m]] < r.ts - DAY_WINDOW) from = m + 1 else to = m
+                }
+                while (hit < 0 && from < vague.size && ts[vague[from]] <= r.ts + DAY_WINDOW) {
+                    val j = vague[from++]
+                    if (!used[j] && near(titleKey(sortedBase[j].track), titleKey(r.track)) &&
+                        sameArtist(artistKey(sortedBase[j].artist), artistKey(r.artist))
+                    ) {
+                        hit = j
+                    }
+                }
+            }
             if (hit >= 0) used[hit] = true else out.add(r)
         }
+        out.sortBy { it.ts }
         return out
     }
 

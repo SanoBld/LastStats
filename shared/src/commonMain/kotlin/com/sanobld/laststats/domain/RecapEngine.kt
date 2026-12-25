@@ -754,8 +754,8 @@ object RecapLoader {
             emptySet()
         }
         return withContext(Dispatchers.Default) {
-            val records = ScrobblesStore.recordsBetween(win.startSec, win.endSec)
-            val prev = ScrobblesStore.recordsBetween(win.prevStartSec, win.prevEndSec).size
+            val records = ScrobblesRepository.playsBetween(win.startSec, win.endSec)
+            val prev = ScrobblesRepository.playsBetween(win.prevStartSec, win.prevEndSec).size
             RecapEngine.localRecap(kind, records, prev, win, tz, known, L.weekdaysNarrow, L.weekAbbrev)
         }
     }

@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.recap
 
+import com.sanobld.laststats.data.repository.ScrobblesRepository
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -121,7 +122,7 @@ internal object RecapDetails {
     private suspend fun records(kind: RecapKind, tz: TimeZone): Pair<RecapWindow, List<Scrobble>>? {
         if (ScrobblesStore.getMeta() == null) return null
         val win = RecapEngine.window(kind, Clock.System.now().toEpochMilliseconds(), tz)
-        val recs = ScrobblesStore.recordsBetween(win.startSec, win.endSec)
+        val recs = ScrobblesRepository.playsBetween(win.startSec, win.endSec)
         return if (recs.isEmpty()) null else win to recs
     }
 
