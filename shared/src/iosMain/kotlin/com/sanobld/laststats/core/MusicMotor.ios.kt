@@ -23,9 +23,9 @@ private class IosMusicMotor : MusicMotor {
         g.impactOccurredWithIntensity((if (kind == HitKind.Sharp) strength * 0.7f else strength).toDouble())
         g.prepare()
     }
-
-    override fun stop() {}
 }
+
+actual fun deviceCanVibrate(): Boolean = true
 
 @Composable
 actual fun rememberMusicMotor(): MusicMotor = remember { IosMusicMotor() }

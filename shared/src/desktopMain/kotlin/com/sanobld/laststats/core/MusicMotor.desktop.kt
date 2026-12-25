@@ -5,8 +5,9 @@ import androidx.compose.runtime.remember
 
 private object NoMotor : MusicMotor {
     override fun hit(kind: HitKind, strength: Float) {}
-    override fun stop() {}
 }
+
+actual fun deviceCanVibrate(): Boolean = false
 
 @Composable
 actual fun rememberMusicMotor(): MusicMotor = remember { NoMotor }

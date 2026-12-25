@@ -679,8 +679,10 @@ class DetailModel(
                 } ?: return@launch
                 val catalog = catalogBpm ?: com.sanobld.laststats.data.remote.TrackTempo.bpm(previewDeezerId)
                 val refined = if (catalog != null) track.withCatalogTempo(catalog) else track
-                previewPulse = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { refined.withHaptics(mp3) }
+                // The button booms right away, the vibrations join once the sound is analysed
+                previewPulse = refined
                 if (bpm == 0 && refined.shownBpm > 0) bpm = refined.shownBpm
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { refined.withHaptics(mp3) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

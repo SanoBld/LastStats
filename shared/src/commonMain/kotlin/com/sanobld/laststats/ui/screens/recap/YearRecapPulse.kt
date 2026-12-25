@@ -1,5 +1,8 @@
 package com.sanobld.laststats.ui.screens.recap
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
@@ -25,7 +28,7 @@ internal class PulseTrack(
     val catalogBpm: Double = 0.0,
 ) {
     /** Vibrations made from the decoded sound (see [withHaptics]), null when they are not wanted. */
-    var haptics: com.sanobld.laststats.core.HapticScore? = null
+    var haptics: com.sanobld.laststats.core.HapticScore? by mutableStateOf(null)
         private set
 
     /**
@@ -33,6 +36,8 @@ internal class PulseTrack(
      * cannot be decoded). Call it last, off the main thread: they use the final tempo.
      */
     fun withHaptics(bytes: ByteArray): PulseTrack {
+        // Decoding the sound costs a moment of CPU: not when nobody will feel it
+        if (!com.sanobld.laststats.ui.components.musicHapticsWanted()) return this
         val pcm = com.sanobld.laststats.core.decodePreview(bytes)
         haptics = if (pcm != null) {
             com.sanobld.laststats.core.buildHapticScore(pcm, bpm, phase)

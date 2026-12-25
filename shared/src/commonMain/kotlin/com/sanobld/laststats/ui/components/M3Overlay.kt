@@ -20,6 +20,7 @@ import com.sanobld.laststats.system.NotificationRouter
 import com.sanobld.laststats.ui.theme.AppSnackbarHost
 import com.sanobld.laststats.ui.theme.showApp
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import com.sanobld.laststats.core.M3Haptic
 import com.sanobld.laststats.core.rememberHaptics
 
@@ -64,8 +65,10 @@ fun M3OverlayHost() {
     val uri = LocalUriHandler.current
     val clip = LocalClipboardManager.current
     val haptics = rememberHaptics()
+    val uiScope = rememberCoroutineScope()
     SideEffect {
-        M3Overlay.vibrate = haptics
+        // Messages can come from background work: the vibration goes through the UI thread
+        M3Overlay.vibrate = { type -> uiScope.launch { haptics(type) } }
         M3Overlay.uriHandler = uri
         M3Overlay.clipboard = clip
     }

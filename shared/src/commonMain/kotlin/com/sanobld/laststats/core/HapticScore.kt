@@ -22,6 +22,51 @@ class HapticHit(val time: Double, val strength: Float, val kind: HitKind)
 /** All the vibrations of one preview, ready to be played. */
 class HapticScore(val hits: List<HapticHit>)
 
+/**
+ * Where the playback is among the hits of a song. [due] gives the hit to play now (or null), [waitMs] how
+ * long to sleep before looking again: up to the next hit, so the app does not wake up for nothing.
+ */
+class HitCursor(private val hits: List<HapticHit>) {
+    private var next = 0
+    private var last = Double.NaN
+
+    /** Forget the position: call it when playback stops, so that it is found again. */
+    fun reset() {
+        last = Double.NaN
+    }
+
+    fun due(position: Double): HapticHit? {
+        // Start, loop or seek: find the next hit again
+        if (last.isNaN() || position < last - 0.1 || position > last + 0.5) {
+            next = hits.indexOfFirst { it.time >= position - 0.02 }.let { if (it < 0) hits.size else it }
+        }
+        last = position
+        var due: HapticHit? = null
+        while (next < hits.size && hits[next].time <= position + LEAD) {
+            val h = hits[next++]
+            // A hit the app is late for (a stall) is skipped, not played out of time
+            if (position - h.time < 0.09) due = h
+        }
+        return due
+    }
+
+    fun waitMs(position: Double): Long {
+        val h = hits.getOrNull(next) ?: return MAX_WAIT_MS
+        return ((h.time - LEAD - position) * 1000).toLong().coerceIn(4L, MAX_WAIT_MS)
+    }
+
+    private companion object {
+        /**
+         * Sent a little before the sound: a motor needs a few milliseconds to start, and a vibration
+         * that is late is noticed sooner than one that is early.
+         */
+        const val LEAD = 0.02
+
+        /** Short enough to notice a pause or a seek at once. */
+        const val MAX_WAIT_MS = 50L
+    }
+}
+
 /** Hops of analysis per second. */
 private const val HOPS = 100
 

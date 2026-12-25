@@ -103,13 +103,17 @@ internal val LocalYrService = staticCompositionLocalOf<com.sanobld.laststats.dat
 /** Index of the slide being built, given by the page around each slide. */
 internal val LocalYrIndex = staticCompositionLocalOf { -1 }
 
+/** Its own function so that a new song recomposes only this, not the whole story. */
+@Composable
+private fun YrMusicHaptics(preview: YrPreview?, enabled: Boolean) {
+    com.sanobld.laststats.ui.components.MusicHaptics(preview?.pulse?.haptics, { preview?.positionSec ?: -1.0 }, enabled)
+}
+
 @Composable
 internal fun rememberYrPulse(enabled: Boolean, preview: YrPreview? = null, haptics: Boolean = true): YrPulse {
     val p = remember { YrPulse() }
     // Vibrations made from the sound of the song (see MusicHaptics)
-    com.sanobld.laststats.ui.components.MusicHaptics(
-        preview?.pulse?.haptics, { preview?.positionSec ?: -1.0 }, enabled && haptics,
-    )
+    YrMusicHaptics(preview, enabled && haptics)
     LaunchedEffect(enabled, preview) {
         if (!enabled) return@LaunchedEffect
         val start = withFrameNanos { it }

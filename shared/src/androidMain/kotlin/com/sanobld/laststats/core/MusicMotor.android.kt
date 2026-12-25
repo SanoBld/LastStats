@@ -9,6 +9,7 @@ import android.os.VibratorManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.sanobld.laststats.AndroidPlatform
 
 /**
  * Vibrations that follow music. Good motors (Android 11+) get the haptic primitives with their
@@ -67,24 +68,21 @@ private class AndroidMusicMotor(private val vibrator: Vibrator?) : MusicMotor {
             }
         }
     }
-
-    override fun stop() {
-        runCatching { vibrator?.cancel() }
-    }
 }
+
+private fun vibratorOf(context: Context): Vibrator? = runCatching {
+    if (Build.VERSION.SDK_INT >= 31) {
+        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
+}.getOrNull()?.takeIf { it.hasVibrator() }
+
+actual fun deviceCanVibrate(): Boolean = vibratorOf(AndroidPlatform.app) != null
 
 @Composable
 actual fun rememberMusicMotor(): MusicMotor {
     val context = LocalContext.current
-    return remember(context) {
-        val vibrator: Vibrator? = runCatching {
-            if (Build.VERSION.SDK_INT >= 31) {
-                (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
-        }.getOrNull()?.takeIf { it.hasVibrator() }
-        AndroidMusicMotor(vibrator)
-    }
+    return remember(context) { AndroidMusicMotor(vibratorOf(context)) }
 }
