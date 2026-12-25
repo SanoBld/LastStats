@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-25T04:57:09Z",
+  "updated": "2026-12-25T10:41:41Z",
   "commits": [
+    {
+      "sha": "e7d157e57305b2a46000a3ff694137b2af47d864",
+      "message": "feat: améliorer les performances et la gestion de l'historique importé, optimiser le traitement des doublons et ajuster les animations en mode économie d'énergie",
+      "date": "2026-12-25T10:41:15Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/e7d157e57305b2a46000a3ff694137b2af47d864",
+      "tags": []
+    },
     {
       "sha": "d76d59dd0f11eeb865502aae800effdcbfd8dfb6",
       "message": "chore: remove outdated v5.1.0 section from CHANGELOG.md",
@@ -2711,17 +2720,6 @@
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/5444b2fbbcc33fb8342d8e363cccb0f3faad29db",
       "tags": []
-    },
-    {
-      "sha": "d7a75148fe06a1799d3302d15438d90de50e1b13",
-      "message": "feat: améliorer le flux d'onboarding et la gestion des apparences avec des options de forme d'image unifiées, corriger les erreurs de connexion et optimiser les notifications",
-      "date": "2026-10-15T19:37:31Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/d7a75148fe06a1799d3302d15438d90de50e1b13",
-      "tags": [
-        "v4.1.0"
-      ]
     }
   ]
 }
