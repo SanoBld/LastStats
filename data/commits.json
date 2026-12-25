@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-25T17:23:10Z",
+  "updated": "2026-12-25T17:51:08Z",
   "commits": [
+    {
+      "sha": "4d00cc436117585527c1dd5a501e628c7b8bc5d3",
+      "message": "feat: Add RecapAudioCache for managing song extracts and haptic feedback components\n\n- Implemented RecapAudioCache to store and manage song extracts for the year recap, ensuring efficient retrieval and storage.\n- Introduced MusicHaptics component to provide haptic feedback during music playback based on user settings.\n- Created platform-specific MusicMotor implementations for desktop and iOS to handle haptic feedback.\n- Added tests for HapticScore to ensure accurate haptic feedback generation based on audio input.\n- Included brand icons for various platforms in the web assets.",
+      "date": "2026-12-25T17:50:38Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/4d00cc436117585527c1dd5a501e628c7b8bc5d3",
+      "tags": []
+    },
     {
       "sha": "84b8eea5b53160460ade77a1c7ea999e52b0396d",
       "message": "Refactor data access in UI components to use ScrobblesRepository\n\n- Updated AchievementsPage to retrieve years and timestamps from ScrobblesRepository.\n- Modified ChartsViewModel to utilize ScrobblesRepository for year data and records.\n- Refactored InsightsCharts to fetch data from ScrobblesRepository instead of ScrobblesStore.\n- Changed TasteCompareSheet to use ScrobblesRepository for history data.\n- Updated DashPulse to access records through ScrobblesRepository.\n- Refactored DashboardExtras to use playsBetween method from ScrobblesRepository.\n- Modified DetailSheet to remember detail sources using updated logic.\n- Updated HistoryPage and HistoryViewModel to utilize ScrobblesRepository for records and stats.\n- Refactored RankingsPage and RankingsViewModel to access local years and records from ScrobblesRepository.\n- Updated RecapExtras to fetch records using ScrobblesRepository.\n- Modified AboutPage and ApiPage to include asset references for various services.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/c52370dcf11085ae846b25d4442d7a9d30f95576",
-      "tags": []
-    },
-    {
-      "sha": "560f32d3aef45326e480f4074f7da6d56eacf3a9",
-      "message": "feat: update website to show dynamic \"last updated\" date and improve web version messaging\n\n- Added a step in the GitHub Actions workflow to generate a JSON file with the last updated dates from git history.\n- Updated the legal page to display the last updated date dynamically.\n- Changed references from \"beta\" to \"preview\" in the web version messaging across multiple languages.\n- Updated README and CHANGELOG to reflect the new features and changes.\n- Modified translation files for various languages to align with the new preview terminology.",
-      "date": "2026-10-16T20:04:34Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/560f32d3aef45326e480f4074f7da6d56eacf3a9",
       "tags": []
     }
   ]
