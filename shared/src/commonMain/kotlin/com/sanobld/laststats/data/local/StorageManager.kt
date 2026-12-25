@@ -13,8 +13,9 @@ data class StorageStats(
     /** 0 is no limit, a negative value means the video cache is off. */
     val videoMaxBytes: Long,
     val apiMaxBytes: Long,
+    val recapBytes: Long = 0L,
 ) {
-    val totalBytes: Long get() = imageBytes + scrobbleBytes + apiBytes + videoBytes + friendsBytes
+    val totalBytes: Long get() = imageBytes + scrobbleBytes + apiBytes + videoBytes + friendsBytes + recapBytes
 
     /** 0.0 to 1.0 of the picture limit, 0 when there is no limit. */
     val usedFraction: Double
@@ -73,6 +74,7 @@ object StorageManager {
         maxBytes = maxBytes,
         videoMaxBytes = videoMaxBytes,
         apiMaxBytes = apiMaxBytes,
+        recapBytes = RecapAudioCache.totalBytes(),
     )
 
     /** Call after saving new pictures. Removes the least used ones when the limit is passed. */
@@ -88,6 +90,8 @@ object StorageManager {
         VideoDiskCache.clear()
     }
 
+    suspend fun clearRecapAudio() = RecapAudioCache.clear()
+
     suspend fun clearFriends() {
         friends?.clearAll()
     }
@@ -101,6 +105,7 @@ object StorageManager {
         clearApiData()
         clearVideos()
         clearFriends()
+        clearRecapAudio()
     }
 
     fun formatBytes(bytes: Long): String = fmtSize(bytes)

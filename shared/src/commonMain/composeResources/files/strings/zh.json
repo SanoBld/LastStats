@@ -1012,6 +1012,8 @@
     "tx_cache_img_limit_t": "照片缓存上限",
     "tx_cache_memory_section": "内存",
     "tx_cache_storage_section": "存储",
+    "tx_cache_recap_s": "{size} · 最后播放后保留 30 天",
+    "tx_cache_recap_t": "年度回顾的试听片段",
     "tx_cache_vid_disk_s": "{size} · 已保存的动态封面",
     "tx_cache_vid_disk_t": "已保存的动态封面",
     "tx_cache_vid_limit_s": "将动态封面保存在设备上，以便离线播放（Android）。",

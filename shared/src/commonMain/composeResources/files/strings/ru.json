@@ -1025,6 +1025,8 @@
     "tx_cache_img_limit_t": "Лимит кэша фото",
     "tx_cache_memory_section": "Память",
     "tx_cache_storage_section": "Хранилище",
+    "tx_cache_recap_s": "{size} · Хранятся 30 дней после последнего прослушивания",
+    "tx_cache_recap_t": "Отрывки из итогов года",
     "tx_cache_vid_disk_s": "{size} · Сохранённые анимированные обложки",
     "tx_cache_vid_disk_t": "Анимированные обложки на диске",
     "tx_cache_vid_limit_s": "Анимированные обложки, сохранённые на устройстве для просмотра офлайн (Android).",
