@@ -16,8 +16,6 @@ import androidx.compose.runtime.withFrameNanos
 import com.sanobld.laststats.core.M3Haptic
 import com.sanobld.laststats.core.rememberHaptics
 import com.sanobld.laststats.ui.screens.recap.PulseTrack
-import com.sanobld.laststats.ui.screens.recap.beatIndexAt
-import com.sanobld.laststats.ui.screens.recap.beatStrength
 import com.sanobld.laststats.ui.screens.recap.pulseAt
 import kotlinx.coroutines.launch
 import kotlin.math.exp
@@ -40,7 +38,7 @@ class BeatPulse internal constructor() {
 
 /**
  * Follows the beats of [pulse] at the play position given by [position] (seconds, -1 when it does not play).
- * When [haptics] is on, the phone vibrates on the clear beats. That also needs the "haptic feedback" setting
+ * When [haptics] is on, the phone vibrates with the sound (see [MusicHaptics]). That also needs the "haptic feedback" setting
  * and "Vibrations on the beat" (Settings › Appearance), and stops in battery saver.
  * Nothing runs while there is no [pulse], and the button stays still when motion is reduced.
  * Returns the [BeatPulse] and a function to call on a press of the button: a boom, and a vibration
@@ -57,36 +55,21 @@ internal fun rememberBeatPulse(pulse: PulseTrack?, position: () -> Double, hapti
     val eco by container.state.ecoModeActive.collectAsState()
     val still = com.sanobld.laststats.ui.theme.LocalReducedMotion.current
     val buzzOn = haptics && beatHaptics && !eco
-    LaunchedEffect(pulse, buzzOn, still) {
+    // The vibrations have their own clock, made from the sound itself (see MusicHaptics)
+    MusicHaptics(pulse?.haptics, position, buzzOn)
+    LaunchedEffect(pulse, still) {
         // Nothing to follow: no frame loop at all (it used to run on every frame while the page was open)
-        if (pulse == null || (still && !buzzOn)) {
+        if (pulse == null || still) {
             state.beat = 0f
             return@LaunchedEffect
         }
         var last = withFrameNanos { it }
-        var lastBeat = Int.MIN_VALUE
-        var lastBuzz = 0L
         while (true) {
             withFrameNanos { now ->
                 val dt = ((now - last) / 1_000_000_000f).coerceIn(0f, 0.1f)
                 last = now
-                val t = pulse
                 val p = pos()
-                var target = 0f
-                if (t != null && p >= 0.0) {
-                    target = pulseAt(t, p).first
-                    val bi = beatIndexAt(t, p)
-                    if (bi >= 0 && bi != lastBeat) {
-                        lastBeat = bi
-                        val st = beatStrength(t, bi)
-                        val minSt = if (t.catalogBpm > 0) 0.35f else 0.55f
-                        if (buzzOn && st > minSt && now - lastBuzz > 250_000_000L) {
-                            lastBuzz = now
-                            haptic(if (st > 0.85f) M3Haptic.Light else M3Haptic.Selection)
-                        }
-                    }
-                }
-                if (still) target = 0f
+                val target = if (p >= 0.0) pulseAt(pulse, p).first else 0f
                 state.beat = if (target > state.beat) target else state.beat + (target - state.beat) * (1f - exp(-dt / 0.1f))
             }
         }

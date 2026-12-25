@@ -30,6 +30,7 @@
   const decode = (bytes) => new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '');
   const result = (source, plays, short, unnamed, pods) => ({ source, plays, tooShort: short || 0, noArtist: unnamed || 0, podcasts: pods || 0 });
 
+<<<<<<< HEAD
   // ── Day-only plays ─────────────────────────────────────────────────────────
   // Some files only say on which day a song was played (Apple Music "Daily Tracks", a CSV with dates and no
   // times). Their plays end on the last seconds of an hour, which tells them apart (HistoryMerge.isDayOnly).
@@ -37,12 +38,18 @@
   // The time of the nth play (from 0) of one song on a day; dayStart is its midnight.
   const dayOnlyTime = (dayStart, hour, n) => dayStart + ((hour + n) % 24) * 3600 + 3599 - Math.min(8, Math.floor(n / 24));
 
+=======
+>>>>>>> origin/master
   // ── Dates ──────────────────────────────────────────────────────────────────
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   const utc = (y, mo, d, h, mi, s) => {
     if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+<<<<<<< HEAD
     if (h === undefined) return dayOnlyTime(Date.UTC(y, mo - 1, d) / 1000, 12, 0);
     return Math.floor(Date.UTC(y, mo - 1, d, +h, +(mi || 0), +(s || 0)) / 1000);
+=======
+    return Math.floor(Date.UTC(y, mo - 1, d, h === undefined ? 12 : +h, +(mi || 0), +(s || 0)) / 1000);
+>>>>>>> origin/master
   };
   // Unix seconds of the dates these files write. Without a time zone, the time is UTC.
   function parseDate(value) {
@@ -169,8 +176,11 @@
     const seconds = t.col('listening time', "temps d'écoute", "durée d'écoute", 'seconds played');
     const millis = t.col('ms_played', 'ms played', 'msplayed', 'play duration milliseconds');
     const plays = [];
+<<<<<<< HEAD
     // Plays of the same song on a day written without times: how many so far
     const sameDay = new Map();
+=======
+>>>>>>> origin/master
     let short = 0;
     for (const r of t.body) {
       const track = at(r, title), by = at(r, artist);
@@ -178,6 +188,7 @@
       const sec = num(at(r, seconds)), ms = num(at(r, millis));
       // -1 means "not written down", not "not listened to"
       if ((sec !== null && sec >= 0 && sec * 1000 < MIN_MS) || (ms !== null && ms >= 0 && ms < MIN_MS)) { short++; continue; }
+<<<<<<< HEAD
       let ts = parseDate(at(r, date));
       if (ts === null) continue;
       if (isDayOnly(ts) && !at(r, date).includes(':')) {
@@ -186,6 +197,10 @@
         sameDay.set(id, n + 1);
         ts = dayOnlyTime(ts - (ts % 86400), 12, n);
       }
+=======
+      const ts = parseDate(at(r, date));
+      if (ts === null) continue;
+>>>>>>> origin/master
       plays.push({ ts, track, artist: by, album: at(r, album) });
     }
     if (!plays.length && !short) return null;
@@ -214,10 +229,17 @@
             const iso = /^\d+$/.test(day) ? day.slice(0, 4) + '-' + day.slice(4, 6) + '-' + day.slice(6, 8) : day.slice(0, 10);
             const h = parseInt(at(r, hours).split(',')[0], 10);
             const hour = Number.isFinite(h) ? Math.min(23, Math.max(0, h)) : 12;
+<<<<<<< HEAD
             const midnight = parseDate(iso + ' 00:00');
             if (midnight === null) continue;
             // The plays of a day share one row: one time each so they all count
             for (let i = 0; i < Math.min(n, 200); i++) plays.push({ ts: dayOnlyTime(midnight, hour, i), track: label.slice(cut + 3).trim(), artist: label.slice(0, cut).trim(), album: '' });
+=======
+            const ts = parseDate(iso + ' ' + String(hour).padStart(2, '0') + ':00');
+            if (ts === null) continue;
+            // The plays of a day share one row: spread a few minutes apart so each one counts
+            for (let i = 0; i < Math.min(n, 200); i++) plays.push({ ts: ts + i * 200, track: label.slice(cut + 3).trim(), artist: label.slice(0, cut).trim(), album: '' });
+>>>>>>> origin/master
           }
           daily = result('am', plays, short, 0);
           return true;
@@ -384,8 +406,11 @@
     if (n.startsWith('.') || path.startsWith('__MACOSX')) return false;
     return /\.(zip|json|xlsx|csv)$/.test(n);
   };
+<<<<<<< HEAD
   // Two exports often have the same name (my_spotify_data.zip): size and date tell them apart.
   const fileId = (f) => f.name + '|' + f.size + '|' + f.lastModified;
+=======
+>>>>>>> origin/master
   // {source, plays (oldest first), tooShort, podcasts, noArtist, name}, or null when nothing in it is a history.
   async function readFile(f) {
     const parts = [];
@@ -433,7 +458,10 @@
     for (const x of out.plays) x.src = out.source;
     out.plays.sort((a, b) => a.ts - b.ts);
     out.name = f.name;
+<<<<<<< HEAD
     out.id = fileId(f);
+=======
+>>>>>>> origin/master
     return out;
   }
 
@@ -454,7 +482,10 @@
         for (const x of r.plays) x.src = r.source;
         r.plays.sort((a, b) => a.ts - b.ts);
         r.name = used.map((f) => f.name).join(', ');
+<<<<<<< HEAD
         r.id = used.map(fileId).join(',');
+=======
+>>>>>>> origin/master
         out.push(r);
       }
       if (out.length) rest = files.filter((f) => !used.includes(f));
@@ -467,5 +498,9 @@
     return { files: out, failed };
   }
 
+<<<<<<< HEAD
   window.BkImport = { SOURCES, readFiles, ZipUnsupported, parseDate, isDayOnly, dayOnlyTime, MIN_MS };
+=======
+  window.BkImport = { SOURCES, readFiles, ZipUnsupported, parseDate, MIN_MS };
+>>>>>>> origin/master
 })();

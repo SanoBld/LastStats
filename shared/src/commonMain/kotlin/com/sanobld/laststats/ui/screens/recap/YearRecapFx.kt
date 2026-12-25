@@ -103,17 +103,21 @@ internal val LocalYrService = staticCompositionLocalOf<com.sanobld.laststats.dat
 /** Index of the slide being built, given by the page around each slide. */
 internal val LocalYrIndex = staticCompositionLocalOf { -1 }
 
+/** Its own function so that a new song recomposes only this, not the whole story. */
+@Composable
+private fun YrMusicHaptics(preview: YrPreview?, enabled: Boolean) {
+    com.sanobld.laststats.ui.components.MusicHaptics(preview?.pulse?.haptics, { preview?.positionSec ?: -1.0 }, enabled)
+}
+
 @Composable
 internal fun rememberYrPulse(enabled: Boolean, preview: YrPreview? = null, haptics: Boolean = true): YrPulse {
     val p = remember { YrPulse() }
-    // Vibrations on the beats of the song (strong beats only), not at random
-    val haptic = com.sanobld.laststats.core.rememberHaptics()
-    LaunchedEffect(enabled, preview, haptics) {
+    // Vibrations made from the sound of the song (see MusicHaptics)
+    YrMusicHaptics(preview, enabled && haptics)
+    LaunchedEffect(enabled, preview) {
         if (!enabled) return@LaunchedEffect
         val start = withFrameNanos { it }
         var last = start
-        var lastBeat = Int.MIN_VALUE
-        var lastBuzzAt = 0f
         while (true) {
             withFrameNanos { now ->
                 val dt = ((now - last) / 1_000_000_000f).coerceIn(0f, 0.1f)
@@ -127,18 +131,6 @@ internal fun rememberYrPulse(enabled: Boolean, preview: YrPreview? = null, hapti
                     val (b, l) = pulseAt(track, pos)
                     tb = b
                     tl = l
-                    val bi = beatIndexAt(track, pos)
-                    if (bi >= 0 && bi != lastBeat) {
-                        lastBeat = bi
-                        // With the exact tempo of the catalogue (Deezer BPM) the beat grid is sure: softer
-                        // beats vibrate too, and the strongest ones a little harder
-                        val st = beatStrength(track, bi)
-                        val minSt = if (track.catalogBpm > 0) 0.35f else 0.55f
-                        if (haptics && st > minSt && p.time - lastBuzzAt > 0.25f) {
-                            lastBuzzAt = p.time
-                            haptic(if (st > 0.85f) com.sanobld.laststats.core.M3Haptic.Light else com.sanobld.laststats.core.M3Haptic.Selection)
-                        }
-                    }
                 } else if (pos >= 0.0) {
                     // Playing but no curve: a soft sway
                     tl = 0.32f + 0.1f * sin(p.time * 2.1f)

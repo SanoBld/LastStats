@@ -167,7 +167,7 @@ fun BackupPage(nav: NavController, part: String = "main") {
                 false
             }
             exporting = false
-            M3Overlay.toast(if (ok) L.backupFileSaved else L.backupFileSaveFailed)
+            M3Overlay.toast(if (ok) L.backupFileSaved else L.backupFileSaveFailed, if (ok) com.sanobld.laststats.core.M3Haptic.Success else com.sanobld.laststats.core.M3Haptic.Error)
         }
     }
 
@@ -214,11 +214,11 @@ fun BackupPage(nav: NavController, part: String = "main") {
                         scrobbleMode = mode,
                     )
                 }
-                M3Overlay.toast(if (result.success) L.importSuccess else L.importInvalidFormat)
+                M3Overlay.toast(if (result.success) L.importSuccess else L.importInvalidFormat, if (result.success) com.sanobld.laststats.core.M3Haptic.Success else com.sanobld.laststats.core.M3Haptic.Error)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Throwable) {
-                M3Overlay.toast(L.importInvalidFormat)
+                M3Overlay.toast(L.importInvalidFormat, com.sanobld.laststats.core.M3Haptic.Error)
             } finally {
                 importing = false
                 restoreAsk = null

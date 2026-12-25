@@ -203,7 +203,7 @@ fun ExpressiveSwitch(
             onCheckedChange?.let { onChange ->
                 { value ->
                     // On: a firm click; off: a lighter tick (as the Pixel settings do)
-                    haptic(if (value) M3Haptic.Light else M3Haptic.Selection)
+                    haptic(if (value) M3Haptic.ToggleOn else M3Haptic.ToggleOff)
                     onChange(value)
                 }
             },

@@ -2,6 +2,7 @@ package com.sanobld.laststats.ui.screens.settings
 
 // settings-search: devices
 
+import com.sanobld.laststats.core.M3Haptic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -542,6 +543,7 @@ private fun CodeField(value: String, onChange: (String) -> Unit, enabled: Boolea
 /** Types the code shown by "add a device" on the other device, and pairs both. */
 @Composable
 internal fun EnterCodeDialog(onDismiss: () -> Unit) {
+    val buzz = com.sanobld.laststats.core.rememberHaptics()
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -577,10 +579,11 @@ internal fun EnterCodeDialog(onDismiss: () -> Unit) {
                         val (r, dev) = DeviceLink.pairWithCode(code)
                         busy = false
                         if (r == DeviceLink.Result.Ok && dev != null) {
-                            M3Overlay.toast(tx("dev_paired_with", mapOf("name" to dev.name)))
+                            M3Overlay.toast(tx("dev_paired_with", mapOf("name" to dev.name)), com.sanobld.laststats.core.M3Haptic.Success)
                             onDismiss()
                         } else {
                             error = if (r == DeviceLink.Result.Unreachable || r == DeviceLink.Result.Refused) tx("dev_code_wrong") else tx("dev_refused")
+                            buzz(M3Haptic.Error)
                         }
                     }
                 },
@@ -727,6 +730,7 @@ fun DeviceLinkHost() {
  */
 @Composable
 fun SetupLinkDialog(onDismiss: () -> Unit, onSignedIn: () -> Unit) {
+    val buzz = com.sanobld.laststats.core.rememberHaptics()
     val scope = rememberCoroutineScope()
     val settings = AppContainer.instance.settings
     DisposableEffect(Unit) {
@@ -783,6 +787,7 @@ fun SetupLinkDialog(onDismiss: () -> Unit, onSignedIn: () -> Unit) {
             if (r != DeviceLink.Result.Ok || dev == null) {
                 busy = false
                 status = tx("dev_code_wrong")
+                buzz(M3Haptic.Error)
                 return@launch
             }
             transferAll(dev, dev.name)
