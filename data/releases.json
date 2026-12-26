@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T22:33:02Z",
+  "updated": "2026-12-26T04:55:17Z",
   "stars": 8,
   "releases": [
     {
@@ -109,7 +109,7 @@
         {
           "name": "LastStats-Setup.exe",
           "size": 116919846,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.1/LastStats-Setup.exe"
         },
         {
@@ -133,7 +133,7 @@
         {
           "name": "LastStats.ipa",
           "size": 27114216,
-          "download_count": 6,
+          "download_count": 10,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.1/LastStats.ipa"
         }
       ]
@@ -269,7 +269,7 @@
         {
           "name": "LastStats.ipa",
           "size": 26877800,
-          "download_count": 33,
+          "download_count": 37,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/LastStats.ipa"
         }
       ]
@@ -405,7 +405,7 @@
         {
           "name": "LastStats.ipa",
           "size": 28762302,
-          "download_count": 144,
+          "download_count": 145,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.ipa"
         }
       ]
@@ -541,7 +541,7 @@
         {
           "name": "LastStats.ipa",
           "size": 28726987,
-          "download_count": 22,
+          "download_count": 23,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.0/LastStats.ipa"
         }
       ]
@@ -593,7 +593,7 @@
         {
           "name": "LastStats-ios.ipa",
           "size": 25891187,
-          "download_count": 98,
+          "download_count": 102,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.5.2/LastStats-ios.ipa"
         },
         {
@@ -1357,7 +1357,7 @@
         {
           "name": "LastStats-ios.ipa",
           "size": 25473603,
-          "download_count": 157,
+          "download_count": 158,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v4.2.1/LastStats-ios.ipa"
         },
         {
