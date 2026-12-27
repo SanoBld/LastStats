@@ -1,31 +1,12 @@
-'use strict';
-
-self.addEventListener('install', () => {
-  self.skipWaiting();
-});
-
+// The old web version of LastStats installed a service worker that serves its pages from cache.
+// Browsers that still have it load this file, which empties those caches and removes itself.
+self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    (async () => {
-      try {
-        await self.registration.unregister();
-      } catch (e) {
-        console.warn('Failed to unregister the service worker:', e);
-      }
-
-      try {
-        const clients = await self.clients.matchAll({
-          type: 'window',
-        });
-        // Reload clients to ensure they are not using the old service worker.
-        clients.forEach((client) => {
-          if (client.url && 'navigate' in client) {
-            client.navigate(client.url);
-          }
-        });
-      } catch (e) {
-        console.warn('Failed to navigate some service worker clients:', e);
-      }
-    })()
-  );
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith('laststats-') || key.startsWith('flutter-')) await caches.delete(key);
+    }
+    await self.registration.unregister();
+    for (const page of await self.clients.matchAll({ type: 'window' })) page.navigate(page.url);
+  })());
 });
