@@ -12,7 +12,7 @@
   <a href="https://discord.gg/JjqmkQgZBs"><img src="https://img.shields.io/badge/Discord-Join-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
-LastStats is a free app that shows what you really listen to. It reads your Last.fm history and turns it into stats, rankings, recaps and animated artist pages. It is written in Kotlin with Compose Multiplatform and Material 3 Expressive: one code base for Android, Windows, macOS, Linux and iPhone.
+LastStats is a free app that shows what you really listen to. It reads your Last.fm and ListenBrainz history, plus the files exported from your music services, and turns it into stats, rankings, recaps and animated artist pages. It is written in Kotlin with Compose Multiplatform and Material 3 Expressive: one code base for Android, Windows, macOS, Linux and iPhone.
 
 🌐 [Website](https://sanobld.github.io/LastStats/) · 💬 [Discord](https://discord.gg/JjqmkQgZBs)
 
@@ -24,15 +24,19 @@ LastStats is a free app that shows what you really listen to. It reads your Last
 
 ## What you can do with it
 
-- **Dashboard:** now playing, recent tracks, friends activity and a calendar of your recent weeks.
-- **Artist, album and track pages:** your stats, global stats, tags, popular tracks, translated biographies, lyrics, animated posters and a 3D flip cover.
-- **Look back:** charts, multi-year heatmap, rankings, day-by-day history, and daily, weekly, monthly and yearly recaps you can share as images.
-- **Friends:** follow Last.fm friends and get a music compatibility score by artists, genres, tracks and albums. Profile cards can carry a QR code.
-- **Favorites:** love tracks, artists and albums, with folders and filters.
-- **Achievements:** a level system based on your real listening.
-- **Make it yours:** light, dark or AMOLED theme, your own accent color or dynamic color, 10 languages, notifications, home screen widgets, backups, a power saving mode and a lite mode for less powerful devices.
+- **Dashboard:** now playing, recent tracks, friends activity, an activity card and a calendar of your recent weeks.
+- **Your whole history:** connect Last.fm, ListenBrainz or both and merge them. Add your history from Spotify, Deezer, Apple Music, YouTube Music, Amazon Music or any CSV.
+- **Artist, album and track pages:** your stats, global stats, the songs you listened to, song credits, an artist "About" page with photos and biography, tags, animated covers and a 3D flip cover.
+- **Lyrics:** they follow the 30-second preview, word by word when the source provides it.
+- **Look back:** charts with "Me vs me" to compare two of your years, rankings, day-by-day history, daily, weekly and monthly recaps, and a full screen year in review (one year or all of them) you can share as images.
+- **Friends:** follow friends from both services and get a music compatibility score by artists, genres, tracks and albums. Profile cards can carry a QR code, and you can find people around you at a concert.
+- **Your devices:** link your phone and your computer over Wi-Fi to share your theme, settings, history or account.
+- **Favorites and achievements:** love tracks, artists and albums, sort them in folders, and level up from your real listening.
+- **Make it yours:** light, dark or AMOLED theme, your own accent color or dynamic color, 10 languages, notifications, home screen widgets, vibrations that follow the music, backups, a power saving mode and a lite mode.
 
-Everything comes from the Last.fm API (and ListenBrainz when you pick it as a source). Nothing is simulated.
+Your plays come from Last.fm, ListenBrainz and the files you import. Nothing is simulated.
+
+The [website](https://sanobld.github.io/LastStats/) can also back up your whole history to a file for the app, Excel, a web report or a PDF.
 
 ---
 
@@ -72,7 +76,7 @@ If Android blocks the install, allow "Install unknown apps" for the app you open
 
 ## Build from source
 
-You need JDK 17 or newer. Android also needs the Android SDK (API 37). iOS needs a Mac with Xcode and XcodeGen.
+You need JDK 17 or newer (the released desktop apps are built with JDK 21). Android also needs the Android SDK (API 37). iOS needs a Mac with Xcode and XcodeGen.
 
 ```powershell
 git clone https://github.com/SanoBld/LastStats.git
@@ -81,6 +85,8 @@ cd LastStats
 .\gradlew.bat :desktop:run                # desktop app on this computer
 .\gradlew.bat :desktop:createDistributable # portable desktop app for this OS
 ```
+
+On macOS and Linux, use `bash gradlew` instead of `.\gradlew.bat`.
 
 iPhone (on a Mac): `cd iosApp && xcodegen generate`, then open `iosApp.xcodeproj` in Xcode.
 
@@ -106,9 +112,21 @@ Run the tests with `./gradlew :shared:desktopTest` (or `:shared:testDebugUnitTes
 
 ---
 
+## Star history
+
+<a href="https://www.star-history.com/?repos=SanoBld%2FLastStats&type=date&legend=bottom-right">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=SanoBld/LastStats&type=date&theme=dark&legend=bottom-right&sealed_token=HPdAtBd_SqXDFn9kceQbK4v2Y9TWhOHofoeJdVEg6ySsn4d6BIVPGnnzOdJTzakACyiXmSuvx3pcxDxFhKAQGRJeNwTOvQCCgtJAiBLI0lwOV-hvdNK7mjYRc6PNgeRUWuYssia0e3HcQzx2HzpQuk-OL413b31tu3EgDg2cSVzauc-Lnf76K_FS3vQi" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=SanoBld/LastStats&type=date&legend=bottom-right&sealed_token=HPdAtBd_SqXDFn9kceQbK4v2Y9TWhOHofoeJdVEg6ySsn4d6BIVPGnnzOdJTzakACyiXmSuvx3pcxDxFhKAQGRJeNwTOvQCCgtJAiBLI0lwOV-hvdNK7mjYRc6PNgeRUWuYssia0e3HcQzx2HzpQuk-OL413b31tu3EgDg2cSVzauc-Lnf76K_FS3vQi" />
+    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=SanoBld/LastStats&type=date&legend=bottom-right&sealed_token=HPdAtBd_SqXDFn9kceQbK4v2Y9TWhOHofoeJdVEg6ySsn4d6BIVPGnnzOdJTzakACyiXmSuvx3pcxDxFhKAQGRJeNwTOvQCCgtJAiBLI0lwOV-hvdNK7mjYRc6PNgeRUWuYssia0e3HcQzx2HzpQuk-OL413b31tu3EgDg2cSVzauc-Lnf76K_FS3vQi" />
+  </picture>
+</a>
+
+---
+
 ## Legal
 
-**Independent project.** LastStats is not affiliated with or endorsed by Last.fm, Spotify, YouTube, Apple, Deezer, TheAudioDB, MusicBrainz, Wikipedia or GitHub. Their names and logos belong to their owners.
+**Independent project.** LastStats is not affiliated with or endorsed by Last.fm, Spotify, YouTube, Apple, Deezer, Amazon, Shazam, TheAudioDB, MusicBrainz, Wikipedia or GitHub. Their names and logos belong to their owners.
 
 **Your data.** Everything stays on your device, and we keep no copy. The camera is only used to scan QR codes.
 

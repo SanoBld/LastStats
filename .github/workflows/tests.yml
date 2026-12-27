@@ -1,0 +1,35 @@
+# Runs the unit tests of the shared code on every push and pull request that touches it.
+name: Tests
+
+on:
+  push:
+    branches: [ master ]
+    paths: [ 'shared/**', 'gradle/**', '*.kts', 'gradle.properties', '.github/workflows/tests.yml' ]
+  pull_request:
+    paths: [ 'shared/**', 'gradle/**', '*.kts', 'gradle.properties', '.github/workflows/tests.yml' ]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.2'
+
+      - run: gradle :shared:desktopTest --no-daemon

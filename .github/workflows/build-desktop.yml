@@ -4,6 +4,8 @@ name: Build Desktop
 # Builds Windows, Linux and macOS (Intel and Apple silicon) with Compose Desktop.
 # Each platform is built on a runner of its own CPU type (the app bundles a JRE).
 # File names are what the in-app updater looks for, so don't rename them.
+# ARM runners have no preinstalled Temurin: they use Zulu, so a build never depends
+# on api.adoptium.net being online.
 on:
   workflow_call:
     inputs:
@@ -28,14 +30,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: x64,   runner: windows-latest,   suffix: '' }
-          - { arch: arm64, runner: windows-11-arm,   suffix: '-arm64' }
+          - { arch: x64,   runner: windows-latest,   suffix: '',       jdk: temurin }
+          - { arch: arm64, runner: windows-11-arm,   suffix: '-arm64', jdk: zulu }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
+          distribution: ${{ matrix.jdk }}
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@v4
@@ -99,14 +101,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: x64,   runner: ubuntu-latest,    suffix: '',       appimage: x86_64 }
-          - { arch: arm64, runner: ubuntu-24.04-arm, suffix: '-arm64', appimage: aarch64 }
+          - { arch: x64,   runner: ubuntu-latest,    suffix: '',       appimage: x86_64,  jdk: temurin }
+          - { arch: arm64, runner: ubuntu-24.04-arm, suffix: '-arm64', appimage: aarch64, jdk: zulu }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
+          distribution: ${{ matrix.jdk }}
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@v4

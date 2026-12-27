@@ -78,15 +78,6 @@
         ":app:lintDebug"
       ],
       "problemMatcher": []
-    },
-    {
-      "label": "Generate string tables",
-      "type": "shell",
-      "command": "python",
-      "args": [
-        "tools/gen_strings.py"
-      ],
-      "problemMatcher": []
     }
   ]
 }

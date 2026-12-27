@@ -335,7 +335,6 @@ object ImageService {
 
     // ── YouTube Music ────────────────────────────────────────────────────────
 
-    private const val YTM_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
     private val ytmFilters = mapOf(
         "artist" to "EgWKAQIgAWoKEAMQBBAJEAoQBQ%3D%3D",
         "album" to "EgWKAQIYAWoKEAMQBBAJEAoQBQ%3D%3D",
@@ -353,7 +352,7 @@ object ImageService {
             put("params", ytmFilters[type] ?: "")
         }
         val res = ApiHttp.postJson(
-            ApiHttp.url("music.youtube.com", "/youtubei/v1/search", mapOf("key" to YTM_KEY)),
+            ApiHttp.url("music.youtube.com", "/youtubei/v1/search"),
             body.toString(),
             headers = mapOf(
                 "Origin" to "https://music.youtube.com",

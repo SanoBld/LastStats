@@ -13,9 +13,10 @@ class ScrobblesRepositoryTest {
 
     @Test
     fun dedupeKeepsFirstAndSorts() {
-        val out = ScrobblesRepository.dedupeSorted(listOf(s(30, "x"), s(10), s(30, "y"), s(20)))
-        assertEquals(listOf(10L, 20L, 30L), out.map { it.ts })
-        assertEquals("x", out.last().track)
+        val out = ScrobblesRepository.dedupeSorted(listOf(s(30, "x"), s(10), s(30, "x"), s(30, "y"), s(20)))
+        // Same time, track and artist = one play; two tracks at the same second are both kept.
+        assertEquals(listOf(10L, 20L, 30L, 30L), out.map { it.ts })
+        assertEquals(listOf("x", "y"), out.takeLast(2).map { it.track })
     }
 
     @Test
