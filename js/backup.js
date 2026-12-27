@@ -660,7 +660,7 @@
         siteKeys = Array.isArray(j.lastfm) ? j.lastfm.filter(Boolean) : [];
       } catch (e) { siteKeys = []; }
     }
-    return siteKeys.length ? siteKeys[Math.floor(Math.random() * siteKeys.length)] : '';
+    return siteKeys.length ? siteKeys[Math.floor(Date.now() / 1000) % siteKeys.length] : '';
   }
 
   // ── Progress: the app's wavy line, and the percentage in the tab title ──

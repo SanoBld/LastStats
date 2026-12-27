@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-27T23:17:10Z",
+  "updated": "2026-12-27T23:49:55Z",
   "commits": [
+    {
+      "sha": "7b380c02c239838654d4be571d0e7afbc98df6c5",
+      "message": "feat: Ajouter des permissions de lecture pour les workflows et améliorer la gestion des scripts",
+      "date": "2026-12-27T23:49:22Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/7b380c02c239838654d4be571d0e7afbc98df6c5",
+      "tags": []
+    },
     {
       "sha": "e5cf94a5cca1b80b1c2487e6fec0ea1e32df808b",
       "message": "fix: Clarifier les commentaires sur Bouncy Castle et ajouter des instructions pour les modules",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/3ff04b975e76cf555b30e202cf06a4a75893f8cd",
-      "tags": []
-    },
-    {
-      "sha": "b138fd613bd2fa96e5e90f1a8fcf06e515dfe032",
-      "message": "feat: améliorer la sélection de langue pour la traduction des nouvelles avec retour haptique",
-      "date": "2026-10-17T09:51:47Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/b138fd613bd2fa96e5e90f1a8fcf06e515dfe032",
       "tags": []
     }
   ]
