@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-27T23:02:32Z",
+  "updated": "2026-12-27T23:16:36Z",
   "commits": [
+    {
+      "sha": "e5cf94a5cca1b80b1c2487e6fec0ea1e32df808b",
+      "message": "fix: Clarifier les commentaires sur Bouncy Castle et ajouter des instructions pour les modules",
+      "date": "2026-12-27T23:16:06Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/e5cf94a5cca1b80b1c2487e6fec0ea1e32df808b",
+      "tags": []
+    },
     {
       "sha": "3d8392e23cb7e6a52669ea576cf28fb8a9c569cd",
       "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/b138fd613bd2fa96e5e90f1a8fcf06e515dfe032",
-      "tags": []
-    },
-    {
-      "sha": "a4da275330854e3529e27d0bee0dfe7af7ee3c95",
-      "message": "feat: ajouter la sélection de langue pour la traduction des nouvelles via un appui long sur le bouton de traduction",
-      "date": "2026-10-17T09:32:16Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/a4da275330854e3529e27d0bee0dfe7af7ee3c95",
       "tags": []
     }
   ]
