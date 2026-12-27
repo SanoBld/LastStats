@@ -12,7 +12,7 @@
   const scriptTag = document.currentScript;
   if (!status || !body || !scriptTag) return;
 
-  const repo = scriptTag.getAttribute('data-repo');
+  const repo = encodeURI(scriptTag.getAttribute('data-repo') || '');
   if (!repo) return;
 
   function t(key, fallback) {
@@ -43,7 +43,8 @@
   // Screenshots get the click-to-zoom lightbox; small badges/logo don't.
   function wireLightbox(root) {
     root.querySelectorAll('img').forEach((img) => {
-      if (img.src.includes('shields.io') || img.src.includes('app_logo')) return;
+      const host = new URL(img.src, location.href).hostname;
+      if (host === 'shields.io' || host.endsWith('.shields.io') || img.src.includes('app_logo')) return;
       if (img.closest('a')) return; // already a link (e.g. Discord badge) — don't double-bind
       const wrap = document.createElement('div');
       wrap.className = 'lightbox-trigger';

@@ -25,6 +25,10 @@ concurrency:
   group: build-all-${{ github.ref }}
   cancel-in-progress: true
 
+# The builds only read the code; nothing here writes to the repository.
+permissions:
+  contents: read
+
 jobs:
   # Skips automated commits that contain "[skip ci]" in their message
   # (e.g. release.yml's version-bump commit).
