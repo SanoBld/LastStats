@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-28T15:46:17Z",
+  "updated": "2026-12-28T23:31:25Z",
   "commits": [
+    {
+      "sha": "441dcb27f8ade17b48f3cb8d2f316375a29ed672",
+      "message": "feat: Ajouter la prise en charge des logos d'artistes et des options de configuration associées",
+      "date": "2026-12-28T23:30:57Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/441dcb27f8ade17b48f3cb8d2f316375a29ed672",
+      "tags": []
+    },
     {
       "sha": "7b380c02c239838654d4be571d0e7afbc98df6c5",
       "message": "feat: Ajouter des permissions de lecture pour les workflows et améliorer la gestion des scripts",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/29639be619914b9161c9e7f3c963ad7c734b99ac",
-      "tags": []
-    },
-    {
-      "sha": "3ff04b975e76cf555b30e202cf06a4a75893f8cd",
-      "message": "feat: ajouter la prise en charge de YouTube pour la couverture animée sur le tableau de bord et améliorer la gestion des requêtes Spotify",
-      "date": "2026-10-17T10:14:15Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/3ff04b975e76cf555b30e202cf06a4a75893f8cd",
       "tags": []
     }
   ]
