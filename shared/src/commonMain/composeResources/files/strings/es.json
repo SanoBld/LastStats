@@ -1410,6 +1410,8 @@
     "tx_set_mblur_s": "Desenfoque suave en las transiciones de página y apariciones",
     "tx_set_mblur_t": "Desenfoque de movimiento",
     "tx_set_motion_s": "Reproduce la portada animada en vídeo cuando existe para la canción.",
+    "tx_set_artlogo_t": "Logos de artistas",
+    "tx_set_artlogo_s": "Los artistas con logo propio lo muestran en lugar de su nombre (Apple Music)",
     "tx_set_motion_t": "Portadas en vídeo",
     "tx_shape_circle": "Círculo",
     "tx_shape_covers": "Portadas, artistas y álbumes",

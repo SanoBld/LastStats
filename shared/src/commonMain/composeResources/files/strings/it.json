@@ -1410,6 +1410,8 @@
     "tx_set_mblur_s": "Sfocatura leggera durante le transizioni di pagina e le comparse",
     "tx_set_mblur_t": "Sfocatura di movimento",
     "tx_set_motion_s": "Riproduce la copertina animata in video quando esiste per il brano.",
+    "tx_set_artlogo_t": "Loghi degli artisti",
+    "tx_set_artlogo_s": "Gli artisti con un proprio logo lo mostrano al posto del nome (Apple Music)",
     "tx_set_motion_t": "Copertine video",
     "tx_shape_circle": "Cerchio",
     "tx_shape_covers": "Copertine, artisti e album",

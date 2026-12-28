@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.MusicVideo
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.CallSplit
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.Icon
@@ -101,6 +102,7 @@ internal fun AppearanceCoverSections() {
     val albums by settings.collectAsState(Prefs.motionAlbums)
     val artists by settings.collectAsState(Prefs.motionArtists)
     val ytDash by settings.collectAsState(Prefs.motionYtDash)
+    val artistLogos by settings.collectAsState(Prefs.artistLogos)
     val merge by settings.collectAsState(Prefs.mergeVersions)
     val split by settings.collectAsState(Prefs.splitCollabs)
     val shape by settings.collectAsState(Prefs.imageShape)
@@ -218,6 +220,13 @@ internal fun AppearanceCoverSections() {
                     }
                 }
             }
+        }
+        row {
+            SettingSwitchRow(
+                Icons.Rounded.Title, tx("set_artlogo_t"), artistLogos,
+                { settings.put(Prefs.artistLogos, it) },
+                subtitle = tx("set_artlogo_s"),
+            )
         }
         row {
             SettingSwitchRow(

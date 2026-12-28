@@ -30,6 +30,18 @@
 -->
 
 
+## v5.2.0
+
+### Highlights
+- Artist pages show the artist's own logo in place of their name, when they have one.
+
+### Improvements
+- Black or white logos follow the theme, so they stay readable on dark and light pages.
+- New switch in Appearance to turn artist logos off.
+
+### Fixes
+- Animated covers from Apple Music are found more reliably.
+
 ## v5.1.1
 
 ### Highlights

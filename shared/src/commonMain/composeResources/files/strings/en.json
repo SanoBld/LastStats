@@ -1410,6 +1410,8 @@
     "tx_set_mblur_s": "Soft blur during page transitions and reveals",
     "tx_set_mblur_t": "Motion blur",
     "tx_set_motion_s": "Plays the animated video cover when one exists for the track.",
+    "tx_set_artlogo_t": "Artist logos",
+    "tx_set_artlogo_s": "Artists with a logo of their own show it in place of their name (Apple Music)",
     "tx_set_motion_t": "Video covers",
     "tx_shape_circle": "Circle",
     "tx_shape_covers": "Covers, artists and albums",

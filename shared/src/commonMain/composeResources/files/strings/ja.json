@@ -1397,6 +1397,8 @@
     "tx_set_mblur_s": "ページ遷移や表示時のやわらかなぼかし",
     "tx_set_mblur_t": "モーションブラー",
     "tx_set_motion_s": "曲にアニメーション動画のジャケットがある場合は再生します。",
+    "tx_set_artlogo_t": "アーティストロゴ",
+    "tx_set_artlogo_s": "独自のロゴがあるアーティストは名前の代わりにロゴを表示します（Apple Music）",
     "tx_set_motion_t": "ビデオカバー",
     "tx_shape_circle": "円形",
     "tx_shape_covers": "ジャケット、アーティスト、アルバム",

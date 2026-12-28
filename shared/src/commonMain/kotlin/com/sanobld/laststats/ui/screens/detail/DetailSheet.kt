@@ -289,13 +289,24 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
                     } else Modifier,
                 ),
             )
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Box(Modifier.clip(RoundedCornerShape(20.dp)).background(s.primary).padding(horizontal = 10.dp, vertical = 3.dp)) {
-                    Text(typeLabel(type), color = s.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+            // An artist with a logo of their own: it takes the place of the label and the name bubble.
+            val logoUrl by androidx.compose.runtime.produceState("", type, name) {
+                value = if (type == "artists") com.sanobld.laststats.data.remote.ArtistLogoService.find(name) else ""
+            }
+            val logo = (rememberNetImage(logoUrl, 1000) as? NetImageState.Ready)?.bitmap
+            com.sanobld.laststats.ui.theme.M3Switcher(logo) { shownLogo ->
+                if (shownLogo != null) {
+                    ArtistLogo(shownLogo, name, Modifier.padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 4.dp))
+                } else {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(s.primary).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                            Text(typeLabel(type), color = s.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        TitleBubble(name, if (type != "artists") artist else "")
+                        Spacer(Modifier.height(4.dp))
+                    }
                 }
-                Spacer(Modifier.height(14.dp))
-                TitleBubble(name, if (type != "artists") artist else "")
-                Spacer(Modifier.height(4.dp))
             }
             // Soft blend from the picture into the body, then a solid body: the cards
             // never sit see-through on top of the picture or the video.

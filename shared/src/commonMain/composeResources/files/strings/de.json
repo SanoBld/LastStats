@@ -1410,6 +1410,8 @@
     "tx_set_mblur_s": "Weiche Unschärfe bei Seitenübergängen und Einblendungen",
     "tx_set_mblur_t": "Bewegungsunschärfe",
     "tx_set_motion_s": "Spielt das animierte Video-Cover ab, sofern es für den Titel vorhanden ist.",
+    "tx_set_artlogo_t": "Künstlerlogos",
+    "tx_set_artlogo_s": "Künstler mit eigenem Logo zeigen es anstelle ihres Namens (Apple Music)",
     "tx_set_motion_t": "Video-Cover",
     "tx_shape_circle": "Kreis",
     "tx_shape_covers": "Cover, Künstler und Alben",

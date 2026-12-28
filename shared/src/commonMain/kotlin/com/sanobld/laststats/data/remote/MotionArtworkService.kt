@@ -23,6 +23,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 /** Settings of the animated covers, read once per request. */
 data class MotionPrefs(
@@ -326,7 +328,7 @@ object MotionArtworkService {
     }
 
     /** Public token of the Apple Music web player, found in its scripts. */
-    private suspend fun getToken(): String? {
+    internal suspend fun getToken(): String? {
         token?.let { return it }
         val home = ApiHttp.get("https://music.apple.com/us/browse", mapOf("User-Agent" to UA), timeoutMs = TIMEOUT_MS)
         if (home.status != 200) return null
@@ -336,10 +338,10 @@ object MotionArtworkService {
             try {
                 val js = ApiHttp.get("https://music.apple.com$path", mapOf("User-Agent" to UA), timeoutMs = 15_000)
                 if (js.status != 200) continue
-                val t = Regex("eyJh[\\w-]+\\.[\\w-]+\\.[\\w-]+").find(js.text)
+                val t = webPlayerToken(js.text)
                 if (t != null) {
-                    token = t.value
-                    return t.value
+                    token = t
+                    return t
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -347,6 +349,26 @@ object MotionArtworkService {
             }
         }
         return null
+    }
+
+    /**
+     * The script holds several tokens: the web player's one is signed for "AMPWebPlay" and not
+     * about to expire. Adapted from Metrolist (AnimatedArtworkService.kt), GPL-3.0.
+     */
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun webPlayerToken(js: String): String? {
+        val now = nowMillis() / 1000
+        return Regex("eyJ[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+").findAll(js).mapNotNull { m ->
+            val payload = try {
+                val part = m.value.split('.')[1]
+                val padded = part.padEnd((part.length + 3) / 4 * 4, '=')
+                parseJson(Base64.UrlSafe.decode(padded).decodeToString()).asObject()
+            } catch (_: Exception) {
+                null
+            } ?: return@mapNotNull null
+            val expires = payload["exp"].text().toLongOrNull() ?: return@mapNotNull null
+            if (payload["iss"].text() == "AMPWebPlay" && expires > now + 300) m.value to expires else null
+        }.maxByOrNull { it.second }?.first
     }
 
     /** [kind]: "songs", "albums" or "artists". Returns the first video found under [keys]. */
