@@ -27,7 +27,10 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
 
-/** The logo an artist writes their name with, as Apple Music shows it: a transparent picture. */
+/**
+ * The logo a name is written with: a transparent picture. Artists: Apple Music. Albums and tracks
+ * have none there, the few that exist (mostly famous ones) are on Wikidata / Wikimedia Commons.
+ */
 object ArtistLogoService {
     private const val MAX_WIDTH = 1000L
 
@@ -56,22 +59,31 @@ object ArtistLogoService {
 
     private fun enabled() = AppContainer.instance.settings.get(Prefs.artistLogos)
 
-    private fun keyOf(artist: String) = artist.trim().lowercase()
+    /** [type] is "artists", "albums" or "tracks"; [artist] is only read for albums and tracks. */
+    private fun keyOf(type: String, name: String, artist: String): String {
+        val n = name.trim().lowercase()
+        return if (type == "artists") n else "$type|${artist.trim().lowercase()}|$n"
+    }
+
+    private fun askable(type: String, name: String, artist: String) =
+        name.isNotBlank() && (type == "artists" || artist.isNotBlank()) && enabled()
 
     /** What is already known, without waiting: the address, "" for no logo, null if never asked. */
-    fun known(artist: String): String? =
-        if (artist.isBlank() || !enabled()) "" else saved.value[keyOf(artist)]?.u
+    fun known(type: String, name: String, artist: String): String? =
+        if (!askable(type, name, artist)) "" else saved.value[keyOf(type, name, artist)]?.u
 
-    /** Address of the logo, or "" when the artist has none, the setting is off or the lookup failed. */
-    suspend fun find(artist: String): String {
-        if (artist.isBlank() || !enabled()) return ""
-        val old = saved.value[keyOf(artist)]
-        val days = if (old?.u.isNullOrEmpty()) MISSING_DAYS else FOUND_DAYS
+    /** Address of the logo, or "" when there is none, the setting is off or the lookup failed. */
+    suspend fun find(type: String, name: String, artist: String): String {
+        if (!askable(type, name, artist)) return ""
+        val key = keyOf(type, name, artist)
+        val old = saved.value[key]
+        // A missing album logo rarely appears later: it is asked again much less often.
+        val days = if (!old?.u.isNullOrEmpty() || type != "artists") FOUND_DAYS else MISSING_DAYS
         if (old != null && nowMillis() - old.t < days * 86_400_000L) return old.u
         return try {
-            val url = lookUp(artist)
+            val url = if (type == "artists") lookUp(name) else lookUpTitle(type, name, artist)
             if (url == null) return old?.u ?: ""
-            save(keyOf(artist), Saved(url, nowMillis()))
+            save(key, Saved(url, nowMillis()))
             url
         } catch (e: CancellationException) {
             throw e
@@ -122,6 +134,47 @@ object ArtistLogoService {
         val h = maxOf(1L, height * w / width)
         val url = template.replace("{w}", "$w").replace("{h}", "$h").replace("{c}", "bb").replace("{f}", "png")
         return url.substringBeforeLast('.') + ".png"
+    }
+
+    /** Wikidata's kinds for a song: single, song, musical work. Anything else with a performer is a release. */
+    private val songKinds = setOf("Q134556", "Q7366", "Q105543609")
+
+    private val edition = Regex("\\s*[(\\[][^)\\]]*[)\\]]|\\s+-\\s+.*$")
+    private val guests = Regex("\\s*,\\s*|\\s+(&|feat\\.?|ft\\.?|x)\\s+", RegexOption.IGNORE_CASE)
+
+    /** Same contract as [lookUp]. Only the exact title by that performer counts. */
+    private suspend fun lookUpTitle(type: String, name: String, artist: String): String? {
+        // "Album (Deluxe)" and "Song - Remastered" are searched as "Album" and "Song".
+        val title = edition.replace(name, "").replace("\\", "").replace("\"", "").trim().ifEmpty { return "" }
+        val query = """SELECT ?label ?performer ?kind ?logo WHERE {
+  SERVICE wikibase:mwapi {
+    bd:serviceParam wikibase:endpoint "www.wikidata.org"; wikibase:api "EntitySearch"; wikibase:limit "50";
+      mwapi:search "$title"; mwapi:language "en".
+    ?item wikibase:apiOutputItem mwapi:item.
+  }
+  ?item wdt:P154 ?logo; wdt:P175 ?p; wdt:P31 ?kind; rdfs:label ?label. ?p rdfs:label ?performer.
+  FILTER(LANG(?label) IN ("en", "mul", "fr") && LANG(?performer) IN ("en", "mul", "fr"))
+}"""
+        val res = ApiHttp.get(
+            ApiHttp.url("query.wikidata.org", "/sparql", mapOf("query" to query, "format" to "json")),
+            timeoutMs = 8_000,
+        )
+        if (res.status != 200) return null
+        val rows = parseJson(res.text).asObject()?.get("results").asObject()?.get("bindings").asArray() ?: return null
+        fun JsonObject.value(key: String) = this[key].asObject()?.get("value").text()
+        val titles = setOf(plain(name), plain(title))
+        val artists = setOf(plain(artist), plain(artist.split(guests).first()))
+        val logo = rows.mapNotNull { it.asObject() }
+            .filter { row ->
+                plain(row.value("label")) in titles && plain(row.value("performer")) in artists &&
+                    (row.value("kind").substringAfterLast('/') in songKinds) == (type == "tracks")
+            }
+            .map { it.value("logo") }
+            // A JPEG has no transparent background: it would show as a box.
+            .filterNot { it.endsWith(".jpg", true) || it.endsWith(".jpeg", true) }
+            .minOrNull() ?: return ""
+        // 960 is one of the widths Wikimedia serves to everyone.
+        return logo.replaceFirst("http://", "https://") + "?width=960"
     }
 
     private const val FROM = "àáâãäåçèéêëìíîïñòóôõöùúûüýÿ"

@@ -281,8 +281,11 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
         )
         Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            // An artist with a logo of their own: it takes the place of the label and the name bubble.
+            val logo = rememberLogo(type, name, if (type == "artists") "" else artist)
             Spacer(
-                Modifier.fillMaxWidth().height(imgH + 66.dp).then(
+                // A logo is taller than the bubble: it starts higher, so it stands on the picture.
+                Modifier.fillMaxWidth().height(imgH + if (logo == LogoState.None) 66.dp else 24.dp).then(
                     if (hasImage) {
                         Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                             nav.push("viewer:$type:$name:$artist") { com.sanobld.laststats.ui.theme.ArtworkThemed(image) { DetailViewerPage(model, image, it) } }
@@ -290,13 +293,12 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
                     } else Modifier,
                 ),
             )
-            // An artist with a logo of their own: it takes the place of the label and the name bubble.
-            val logo = rememberArtistLogo(if (type == "artists") name else "")
             com.sanobld.laststats.ui.theme.M3Switcher(logo) { shown ->
                 when (shown) {
-                    is LogoState.Ready -> ArtistLogo(shown.bitmap, name, Modifier.padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 4.dp))
+                    // The logo alone: the artist of an album or a track is written further down the page.
+                    is LogoState.Ready -> ArtistLogo(shown.bitmap, name, Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 4.dp))
                     // Still looking: the place stays empty rather than showing a name that would change.
-                    LogoState.Pending -> Spacer(Modifier.fillMaxWidth().height(92.dp))
+                    LogoState.Pending -> Spacer(Modifier.fillMaxWidth().height(134.dp))
                     LogoState.None -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                         Box(Modifier.clip(RoundedCornerShape(20.dp)).background(s.primary).padding(horizontal = 10.dp, vertical = 3.dp)) {
                             Text(typeLabel(type), color = s.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
@@ -433,7 +435,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
     val edge = if (dark) androidx.compose.ui.graphics.lerp(s.surface, Color.Black, 0.6f) else s.surface
     val playing = model.previewPlaying
     // Read before the card is turned, so its back is ready.
-    val cardLogo = rememberArtistLogo(if (model.type == "artists") model.name else "")
+    val cardLogo = rememberLogo(model.type, model.name, model.artist)
     val canPlay = model.type == "tracks" && (model.previewUrl != null || model.previewLoading)
     BoxWithConstraints(Modifier.fillMaxSize().background(edge)) {
         val w = (maxWidth * 0.8f).coerceAtMost(340.dp)
@@ -517,11 +519,11 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             when (val logo = cardLogo) {
-                                is LogoState.Ready -> ArtistLogo(logo.bitmap, model.name, surface = s.primaryContainer, text = s.onPrimaryContainer, maxLogoHeight = 96.dp)
+                                is LogoState.Ready -> ArtistLogo(logo.bitmap, model.name, surface = s.primaryContainer, text = s.onPrimaryContainer, maxLogoHeight = 144.dp)
                                 LogoState.Pending -> Spacer(Modifier.height(64.dp))
                                 LogoState.None -> Text(model.name, color = s.onPrimaryContainer, fontWeight = FontWeight.Black, fontSize = 24.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             }
-                            if (model.type != "artists") Text(model.artist, color = s.onPrimaryContainer.copy(alpha = 0.8f), fontSize = 16.sp)
+                            if (model.type != "artists" && cardLogo == LogoState.None) Text(model.artist, color = s.onPrimaryContainer.copy(alpha = 0.8f), fontSize = 16.sp)
                             // Only the numbers that are known: no "—" placeholder on the card
                             if (model.userPlays > 0) {
                                 Spacer(Modifier.height(18.dp))
@@ -750,15 +752,15 @@ private fun ViewerPlayButton(model: DetailModel) {
 }
 
 /**
- * Sharing a page as a picture. An artist with a logo of their own gets the choice first: the plain
- * name, or the name written their way.
+ * Sharing a page as a picture. A name that has a logo of its own gets the choice first: written
+ * plainly, or with its logo.
  */
 @Composable
 private fun DetailShare(model: DetailModel, image: String, onDone: () -> Unit) {
     val settings = AppContainer.instance.settings
     val me = settings.get(com.sanobld.laststats.data.local.Prefs.displayName).trim()
         .ifEmpty { settings.get(com.sanobld.laststats.data.local.Prefs.username) }
-    val logo = rememberArtistLogo(if (model.type == "artists") model.name else "")
+    val logo = rememberLogo(model.type, model.name, model.artist)
     var artistStyle by remember { mutableStateOf(settings.get(com.sanobld.laststats.data.local.Prefs.shareArtistStyle)) }
     var chosen by remember { mutableStateOf(false) }
     if (logo == LogoState.Pending) return
@@ -778,7 +780,7 @@ private fun DetailShare(model: DetailModel, image: String, onDone: () -> Unit) {
                         ) { DetailShareCard(model, image, me, bitmap.takeIf { artistStyle }) }
                     }
                     M3TabSwitch(
-                        listOf(tx("share_style_basic"), tx("share_style_artist")), if (artistStyle) 1 else 0,
+                        listOf(tx("share_style_basic"), tx(if (model.type == "artists") "share_style_artist" else "share_style_logo")), if (artistStyle) 1 else 0,
                         {
                             artistStyle = it == 1
                             settings.put(com.sanobld.laststats.data.local.Prefs.shareArtistStyle, artistStyle)
@@ -815,14 +817,15 @@ private fun DetailShareCard(model: DetailModel, image: String, me: String, logo:
             }
             Spacer(Modifier.height(14.dp))
             if (logo != null) {
-                ArtistLogo(logo, model.name, surface = com.sanobld.laststats.ui.components.shareSolidColor(s), text = s.onSurface, maxLogoHeight = 72.dp)
+                ArtistLogo(logo, model.name, surface = com.sanobld.laststats.ui.components.shareSolidColor(s), text = s.onSurface, maxLogoHeight = 112.dp)
             } else {
                 Text(
                     model.name, color = s.primary, fontSize = 24.sp, fontWeight = FontWeight.Black, lineHeight = 27.sp,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
-            val sub = listOfNotNull(
+            // With a logo, the picture and the logo speak for themselves.
+            val sub = if (logo != null) "" else listOfNotNull(
                 model.artist.takeIf { model.type != "artists" && it.isNotEmpty() },
                 model.album.takeIf { model.type == "tracks" && it.isNotEmpty() },
             ).joinToString(" · ")

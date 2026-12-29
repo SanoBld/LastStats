@@ -71,6 +71,7 @@ object ApiRegistry {
                 "en.wikipedia.org", "fr.wikipedia.org", "de.wikipedia.org", "es.wikipedia.org",
                 "it.wikipedia.org", "pt.wikipedia.org", "ru.wikipedia.org", "ja.wikipedia.org",
                 "zh.wikipedia.org", "ar.wikipedia.org", "commons.wikimedia.org",
+                "upload.wikimedia.org", "query.wikidata.org",
             ),
             ceiling = ApiRule(8, 1_000), maxWaitMs = 3_000, needsUserAgent = true,
         ),

@@ -46,34 +46,45 @@ internal sealed interface LogoState {
 }
 
 /**
- * The logo of [name], or [LogoState.None] when [name] is blank. Already seen, it is there on the first
- * frame (or right after it is read from disk): the plain name never flashes before it.
+ * The logo of an artist, album or track ([type] is "artists", "albums" or "tracks"), or [LogoState.None]
+ * when [name] is blank. Already seen, it is there on the first frame (or right after it is read from
+ * disk): the plain name never flashes before it.
  */
 @Composable
-internal fun rememberArtistLogo(name: String): LogoState {
-    var url by remember(name) { mutableStateOf(if (name.isEmpty()) "" else ArtistLogoService.known(name)) }
-    var gaveUp by remember(name) { mutableStateOf(false) }
-    LaunchedEffect(name) {
-        if (name.isEmpty()) return@LaunchedEffect
-        val patience = launch { delay(PATIENCE_MS); gaveUp = true }
-        val found = ArtistLogoService.find(name)
+internal fun rememberLogo(type: String, name: String, artist: String): LogoState {
+    var url by remember(type, name, artist) { mutableStateOf(ArtistLogoService.known(type, name, artist)) }
+    var gaveUp by remember(type, name, artist) { mutableStateOf(false) }
+    LaunchedEffect(type, name, artist) {
+        // Most albums and tracks have no logo: their name is not held back as long.
+        val patience = launch { delay(if (type == "artists") PATIENCE_MS else TITLE_PATIENCE_MS); gaveUp = true }
+        val found = ArtistLogoService.find(type, name, artist)
         patience.cancel()
         // A refreshed address waits for the next visit: the picture never swaps under the eyes.
         if (url.isNullOrEmpty() && !(url == "" && found.isEmpty())) url = found
     }
     val address = url
     val picture = rememberNetImage(address.orEmpty(), 1000)
+    // A picture on a solid background is a photo or a box, not a logo.
+    val usable = (picture as? NetImageState.Ready)?.let { remember(it.bitmap) { hasTransparency(it.bitmap) } } ?: false
     return when {
         address == null -> if (gaveUp) LogoState.None else LogoState.Pending
         address.isEmpty() -> LogoState.None
-        picture is NetImageState.Ready -> LogoState.Ready(picture.bitmap)
+        picture is NetImageState.Ready -> if (usable) LogoState.Ready(picture.bitmap) else LogoState.None
         picture is NetImageState.Loading -> LogoState.Pending
         else -> LogoState.None
     }
 }
 
+/** At least a sixth of the picture lets the page show through. */
+internal fun hasTransparency(bitmap: ImageBitmap): Boolean {
+    val px = IntArray(bitmap.width * bitmap.height)
+    bitmap.readPixels(px)
+    return px.count { (it ushr 24) < 128 } > px.size / 6
+}
+
 /** How long a first lookup may keep the place empty before the name shows. */
 private const val PATIENCE_MS = 2500L
+private const val TITLE_PATIENCE_MS = 1200L
 
 /** What the logo's own pixels say: [light] from 0 (black) to 1 (white), [oneColor] when it is black, white or grey. */
 internal class LogoTone(val light: Float, val oneColor: Boolean)
@@ -110,7 +121,7 @@ internal fun logoTint(tone: LogoTone, surface: Color, text: Color): Color? {
     return if (contrast < 2.2f) text else null
 }
 
-/** The logo centred, as large as the width allows without getting taller than a headline. */
+/** The logo centred, as large as the width allows, up to [maxLogoHeight]. */
 @Composable
 internal fun ArtistLogo(
     bitmap: ImageBitmap,
@@ -118,15 +129,15 @@ internal fun ArtistLogo(
     modifier: Modifier = Modifier,
     surface: Color = MaterialTheme.colorScheme.surface,
     text: Color = MaterialTheme.colorScheme.onSurface,
-    maxLogoHeight: Dp = 112.dp,
+    maxLogoHeight: Dp = 168.dp,
 ) {
     val tone = remember(bitmap) { toneOf(bitmap) }
     val tint = logoTint(tone, surface, text)?.let { ColorFilter.tint(it) }
     val ratio = bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1)
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // Wide logos fill the line, square ones may stand a little taller.
-        val height = min(if (ratio < 1.8f) maxLogoHeight else maxLogoHeight * 0.8f, min(maxWidth, 440.dp) / ratio)
-        Box(Modifier.widthIn(max = 440.dp).fillMaxWidth().height(height)) {
+        val height = min(if (ratio < 1.8f) maxLogoHeight else maxLogoHeight * 0.8f, min(maxWidth, 560.dp) / ratio)
+        Box(Modifier.widthIn(max = 560.dp).fillMaxWidth().height(height)) {
             // Soft shadow of the same shape, so it stands out on a busy picture.
             Image(
                 bitmap, null, Modifier.fillMaxSize().offset(y = 1.5.dp), contentScale = ContentScale.Fit,

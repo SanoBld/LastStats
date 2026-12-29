@@ -35,6 +35,7 @@
 ### Highlights
 - Sync your devices through Google Drive or your own WebDAV server, from anywhere: settings, accounts, favourites and listening history.
 - Artist pages show the artist's own logo in place of their name, when they have one.
+- Famous albums and tracks that have their own logo show it too.
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
@@ -51,7 +52,7 @@
 - The shared picture of an artist, album or track no longer has a faded copy of the photo at the top.
 - A logo seen once is saved and shows right away, also after restarting the app.
 - Black or white logos follow the theme, so they stay readable on dark and light pages.
-- New switch in Appearance to turn artist logos off.
+- New switch in Appearance to turn logos off.
 
 ### Fixes
 - Some greetings showed a code name instead of a sentence.
