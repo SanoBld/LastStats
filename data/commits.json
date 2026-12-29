@@ -1,6 +1,33 @@
 {
-  "updated": "2026-12-28T23:31:25Z",
+  "updated": "2026-12-29T00:01:12Z",
   "commits": [
+    {
+      "sha": "d721d3662abfa8ee487d5a0a43fcf0428a720c2c",
+      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
+      "date": "2026-12-29T00:00:43Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/d721d3662abfa8ee487d5a0a43fcf0428a720c2c",
+      "tags": []
+    },
+    {
+      "sha": "621766ca91c5051f84f975eae95df26b45428e06",
+      "message": "Add sharing options for artist styles and improve artist logo handling\n\n- Introduced new strings for sharing card styles in multiple languages.\n- Updated DataCache to remove artist logo caching.\n- Added a preference for sharing artist styles in Prefs.\n- Enhanced ArtistLogoService to manage artist logos with persistent storage.\n- Modified ArtistAbout and Detail screens to utilize new logo handling.\n- Implemented sharing dialog to choose between basic and artist styles.\n- Improved layout for artist logos in detail views and share cards.",
+      "date": "2026-12-29T00:00:35Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/621766ca91c5051f84f975eae95df26b45428e06",
+      "tags": []
+    },
+    {
+      "sha": "8c0339b6b7fb2f2984d885479c42e1f8479fdf03",
+      "message": "chore: sync app version with changelog [skip ci]",
+      "date": "2026-12-28T23:31:24Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/8c0339b6b7fb2f2984d885479c42e1f8479fdf03",
+      "tags": []
+    },
     {
       "sha": "441dcb27f8ade17b48f3cb8d2f316375a29ed672",
       "message": "feat: Ajouter la prise en charge des logos d'artistes et des options de configuration associées",
@@ -2694,33 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/8d38f0f5a2de167585cfbac35889d4228d732fdf",
-      "tags": []
-    },
-    {
-      "sha": "95948eee36b819fb6ec3c2d2457fb611fa490afd",
-      "message": "feat: ajouter la fonctionnalité \"Récapitulatif de l'année\" avec classement des amis et jumeau musical",
-      "date": "2026-10-18T08:51:25Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/95948eee36b819fb6ec3c2d2457fb611fa490afd",
-      "tags": []
-    },
-    {
-      "sha": "a914b37f9fcb4d2e5716a3c3c8e6e5b401300911",
-      "message": "Add Year Recap feature with localization support\n\n- Implemented Year Recap page to display user's music statistics for the year.\n- Added localization strings for Portuguese, Russian, and Chinese languages.\n- Updated dashboard to include Year Recap option in the popup menu.\n- Created a new YearRecapPage that aggregates and displays yearly listening data.\n- Enhanced user experience with visual statistics including top artists, tracks, albums, and listening habits.",
-      "date": "2026-10-18T08:42:00Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/a914b37f9fcb4d2e5716a3c3c8e6e5b401300911",
-      "tags": []
-    },
-    {
-      "sha": "29639be619914b9161c9e7f3c963ad7c734b99ac",
-      "message": "feat: permettre l'utilisation de YouTube pour la couverture animée sur le tableau de bord, même si ce n'est pas une source",
-      "date": "2026-10-17T10:16:43Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/29639be619914b9161c9e7f3c963ad7c734b99ac",
       "tags": []
     }
   ]
