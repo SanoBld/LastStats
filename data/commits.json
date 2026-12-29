@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-29T14:40:12Z",
+  "updated": "2026-12-29T15:08:51Z",
   "commits": [
+    {
+      "sha": "24dc3bb6d3bbb8de6121b562ed83141c1cdcadc7",
+      "message": "feat: Améliorer la gestion des logos d'artistes en utilisant des logos Wikimedia et en optimisant l'affichage dans l'interface utilisateur",
+      "date": "2026-12-29T15:08:10Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/24dc3bb6d3bbb8de6121b562ed83141c1cdcadc7",
+      "tags": []
+    },
     {
       "sha": "53c56b3044acdffa9e5ac896df746fbe1abe65d4",
       "message": "feat: Ajouter des chaînes de localisation pour les logos d'artistes, d'albums et de pistes, et améliorer la gestion des logos dans l'interface utilisateur",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/2156431e28e617546c784a7dd7010714c968aa20",
-      "tags": []
-    },
-    {
-      "sha": "d2a3c05bb565efb41a87405c3edbbbf126564c0d",
-      "message": "feat: ajuster la taille de la carte de partage et modifier l'affichage de l'image",
-      "date": "2026-10-18T09:45:28Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/d2a3c05bb565efb41a87405c3edbbbf126564c0d",
       "tags": []
     }
   ]
