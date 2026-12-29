@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-29T13:48:08Z",
+  "updated": "2026-12-29T14:15:19Z",
   "commits": [
+    {
+      "sha": "53c56b3044acdffa9e5ac896df746fbe1abe65d4",
+      "message": "feat: Ajouter des chaînes de localisation pour les logos d'artistes, d'albums et de pistes, et améliorer la gestion des logos dans l'interface utilisateur",
+      "date": "2026-12-29T14:14:54Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/53c56b3044acdffa9e5ac896df746fbe1abe65d4",
+      "tags": []
+    },
     {
       "sha": "027bdab27828ef478948b98c6c1ceb65dac0e4fa",
       "message": "feat: Update localization strings for backup and sync features across multiple languages\n\n- Updated Italian, Japanese, Portuguese, Russian, and Chinese localization files to reflect changes in backup and sync instructions.\n- Enhanced clarity on file formats and processes for exporting and importing data.\n- Added support for LastStats backup format in the JavaScript files, including reading and writing functionalities.\n- Improved user guidance on data synchronization with Google Drive and personal servers.\n- Introduced a new backup format handling script to manage LastStats backup files.",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/d2a3c05bb565efb41a87405c3edbbbf126564c0d",
-      "tags": []
-    },
-    {
-      "sha": "2d53599a6ab5905afbdfbabb9207d9e3c98cf751",
-      "message": "feat: mettre à jour les chaînes de localisation pour utiliser la photo de profil comme fond dans le récapitulatif de l'année",
-      "date": "2026-10-18T09:42:47Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/2d53599a6ab5905afbdfbabb9207d9e3c98cf751",
       "tags": []
     }
   ]
