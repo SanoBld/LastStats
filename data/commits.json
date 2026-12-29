@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-29T23:11:57Z",
+  "updated": "2026-12-29T23:38:29Z",
   "commits": [
+    {
+      "sha": "1125123af6bbcbadadd109fd496874f7448c7a12",
+      "message": "feat: Améliorer l'animation et la gestion des zooms dans les cartes 3D",
+      "date": "2026-12-29T23:37:57Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/1125123af6bbcbadadd109fd496874f7448c7a12",
+      "tags": []
+    },
     {
       "sha": "1494d8f192daa1df529275ddfb27d075c2cf9e42",
       "message": "feat: Améliorer la gestion des prévisualisations de musique avec des ajustements de zoom et de lecture",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/4b64f7faf8a44ffd8b9170e0a2cc937101116876",
-      "tags": []
-    },
-    {
-      "sha": "ae1958a1c7efe906943d67549919e0d31a67ea59",
-      "message": "feat: ajuster la visibilité du récapitulatif annuel et permettre l'ouverture de l'année en cours",
-      "date": "2026-10-18T13:48:43Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/ae1958a1c7efe906943d67549919e0d31a67ea59",
       "tags": []
     }
   ]
