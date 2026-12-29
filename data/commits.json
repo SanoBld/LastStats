@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-29T22:40:47Z",
+  "updated": "2026-12-29T23:01:37Z",
   "commits": [
+    {
+      "sha": "1494d8f192daa1df529275ddfb27d075c2cf9e42",
+      "message": "feat: Améliorer la gestion des prévisualisations de musique avec des ajustements de zoom et de lecture",
+      "date": "2026-12-29T23:01:09Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/1494d8f192daa1df529275ddfb27d075c2cf9e42",
+      "tags": []
+    },
     {
       "sha": "f0974d3b921abbd054c4738d284ea1d33ac48edf",
       "message": "feat: Ajouter des contrôles de zoom et améliorer l'affichage des cartes 3D",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/ae1958a1c7efe906943d67549919e0d31a67ea59",
-      "tags": []
-    },
-    {
-      "sha": "30ab9b86aaab5caa4390a8f4c0a4402b2a579352",
-      "message": "feat: ajouter la fonctionnalité de récapitulatif annuel avec notifications et affichage",
-      "date": "2026-10-18T13:42:38Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/30ab9b86aaab5caa4390a8f4c0a4402b2a579352",
       "tags": []
     }
   ]
