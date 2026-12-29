@@ -166,7 +166,7 @@ fun ProfileViewerPage(username: String, displayName: String, image: String, scro
                     }
                 }
             },
-            confirmButton = { TextButton({ askQr = false }) { Text(L.commonCancel) } },
+            confirmButton = { com.sanobld.laststats.ui.components.M3DialogButtons(L.commonCancel, { askQr = false }, null, {}) },
         )
     }
     share?.let { qr -> ProfileShare(username, displayName, image, scrobbles, source, qr) { share = null } }

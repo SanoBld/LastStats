@@ -291,20 +291,14 @@ private fun M3CalendarDialog(
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    M3LabelButton(label = L.commonCancel, onClick = onDismiss, kind = M3ButtonKind.Text, height = 44.dp)
-                    Spacer(Modifier.width(8.dp))
-                    M3LabelButton(
-                        label = "OK",
-                        onClick = {
-                            val s = start
-                            if (s != null) onPick(s, end ?: s)
-                        },
-                        kind = M3ButtonKind.Filled,
-                        height = 44.dp,
-                        enabled = start != null,
-                    )
-                }
+                M3DialogButtons(
+                    L.commonCancel, onDismiss, "OK",
+                    {
+                        val s = start
+                        if (s != null) onPick(s, end ?: s)
+                    },
+                    confirmEnabled = start != null,
+                )
             }
         }
     }

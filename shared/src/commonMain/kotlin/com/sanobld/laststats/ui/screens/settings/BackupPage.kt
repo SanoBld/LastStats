@@ -516,13 +516,13 @@ fun BackupPage(nav: NavController, part: String = "main") {
             onDismissRequest = { conflict.complete(ScrobbleConflictMode.CancelScrobbles) },
             title = { Text(L.backupScrobblesErrorTitle) },
             text = { Text(L.backupScrobblesErrorDesc) },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { conflict.complete(ScrobbleConflictMode.CancelScrobbles) }) { Text(L.backupScrobblesCancel) }
-                    TextButton(onClick = { conflict.complete(ScrobbleConflictMode.SkipAndRefetch) }) { Text(L.backupScrobblesSkipRefetch) }
-                }
+            confirmButton = {
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = L.backupScrobblesCancel, onDismiss = { conflict.complete(ScrobbleConflictMode.CancelScrobbles) },
+                    middleLabel = L.backupScrobblesSkipRefetch, onMiddle = { conflict.complete(ScrobbleConflictMode.SkipAndRefetch) },
+                    confirmLabel = L.backupScrobblesKeepAnyway, onConfirm = { conflict.complete(ScrobbleConflictMode.KeepAnyway) },
+                )
             },
-            confirmButton = { Button(onClick = { conflict.complete(ScrobbleConflictMode.KeepAnyway) }) { Text(L.backupScrobblesKeepAnyway) } },
         )
     }
 

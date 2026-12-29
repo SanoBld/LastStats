@@ -344,7 +344,7 @@ fun DevicesPage(nav: NavController) {
                     }
                 }
             },
-            confirmButton = { TextButton({ pairing = null }) { Text(com.sanobld.laststats.core.L.commonCancel) } },
+            confirmButton = { com.sanobld.laststats.ui.components.M3DialogButtons(com.sanobld.laststats.core.L.commonCancel, { pairing = null }, null, {}) },
         )
     }
 
@@ -524,7 +524,7 @@ internal fun AddDeviceDialog(onDismiss: () -> Unit, onScan: () -> Unit, onPick: 
                 }
             }
         },
-        confirmButton = { TextButton(onDismiss) { Text(com.sanobld.laststats.core.L.commonCancel) } },
+        confirmButton = { com.sanobld.laststats.ui.components.M3DialogButtons(com.sanobld.laststats.core.L.commonCancel, onDismiss, null, {}) },
     )
 }
 
@@ -621,7 +621,7 @@ private fun ScanDialog(onDismiss: () -> Unit, onFound: (DeviceLink.QrTarget) -> 
                 )
             }
         },
-        confirmButton = { TextButton(onDismiss) { Text(com.sanobld.laststats.core.L.commonCancel) } },
+        confirmButton = { com.sanobld.laststats.ui.components.M3DialogButtons(com.sanobld.laststats.core.L.commonCancel, onDismiss, null, {}) },
     )
 }
 
@@ -655,7 +655,7 @@ fun DeviceLinkHost() {
             icon = { Icon(Icons.Rounded.NotificationsActive, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary) },
             title = { Text(tx("dev_ringing_t", mapOf("name" to from)), textAlign = TextAlign.Center) },
             confirmButton = {
-                M3LabelButton(tx("dev_found"), { DeviceLink.ringing.value = null }, Modifier.fillMaxWidth(), kind = M3ButtonKind.Filled)
+                com.sanobld.laststats.ui.components.M3DialogButtons(null, {}, tx("dev_found"), { DeviceLink.ringing.value = null })
             },
         )
         return
@@ -884,6 +884,6 @@ fun SetupLinkDialog(onDismiss: () -> Unit, onSignedIn: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onDismiss) { Text(com.sanobld.laststats.core.L.commonCancel) } },
+        confirmButton = { com.sanobld.laststats.ui.components.M3DialogButtons(com.sanobld.laststats.core.L.commonCancel, onDismiss, null, {}) },
     )
 }

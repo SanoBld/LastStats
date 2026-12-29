@@ -787,8 +787,7 @@ private fun DetailShare(model: DetailModel, image: String, onDone: () -> Unit) {
                     )
                 }
             },
-            confirmButton = { androidx.compose.material3.Button(onClick = { chosen = true }) { Text(tx("share_style_go")) } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text(tx("share_style_cancel")) } },
+            confirmButton = { com.sanobld.laststats.ui.components.M3DialogButtons(tx("share_style_cancel"), onDone, tx("share_style_go"), { chosen = true }) },
         )
         return
     }
@@ -804,7 +803,7 @@ private fun DetailShareCard(model: DetailModel, image: String, me: String, logo:
     val srcRows = rememberSourceRows(model)
     // Same layout as the "top" cards of the year recap: the picture, the name in the accent, then the numbers
     ShareCardFrame(
-        title = typeLabel(model.type), kicker = me, footer = "", cover = image,
+        title = typeLabel(model.type), kicker = me, footer = "",
         sources = tx("ui_source", mapOf("source" to srcRows.map { it.first }.distinct().joinToString(" · "))),
         fillContent = true,
     ) {

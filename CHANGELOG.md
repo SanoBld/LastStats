@@ -38,6 +38,8 @@
 
 ### Improvements
 - On large screens, the artist's "About" card and page use the whole width.
+- The buttons of every dialog are joined in one group.
+- The shared picture of an artist, album or track no longer has a faded copy of the photo at the top.
 - A logo seen once is saved and shows right away, also after restarting the app.
 - Black or white logos follow the theme, so they stay readable on dark and light pages.
 - New switch in Appearance to turn artist logos off.

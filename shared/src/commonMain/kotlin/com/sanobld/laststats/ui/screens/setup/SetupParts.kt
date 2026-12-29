@@ -415,8 +415,7 @@ fun SourceSwitchDialog(count: Int, toLb: Boolean, onResult: (com.sanobld.laststa
                 }
             }
         },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = { onResult(null) }) { Text(L.commonCancel) } },
+        confirmButton = { com.sanobld.laststats.ui.components.M3DialogButtons(L.commonCancel, { onResult(null) }, null, {}) },
     )
 }
 

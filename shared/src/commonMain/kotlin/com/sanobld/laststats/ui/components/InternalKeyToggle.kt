@@ -53,7 +53,7 @@ fun InternalKeyToggle(
             onDismissRequest = { help = false },
             title = { Text(tx("key_internal_use")) },
             text = { Text(tx("key_internal_help")) },
-            confirmButton = { TextButton(onClick = { help = false }) { Text(tx("sw_ok")) } },
+            confirmButton = { com.sanobld.laststats.ui.components.M3DialogButtons(null, {}, tx("sw_ok"), { help = false }) },
         )
     }
 }
