@@ -289,6 +289,7 @@ window.I18N.zh = {
   "legal.spotify_session_local": "您的 Spotify 会话（登录 Cookie），仅在您选择连接时才会保存。",
   "legal.your_settings_theme_colors_language": "您的设置（主题、颜色、语言、小组件、通知等）以及您选择的显示名称。",
   "legal.backups_you_export_yourself_they": "您自己导出的备份：其中可能包含上述凭据，只有在您决定时才会加入密钥。我们建议您将其妥善保管。",
+  "legal.cloud_sync": "同步（可选）：启用后，应用会将您的设置、登录令牌和导入的历史记录发送到您自己的 Google 云端硬盘或您选择的个人服务器，以便在其他设备上使用。使用 Google 云端硬盘时，应用只访问其隐藏的应用文件夹，并读取您的邮箱地址用于显示，看不到您的其他文件。这些数据不经过我们的任何服务器，不会出售或分享。可用同步密码加密。您可以在“备份与同步”页面删除数据，并在 Google 账户中撤销访问权限。",
   "legal.app_no_ads_trackers": "本应用不含广告、分析工具或跟踪器，我们也不出售任何数据。",
   "legal.app_purposes_and_legal_bases": "应用：目的和法律依据",
   "legal.purpose_display_your_stats_generate": "我们处理这些信息是为了显示您的统计数据，并生成分享卡片、小组件和通知。法律依据是提供您所要求的服务（GDPR 第 6 条第 1 款 b 项）；对于通知和相机，则是您通过设备权限给出的同意（a 项），您可以随时在设备设置中撤回。",

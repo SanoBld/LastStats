@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-29T13:19:12Z",
+  "updated": "2026-12-29T13:26:51Z",
   "commits": [
+    {
+      "sha": "ec33099b9e015fcbf6d15a062084c71f2983a1e5",
+      "message": "feat: Ajouter la synchronisation des données avec Google Drive et améliorer la gestion des clés de signature",
+      "date": "2026-12-29T13:26:23Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/ec33099b9e015fcbf6d15a062084c71f2983a1e5",
+      "tags": []
+    },
     {
       "sha": "213225ffce40feb198b87c651d4498f7aa1d38d2",
       "message": "feat: Implement Google authentication and sync functionality\n\n- Added GoogleAuth.kt for handling Google sign-in via device code.\n- Introduced SyncCrypto.kt for encryption and decryption of synced accounts.\n- Created SyncMerge.kt to manage merging of synced values across devices.\n- Developed ZipWriter.kt for creating zip archives without compression.\n- Implemented CloudSections.kt for managing cloud sync settings in the UI.\n- Added SyncMergeTest.kt to validate sync merging logic and encryption functionality.\n- Implemented platform-specific SyncCrypto functionality for desktop and iOS.",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/74b76cad8a9520e2f03836071f9b366ce4f0b917",
-      "tags": []
-    },
-    {
-      "sha": "e10d749672aee11f7fa7fdcfbecb9517f69ef06d",
-      "message": "Update localization strings for year recap feature across multiple languages\n\n- Enhanced English, Spanish, French, Italian, Japanese, Portuguese, Russian, and Chinese strings for better clarity and consistency.\n- Improved phrasing for music listening statistics, including hours, best month, and best day.\n- Added full month names and weekdays for better formatting in year recap.\n- Adjusted UI components in year recap page for improved user experience, including share button functionality and layout adjustments.",
-      "date": "2026-10-18T09:22:43Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/e10d749672aee11f7fa7fdcfbecb9517f69ef06d",
       "tags": []
     }
   ]
