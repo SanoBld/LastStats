@@ -1,7 +1,5 @@
 /* share page (share.html): loads after backup.css, same M3 tokens */
 
-.sh-nav { display: flex; justify-content: center; margin-top: 1.2rem; }
-.sh-nav .rel-gh { width: auto; }
 .sh-section { max-width: 1120px; }
 #sh-load { max-width: 820px; margin-inline: auto; }
 #sh-load.is-drop { outline: 2px dashed var(--md-primary); outline-offset: -8px; }

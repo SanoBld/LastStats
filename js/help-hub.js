@@ -23,6 +23,7 @@
 
   // order of the tiles + icon (Material Symbols Rounded) + description key
   const THEMES = [
+    { id: 'screens', icon: 'touch_app', desc: 'hp.hub.d.screens' },
     { id: 'start', icon: 'flag', desc: 'hp.hub.d.start' },
     { id: 'install', icon: 'download', desc: 'hp.hub.d.in' },
     { id: 'understand', icon: 'school', desc: 'hp.hub.d.understand' },
@@ -47,7 +48,9 @@
   };
   const cardTitle = (el) => {
     const h = el.querySelector('h3') || el.querySelector('summary span');
-    return h ? h.textContent.trim() : el.id;
+    if (!h) return el.id;
+    const c = h.cloneNode(true); c.querySelectorAll('.ms').forEach((i) => i.remove()); // icon names are not text
+    return c.textContent.trim();
   };
 
   let current = null; // id of the open theme, null = hub

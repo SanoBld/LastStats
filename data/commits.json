@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-29T20:30:29Z",
+  "updated": "2026-12-29T22:12:21Z",
   "commits": [
+    {
+      "sha": "5767cb95f7ba6116064629e2fc2111f28ad539d8",
+      "message": "Add help-tour.js for localized help page tour images\n\n- Introduced a new JavaScript file to manage the help page illustrated tour.\n- The script dynamically updates image sources based on the user's language preference (French or English).\n- Adjusts positioning of elements based on language-specific data attributes.",
+      "date": "2026-12-29T22:11:46Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/5767cb95f7ba6116064629e2fc2111f28ad539d8",
+      "tags": []
+    },
     {
       "sha": "b8b5faa38fbee06a31743934410bc7a2512c77e6",
       "message": "Add share page for LastStats with file upload and customization options",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/e721ec5303abb796799e601e70cf3ada57d5d819",
-      "tags": []
-    },
-    {
-      "sha": "35cbcdacfa52ffbded196013e3fcbfabe591ac52",
-      "message": "feat: modifier le type de la photo de profil pour le partage et ajuster l'affichage",
-      "date": "2026-10-18T12:34:24Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/35cbcdacfa52ffbded196013e3fcbfabe591ac52",
       "tags": []
     }
   ]
