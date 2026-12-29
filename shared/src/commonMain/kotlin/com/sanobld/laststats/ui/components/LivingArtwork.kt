@@ -2,6 +2,7 @@ package com.sanobld.laststats.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -150,6 +151,8 @@ fun Tilt3DCard(
     showPicture: Boolean = false,
     /** Width / height of the picture, 0 while unknown. In full screen it is laid out whole, to zoom out to all of it. */
     ratio: Float = 0f,
+    /** Told which side faces the person, true for the picture. */
+    onSide: ((Boolean) -> Unit)? = null,
 ) {
     val container = AppContainer.instance
     val livingPref by container.settings.collectAsState(Prefs.livingArtwork)
@@ -186,10 +189,20 @@ fun Tilt3DCard(
     }
     // Back to a card: the zoom is forgotten
     LaunchedEffect(inFull) {
+        // It goes in flat, straight ahead
+        st.targetRx = 0f
+        st.targetRy = 0f
         if (!inFull) {
+            // The zoom and the move go back together, on the way out
             st.targetZoom = 1f
-            st.panX = 0f
-            st.panY = 0f
+            val x = st.panX
+            val y = st.panY
+            if (x != 0f || y != 0f) {
+                animate(1f, 0f, animationSpec = tween(380, easing = M3Motion.Emphasized)) { k, _ ->
+                    st.panX = x * k
+                    st.panY = y * k
+                }
+            }
         }
     }
 
@@ -266,7 +279,18 @@ fun Tilt3DCard(
     val innerShape = if (showTier) RoundedCornerShape(max(4f, radius.value - 5f).dp) else shape
     val tierColors = tierGradient(effTier)
     val showFront = flip.value <= 0.5f
+    val side by rememberUpdatedState(onSide)
+    LaunchedEffect(showFront) { side?.invoke(showFront) }
+    // The shine of the card fades as we go in, instead of vanishing at once
+    val shine = (1f - full * 2.5f).coerceIn(0f, 1f)
     val d = density.density
+
+    // Zoomed out to the whole picture, it holds still: the lean and the parallax fade away on the way there
+    fun motion(): Float {
+        if (!inFull || wholeZoom >= 1f) return 1f
+        val k = ((st.zoom - wholeZoom) / (1f - wholeZoom)).coerceIn(0f, 1f)
+        return if (k < 0.02f) 0f else k
+    }
 
     Box(
         modifier
@@ -382,7 +406,7 @@ fun Tilt3DCard(
                     translationX = st.panX
                     translationY = st.panY
                     // Full screen barely leans, so its edges stay off the screen
-                    val lean = 0.62f + (0.07f - 0.62f) * full
+                    val lean = (0.62f + (0.07f - 0.62f) * full) * motion()
                     rotationX = if (enabled) st.rx * lean * RAD_TO_DEG else 0f
                     rotationY = flip.value * 180f + (if (enabled) st.ry * lean * RAD_TO_DEG else 0f)
                 },
@@ -449,11 +473,13 @@ fun Tilt3DCard(
                         Box(
                             Modifier.fillMaxSize().graphicsLayer {
                                 // Deeper in full screen: the picture moves against the title above it
-                                val depth = 7f + 17f * full
+                                val depth = (7f + 17f * full) * motion()
                                 translationX = -st.ry * depth * d
                                 translationY = -st.rx * depth * d
-                                scaleX = 1.05f + 0.1f * full
-                                scaleY = 1.05f + 0.1f * full
+                                // Going in: the picture pushes forward in the middle of the way, then settles
+                                val push = 1.05f + 0.1f * full + 0.14f * kotlin.math.sin(PI.toFloat() * full.coerceIn(0f, 1f))
+                                scaleX = push
+                                scaleY = push
                             },
                         ) { Box(Modifier.align(Alignment.Center).requiredSize(pictureW, pictureH)) { front() } }
                     } else {
@@ -463,10 +489,10 @@ fun Tilt3DCard(
                     // The back is turned by 180°, so turn it again to read it
                     Box(Modifier.fillMaxSize().graphicsLayer { rotationY = 180f }) { back() }
                 }
-                if (enabled && showFront && full < 0.5f) {
+                if (enabled && showFront && shine > 0f) {
                     // Soft glass highlight: it moves opposite to the tilt, like light on glass
                     Box(
-                        Modifier.fillMaxSize().drawBehind {
+                        Modifier.fillMaxSize().graphicsLayer { alpha = shine }.drawBehind {
                             val ax = (-st.ry).coerceIn(-1f, 1f)
                             val ay = (-st.rx * 0.8f - 0.25f).coerceIn(-1f, 1f)
                             val strength = sqrt(st.rx * st.rx + st.ry * st.ry).coerceIn(0f, 1f)
@@ -492,10 +518,10 @@ fun Tilt3DCard(
                         },
                     )
                 }
-                if (enabled && showFront && full < 0.5f) {
+                if (enabled && showFront && shine > 0f) {
                     // Holographic foil: a thin rainbow band that slides across as the card leans
                     Box(
-                        Modifier.fillMaxSize().drawBehind {
+                        Modifier.fillMaxSize().graphicsLayer { alpha = shine }.drawBehind {
                             val strength = sqrt(st.rx * st.rx + st.ry * st.ry).coerceIn(0f, 1f)
                             if (strength < 0.02f) return@drawBehind
                             val shift = (st.ry - st.rx) * 0.6f
@@ -519,11 +545,11 @@ fun Tilt3DCard(
                         },
                     )
                 }
-                if (showFront && full < 0.5f) {
+                if (showFront && shine > 0f) {
                     // Hairline inner edge, like an outlined card
-                    Box(Modifier.fillMaxSize().border(1.dp, Color.White.copy(alpha = 0.16f), innerShape))
+                    Box(Modifier.fillMaxSize().border(1.dp, Color.White.copy(alpha = 0.16f * shine), innerShape))
                 }
-                if (showFront && showTier && showTierChip && full < 0.5f) {
+                if (showFront && showTier && showTierChip && shine > 0f) {
                     Row(
                         Modifier
                             .align(Alignment.TopStart)

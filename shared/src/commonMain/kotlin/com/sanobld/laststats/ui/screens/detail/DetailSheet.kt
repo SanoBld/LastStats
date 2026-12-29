@@ -462,10 +462,13 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
     var zoomed by remember { mutableStateOf(false) }
     var chrome by remember { mutableStateOf(true) }
     val still = com.sanobld.laststats.ui.theme.LocalReducedMotion.current
+    // Turned on its back, the card first turns over, then we go in; on its picture we go in at once
+    var onPicture by remember { mutableStateOf(true) }
+    var wait by remember { mutableStateOf(0) }
     val dive by androidx.compose.animation.core.animateFloatAsState(
         if (zoomed) 1f else 0f,
         if (still) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(
-            700, delayMillis = if (zoomed) 260 else 0, easing = com.sanobld.laststats.ui.theme.M3Motion.Emphasized,
+            if (zoomed) 780 else 560, delayMillis = if (zoomed) wait else 0, easing = com.sanobld.laststats.ui.theme.M3Motion.Emphasized,
         ),
         label = "dive",
     )
@@ -530,6 +533,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
         else -> 0f
     }
     fun enterZoom() {
+        wait = if (onPicture) 0 else 280
         zoomed = true
         chrome = true
         // A preview already playing goes on, looped
@@ -684,11 +688,18 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                     radius = 28.dp * (1f - dive), full = dive, showPicture = zoomed,
                     onFullTap = if (zoomed) ({ chrome = !chrome }) else null,
                     ratio = ratio,
+                    onSide = { onPicture = it },
                 )
             }
         }
         val hasVideo = model.motionUrl != null
-        if (!zoomed) com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 16.dp).align(Alignment.TopStart), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
+        androidx.compose.animation.AnimatedVisibility(
+            !zoomed, Modifier.align(Alignment.TopStart),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300, delayMillis = 260)) +
+                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(400, delayMillis = 260)) { -it },
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)) +
+                androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(300)) { -it },
+        ) { com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 16.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
             M3TonalButton(
                 onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(), radius = M3Corners(24.dp, 8.dp, 8.dp, 24.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
@@ -722,6 +733,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                 }
             }
         }
+        }
         androidx.compose.animation.AnimatedVisibility(
             lyricsShown, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom),
             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(400, delayMillis = 200)),
@@ -732,19 +744,27 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(lyricsHeight),
             )
         }
-        if (canPlay && !zoomed) {
-            Box(
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp),
-            ) { ViewerPlayButton(model) }
+        androidx.compose.animation.AnimatedVisibility(
+            canPlay && !zoomed, Modifier.align(Alignment.BottomCenter),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300, delayMillis = 260)) +
+                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(400, delayMillis = 260)) { it / 2 },
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)) +
+                androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(300)) { it / 2 },
+        ) {
+            Box(Modifier.navigationBarsPadding().padding(bottom = 24.dp)) { ViewerPlayButton(model) }
         }
-        if (zoomed) {
+        // Kept while going out, so its buttons leave instead of vanishing
+        if (zoomed || dive > 0.02f) {
             ZoomControls(
-                model, cardLogo, chrome, hasVideo, musicOn && music.playing, musicAsked && music.title.isEmpty(),
+                model, cardLogo, chrome && zoomed, hasVideo, musicOn && music.playing, musicAsked && music.title.isEmpty(),
                 music.pulse, { music.positionSec },
                 lyrics = if (zoomLyrics) ({
+                    val (zoomBeat, _) = com.sanobld.laststats.ui.components.rememberBeatPulse(
+                        if (musicOn && music.playing) music.pulse else null, { music.positionSec }, haptics = false,
+                    )
                     CardLyrics(
-                        model.previewLyrics, musicOn && music.playing, { music.positionSec }, { 0f },
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(lyricsHeight), overPicture = Color.White,
+                        model.previewLyrics, musicOn && music.playing, { music.positionSec }, { zoomBeat.beat },
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(lyricsHeight),
                     )
                 }) else null,
                 onMusic = { toggleMusic() },

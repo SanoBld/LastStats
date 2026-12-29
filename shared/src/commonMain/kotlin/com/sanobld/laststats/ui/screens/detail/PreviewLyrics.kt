@@ -6,6 +6,7 @@
 
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -55,7 +56,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -182,17 +182,14 @@ internal fun CardLyrics(
     positionSec: () -> Double,
     beat: () -> Float,
     modifier: Modifier = Modifier,
-    /** Set over a picture: the words are then drawn in this colour, with a shadow to read them. */
-    overPicture: Color = Color.Unspecified,
 ) {
     val (active, position) = rememberLyricsPosition(lines, playing, positionSec)
-    val color = if (overPicture != Color.Unspecified) overPicture else MaterialTheme.colorScheme.onSurface
+    val color = MaterialTheme.colorScheme.onSurface
     val plain = rememberPlainLyrics()
     val reduced = LocalReducedMotion.current || plain
     val style = TextStyle(
         color = color, fontSize = 22.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold,
         letterSpacing = (-0.3).sp, textAlign = TextAlign.Center,
-        shadow = if (overPicture != Color.Unspecified) Shadow(Color.Black.copy(alpha = 0.75f), blurRadius = 16f) else null,
     )
     AnimatedContent(
         active,
