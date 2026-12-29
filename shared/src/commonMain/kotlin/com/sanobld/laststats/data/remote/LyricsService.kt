@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.core.asArray
 import com.sanobld.laststats.core.asObject
 import com.sanobld.laststats.core.bool
@@ -63,12 +64,12 @@ object LyricsService {
             val exact = attempt {
                 val url = ApiHttp.url("lrclib.net", "/api/get", q + ("duration" to "$durationSec"))
                 val res = ApiHttp.get(url, timeoutMs = TIMEOUT_MS)
-                if (res.status == 200) syncedOf(parseJson(res.text), durationSec) else ""
+                if (res.status == 200) syncedOf(parseJsonAsync(res.text), durationSec) else ""
             }
             if (exact.isNotEmpty()) return parseLrc(exact)
             val found = attempt {
                 val res = ApiHttp.get(ApiHttp.url("lrclib.net", "/api/search", q), timeoutMs = TIMEOUT_MS)
-                val items = if (res.status == 200) parseJson(res.text).asArray() else null
+                val items = if (res.status == 200) parseJsonAsync(res.text).asArray() else null
                 items.orEmpty().firstNotNullOfOrNull { e -> syncedOf(e, durationSec).ifEmpty { null } }.orEmpty()
             }
             if (found.isNotEmpty()) return parseLrc(found)
@@ -79,7 +80,7 @@ object LyricsService {
     private suspend fun fromBetterLyrics(artist: String, track: String, durationSec: Int): List<LyricLine> = try {
         val q = mapOf("s" to track, "a" to artist, "d" to "$durationSec")
         val res = ApiHttp.get(ApiHttp.url("lyrics-api.boidu.dev", "/getLyrics", q), timeoutMs = TIMEOUT_MS)
-        val ttml = if (res.status == 200) parseJson(res.text).asObject()?.get("ttml").text() else ""
+        val ttml = if (res.status == 200) parseJsonAsync(res.text).asObject()?.get("ttml").text() else ""
         val lines = if (ttml.isEmpty()) emptyList() else parseTtml(ttml)
         // A line sung after the end of the song means another edition
         if (lines.any { it.time > durationSec + MAX_LENGTH_GAP }) emptyList() else lines
@@ -106,14 +107,14 @@ object LyricsService {
             val q = mapOf("artist_name" to a, "track_name" to t)
             var r = attempt {
                 val res = ApiHttp.get(ApiHttp.url("lrclib.net", "/api/get", q), timeoutMs = TIMEOUT_MS)
-                if (res.status == 200) fromLrclib(parseJson(res.text)) else ""
+                if (res.status == 200) fromLrclib(parseJsonAsync(res.text)) else ""
             }
             if (r.isNotEmpty()) return r
             r = attempt {
                 val res = ApiHttp.get(ApiHttp.url("lrclib.net", "/api/search", q), timeoutMs = TIMEOUT_MS)
                 var found = ""
                 if (res.status == 200) {
-                    for (e in parseJson(res.text).asArray()?.take(5) ?: emptyList()) {
+                    for (e in parseJsonAsync(res.text).asArray()?.take(5) ?: emptyList()) {
                         found = fromLrclib(e)
                         if (found.isNotEmpty()) break
                     }
@@ -124,7 +125,7 @@ object LyricsService {
             r = attempt {
                 val url = "https://api.lyrics.ovh/v1/${ApiHttp.encode(a)}/${ApiHttp.encode(t)}"
                 val res = ApiHttp.get(url, api = "lrclib", timeoutMs = TIMEOUT_MS)
-                if (res.status == 200) parseJson(res.text).asObject()?.get("lyrics").text().trim() else ""
+                if (res.status == 200) parseJsonAsync(res.text).asObject()?.get("lyrics").text().trim() else ""
             }
             if (r.isNotEmpty()) return r
         }

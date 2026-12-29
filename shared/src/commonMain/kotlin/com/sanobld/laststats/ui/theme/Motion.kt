@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.theme
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -73,6 +74,18 @@ val LocalCapture = staticCompositionLocalOf { false }
  * Loops, videos and timers stop then, so hidden screens cost no CPU, GPU or battery.
  */
 val LocalPageActive = compositionLocalOf { true }
+
+/** False while a page is still opening. */
+val LocalPageSettled = compositionLocalOf { true }
+
+/** True once the page has finished opening, and stays true (also while it closes). */
+@Composable
+fun rememberPageReady(): Boolean {
+    val settled = LocalPageSettled.current
+    val ready = remember { mutableStateOf(settled) }
+    if (settled) ready.value = true
+    return ready.value
+}
 
 /**
  * A 0..1 value that loops every [durationMs], for decorative motion.

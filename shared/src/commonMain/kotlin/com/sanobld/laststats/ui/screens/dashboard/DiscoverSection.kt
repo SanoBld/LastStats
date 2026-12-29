@@ -623,7 +623,7 @@ private fun DiscoverCard(it: DiscoverItem, imgSize: Dp, onTap: (DiscoverItem) ->
     val url = rememberDiscoverUrl(it)
     Column(Modifier.padding(end = 12.dp, top = 12.dp).width(imgSize).m3Clickable(onClick = { onTap(it) })) {
         Box {
-            M3NetImage(url = url, size = imgSize, seed = it.name + it.sub)
+            M3NetImage(url = url, size = imgSize, seed = it.name + it.sub, label = it.name)
             if (it.playCount > 0) {
                 Row(
                     Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-10).dp)

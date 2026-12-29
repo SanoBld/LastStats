@@ -311,7 +311,7 @@ private fun PulseTileFor(id: String, p: Pulse, total: Long, modifier: Modifier, 
     @Composable
     fun picture(type: String, name: String, artist: String): @Composable () -> Unit = {
         val art by com.sanobld.laststats.ui.components.rememberResolvedImage(type, name, artist)
-        M3NetImage(url = art, size = 30.dp, seed = name + artist, shapeIndex = 0)
+        M3NetImage(url = art, size = 30.dp, seed = name + artist, shapeIndex = 0, label = name)
     }
     val open = com.sanobld.laststats.ui.navigation.DetailLauncher
     val none = tx("dash_pulse_artist_none")

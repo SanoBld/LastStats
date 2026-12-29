@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.core.asObject
 import com.sanobld.laststats.core.parseJson
 import com.sanobld.laststats.core.text
@@ -73,7 +74,7 @@ object WikiBioService {
             )
             val res = ApiHttp.get(url, timeoutMs = TIMEOUT_MS)
             if (res.status != 200) return null
-            val pages = parseJson(res.text).asObject()?.get("query").asObject()?.get("pages").asObject() ?: return null
+            val pages = parseJsonAsync(res.text).asObject()?.get("query").asObject()?.get("pages").asObject() ?: return null
             val list = pages.values.mapNotNull { it.asObject() }.sortedBy { it["index"].text().toIntOrNull() ?: 9 }
             for (p in list) {
                 val title = p["title"].text()

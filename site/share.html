@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LastStats | Partager</title>
+<meta name="description" content="Créez des images à partager de vos artistes, albums et titres, comme dans l’app LastStats, en 9:16, 4:5, 1:1 ou 16:9.">
+<meta name="theme-color" content="#10617D">
+<script src="js/page-transition.js"></script>
+<script src="js/palette-data.js"></script>
+<script src="js/palette.js"></script>
+<script>(function(d){var r=d.documentElement;if(r.classList.contains('from-site')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;r.classList.add('pre-anim','gsap-on');try{if(!localStorage.getItem('ls_intro'))r.classList.add('show-loader')}catch(e){}setTimeout(function(){r.classList.remove('pre-anim','show-loader')},6000)})(document)</script>
+<link rel="preload" href="assets/fonts/material-symbols-rounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/GoogleSansFlex-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/GoogleSansFlex-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/GoogleSansFlex-Headline.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://cloud.umami.is" crossorigin>
+<link rel="preconnect" href="https://ws.audioscrobbler.com" crossorigin>
+<link rel="preconnect" href="https://api.listenbrainz.org" crossorigin>
+<link rel="stylesheet" href="css/animations.css">
+<link rel="icon" href="assets/img/favicon-light.png" media="(prefers-color-scheme: light)">
+<link rel="icon" href="assets/img/favicon-dark.png" media="(prefers-color-scheme: dark)">
+<!-- 950 Noto font pieces for non-Latin alphabets: loaded without blocking the first paint -->
+<link rel="stylesheet" href="css/fonts-intl.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="css/fonts-intl.css"></noscript>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/project.css">
+<link rel="stylesheet" href="css/help.css">
+<link rel="stylesheet" href="css/releases.css">
+<link rel="stylesheet" href="css/backup.css">
+<link rel="stylesheet" href="css/share.css">
+<link rel="stylesheet" href="css/expressive.css">
+<link rel="stylesheet" href="css/app.css">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="adc52595-b992-434a-8eaf-2a4880979675"></script>
+</head>
+<body>
+
+  <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
+
+  <!-- the app's floating tab bar: at the bottom on phones, at the top on wide screens -->
+  <nav class="tabbar" aria-label="LastStats">
+    <a href="index.html" class="tab md-ripple" aria-label="Accueil" data-i18n-aria="common.home"><span class="ms" aria-hidden="true">home</span><span class="tab-label" data-i18n="common.home">Accueil</span></a>
+    <a href="releases.html" class="tab md-ripple" aria-label="Versions" data-i18n-aria="releases.nav"><span class="ms" aria-hidden="true">deployed_code</span><span class="tab-label" data-i18n="releases.nav">Versions</span></a>
+    <a href="news.html" class="tab md-ripple" aria-label="Actus" data-i18n-aria="news.nav"><span class="ms" aria-hidden="true">newspaper</span><span class="tab-label" data-i18n="news.nav">Actus</span></a>
+    <a href="help.html" class="tab md-ripple" aria-label="Aide" data-i18n-aria="common.help"><span class="ms" aria-hidden="true">help</span><span class="tab-label" data-i18n="common.help">Aide</span></a>
+    <a href="backup.html" class="tab md-ripple is-active" aria-label="Sauvegarde" data-i18n-aria="nav.backup"><span class="ms" aria-hidden="true">cloud_download</span><span class="tab-label" data-i18n="nav.backup">Sauvegarde</span></a>
+  </nav>
+
+  <div class="nav">
+    <div class="nav-toggles">
+      <button type="button" class="lang-toggle md-ripple" aria-label="Switch to English">EN</button>
+      <button id="theme-toggle" class="theme-toggle md-ripple" aria-label="Changer de thème">
+        <span class="dot"></span>
+      </button>
+    </div>
+  </div>
+
+  <section class="project-page-header help-header">
+    <div class="project-hero-bg" aria-hidden="true"></div>
+    <div class="project-hero-grid" aria-hidden="true"></div>
+
+    <h1 class="project-page-title reveal" data-i18n="sh.title">Partager mes écoutes</h1>
+    <p class="project-page-desc reveal" data-i18n="sh.desc">Créez l’image d’un artiste, d’un album, d’un titre ou de votre top 5, comme dans l’app, et envoyez-la à vos amis. Votre fichier est lu dans votre navigateur et n’est envoyé nulle part.</p>
+    <div class="sh-nav reveal"><a class="rel-gh md-ripple" href="backup.html"><span class="ms" aria-hidden="true">cloud_download</span><span data-i18n="sh.to_backup">Sauvegarder mes scrobbles</span></a></div>
+  </section>
+
+  <section class="help-section sh-section">
+    <div class="help-card bk-card reveal" id="sh-load">
+      <h3><span class="ms" aria-hidden="true">upload_file</span><span data-i18n="sh.file.title">Votre fichier</span></h3>
+      <p data-i18n="sh.file.desc">Choisissez une sauvegarde LastStats (zip ou json), faite par l’app ou par la page Sauvegarde. Les exports Spotify, Deezer, Apple Music, YouTube Music, Amazon Music et les CSV marchent aussi.</p>
+      <input id="sh-file" type="file" accept=".zip,.json,.csv,.xlsx,.txt" multiple hidden>
+      <div class="bk-sp-row">
+        <button type="button" id="sh-pick" class="rel-gh bk-primary md-ripple"><span class="ms" aria-hidden="true">folder_open</span><span data-i18n="sh.file.pick">Choisir mon fichier</span></button>
+      </div>
+      <div id="sh-loaded" class="sh-loaded" hidden>
+        <span id="sh-loaded-text"></span>
+        <button type="button" id="sh-forget" class="rel-gh md-ripple"><span class="ms" aria-hidden="true">delete</span><span data-i18n="sh.file.forget">Retirer</span></button>
+      </div>
+      <p class="bk-hint" data-i18n="sh.file.kept">Il reste sur cet appareil pour la prochaine fois, jusqu’à ce que vous le retiriez.</p>
+    </div>
+    <p id="sh-status" class="bk-status" role="status" aria-live="polite" hidden></p>
+
+    <div id="sh-studio" class="sh-studio" hidden>
+      <div class="help-card bk-card sh-find">
+        <div id="sh-kind" class="rel-filter bk-seg" role="radiogroup" aria-label="Type"><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="artists" data-i18n="sh.k.artists">Artistes</button><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="albums" data-i18n="sh.k.albums">Albums</button><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="tracks" data-i18n="sh.k.tracks">Titres</button></div>
+        <label class="bk-field"><span class="bk-label" data-i18n="sh.search">Rechercher</span><input id="sh-search" type="search" autocomplete="off" spellcheck="false"></label>
+        <label class="bk-field"><span class="bk-label" data-i18n="sh.period">Période</span><select id="sh-period" class="sh-select"></select></label>
+        <div id="sh-list" class="sh-list"></div>
+        <p id="sh-none" class="bk-hint" data-i18n="sh.none" hidden>Rien trouvé.</p>
+      </div>
+
+      <div class="sh-preview" id="sh-preview">
+        <div id="sh-format" class="rel-filter bk-seg" role="radiogroup" aria-label="Format" data-i18n-aria="sh.format"><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="9:16">9:16</button><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="4:5">4:5</button><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="1:1">1:1</button><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="16:9">16:9</button></div>
+        <div class="sh-stage"><canvas id="sh-canvas" role="img"></canvas><span class="sh-spinner" aria-hidden="true"></span></div>
+        <div class="sh-actions">
+          <button type="button" id="sh-share" class="rel-gh bk-primary md-ripple"><span class="ms" aria-hidden="true">share</span><span data-i18n="sh.share">Partager</span></button>
+          <button type="button" id="sh-download" class="rel-gh md-ripple"><span class="ms" aria-hidden="true">download</span><span data-i18n="sh.download">Télécharger</span></button>
+          <button type="button" id="sh-copy" class="rel-gh md-ripple"><span class="ms" aria-hidden="true">content_copy</span><span data-i18n="sh.copy">Copier</span></button>
+        </div>
+      </div>
+
+      <div class="help-card bk-card sh-custom">
+        <h3><span class="ms" aria-hidden="true">palette</span><span data-i18n="sh.custom">Personnaliser</span></h3>
+        <label class="bk-field"><span class="bk-label" data-i18n="sh.name">Votre nom</span><input id="sh-name" type="text" autocomplete="off" spellcheck="false" maxlength="40"></label>
+        <div id="sh-picture-actions" class="bk-sp-row">
+          <button type="button" id="sh-next" class="rel-gh md-ripple"><span class="ms" aria-hidden="true">autorenew</span><span data-i18n="sh.pic.next">Autre image</span></button>
+          <button type="button" id="sh-own" class="rel-gh md-ripple"><span class="ms" aria-hidden="true">add_photo_alternate</span><span data-i18n="sh.pic.own">Ma photo</span></button>
+          <input id="sh-own-file" type="file" accept="image/*" hidden>
+        </div>
+        <span class="bk-label" data-i18n="sh.shape">Forme de l’image</span>
+        <div id="sh-shape" class="rel-filter bk-seg" role="radiogroup" aria-label="Forme" data-i18n-aria="sh.shape"><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="mix" data-i18n="sh.shape.mix">Material</button><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="square" data-i18n="sh.shape.square">Arrondie</button><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="circle" data-i18n="sh.shape.circle">Ronde</button></div>
+        <span class="bk-label" data-i18n="sh.theme">Thème</span>
+        <div id="sh-mode" class="rel-filter bk-seg" role="radiogroup" aria-label="Thème" data-i18n-aria="sh.theme"><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="light" data-i18n="sh.light">Clair</button><button type="button" class="rel-filter-btn md-ripple" role="radio" data-value="dark" data-i18n="sh.dark">Sombre</button></div>
+        <div id="sh-swatches" class="sh-swatches"></div>
+        <input id="sh-hue" class="color-range" type="range" min="0" max="360" step="1" aria-label="Couleur">
+        <div id="sh-styles" class="sh-chips"></div>
+        <div class="sh-switches">
+          <label class="sh-switch" id="sh-me-row"><span data-i18n="sh.opt.me">Afficher mon nom</span><input type="checkbox" id="sh-opt-me" class="bk-switch" role="switch"></label>
+          <label class="sh-switch" id="sh-stats-row"><span data-i18n="sh.opt.stats">Chiffres</span><input type="checkbox" id="sh-opt-stats" class="bk-switch" role="switch"></label>
+          <label class="sh-switch" id="sh-tags-row"><span data-i18n="sh.opt.tags">Genres</span><input type="checkbox" id="sh-opt-tags" class="bk-switch" role="switch"></label>
+          <label class="sh-switch" id="sh-logo-row"><span data-i18n="sh.opt.logo">Nom avec son logo</span><input type="checkbox" id="sh-opt-logo" class="bk-switch" role="switch"></label>
+          <label class="sh-switch" id="sh-cover-row"><span data-i18n="sh.opt.cover">Image en fond</span><input type="checkbox" id="sh-opt-cover" class="bk-switch" role="switch"></label>
+          <label class="sh-switch" id="sh-sources-row"><span data-i18n="sh.opt.sources">Sources</span><input type="checkbox" id="sh-opt-sources" class="bk-switch" role="switch"></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>© 2026 Sano Bld</p>
+    <div class="footer-links footer-buttons">
+      <a class="md-ripple" href="help.html" data-i18n="common.help">Aide</a>
+      <a class="md-ripple" href="https://github.com/SanoBld/LastStats" target="_blank" rel="noopener">GitHub</a>
+      <a class="md-ripple" href="https://github.com/SanoBld/LastStats/releases" target="_blank" rel="noopener" data-i18n="common.download">Télécharger</a>
+      <a class="md-ripple" href="https://discord.gg/JjqmkQgZBs" target="_blank" rel="noopener">Discord</a>
+      <a class="md-ripple" href="index.html" data-i18n="common.home">Accueil</a>
+    </div>
+  </footer>
+
+  <script src="js/theme.js"></script>
+  <script src="js/i18n-load.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/vendor/ScrollTrigger.min.js"></script>
+  <script src="js/vendor/SplitText.min.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/cursor.js"></script>
+  <script src="js/ripple.js"></script>
+  <script src="js/smooth.js"></script>
+  <script src="js/expressive.js"></script>
+  <script src="js/nav-autohide.js"></script>
+  <script src="js/backup-export.js"></script>
+  <script src="js/backup-images.js"></script>
+  <script src="js/backup-format.js"></script>
+  <script src="js/backup-spotify.js"></script>
+  <script src="js/share-store.js"></script>
+  <script src="js/share-shapes.js"></script>
+  <script src="js/share-card.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/page-ready.js"></script>
+  <i id="page-end" hidden></i>
+</body>
+</html>

@@ -315,10 +315,14 @@ object CloudSync {
 
         val current = values(c)
         val prefix = "${c.id}|"
-        val stamps = state.stamps.filterKeys { it.startsWith(prefix) }.mapKeys { it.key.removePrefix(prefix) }.toMutableMap()
+        // A setting that moved to another group is left as it is in this group's file, never read as deleted
+        fun ours(k: String) = BackupService.categoryOf(k.substringBefore(SEP)) == c
+        val foreign = remote.filterKeys { !ours(it) }
+        val known = remote.filterKeys { ours(it) }
+        val stamps = state.stamps.filterKeys { it.startsWith(prefix) }.mapKeys { it.key.removePrefix(prefix) }.filterKeys { ours(it) }.toMutableMap()
         SyncMerge.stamp(current, stamps, state.joined.contains(c.id), now())
         if (deviceWins) for ((k, s) in stamps.toMap()) stamps[k] = s.copy(t = maxOf(now(), (remote[k]?.t ?: 0L) + 1))
-        val result = SyncMerge.merge(current, stamps, remote)
+        val result = SyncMerge.merge(current, stamps, known)
 
         apply(c, result.apply, current, result.cloud)
 
@@ -328,8 +332,8 @@ object CloudSync {
         state.stamps.keys.removeAll { it.startsWith(prefix) }
         for ((k, s) in stamps) state.stamps[prefix + k] = s
 
-        if (result.cloud != remote || (pass.isNotEmpty() && !encrypted && name in files)) {
-            val plain = AppJson.encodeToString(entries, result.cloud).encodeToByteArray()
+        if (result.cloud != known || (pass.isNotEmpty() && !encrypted && name in files)) {
+            val plain = AppJson.encodeToString(entries, foreign + result.cloud).encodeToByteArray()
             store.write(name, if (pass.isNotEmpty()) SyncCrypto.encrypt(plain, pass) else plain)
         }
         state.joined.add(c.id)

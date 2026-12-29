@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.asArray
 import com.sanobld.laststats.core.asObject
@@ -239,7 +240,7 @@ object SpotifyCanvasService {
             return emptyList()
         }
         val out = ArrayList<CanvasCand>()
-        parseJson(res.text)?.let { collect(it, out) }
+        parseJsonAsync(res.text)?.let { collect(it, out) }
         if (out.isEmpty()) lastError = "search: no tracks in answer"
         return out
     }

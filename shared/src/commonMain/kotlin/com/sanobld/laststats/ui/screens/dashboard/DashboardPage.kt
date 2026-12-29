@@ -776,7 +776,7 @@ private fun RecentRow(
     ) {
         // Same resolver as the history page: ListenBrainz and plain Last.fm rows often come without a cover.
         val art by com.sanobld.laststats.ui.components.rememberResolvedImage("tracks", name, artist, image)
-        M3NetImage(url = art, size = 48.dp, seed = name + artist)
+        M3NetImage(url = art, size = 48.dp, seed = name + artist, label = name)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(

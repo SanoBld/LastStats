@@ -194,6 +194,9 @@
       hues: HUES, styles: STYLES, swatch, styleName,
       label: () => t('color.pick', 'Color'),
       current: () => ({ hue: randomOn ? null : hue, style: mode }),
+      hue: () => hue, // the colour on screen, random or picked
+      // the app's own colours for a hue and a style (share.html draws its pictures with them)
+      scheme: (h, style, dark) => scheme(h, style, dark),
       pick: (h) => softSwap(() => set(h)),
       pickStyle: setStyle,
     };

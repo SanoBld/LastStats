@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.core.DataSource
 import com.sanobld.laststats.core.asItems
 import com.sanobld.laststats.core.asObject
@@ -151,7 +152,7 @@ object ArtistAboutService {
     private suspend fun getJson(host: String, path: String, params: Map<String, String> = emptyMap()): JsonElement? {
         val res = ApiHttp.get(ApiHttp.url(host, path, params), timeoutMs = TIMEOUT_MS)
         if (res.status != 200) throw IllegalStateException("$host ${res.status}")
-        return parseJson(res.text)
+        return parseJsonAsync(res.text)
     }
 
     // ── Deezer ───────────────────────────────────────────────────────────────
@@ -277,7 +278,7 @@ object ArtistAboutService {
             timeoutMs = TIMEOUT_MS,
         )
         if (res.status != 200) throw IllegalStateException("ytmusic ${res.status}")
-        return parseJson(res.text)
+        return parseJsonAsync(res.text)
     }
 
     private suspend fun youtube(artist: String): ArtistAbout? {

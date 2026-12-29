@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.PlatformCaps
 import com.sanobld.laststats.core.asArray
@@ -117,6 +118,9 @@ object MotionArtworkService {
     private val ytAt = HashMap<String, Long>()
     private var token: String? = null
 
+    /** Apple answers that failed (quota, refused, offline), as opposed to "no video". */
+    private var appleErrors = 0
+
     /** User agent a YouTube link must be played with. */
     fun ytUserAgentFor(url: String): String {
         val c = Regex("[?&]c=([A-Z_]+)").find(url)?.groupValues?.get(1)
@@ -184,9 +188,12 @@ object MotionArtworkService {
 
             val ytOk = track.isNotEmpty() && (if (dashboard) cfg.ytDash else cfg.useYoutube)
             var video: String? = null
+            var source = ""
             val spErrors = SpotifyCanvasService.errorCount
+            val apErrors = appleErrors
             for (src in cfg.order) {
                 if (video != null) break
+                source = src
                 when (src) {
                     "apple" -> video = viaApple()
                     "spotify" -> video = viaSpotify()
@@ -196,6 +203,10 @@ object MotionArtworkService {
             if (video == null && ytOk && !cfg.useYoutube) video = youtube(artist, track, cfg.height)
             // Spotify failed this time: do not remember "nothing", try again later.
             if (video == null && cfg.useSpotify && SpotifyCanvasService.errorCount != spErrors) return null
+            // Apple comes first but did not answer: show the other source now, ask Apple again next time.
+            val appleSkipped = cfg.useApple && appleErrors != apErrors && source != "apple" &&
+                cfg.order.indexOf("apple") < cfg.order.indexOf(source)
+            if (appleSkipped || (video == null && appleErrors != apErrors)) return video
             remember(key, video)
             return video
         } catch (e: CancellationException) {
@@ -287,11 +298,12 @@ object MotionArtworkService {
             ApiHttp.url("itunes.apple.com", "/search", mapOf("term" to term, "entity" to entity, "media" to "music", "limit" to "$limit")),
             timeoutMs = TIMEOUT_MS,
         )
-        if (res.status != 200) emptyList()
-        else parseJson(res.text).asObject()?.get("results").asArray()?.mapNotNull { it.asObject() } ?: emptyList()
+        if (res.status != 200) { appleErrors++; emptyList() }
+        else parseJsonAsync(res.text).asObject()?.get("results").asArray()?.mapNotNull { it.asObject() } ?: emptyList()
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
+        appleErrors++
         emptyList()
     }
 
@@ -315,12 +327,13 @@ object MotionArtworkService {
             jobs.awaitAll()
         }
         var i = 0
-        if (track.isNotEmpty()) {
-            for (r in res[i++]) if (artistMatch(artist, r["artistName"].text()) && similar(track, r["trackName"].text())) add(r, true)
-        }
+        val songs = if (track.isNotEmpty()) res[i++] else emptyList()
+        val matches = songs.filter { artistMatch(artist, it["artistName"].text()) && similar(track, it["trackName"].text()) }
         if (album.isNotEmpty()) {
+            for (r in matches) if (similar(album, r["collectionName"].text())) add(r, true)
             for (r in res[i++]) if (artistMatch(artist, r["artistName"].text()) && similar(album, r["collectionName"].text())) add(r, false)
         }
+        for (r in matches) add(r, true)
         if (track.isNotEmpty()) {
             for (r in res[i]) if (artistMatch(artist, r["artistName"].text()) && similar(track, r["collectionName"].text())) add(r, false)
         }
@@ -338,7 +351,8 @@ object MotionArtworkService {
             try {
                 val js = ApiHttp.get("https://music.apple.com$path", mapOf("User-Agent" to UA), timeoutMs = 15_000)
                 if (js.status != 200) continue
-                val t = webPlayerToken(js.text)
+                // Megabytes of script: searched off the UI thread
+                val t = withContext(Dispatchers.Default) { webPlayerToken(js.text) }
                 if (t != null) {
                     token = t
                     return t
@@ -374,15 +388,18 @@ object MotionArtworkService {
     /** [kind]: "songs", "albums" or "artists". Returns the first video found under [keys]. */
     private suspend fun videoFromApi(kind: String, id: String, keys: List<String>): String? {
         try {
-            val t = getToken() ?: return null
+            val t = getToken() ?: run { appleErrors++; return null }
             val res = ApiHttp.get(
                 ApiHttp.url("amp-api.music.apple.com", "/v1/catalog/us/$kind/$id", mapOf("extend" to "editorialVideo")),
                 mapOf("Authorization" to "Bearer $t", "Origin" to "https://music.apple.com", "User-Agent" to UA),
                 timeoutMs = TIMEOUT_MS,
             )
             if (res.status == 401) token = null
-            if (res.status != 200) return null
-            val data = parseJson(res.text).asObject()?.get("data").asArray() ?: return null
+            if (res.status != 200) {
+                if (res.status != 404) appleErrors++
+                return null
+            }
+            val data = parseJsonAsync(res.text).asObject()?.get("data").asArray() ?: return null
             val ev = data.firstOrNull().asObject()?.get("attributes").asObject()?.get("editorialVideo").asObject() ?: return null
             for (k in keys) {
                 val v = ev[k].asObject()?.get("video").text()
@@ -391,14 +408,18 @@ object MotionArtworkService {
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            appleErrors++
         }
         return null
     }
 
     private suspend fun videoFromPage(pageUrl: String): String? {
         val res = ApiHttp.get(pageUrl, mapOf("User-Agent" to UA, "Accept-Language" to "en-US,en;q=0.9"), timeoutMs = TIMEOUT_MS)
-        if (res.status != 200) return null
-        val html = res.text
+        if (res.status != 200) { appleErrors++; return null }
+        return withContext(Dispatchers.Default) { videoInPage(res.text) }
+    }
+
+    private fun videoInPage(html: String): String? {
         val found = ArrayList<Pair<String, String>>()
         Regex("<script[^>]*id=\"serialized-server-data\"[^>]*>(.*?)</script>", RegexOption.DOT_MATCHES_ALL).find(html)?.let { m ->
             parseJson(m.groupValues[1])?.let { walk(it, "", found) }
@@ -476,7 +497,7 @@ object MotionArtworkService {
             body.toString(), mapOf("User-Agent" to UA, "Accept-Language" to "en-US"), timeoutMs = TIMEOUT_MS,
         )
         if (res.status != 200) return emptyList()
-        val sections = parseJson(res.text).asObject()?.get("contents").asObject()?.get("twoColumnSearchResultsRenderer").asObject()
+        val sections = parseJsonAsync(res.text).asObject()?.get("contents").asObject()?.get("twoColumnSearchResultsRenderer").asObject()
             ?.get("primaryContents").asObject()?.get("sectionListRenderer").asObject()?.get("contents").asArray() ?: return emptyList()
         val out = ArrayList<YtVideo>()
         for (sec in sections) {
@@ -523,7 +544,7 @@ object MotionArtworkService {
             timeoutMs = 15_000,
         )
         if (res.status != 200) return null
-        val data = parseJson(res.text).asObject()?.get("streamingData").asObject() ?: return null
+        val data = parseJsonAsync(res.text).asObject()?.get("streamingData").asObject() ?: return null
         fun withClient(url: String): String = if (url.contains("c=ANDROID_VR")) url else url + (if (url.contains('?')) "&" else "?") + "c=ANDROID_VR"
 
         val mux = data["formats"].asArray()?.mapNotNull { it.asObject() }

@@ -72,7 +72,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.L
+import com.sanobld.laststats.core.rememberLiteMode
+import com.sanobld.laststats.data.local.Prefs
+import com.sanobld.laststats.data.local.collectAsState
+import androidx.compose.runtime.collectAsState
 import com.sanobld.laststats.data.remote.LONG_GAP_SEC
 import com.sanobld.laststats.data.remote.LyricLine
 import com.sanobld.laststats.data.remote.activeLine
@@ -102,8 +107,9 @@ private val scrollEasing = Easing { t ->
 @Composable
 internal fun PreviewLyricsCard(model: DetailModel) {
     val lines = model.previewLyrics
+    val on by AppContainer.instance.settings.collectAsState(Prefs.previewLyrics)
     AnimatedVisibility(
-        lines.isNotEmpty() && model.previewOpen,
+        on && lines.isNotEmpty() && model.previewOpen,
         enter = expandVertically(tween(450, easing = FastOutSlowInEasing)) + fadeIn(tween(300, delayMillis = 100)),
         exit = shrinkVertically(tween(350, easing = FastOutSlowInEasing)) + fadeOut(tween(200)),
     ) {
@@ -121,25 +127,36 @@ internal fun PreviewLyricsCard(model: DetailModel) {
     }
 }
 
+/**
+ * Battery saver or light mode: the lines only light up one after the other. No blur, no words filling
+ * one by one, no bounce, so nothing is redrawn at each frame.
+ */
+@Composable
+private fun rememberPlainLyrics(): Boolean {
+    val eco by AppContainer.instance.state.ecoModeActive.collectAsState()
+    return rememberLiteMode() || eco
+}
+
 /** The line being sung and the clock of the preview, refreshed at each frame while words are timed. */
 @Composable
 private fun rememberLyricsPosition(model: DetailModel): Pair<Int, () -> Double> {
     val lines = model.previewLyrics
     var active by remember(lines) { mutableStateOf(-1) }
-    LaunchedEffect(lines, model.previewPlaying) {
+    val plain = rememberPlainLyrics()
+    LaunchedEffect(lines, model.previewPlaying, plain) {
         while (model.previewPlaying) {
             val at = model.previewPositionSec
             // Negative while it loads: the current line stays
             if (at >= 0) active = activeLine(lines, at + LEAD_SEC)
-            delay(50)
+            delay(if (plain) 250L else 50L)
         }
     }
     // Time of the preview, refreshed at each frame so the words fill smoothly
     val clock = remember(lines) { mutableStateOf(-1.0) }
-    LaunchedEffect(lines, model.previewPlaying) {
+    LaunchedEffect(lines, model.previewPlaying, plain) {
         var last = -1.0
         var since = 0L
-        while (model.previewPlaying && lines.any { it.words.isNotEmpty() || it.text.isEmpty() }) {
+        while (!plain && model.previewPlaying && lines.any { it.words.isNotEmpty() || it.text.isEmpty() }) {
             withFrameNanos { now ->
                 val at = model.previewPositionSec
                 if (at >= 0) {
@@ -162,7 +179,8 @@ internal fun CardLyrics(model: DetailModel, beat: () -> Float, modifier: Modifie
     val lines = model.previewLyrics
     val (active, position) = rememberLyricsPosition(model)
     val color = MaterialTheme.colorScheme.onSurface
-    val reduced = LocalReducedMotion.current
+    val plain = rememberPlainLyrics()
+    val reduced = LocalReducedMotion.current || plain
     val style = TextStyle(
         color = color, fontSize = 22.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold,
         letterSpacing = (-0.3).sp, textAlign = TextAlign.Center,
@@ -184,11 +202,11 @@ internal fun CardLyrics(model: DetailModel, beat: () -> Float, modifier: Modifie
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             when {
                 line == null -> {}
-                line.text.isEmpty() -> {
+                line.text.isEmpty() -> if (!plain) {
                     val end = lines.getOrNull(index + 1)?.time ?: line.time
                     if (end - line.time >= LONG_GAP_SEC) Interlude(line.time, end, color, position)
                 }
-                line.words.isNotEmpty() -> WordByWordLine(line, style, Modifier.fillMaxWidth(), { 1f }, position)
+                line.words.isNotEmpty() && !plain -> WordByWordLine(line, style, Modifier.fillMaxWidth(), { 1f }, position)
                 else -> Text(line.text, Modifier.fillMaxWidth(), style = style)
             }
         }
@@ -204,7 +222,8 @@ internal fun SyncedLines(
     position: () -> Double,
 ) {
     val color = MaterialTheme.colorScheme.onPrimaryContainer
-    val reduced = LocalReducedMotion.current
+    val plain = rememberPlainLyrics()
+    val reduced = LocalReducedMotion.current || plain
     val centers = remember(lines) { mutableStateMapOf<Int, Float>() }
     val middle = with(LocalDensity.current) { height.toPx() / 2 }
     val current = active.coerceAtLeast(0)
@@ -267,7 +286,7 @@ internal fun SyncedLines(
                         scaleY = scale
                         transformOrigin = TransformOrigin(0f, 0.5f)
                     }
-                    .blur(blur, BlurredEdgeTreatment.Unbounded)
+                    .then(if (plain) Modifier else Modifier.blur(blur, BlurredEdgeTreatment.Unbounded))
                     .padding(vertical = if (line.text.isEmpty()) 0.dp else 7.dp)
                 if (line.text.isEmpty()) {
                     // A silence takes room only while it lasts, and only when it is long
@@ -275,9 +294,9 @@ internal fun SyncedLines(
                     val open = i == active && end - line.time >= LONG_GAP_SEC
                     val room by animateDpAsState(if (open) 56.dp else 0.dp, tween(500, easing = FastOutSlowInEasing), label = "gap")
                     Box(placed.height(room), contentAlignment = Alignment.CenterStart) {
-                        if (open) Interlude(line.time, end, color, position)
+                        if (open && !plain) Interlude(line.time, end, color, position)
                     }
-                } else if (line.words.isNotEmpty()) {
+                } else if (line.words.isNotEmpty() && !plain) {
                     WordByWordLine(line, style, placed, { lit }, position)
                 } else {
                     Text(line.text, placed.graphicsLayer { alpha = DIMMED + (1f - DIMMED) * lit }, style = style)

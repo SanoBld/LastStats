@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.core.asObject
 import com.sanobld.laststats.core.parseJson
 import com.sanobld.laststats.core.text
@@ -31,7 +32,7 @@ object ArtistTracksService {
             )
             val res = ApiHttp.get(url, timeoutMs = 8_000)
             if (res.status == 200) {
-                val results = parseJson(res.text).asObject()?.get("results")?.let { (it as? kotlinx.serialization.json.JsonArray) } ?: emptyList()
+                val results = parseJsonAsync(res.text).asObject()?.get("results")?.let { (it as? kotlinx.serialization.json.JsonArray) } ?: emptyList()
                 val want = norm(artist)
                 val seen = HashSet<String>()
                 val rows = ArrayList<JsonObject>()

@@ -237,7 +237,7 @@ fun DashStatCardColorful(data: StatCardData, index: Int, modifier: Modifier = Mo
                 if (picture != null) {
                     val art by com.sanobld.laststats.ui.components.rememberResolvedImage(picture.first, picture.second, picture.third)
                     com.sanobld.laststats.ui.components.M3NetImage(
-                        url = art, size = 40.dp, seed = picture.second + picture.third,
+                        url = art, size = 40.dp, seed = picture.second + picture.third, label = picture.second,
                         fallback = { IconSquare(data.icon, accent) },
                     )
                 } else {

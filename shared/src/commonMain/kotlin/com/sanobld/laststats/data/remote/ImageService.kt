@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.DataSource
 import com.sanobld.laststats.core.appDataDirectory
@@ -322,7 +323,7 @@ object ImageService {
     private suspend fun getJson(host: String, path: String, q: Map<String, String>): JsonElement? {
         val res = ApiHttp.get(ApiHttp.url(host, path, q), timeoutMs = TIMEOUT_MS)
         if (res.status != 200) return null
-        return parseJson(res.text)
+        return parseJsonAsync(res.text)
     }
 
     private suspend inline fun safe(block: () -> String): String = try {
@@ -364,7 +365,7 @@ object ImageService {
             timeoutMs = TIMEOUT_MS,
         )
         if (res.status != 200) return@safe ""
-        val data = parseJson(res.text)
+        val data = parseJsonAsync(res.text)
         val sections = data.asObject()?.get("contents").asObject()?.get("tabbedSearchResultsRenderer").asObject()
             ?.get("tabs").at(0).asObject()?.get("tabRenderer").asObject()?.get("content").asObject()
             ?.get("sectionListRenderer").asObject()?.get("contents").asArray() ?: return@safe ""

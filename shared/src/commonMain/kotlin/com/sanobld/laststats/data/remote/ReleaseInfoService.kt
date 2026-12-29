@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.core.asItems
 import com.sanobld.laststats.core.bool
 import com.sanobld.laststats.core.long
@@ -121,7 +122,7 @@ object ReleaseInfoService {
         val res = ApiHttp.get(ApiHttp.url(HOST, path, params), timeoutMs = TIMEOUT_MS)
         // errors are thrown, not cached: the next opening of the page tries again
         if (res.status != 200) throw IllegalStateException("deezer ${res.status}")
-        val j = parseJson(res.text)
+        val j = parseJsonAsync(res.text)
         // Deezer answers 200 with {"error": …} when it is busy (code 4) or the id is gone (800)
         val err = j.path("error") ?: return j
         if (err.path("code").long() == 800L) return null

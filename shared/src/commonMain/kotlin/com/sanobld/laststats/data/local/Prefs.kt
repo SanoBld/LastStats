@@ -64,6 +64,8 @@ object Prefs {
     // ── Animated covers ──────────────────────────────────────────────────────
     val motionArtwork = BoolPref("ls_motion_artwork", true)
     val artistLogos = BoolPref("ls_artist_logos", true)
+    /** Lyrics that follow a 30 s preview. */
+    val previewLyrics = BoolPref("ls_preview_lyrics", true)
     val shareArtistStyle = BoolPref("ls_share_artist_style", true)
     val dashMotion = BoolPref("ls_dash_motion", true)
     val motionAlbums = BoolPref("ls_motion_albums", true)

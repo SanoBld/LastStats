@@ -55,11 +55,24 @@
 - A logo seen once is saved and shows right away, also after restarting the app.
 - Black or white logos follow the theme, so they stay readable on dark and light pages.
 - New switch in Appearance to turn logos off.
+- Artists, albums and tracks without a picture show their initials, and their card still opens and can be shared.
+- Detail pages open more smoothly.
+- New switch in Appearance to show or hide the lyrics during a song extract.
+- In battery saver and light mode, those lyrics are simpler and lighter on the phone.
 
 ### Fixes
 - Some greetings showed a code name instead of a sentence.
 - Restored favourite folders showed only after restarting the app.
 - Animated covers from Apple Music are found more reliably.
+- Apple Music stays ahead of Spotify for animated covers: track pages now look for the album's video, and a failed Apple answer is asked again.
+- A video is shown even when no picture was found, and a track without a picture takes its album's cover.
+- Google Drive sign-in: the app checks as soon as you come back from the browser, with an "I've approved, check" button, a retry button and Google's exact error when it fails. The code is kept if you leave the app.
+- Backup and sync: picture logo, shared card, chart page and year recap colour settings are now filed with appearance and layout.
+
+### Website
+- New "Share" page: make a picture of an artist, album, track or top 5 from your LastStats backup (or a Spotify, Deezer, Apple Music... export), in the look of the app's share cards.
+- Pictures in 9:16, 4:5, 1:1 or 16:9, with your own colour, style, light or dark theme, picture shape and photo.
+- Backup page: send the fetched history straight to the Share page.
 
 ## v5.1.1
 

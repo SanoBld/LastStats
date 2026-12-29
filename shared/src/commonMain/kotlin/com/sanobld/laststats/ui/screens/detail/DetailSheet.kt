@@ -142,7 +142,7 @@ internal fun FillImage(url: String, maxPx: Int, modifier: Modifier, fallback: @C
  * type icon in a Material shape instead of an empty gradient.
  */
 @Composable
-internal fun HeroPicture(url: String, resolved: Boolean, type: String, modifier: Modifier, iconArea: Modifier) {
+internal fun HeroPicture(url: String, resolved: Boolean, type: String, modifier: Modifier, iconArea: Modifier, name: String = "") {
     val reduced = com.sanobld.laststats.ui.theme.LocalReducedMotion.current
     val state = if (url.isNotEmpty()) rememberNetImage(url, 1600) else NetImageState.Failed
     var shown by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
@@ -154,7 +154,6 @@ internal fun HeroPicture(url: String, resolved: Boolean, type: String, modifier:
         label = "hero",
     )
     val loading = bitmap == null && (!resolved || state is NetImageState.Loading)
-    val density = androidx.compose.ui.platform.LocalDensity.current.density
     val s = MaterialTheme.colorScheme
     Box(modifier) {
         GradientFallback(Modifier.fillMaxSize())
@@ -170,7 +169,10 @@ internal fun HeroPicture(url: String, resolved: Boolean, type: String, modifier:
                 exit = androidx.compose.animation.fadeOut(),
             ) {
                 com.sanobld.laststats.ui.components.M3CookieBadge(color = s.primary.copy(alpha = 0.16f), size = 120.dp) {
-                    Icon(
+                    val letters = com.sanobld.laststats.ui.components.initialsOf(name)
+                    if (letters.isNotEmpty()) {
+                        Text(letters, color = s.primary, fontSize = 44.sp, fontWeight = FontWeight.Black)
+                    } else Icon(
                         when (type) {
                             "artists" -> androidx.compose.material.icons.Icons.Rounded.Person
                             "albums" -> androidx.compose.material.icons.Icons.Rounded.Album
@@ -190,12 +192,21 @@ internal fun HeroPicture(url: String, resolved: Boolean, type: String, modifier:
                         val sc = 1.06f - 0.06f * k
                         scaleX = sc
                         scaleY = sc
-                        softBlur(32f * density * (1f - k))
                     }
                 },
                 contentScale = ContentScale.Crop,
             )
         }
+    }
+}
+
+/** The card of a name without a picture: its initials on the colours of the app. */
+@Composable
+internal fun InitialsCover(name: String, modifier: Modifier = Modifier) {
+    val s = MaterialTheme.colorScheme
+    Box(modifier, contentAlignment = Alignment.Center) {
+        GradientFallback(Modifier.fillMaxSize())
+        Text(com.sanobld.laststats.ui.components.initialsOf(name), color = s.onPrimaryContainer, fontSize = 96.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -237,7 +248,14 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
         if (!shown && model.previewPlaying) model.togglePreview()
     }
     val imageStatus by com.sanobld.laststats.ui.components.rememberResolvedImageStatus(type, name, model.artist, model.infoImage)
-    val image = imageStatus.first
+    // A track without a picture of its own takes the cover of its album
+    val albumCover = if (type == "tracks" && imageStatus.second && imageStatus.first.isEmpty() && model.album.isNotEmpty()) {
+        rememberResolvedImage("albums", model.album, model.artist).value
+    } else ""
+    val image = imageStatus.first.ifEmpty { albumCover }
+    LaunchedEffect(model, image) { model.shownImage = image }
+    // The video and the lower cards wait for the opening animation to end, so it stays smooth
+    val ready = com.sanobld.laststats.ui.theme.rememberPageReady()
     // Colours taken from the cover when "Colours from the artwork" is on
     com.sanobld.laststats.ui.theme.ArtworkThemed(image) {
     val s = MaterialTheme.colorScheme
@@ -263,9 +281,9 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
                     )
                 },
         ) {
-            HeroPicture(image, imageStatus.second, type, Modifier.fillMaxSize(), Modifier.fillMaxWidth().height(imgH))
+            HeroPicture(image, imageStatus.second, type, Modifier.fillMaxSize(), Modifier.fillMaxWidth().height(imgH), name)
             val motion = model.motionUrl
-            if (hasImage && model.showMotion && motion != null) {
+            if (ready && model.showMotion && motion != null) {
                 MotionArtworkVideo(motion, Modifier.fillMaxSize(), onFailed = { model.motionUrl = null })
             }
         }
@@ -284,11 +302,10 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
             // A name with a logo of its own: the logo takes the place of the label and the name bubble.
             val logo = rememberLogo(type, name, if (type == "artists") "" else artist)
             val viewerTaps = remember { MutableInteractionSource() }
-            val openViewer = if (hasImage) {
-                Modifier.clickable(interactionSource = viewerTaps, indication = null) {
-                    nav.push("viewer:$type:$name:$artist") { com.sanobld.laststats.ui.theme.ArtworkThemed(image) { DetailViewerPage(model, image, it) } }
-                }
-            } else Modifier
+            // Opens with or without a picture: the card then shows the initials, and can still be shared
+            val openViewer = Modifier.clickable(interactionSource = viewerTaps, indication = null) {
+                nav.push("viewer:$type:$name:$artist") { com.sanobld.laststats.ui.theme.ArtworkThemed(model.shownImage) { DetailViewerPage(model, model.shownImage, it) } }
+            }
             Spacer(
                 Modifier.fillMaxWidth().height(imgH - 20.dp).then(openViewer),
             )
@@ -350,6 +367,7 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
                     },
                 )
             }
+            if (ready) {
             if (hasPlay) PreviewLyricsCard(model)
             // Also shown when there is no tag (once loaded) so the first tag can be added
             if (model.tags.isNotEmpty() || model.myTags.isNotEmpty() || !model.loadingInfo) TagsRow(model)
@@ -369,13 +387,14 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
             if (type == "artists" && model.events?.isEmpty == false) com.sanobld.laststats.ui.theme.M3FadeIn { EventsCard(model) }
             com.sanobld.laststats.ui.theme.M3FadeIn { ShoutboxCard(model) }
             SourcesFooter(model)
+            }
             Spacer(Modifier.height(48.dp))
             }
         }
         }
 
         if (barK > 0.01f) {
-            val twoButtons = hasImage && model.motionUrl != null
+            val twoButtons = model.motionUrl != null
             Box(
                 Modifier.fillMaxWidth()
                     .graphicsLayer {
@@ -398,12 +417,12 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
         com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 16.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
             M3TonalButton(
                 onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
-                radius = if (hasImage && model.motionChecked && model.motionUrl != null) M3Corners(24.dp, 8.dp, 8.dp, 24.dp) else M3Corners.all(24.dp),
+                radius = if (model.motionChecked && model.motionUrl != null) M3Corners(24.dp, 8.dp, 8.dp, 24.dp) else M3Corners.all(24.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
             ) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, tx("svc_back"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(24.dp))
             }
-            if (hasImage && model.motionUrl != null) {
+            if (model.motionUrl != null) {
                 M3TonalButton(
                     onClick = { model.showMotion = !model.showMotion }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
                     radius = M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
@@ -432,6 +451,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
     var sharing by remember { mutableStateOf(false) }
     var infoOpen by remember { mutableStateOf(false) }
     val tier = AchievementsEngine.tierForPlays(model.userPlays)
+    val ready = com.sanobld.laststats.ui.theme.rememberPageReady()
     DisposableEffect(model) {
         model.viewerOpen = true
         onDispose { model.viewerOpen = false }
@@ -458,7 +478,8 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             ).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { nav.pop() },
         )
         // With lyrics, the card goes up (and shrinks if the screen is short) to leave them room below
-        val lyricsShown = canPlay && playing && model.previewLyrics.isNotEmpty()
+        val lyricsOn by AppContainer.instance.settings.collectAsState(Prefs.previewLyrics)
+        val lyricsShown = lyricsOn && canPlay && playing && model.previewLyrics.isNotEmpty()
         val top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 68.dp
         val bottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 120.dp
         val lyricsHeight = 120.dp
@@ -511,9 +532,9 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                 Tilt3DCard(
                     front = {
                         Box(Modifier.fillMaxSize()) {
-                            FillImage(image, 1600, Modifier.fillMaxSize()) { GradientFallback(Modifier.fillMaxSize()) }
+                            FillImage(image, 1600, Modifier.fillMaxSize()) { InitialsCover(model.name, Modifier.fillMaxSize()) }
                             val motion = model.motionUrl
-                            if (model.showMotion && motion != null) {
+                            if (ready && model.showMotion && motion != null) {
                                 MotionArtworkVideo(motion, Modifier.fillMaxSize(), onFailed = { model.motionUrl = null })
                             }
                         }

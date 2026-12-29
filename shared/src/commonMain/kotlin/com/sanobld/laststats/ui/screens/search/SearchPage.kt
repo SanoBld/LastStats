@@ -265,7 +265,7 @@ private fun HitRow(
             }
         } else {
             val img by rememberResolvedImage(typeOf(hit.cat), hit.name, hit.artist, hit.image)
-            M3NetImage(url = img, size = 52.dp, seed = hit.name + hit.artist)
+            M3NetImage(url = img, size = 52.dp, seed = hit.name + hit.artist, label = hit.name)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(sanitizeName(hit.name), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
@@ -374,7 +374,7 @@ private fun BestCard(state: SearchState, topCat: Int, vm: SearchViewModel, onOpe
                     }
                 } else {
                     val img by rememberResolvedImage(typeOf(top.cat), top.name, top.artist, top.image)
-                    M3NetImage(url = img, size = 84.dp, seed = top.name + top.artist)
+                    M3NetImage(url = img, size = 84.dp, seed = top.name + top.artist, label = top.name)
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -492,7 +492,7 @@ private fun RecentCard(r: RecentItem, onClick: () -> Unit) {
     val s = MaterialTheme.colorScheme
     val img by rememberResolvedImage(r.type, r.name, r.artist, r.image)
     Column(Modifier.width(156.dp).clip(RoundedCornerShape(20.dp)).m3Clickable(onClick = onClick, shape = RoundedCornerShape(20.dp))) {
-        M3NetImage(url = img, size = 156.dp, seed = r.name + r.artist)
+        M3NetImage(url = img, size = 156.dp, seed = r.name + r.artist, label = r.name)
         Spacer(Modifier.height(8.dp))
         Text(sanitizeName(r.name), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
         Text(if (r.type == "artists") L.commonArtists else sanitizeName(r.artist), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)

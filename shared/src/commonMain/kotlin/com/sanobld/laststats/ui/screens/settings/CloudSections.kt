@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.core.AppVisibility
 import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.M3Haptic
 import com.sanobld.laststats.core.timeAgo
@@ -302,10 +304,17 @@ fun CloudConnectDialog(kind: String, onDismiss: () -> Unit, askSide: Boolean = t
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var side by remember { mutableStateOf(false) }
+    var waiting by remember { mutableStateOf<GoogleAuth.Waiting?>(null) }
+    var checked by remember { mutableStateOf(false) }
+    var attempt by remember { mutableStateOf(0) }
+    val appVisible by AppVisibility.visible.collectFlowAsState()
 
     fun fail(e: Exception) {
         busy = false
-        error = syncErrorText((e as? SyncException)?.kind ?: SyncError.Network)
+        val kind_ = (e as? SyncException)?.kind ?: SyncError.Network
+        // The exact answer under the short sentence, so a problem can be told apart from another
+        error = if (e.message == GoogleAuth.NO_DRIVE_SCOPE) tx("cs_google_scope")
+        else listOfNotNull(syncErrorText(kind_), e.message?.takeIf { it != kind_.name }).joinToString("\n")
     }
 
     suspend fun finish(deviceWins: Boolean) {
@@ -340,17 +349,24 @@ fun CloudConnectDialog(kind: String, onDismiss: () -> Unit, askSide: Boolean = t
             throw e
         } catch (e: Exception) {
             settings.put(CloudSync.provider, before)
+            // A sign-in Google no longer accepts is dropped, so the next try asks for a new code
+            if (kind == "drive" && (e as? SyncException)?.kind == SyncError.Auth) GoogleAuth.forget()
             fail(e)
         }
     }
 
     if (kind == "drive") {
-        LaunchedEffect(Unit) {
+        // Back from the browser: ask Google at once
+        LaunchedEffect(appVisible) { if (appVisible) GoogleAuth.checkNow() }
+        LaunchedEffect(attempt) {
             try {
-                val c = GoogleAuth.start()
-                code = c
-                GoogleAuth.await(c)
-                code = null
+                error = null
+                if (!(GoogleAuth.signedIn && settings.get(CloudSync.provider).isEmpty())) {
+                    val c = GoogleAuth.start()
+                    code = c
+                    GoogleAuth.await(c) { waiting = it }
+                    code = null
+                }
                 busy = true
                 open()
             } catch (e: CancellationException) {
@@ -387,6 +403,15 @@ fun CloudConnectDialog(kind: String, onDismiss: () -> Unit, askSide: Boolean = t
                     if (c != null) {
                         Text(tx("cs_code_s", mapOf("url" to c.url.removePrefix("https://"))), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         Text(c.user, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                        FilledTonalButton(onClick = { checked = true; GoogleAuth.checkNow() }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            Text(tx("cs_google_check"))
+                        }
+                        val state = when {
+                            waiting == GoogleAuth.Waiting.Network -> "cs_google_offline"
+                            checked && waiting == GoogleAuth.Waiting.Google -> "cs_google_notyet"
+                            else -> "cs_google_waiting"
+                        }
+                        Text(tx(state), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     }
                 } else {
                     Text(tx("cs_server_help"), style = MaterialTheme.typography.bodySmall)
@@ -400,6 +425,11 @@ fun CloudConnectDialog(kind: String, onDismiss: () -> Unit, askSide: Boolean = t
                     M3LoadingIndicator(size = 32.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterHorizontally))
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                if (kind == "drive" && error != null && !busy) {
+                    FilledTonalButton(onClick = { error = null; checked = false; waiting = null; attempt++ }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text(tx("cs_google_retry"))
+                    }
+                }
             }
         },
         confirmButton = {

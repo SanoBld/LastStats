@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.core.asItems
 import com.sanobld.laststats.core.bool
 import com.sanobld.laststats.core.int
@@ -71,7 +72,7 @@ object TrackCreditsService {
         val res = ApiHttp.get(ApiHttp.url(host, path, params), timeoutMs = TIMEOUT_MS)
         if (res.status == 404) return null
         if (res.status != 200) throw IllegalStateException("$host ${res.status}")
-        val j = parseJson(res.text)
+        val j = parseJsonAsync(res.text)
         if (j.path("error", "code") != null) throw IllegalStateException("$host error")
         return j
     }

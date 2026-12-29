@@ -1,5 +1,7 @@
 package com.sanobld.laststats.core
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -26,6 +28,10 @@ fun parseJson(text: String): JsonElement? =
     } catch (_: Exception) {
         null
     }
+
+/** Same as [parseJson], but a big body is read off the calling thread, so a page never stutters. */
+suspend fun parseJsonAsync(text: String): JsonElement? =
+    if (text.length < 32 * 1024) parseJson(text) else withContext(Dispatchers.Default) { parseJson(text) }
 
 fun JsonElement?.asObject(): JsonObject? = this as? JsonObject
 

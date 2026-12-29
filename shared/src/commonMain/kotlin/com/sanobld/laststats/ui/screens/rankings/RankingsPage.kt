@@ -250,7 +250,7 @@ private fun RankTile(type: String, item: RankItem, index: Int) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("${index + 1}", Modifier.width(34.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = s.primary)
-        M3NetImage(url = img, size = 52.dp, seed = item.name + item.artist)
+        M3NetImage(url = img, size = 52.dp, seed = item.name + item.artist, label = item.name)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)

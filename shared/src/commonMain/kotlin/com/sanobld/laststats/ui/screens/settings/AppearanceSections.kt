@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.CallToAction
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -103,6 +104,7 @@ internal fun AppearanceCoverSections() {
     val artists by settings.collectAsState(Prefs.motionArtists)
     val ytDash by settings.collectAsState(Prefs.motionYtDash)
     val artistLogos by settings.collectAsState(Prefs.artistLogos)
+    val previewLyrics by settings.collectAsState(Prefs.previewLyrics)
     val merge by settings.collectAsState(Prefs.mergeVersions)
     val split by settings.collectAsState(Prefs.splitCollabs)
     val shape by settings.collectAsState(Prefs.imageShape)
@@ -226,6 +228,13 @@ internal fun AppearanceCoverSections() {
                 Icons.Rounded.Title, tx("set_artlogo_t"), artistLogos,
                 { settings.put(Prefs.artistLogos, it) },
                 subtitle = tx("set_artlogo_s"),
+            )
+        }
+        row {
+            SettingSwitchRow(
+                Icons.Rounded.Lyrics, tx("set_pvlyrics_t"), previewLyrics,
+                { settings.put(Prefs.previewLyrics, it) },
+                subtitle = tx("set_pvlyrics_s"),
             )
         }
         row {

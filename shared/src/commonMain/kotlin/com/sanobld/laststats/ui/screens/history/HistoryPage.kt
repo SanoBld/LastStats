@@ -326,7 +326,7 @@ private fun TrackCard(t: DayTrack, showTime: Boolean, showAlbumLine: Boolean, fi
             Text(HistoryEngine.timeString(t.ts), Modifier.width(40.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, color = s.primary)
             Spacer(Modifier.width(8.dp))
         }
-        M3NetImage(url = img, size = 44.dp, seed = t.name + t.artist)
+        M3NetImage(url = img, size = 44.dp, seed = t.name + t.artist, label = t.name)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(t.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)

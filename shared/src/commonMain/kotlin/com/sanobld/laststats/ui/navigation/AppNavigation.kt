@@ -169,7 +169,10 @@ private fun PageStack(nav: NavController) {
                     .drawWithContent { if (!hidden) drawContent() },
             ) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                    CompositionLocalProvider(LocalPageActive provides (!hidden && !entry.closing)) {
+                    CompositionLocalProvider(
+                        LocalPageActive provides (!hidden && !entry.closing),
+                        com.sanobld.laststats.ui.theme.LocalPageSettled provides entry.settled,
+                    ) {
                         entry.route.content(nav)
                     }
                 }
@@ -237,7 +240,8 @@ private fun Modifier.pageMotion(
                 clip = true
             }
         }
-        if (blurOn) softBlur((if (entry.rise) 8f else 6f) * density * (1f - t))
+        // No blur on the rise: a full screen blur that changes at each frame made detail pages stutter
+        if (blurOn && !entry.rise) softBlur(6f * density * (1f - t))
     }
     .drawWithContent {
         drawContent()

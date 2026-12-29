@@ -873,6 +873,7 @@
     }
     el.result.querySelectorAll('[data-format]').forEach((b) => { b.disabled = !r.list.length || building; });
     $('bk-empty').hidden = r.list.length > 0;
+    if ($('bk-share')) $('bk-share').hidden = !r.list.length;
   }
   function revealResult() {
     showResult();
@@ -964,6 +965,21 @@
     el.lfmKey.addEventListener('input', refreshForm);
     $('bk-form').addEventListener('submit', (e) => { e.preventDefault(); if (!running) start(); });
     el.stop.addEventListener('click', () => { stopFlag = true; });
+    // The fetched history goes to the share page, on this device only
+    const shareBtn = $('bk-share');
+    if (shareBtn && window.BkShareStore) {
+      shareBtn.addEventListener('click', async () => {
+        if (!result || !result.list.length) return;
+        const service = result.main === 'lb' ? 'ListenBrainz' : result.main === 'lfm' ? 'Last.fm' : '';
+        try {
+          await window.BkShareStore.save(result.list, { name: result.users[result.main] || '', service });
+          result = null; // nothing is lost by leaving: the history is stored
+          location.href = 'share.html';
+        } catch (e) {
+          setStatus(tr('bk.err.file', 'Le fichier n’a pas pu être créé. Réessayez.'), 'error');
+        }
+      });
+    } else if (shareBtn) shareBtn.hidden = true;
     el.result.addEventListener('click', (e) => {
       const b = e.target.closest('[data-format]');
       if (b && !b.disabled) makeFile(b);

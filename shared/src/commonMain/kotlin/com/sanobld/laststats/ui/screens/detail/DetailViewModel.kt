@@ -173,11 +173,16 @@ class DetailModel(
 
     /** True while the full screen card is open over the page: it keeps playing the preview. */
     var viewerOpen by mutableStateOf(false)
+    /** Picture shown by the page, so the card opened before it arrived still gets it. */
+    var shownImage by mutableStateOf("")
     private var player: PreviewPlayer? = null
     private var started = false
     private var userPaused = false
 
     private var userJob: Job? = null
+
+    /** Done once the album of a track is known (or will not be). */
+    private val albumKnown = kotlinx.coroutines.CompletableDeferred<Unit>()
 
     fun start() {
         scope.launch { loadInfo() }
@@ -274,6 +279,7 @@ class DetailModel(
         } catch (_: Exception) {
             // Missing details stay empty; the page shows what it has.
         }
+        albumKnown.complete(Unit)
         try {
             myTags = service.getUserTags(type, name, startArtist)
         } catch (e: CancellationException) {
@@ -404,6 +410,7 @@ class DetailModel(
                 else -> prefs.tracks
             }
             if (allowed) {
+                if (type == "tracks") kotlinx.coroutines.withTimeoutOrNull(5_000) { albumKnown.await() }
                 motionUrl = when (type) {
                     "artists" -> MotionArtworkService.findArtist(name)
                     "albums" -> MotionArtworkService.find(startArtist, album = name)
@@ -648,15 +655,14 @@ class DetailModel(
     /** Finds which part of the song the preview plays, then keeps the lyrics of that part. */
     private fun loadPreviewLyrics() {
         val song = previewSong ?: return
+        if (!AppContainer.instance.settings.get(com.sanobld.laststats.data.local.Prefs.previewLyrics)) return
         if (previewLyrics.isNotEmpty() || lyricsJob?.isActive == true) return
         lyricsJob = scope.launch {
             try {
                 // Lyrics first: without them there is no need to look for the position
                 val lines = LyricsService.getSynced(startArtist, name, song.durationSec)
                 if (lines.isEmpty()) return@launch
-                // Battery saver: only a position already known, no download and no analysis
-                val eco = com.sanobld.laststats.AppContainer.instance.state.ecoModeActive.value
-                val start = PreviewLocator.startOf(song, if (eco) null else previewMp3(song.url)) ?: return@launch
+                val start = PreviewLocator.startOf(song, previewMp3(song.url)) ?: return@launch
                 previewLyrics = linesInPreview(lines, start)
             } catch (e: CancellationException) {
                 throw e

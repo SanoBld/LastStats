@@ -5,6 +5,7 @@
  */
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.AppJson
 import com.sanobld.laststats.core.IoDispatcher
@@ -123,7 +124,7 @@ object ArtistLogoService {
             timeoutMs = 8_000,
         )
         if (res.status != 200) return null
-        val found = parseJson(res.text).asObject()?.get("results").asObject()?.get("artists").asObject()?.get("data").asArray()
+        val found = parseJsonAsync(res.text).asObject()?.get("results").asObject()?.get("artists").asObject()?.get("data").asArray()
             ?: return ""
         // Only the artist of that exact name (the most popular one comes first): a wrong logo is worse than none.
         val wanted = plain(artist)
@@ -208,7 +209,7 @@ object ArtistLogoService {
             timeoutMs = 8_000,
         )
         if (res.status != 200) return null
-        return parseJson(res.text).asObject()?.get("results").asObject()?.get("bindings").asArray()
+        return parseJsonAsync(res.text).asObject()?.get("results").asObject()?.get("bindings").asArray()
             ?.mapNotNull { it.asObject() }
     }
 

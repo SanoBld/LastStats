@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.core.asArray
 import com.sanobld.laststats.core.asObject
 import com.sanobld.laststats.core.bool
@@ -71,7 +72,7 @@ object ArtistEventsService {
 
     private suspend fun getJson(path: String, q: Map<String, String>) =
         ApiHttp.get(ApiHttp.url("musicbrainz.org", path, q + ("fmt" to "json")), timeoutMs = TIMEOUT_MS)
-            .takeIf { it.status == 200 }?.let { parseJson(it.text) }
+            .takeIf { it.status == 200 }?.let { parseJsonAsync(it.text) }
 
     private suspend fun findArtistId(artist: String): String {
         val found = getJson("/ws/2/artist/", mapOf("query" to "artist:\"$artist\"", "limit" to "5"))

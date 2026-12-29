@@ -122,7 +122,9 @@ object BackupService {
         "ls_motion_quality", "ls_motion_tracks", "ls_motion_albums", "ls_motion_artists", "ls_image_shape",
         "ls_nav_labels", "ls_rail_collapsed", "ls_pc_mode", "ls_widget_tint", "ls_widget_bg", "ls_widget_images", "ls_year_share_profile",
         "ls_use_daynight_accent", "ls_accent_dark", "ls_daynight_use_hours", "ls_daynight_day_start_hour",
-        "ls_daynight_night_start_hour", "ls_year_bg", "ls_year_sum_bg", "ls_year_cover_colours",
+        "ls_daynight_night_start_hour", "ls_year_bg", "ls_year_sum_bg", "ls_year_cover_colours2", "ls_year_own_colour",
+        // Pictures: logos in place of names, their order of sources, the look of a shared artist card
+        "ls_artist_logos", "ls_share_artist_style", "ls_img_order",
         // Also part of the look: font (custom one included), floating bar, moving covers on the dashboard
         "ls_app_font", "ls_custom_font_b64", "ls_custom_font_name", "ls_nav_floating", "ls_nav_style", "ls_dash_motion",
         "ls_motion_yt_dash", "ls_last_artwork_color",
@@ -138,6 +140,8 @@ object BackupService {
         "ls_infinite_scroll", "ls_discover_smart", "ls_discover_solo", "ls_discover_sources", "ls_startup_tab",
         // Activity card and coloured stat cards
         "ls_show_pulse", "ls_pulse_period", "ls_pulse_tiles", "ls_dash_colorful", "ls_header_local_b64",
+        // Charts page
+        "ls_charts_hidden", "ls_charts_pinned", "ls_charts_hours",
     )
 
     private val notificationKeys = setOf(
