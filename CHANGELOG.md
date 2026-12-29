@@ -41,7 +41,7 @@
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
-- Long press the picture of an artist, album or track page: the page slides down and the picture (or video) fills the screen with its logo or styled title at the bottom; touch the screen to bring the buttons back.
+- 3D card: a zoom button takes you into the picture, full screen with a parallax effect, pinch to zoom, a looping extract, and the phone bars hidden; a touch hides or shows the buttons and the title.
 - Navigation bar at the top on phones and computers, without the app name beside it.
 - The fifth tab is now "Share", with backup second, on the Share and Backup pages.
 - Help: illustrated tour of the app (13 screens with numbered arrows and the meaning of each icon, 10 languages).
@@ -80,6 +80,7 @@
 - New "Share" page: make a picture of an artist, album, track or top 5 from your LastStats backup (or a Spotify, Deezer, Apple Music... export), in the look of the app's share cards.
 - Pictures in 9:16, 4:5, 1:1 or 16:9, with your own colour, style, light or dark theme, picture shape and photo.
 - Backup page: send the fetched history straight to the Share page.
+- Removed the dark fade at the top of the page, behind the navigation bar.
 
 ## v5.1.1
 

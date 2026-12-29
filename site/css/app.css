@@ -55,13 +55,6 @@
 @media (max-width: 420px) { .tab-label:lang(ru) { font-size: .63rem; letter-spacing: -.02em; } }
 @media (max-width: 359px) { .tab-label:lang(ru) { font-size: .54rem; } }
 
-/* the page passes under the bar through a soft fade */
-body::after {
-  content: ""; position: fixed; z-index: 105; inset: 0 0 auto; height: calc(96px + env(safe-area-inset-top)); pointer-events: none;
-  background: linear-gradient(var(--md-background) 55%, transparent); opacity: 0; transition: opacity .25s var(--effects);
-}
-body.is-scrolled::after { opacity: 1; }
-
 /* wide screens: the tabs on one line with the tools, every tab beside its name */
 @media (min-width: 1000px) and (max-width: 1119px) { .tabbar .tab:lang(ru) { padding: 0 9px; } }
 @media (min-width: 1000px) {
