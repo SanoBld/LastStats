@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-29T17:04:32Z",
+  "updated": "2026-12-29T20:30:29Z",
   "commits": [
+    {
+      "sha": "b8b5faa38fbee06a31743934410bc7a2512c77e6",
+      "message": "Add share page for LastStats with file upload and customization options",
+      "date": "2026-12-29T20:29:52Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/b8b5faa38fbee06a31743934410bc7a2512c77e6",
+      "tags": []
+    },
     {
       "sha": "24dc3bb6d3bbb8de6121b562ed83141c1cdcadc7",
       "message": "feat: Améliorer la gestion des logos d'artistes en utilisant des logos Wikimedia et en optimisant l'affichage dans l'interface utilisateur",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/35cbcdacfa52ffbded196013e3fcbfabe591ac52",
-      "tags": []
-    },
-    {
-      "sha": "2156431e28e617546c784a7dd7010714c968aa20",
-      "message": "feat: ajouter la fonctionnalité de partage de diapositive avec un cadre 9:16",
-      "date": "2026-10-18T12:29:43Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/2156431e28e617546c784a7dd7010714c968aa20",
       "tags": []
     }
   ]

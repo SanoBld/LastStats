@@ -296,5 +296,5 @@
     return out;
   }
 
-  window.BkImages = { SOURCES, ARTIST_ORDER, NAMES, collect, keyOf, PER_KIND, coreSource: imageCore.toString() };
+  window.BkImages = { SOURCES, ARTIST_ORDER, NAMES, ask, collect, keyOf, PER_KIND, coreSource: imageCore.toString() };
 })();

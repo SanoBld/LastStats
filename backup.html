@@ -60,6 +60,7 @@
 
     <h1 class="project-page-title reveal" data-i18n="bk.title">Sauvegarder mes scrobbles</h1>
     <p class="project-page-desc reveal" data-i18n="bk.desc">Téléchargez tout votre historique Last.fm et ListenBrainz, avec celui de Spotify, Deezer, Apple Music, YouTube Music ou Amazon Music si vous voulez, dans un fichier fusionné comme dans l’app. Tout se passe dans votre navigateur : rien n’est envoyé ailleurs qu’à Last.fm et ListenBrainz.</p>
+    <div class="bk-actions reveal"><a class="rel-gh md-ripple" href="share.html"><span class="ms" aria-hidden="true">share</span><span data-i18n="sh.to_share">Partager mes écoutes en image</span></a></div>
   </section>
 
   <section class="help-section bk-section">
@@ -229,6 +230,11 @@
         </div>
       </div>
 
+      <button type="button" id="bk-share" class="rel-gh bk-primary md-ripple">
+        <span class="ms" aria-hidden="true">share</span>
+        <span data-i18n="sh.from_backup">Créer des images à partager</span>
+      </button>
+
       <div class="bk-files">
         <button type="button" class="bk-file md-ripple" data-format="laststats">
           <span class="ms" aria-hidden="true">smartphone</span>
@@ -292,6 +298,7 @@
   <script src="js/brand-icons.js"></script>
   <script src="js/backup-format.js"></script>
   <script src="js/backup-spotify.js"></script>
+  <script src="js/share-store.js"></script>
   <script src="js/backup.js"></script>
   <script src="js/page-ready.js"></script>
   <i id="page-end" hidden></i>
