@@ -7,6 +7,11 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.DataSource
 import com.sanobld.laststats.core.LocaleManager
+import com.sanobld.laststats.core.forEachZipEntry
+import com.sanobld.laststats.core.looksLikeZip
+import com.sanobld.laststats.data.local.ImportFilesStore
+import com.sanobld.laststats.system.sync.SyncCategory
+import com.sanobld.laststats.system.sync.ZipWriter
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.AccountEntry
 import com.sanobld.laststats.data.local.CustomFontStore
@@ -99,9 +104,9 @@ object BackupService {
         // The installer kept for a pending update: a file of this device only
         "ls_update_kept_url", "ls_update_kept_at",
         "ls_cache_owner", "ls_session_only", "ls_merge_pending",
-        // Secrets and short-lived values of the Spotify web player never go in a file.
-        // Each device draws its own built-in key.
-        "ls_internal_key", "ls_spotify_sp_dc", "ls_spotify_token", "ls_spotify_client_token",
+        // Short-lived values of the Spotify web player never go in a file (the login itself is a secret, below).
+        // Each device draws its own built-in key. A folder path only exists on the device that chose it.
+        "ls_internal_key", "ls_auto_backup_dir", "ls_spotify_token", "ls_spotify_client_token",
         "ls_spotify_token_exp", "ls_spotify_search_tpl", "ls_spotify_canvas_hash", "ls_spotify_canvas_hash_at",
     )
 
@@ -148,7 +153,7 @@ object BackupService {
         "ls_merge_lfm_user", "ls_merge_lfm_key",
     )
 
-    private val secretKeys = setOf("ls_secret_key", "ls_session_key")
+    private val secretKeys = setOf("ls_secret_key", "ls_session_key", "ls_spotify_sp_dc")
 
     /** Settings stored as a JSON array text here, and written as a real array in the file (same as the old app). */
     private val listKeys = setOf(
@@ -164,6 +169,48 @@ object BackupService {
 
     private val settings get() = AppContainer.instance.settings
     private val accounts get() = AppContainer.instance.accounts
+
+    /** Settings that belong to one device (screen, battery, folders, background work): never synced. */
+    private val deviceOnly = setOf(
+        "ls_pc_mode", "ls_rail_collapsed", "ls_text_scale", "ls_lite_mode", "ls_eco_mode_manual", "ls_eco_mode_auto",
+        "ls_eco_mode_threshold", "ls_eco_mode_system", "ls_anim_level", "ls_motion_quality", "ls_auto_backup_enabled",
+        "ls_auto_backup_freq", "ls_auto_backup_include_scrobbles", "ls_scrobble_sync_enabled",
+        "ls_scrobble_sync_freq_hours", "ls_max_storage_bytes", "ls_max_video_bytes", "ls_max_api_bytes",
+        "ls_api_limiter", "ls_cache_source", "ls_charts_tab", "ls_discover_shown", "ls_discover_taps",
+        "ls_discover_lastfirst_p", "ls_discover_lastfirst_g", "ls_discover_v2", "ls_new_user_defaults",
+        "ls_fav_default_off_migrated", "ls_recent_items", "ls_recent_searches",
+    )
+
+    /** The sync group of a setting, or null when it stays on this device. */
+    internal fun categoryOf(key: String): SyncCategory? = when {
+        !key.startsWith("ls_") || key in excluded || key in deviceOnly -> null
+        key in loginKeys || key in secretKeys -> SyncCategory.Account
+        key in themeKeys -> SyncCategory.Look
+        key in dashboardKeys -> SyncCategory.Layout
+        key in notificationKeys || key.startsWith("ls_notif_") -> SyncCategory.Notifications
+        key in folderKeys || key in libraryKeys || key in profileKeys -> SyncCategory.Library
+        else -> SyncCategory.General
+    }
+
+    internal fun jsonValue(key: String, v: Any): JsonElement? = toJson(key, v)
+
+    /** Writes synced values (JsonNull: removes the setting), then puts them to work. */
+    internal fun applySynced(values: Map<String, JsonElement>) {
+        settings.putAll { m ->
+            for ((key, v) in values) {
+                if (v is JsonNull) {
+                    @Suppress("UNCHECKED_CAST")
+                    m.asMap().keys.filter { it.name == key }.forEach { m.remove(it as androidx.datastore.preferences.core.Preferences.Key<Any>) }
+                } else if (key in listKeys && v is JsonPrimitive && v.isString) {
+                    m[stringPreferencesKey(key)] = v.content
+                } else {
+                    writeValue(m, key, v)
+                }
+            }
+        }
+        fixInternalKeys()
+        reloadRuntime()
+    }
 
     private fun keepKey(key: String, o: BackupOptions): Boolean {
         if (!key.startsWith("ls_")) return false
@@ -276,7 +323,46 @@ object BackupService {
 
     fun defaultFileName(): String {
         val d = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-        return "laststats_backup_${d.year}-${d.monthNumber.toString().padStart(2, '0')}-${d.dayOfMonth.toString().padStart(2, '0')}.json"
+        return "laststats_backup_${d.year}-${d.monthNumber.toString().padStart(2, '0')}-${d.dayOfMonth.toString().padStart(2, '0')}.zip"
+    }
+
+    /**
+     * The backup as a zip of small files, one per subject. Each JSON file is a LastStats backup on its own
+     * (history.json alone brings back every scrobble, here or on the website), and scrobbles.csv opens anywhere.
+     */
+    suspend fun buildBackupZip(o: BackupOptions = BackupOptions()): ByteArray {
+        val root = parseRoot(buildBackupJson(o)) ?: return ByteArray(0)
+        val prefs = (root["prefs"] as? JsonObject).orEmpty()
+        fun part(filter: (String) -> Boolean, withLogin: Boolean = false, scrobbles: JsonElement? = null): ByteArray {
+            val m = LinkedHashMap<String, JsonElement>()
+            for (k in listOf("app", "version", "exported_at", "source", "username")) root[k]?.let { m[k] = it }
+            if (withLogin) root["api_key"]?.let { m["api_key"] = it }
+            m["prefs"] = JsonObject(prefs.filterKeys(filter))
+            scrobbles?.let { m["scrobbles"] = it }
+            return JsonObject(m).toString().encodeToByteArray()
+        }
+        val account = loginKeys + secretKeys + "ls_source"
+        val entries = ArrayList<Pair<String, ByteArray>>()
+        if (o.includeApiKey || o.includeSecretKey) entries.add("account.json" to part({ it in account }, withLogin = true))
+        if (o.includeThemes) entries.add("theme.json" to part({ it in themeKeys }))
+        entries.add("settings.json" to part({ it !in account && it !in themeKeys }))
+        val history = root["scrobbles"]
+        if (history != null) {
+            entries.add("history.json" to part({ false }, scrobbles = history))
+            entries.add("scrobbles.csv" to csv())
+        }
+        return ZipWriter.zip(entries)
+    }
+
+    private suspend fun csv(): ByteArray {
+        val records = ScrobblesStore.allRecords()
+        fun q(s: String) = "\"" + s.replace("\"", "\"\"") + "\""
+        val out = StringBuilder("date,artist,album,track\n")
+        for (r in records) {
+            out.append(Instant.fromEpochSeconds(r.ts)).append(',').append(q(r.artist)).append(',')
+                .append(q(r.album)).append(',').append(q(r.track)).append('\n')
+        }
+        return out.toString().encodeToByteArray()
     }
 
     // ── Export ───────────────────────────────────────────────────────────────
@@ -284,8 +370,7 @@ object BackupService {
     /** Opens "Save as" and writes the file. True when a file was written. */
     suspend fun exportToFile(o: BackupOptions = BackupOptions()): Boolean {
         return try {
-            val payload = buildBackupJson(o)
-            SystemHost.files.saveFile(defaultFileName(), payload.encodeToByteArray(), "application/json")
+            SystemHost.files.saveFile(defaultFileName(), buildBackupZip(o), "application/zip")
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -295,15 +380,37 @@ object BackupService {
 
     // ── Import ───────────────────────────────────────────────────────────────
 
+    val fileTypes = listOf("application/zip", "application/x-zip-compressed", "application/x-zip", "application/json", "text/plain", "application/octet-stream")
+
+    /** The text of a picked backup: a JSON file as it is, a zip with its parts put back together. */
+    fun readBackup(bytes: ByteArray): String? = try {
+        if (!looksLikeZip(bytes)) bytes.decodeToString() else {
+            val parts = ArrayList<JsonObject>()
+            forEachZipEntry(ImportFilesStore.tmpDir(), bytes, { it.endsWith(".json") }) { _, data ->
+                parseRoot(data.decodeToString())?.takeIf { it["app"].str() == "LastStats" }?.let { parts.add(it) }
+            }
+            if (parts.isEmpty()) null else {
+                val root = LinkedHashMap<String, JsonElement>()
+                val prefs = LinkedHashMap<String, JsonElement>()
+                val scrobbles = LinkedHashMap<String, JsonElement>()
+                for (p in parts) {
+                    for ((k, v) in p) if (k != "prefs" && k != "scrobbles" && v.str().isNotEmpty()) root[k] = v
+                    (p["prefs"] as? JsonObject)?.let { prefs.putAll(it) }
+                    (p["scrobbles"] as? JsonObject)?.let { scrobbles.putAll(it) }
+                }
+                root["prefs"] = JsonObject(prefs)
+                if (scrobbles.isNotEmpty()) root["scrobbles"] = JsonObject(scrobbles)
+                JsonObject(root).toString()
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
     /** Opens the file picker and reads the file. Null when cancelled or unreadable. */
     suspend fun pickAndPreviewFile(): BackupPreview? {
-        val file = SystemHost.files.pickFile(listOf("application/json", "text/plain", "application/octet-stream")) ?: return null
-        val raw = try {
-            file.bytes.decodeToString()
-        } catch (_: Exception) {
-            return null
-        }
-        return previewBackup(raw)
+        val file = SystemHost.files.pickFile(fileTypes) ?: return null
+        return previewBackup(readBackup(file.bytes) ?: return null)
     }
 
     private fun parseRoot(raw: String): JsonObject? = try {
@@ -518,25 +625,30 @@ object BackupService {
         settings.putAll { m ->
             for ((key, v) in prefs) {
                 if (!key.startsWith("ls_")) continue
-                if (key == "ls_internal_key") continue // old files: keep this device's own pick
+                // Old files: keep this device's own pick and folders
+                if (key == "ls_internal_key" || key == "ls_auto_backup_dir") continue
                 writeValue(m, key, v)
             }
             // The look of the old Nothing OS style is gone: the default style only.
             m[stringPreferencesKey("ls_theme_style")] = "default"
         }
 
-        // A file carries the built-in key of the OTHER device: swap it for this device's own pick.
-        val own = InternalKeys.pick(settings)
-        if (own.isNotEmpty()) {
-            val all = accounts.getAll()
-            all.forEachIndexed { i, a -> if (InternalKeys.isInternal(a.apiKey)) accounts.updateKey(i, own) }
-            if (InternalKeys.isInternal(settings.get(Prefs.apiKey))) settings.put(Prefs.apiKey, own)
-        }
+        fixInternalKeys()
 
         // Keep the main login in step with the active saved account.
         accounts.getActive()?.let { acc ->
             if (acc.username.isNotEmpty()) settings.put(Prefs.username, acc.username)
             if (acc.apiKey.isNotEmpty()) settings.put(Prefs.apiKey, acc.apiKey)
+        }
+    }
+
+    /** A file or the cloud carries the built-in key of the OTHER device: swap it for this device's own pick. */
+    private fun fixInternalKeys() {
+        val own = InternalKeys.pick(settings)
+        if (own.isNotEmpty()) {
+            val all = accounts.getAll()
+            all.forEachIndexed { i, a -> if (InternalKeys.isInternal(a.apiKey)) accounts.updateKey(i, own) }
+            if (InternalKeys.isInternal(settings.get(Prefs.apiKey))) settings.put(Prefs.apiKey, own)
         }
     }
 
@@ -547,6 +659,8 @@ object BackupService {
         CustomFontStore.load(settings)
         InternalKeys.loadFallback(settings)
         LocaleManager.init(settings.get(Prefs.locale))
+        // Folders are read once: without this, restored ones only showed after a restart
+        AppContainer.instance.folders.reload()
         // The restored look is sent to the home screen widgets too.
         AppContainer.instance.appScope.launch { WidgetService.updateAll(themeOnly = true) }
     }

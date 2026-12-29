@@ -34,7 +34,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Settings
@@ -257,6 +259,7 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
                     state, bigName, realName = if (nickname.isEmpty()) user?.realName.orEmpty() else "", showLevel = achievements,
                     bell = (state.unreadNews > 0 || update != null) && showBadge, unread = state.unreadNews + (if (update != null) 1 else 0), onBell = openNews,
                     headerUrl = headerUrl, onAvatar = { showMenu = true }, onYearRecap = { openYearRecap(nav) },
+                    onCloud = { nav.push("settings_backup") { com.sanobld.laststats.ui.screens.settings.BackupPage(it) } },
                     scrolled = { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else Int.MAX_VALUE },
                 )
             }
@@ -429,7 +432,7 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
 }
 
 @Composable
-private fun Header(state: DashboardState, bigName: String, realName: String, showLevel: Boolean, bell: Boolean, unread: Int, onBell: () -> Unit, headerUrl: String, onAvatar: () -> Unit, onYearRecap: () -> Unit, scrolled: () -> Int = { 0 }) {
+private fun Header(state: DashboardState, bigName: String, realName: String, showLevel: Boolean, bell: Boolean, unread: Int, onBell: () -> Unit, headerUrl: String, onAvatar: () -> Unit, onYearRecap: () -> Unit, onCloud: () -> Unit, scrolled: () -> Int = { 0 }) {
     val scheme = MaterialTheme.colorScheme
     val user = state.user
     val now = remember(state.greetSeed) { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
@@ -441,6 +444,8 @@ private fun Header(state: DashboardState, bigName: String, realName: String, sho
             total = state.total, avgPerDay = state.avgPerDay, nowPlaying = state.nowPlaying != null,
             friends = state.friends.map { GreetingEngine.FriendCount(it.shownName, it.playCount) },
             countryCode = "", seed = state.greetSeed,
+            nowArtist = state.nowPlaying?.artist.orEmpty(), nowTrack = state.nowPlaying?.name.orEmpty(),
+            weekArtist = state.week.artist?.name.orEmpty(),
         )
     }
     val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -563,6 +568,7 @@ private fun Header(state: DashboardState, bigName: String, realName: String, sho
                 }
             }
         }
+        CloudBadge(Modifier.align(Alignment.TopStart).padding(top = topInset + 12.dp, start = 12.dp), onCloud)
         // Room on the right for the bell, so a long greeting never runs under it
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = if (bell) 68.dp else 16.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             val avatar = user?.image?.real.orEmpty()
@@ -828,3 +834,20 @@ private fun openTarget(target: StatTarget?, nav: com.sanobld.laststats.ui.naviga
     StatTarget.Favorites -> ({ nav.push("favorites") { com.sanobld.laststats.ui.screens.favorites.FavoritesPage(it) } })
 }
 
+
+/** Shows only while the cloud sync runs, or when it failed: nothing to see when all is well. */
+@Composable
+private fun CloudBadge(modifier: Modifier, onClick: () -> Unit) {
+    val status by com.sanobld.laststats.system.sync.CloudSync.status.collectAsState()
+    val failed = status.error != null
+    if (!status.running && !failed) return
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier.size(40.dp).m3Clickable(onClick = onClick, shape = CircleShape).clip(CircleShape)
+            .background((if (failed) scheme.errorContainer else scheme.primaryContainer).copy(alpha = 0.9f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (status.running) com.sanobld.laststats.ui.components.M3LoadingIndicator(size = 24.dp, color = scheme.onPrimaryContainer)
+        else Icon(Icons.Rounded.CloudOff, com.sanobld.laststats.ui.screens.settings.syncStatusText(status), tint = scheme.onErrorContainer, modifier = Modifier.size(20.dp))
+    }
+}

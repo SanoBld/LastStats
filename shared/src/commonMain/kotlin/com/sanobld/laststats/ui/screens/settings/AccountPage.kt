@@ -482,6 +482,8 @@ fun AccountPage(nav: NavController, username: String, keysOnly: Boolean = false)
 
 /** Removes every login and every Last.fm cache. The app goes back to the sign-in screen by itself. */
 private suspend fun logoutAll(settings: com.sanobld.laststats.data.local.SettingsStore) {
+    // Signing out concerns this device only: without this, the cloud would sign it back in, or sign the others out
+    com.sanobld.laststats.system.sync.CloudSync.disconnect()
     settings.remove(Prefs.accounts)
     settings.remove(Prefs.activeAccount)
     settings.remove(Prefs.lbUsername)

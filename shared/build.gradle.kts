@@ -33,6 +33,10 @@ val internalSecrets: String =
         .replace("\"", "\\\"")
         .replace("$", "\\$")
 
+// Google sign-in of the cloud sync (OAuth client of type "TVs and Limited Input devices").
+val googleId: String = (providers.gradleProperty("LS_GOOGLE_ID").orNull ?: System.getenv("LS_GOOGLE_ID") ?: "").filter { it.isLetterOrDigit() || it in "-._" }
+val googleSecret: String = (providers.gradleProperty("LS_GOOGLE_SECRET").orNull ?: System.getenv("LS_GOOGLE_SECRET") ?: "").filter { it.isLetterOrDigit() || it in "-_" }
+
 // Version and internal keys for every platform, written as a Kotlin file.
 val buildKeysDir = layout.buildDirectory.dir("generated/buildkeys")
 val generateBuildKeys = tasks.register("generateBuildKeys") {
@@ -40,6 +44,8 @@ val generateBuildKeys = tasks.register("generateBuildKeys") {
     inputs.property("versionCode", appVersionCode)
     inputs.property("keys", internalKeys)
     inputs.property("secrets", internalSecrets)
+    inputs.property("googleId", googleId)
+    inputs.property("googleSecret", googleSecret)
     outputs.dir(buildKeysDir)
     doLast {
         val dir = buildKeysDir.get().asFile.resolve("com/sanobld/laststats/core")
@@ -51,6 +57,8 @@ val generateBuildKeys = tasks.register("generateBuildKeys") {
                 "    const val VERSION_CODE = $appVersionCode\n" +
                 "    const val LS_KEYS = \"$internalKeys\"\n" +
                 "    const val LS_SECRETS = \"$internalSecrets\"\n" +
+                "    const val LS_GOOGLE_ID = \"$googleId\"\n" +
+                "    const val LS_GOOGLE_SECRET = \"$googleSecret\"\n" +
                 "}\n",
         )
     }

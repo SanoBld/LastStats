@@ -63,6 +63,9 @@ object GreetingEngine {
         friends: List<FriendCount>,
         countryCode: String,
         seed: Int,
+        nowArtist: String = "",
+        nowTrack: String = "",
+        weekArtist: String = "",
     ): Greeting {
         val today = now.date
         val alt = seed % 2 + 1
@@ -79,7 +82,9 @@ object GreetingEngine {
                 }
             }
         }
-        val args = mapOf("name" to name)
+        val args = mapOf(
+            "name" to name, "artist" to nowArtist, "track" to nowTrack, "week" to weekArtist, "count" to formatCount(total),
+        )
         val md = today.monthNumber * 100 + today.dayOfMonth
         val sinceEaster = easterSunday(today.year).daysUntil(today)
         if (md == 1224 || md == 1225) return Greeting("gr_christmas$alt", args)
@@ -130,6 +135,20 @@ object GreetingEngine {
             pool += "gr_playing4"
             pool += "gr_playing5"
         }
+        when (today.dayOfWeek) {
+            DayOfWeek.TUESDAY -> pool += "gr_tuesday1"
+            DayOfWeek.WEDNESDAY -> pool += "gr_wednesday1"
+            DayOfWeek.THURSDAY -> pool += "gr_thursday1"
+            DayOfWeek.SUNDAY -> pool += "gr_sunday1"
+            else -> {}
+        }
+        // About what the person listens to: twice in the pool, so it comes up more often than one plain line
+        repeat(2) {
+            if (nowArtist.isNotEmpty()) pool += "gr_nowartist1"
+            if (nowTrack.isNotEmpty()) pool += "gr_nowtrack1"
+            if (weekArtist.isNotEmpty()) { pool += "gr_weekartist1"; pool += "gr_weekartist2" }
+        }
+        if (total >= 1_000) pool += "gr_total1"
         if (avgPerDay >= 40) pool += "gr_heavy3"
         if (avgPerDay in 0.1..5.0) pool += "gr_calm1"
         if (registeredAt != null) {

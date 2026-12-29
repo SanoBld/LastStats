@@ -33,10 +33,14 @@
 ## v5.2.0
 
 ### Highlights
+- Sync your devices through Google Drive or your own WebDAV server, from anywhere: settings, accounts, favourites and listening history.
 - Artist pages show the artist's own logo in place of their name, when they have one.
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
+- Backup, sync and nearby devices are on one page, and each device picks what it shares.
+- Backups are a zip with separate files: one file brings back all your scrobbles, and a CSV opens anywhere.
+- More greetings on the home page, some about what you listen to.
 - On large screens, the artist's "About" card and page use the whole width.
 - The buttons of every dialog are joined in one group.
 - The shared picture of an artist, album or track no longer has a faded copy of the photo at the top.
@@ -45,6 +49,8 @@
 - New switch in Appearance to turn artist logos off.
 
 ### Fixes
+- Some greetings showed a code name instead of a sentence.
+- Restored favourite folders showed only after restarting the app.
 - Animated covers from Apple Music are found more reliably.
 
 ## v5.1.1

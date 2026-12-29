@@ -45,6 +45,8 @@ object AppBootstrap {
                 Prefs.secretKey.remove(it)
                 Prefs.sessionKey.remove(it)
                 Prefs.sessionOnly.remove(it)
+                // The cloud would sign the person back in
+                com.sanobld.laststats.system.sync.CloudSync.provider.remove(it)
             }
         }
         DataSource.load(settings)
@@ -68,5 +70,7 @@ object AppBootstrap {
         com.sanobld.laststats.domain.EcoModeController.start(scope, settings, state)
         // Paired devices: theme sync and the Devices page (only runs while the app is open)
         com.sanobld.laststats.system.devices.DeviceLink.install()
+        // Devices kept alike through the person's Google Drive or server
+        com.sanobld.laststats.system.sync.CloudSync.install()
     }
 }

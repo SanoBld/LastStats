@@ -63,6 +63,8 @@ jobs:
           IN_VERSION: ${{ inputs.version }}
           LS_KEYS: ${{ secrets.LS_KEYS }}
           LS_SECRETS: ${{ secrets.LS_SECRETS }}
+          LS_GOOGLE_ID: ${{ secrets.LS_GOOGLE_ID }}
+          LS_GOOGLE_SECRET: ${{ secrets.LS_GOOGLE_SECRET }}
         run: |
           chmod +x gradlew
           VERSION="${IN_VERSION:-0.0.0-dev.${{ github.run_number }}}"

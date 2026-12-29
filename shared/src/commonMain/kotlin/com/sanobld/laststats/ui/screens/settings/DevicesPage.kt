@@ -1,6 +1,6 @@
 package com.sanobld.laststats.ui.screens.settings
 
-// settings-search: devices
+// settings-search: backup
 
 import com.sanobld.laststats.core.M3Haptic
 import androidx.compose.foundation.background

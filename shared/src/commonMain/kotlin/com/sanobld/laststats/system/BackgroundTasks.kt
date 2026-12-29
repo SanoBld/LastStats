@@ -9,6 +9,8 @@ import com.sanobld.laststats.data.remote.LastFmService
 import com.sanobld.laststats.data.remote.NewsService
 import com.sanobld.laststats.data.remote.UpdateService
 import com.sanobld.laststats.data.repository.ScrobblesRepository
+import com.sanobld.laststats.system.sync.CloudSync
+import com.sanobld.laststats.system.sync.SyncCategory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -211,6 +213,10 @@ object BackgroundTasks {
      */
     private suspend fun runScrobbleSync() {
         if (!settings.get(Prefs.scrobbleSyncEnabled)) return
+        val cloud = CloudSync.connected() && CloudSync.enabled(SyncCategory.History)
+        // What another device already downloaded comes from the cloud first: only the newest plays are asked for
+        if (cloud) CloudSync.sync()
+        if (cloud && settings.get(CloudSync.historyFromCloud)) return
         val service = service() ?: return
         if (ScrobblesRepository.isRunning) return // do not overlap
 
@@ -226,6 +232,7 @@ object BackgroundTasks {
         } catch (_: Exception) {
             NotificationCenter.cancelSyncProgress()
         }
+        if (cloud) CloudSync.sync()
     }
 
     // ── Milestones ───────────────────────────────────────────────────────────

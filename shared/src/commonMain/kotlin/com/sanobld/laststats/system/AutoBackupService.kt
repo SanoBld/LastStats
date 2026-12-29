@@ -89,11 +89,10 @@ object AutoBackupService {
             val lb = settings.get(Prefs.lbToken).isNotEmpty()
             if (!lfm && !lb) return false
 
-            val payload = BackupService.buildBackupJson(
+            val bytes = BackupService.buildBackupZip(
                 BackupOptions(includeScrobbles = settings.get(Prefs.autoBackupIncludeScrobbles)),
             )
-            val bytes = payload.encodeToByteArray()
-            val name = "$PREFIX$now.json"
+            val name = "$PREFIX$now.zip"
 
             val chosen = settings.get(Prefs.autoBackupDir)
             val files = SystemHost.files

@@ -202,7 +202,6 @@ private fun quickLinks(): List<QuickLink> = listOf(
 
 private fun buildCards(localeCode: String): List<CardData> = buildList {
     add(CardData("connections", Icons.Rounded.Link, { it.secondaryContainer }, { it.onSecondaryContainer }, { tx("conn_btn_t") }, { if (DataSource.lb) tx("conn_btn_s").replace("Last.fm", "ListenBrainz") else tx("conn_btn_s") }, SettingsKeywords.account, group = SettingsGroup.Account))
-    add(CardData("devices", Icons.Rounded.Devices, { it.secondaryContainer }, { it.onSecondaryContainer }, { tx("dev_title") }, { tx("dev_card_sub") }, listOf("device", "appareil", "sync", "nearby", "proximité", "pair", "qr", "wifi", "bluetooth"), group = SettingsGroup.Account))
     add(CardData("appearance", Icons.Rounded.Palette, { it.primaryContainer }, { it.onPrimaryContainer }, { L.settingsAppearance }, { L.settingsCardAppearanceSub }, SettingsKeywords.appearance))
     add(CardData("dashboard", Icons.Rounded.Dashboard, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsDashboardSection }, { L.settingsCardDashboardSub }, SettingsKeywords.dashboard))
     add(CardData("startup", Icons.Rounded.RocketLaunch, { it.tertiaryContainer }, { it.onTertiaryContainer }, { L.settingsStartupPage }, { L.settingsCardStartupSub }, SettingsKeywords.startup))
@@ -213,7 +212,7 @@ private fun buildCards(localeCode: String): List<CardData> = buildList {
         add(CardData("battery", Icons.Rounded.BatterySaver, { it.tertiaryContainer }, { it.onTertiaryContainer }, { tx("ui_battery_saver") }, { tx("ui_save_battery_fewer_eff") }, SettingsKeywords.battery, group = SettingsGroup.Alerts))
     }
     add(CardData("cache", Icons.Rounded.Storage, { lerp(it.primaryContainer, it.tertiaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.settingsCache }, { L.settingsCardCacheSub }, SettingsKeywords.cache, group = SettingsGroup.Data))
-    add(CardData("backup", Icons.Rounded.Backup, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsBackup }, { L.settingsCardBackupSub }, SettingsKeywords.backup, group = SettingsGroup.Data))
+    add(CardData("backup", Icons.Rounded.Backup, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsBackup }, { L.settingsCardBackupSub }, SettingsKeywords.backup + listOf("sync", "cloud", "drive", "webdav", "nextcloud", "device", "appareil", "qr"), group = SettingsGroup.Account))
     add(CardData("api", Icons.Rounded.Hub, { lerp(it.secondaryContainer, it.primaryContainer, 0.5f) }, { it.onSecondaryContainer }, { L.apiTitle }, { L.apiCardSub }, SettingsKeywords.api, group = SettingsGroup.Data))
     add(CardData("updates", Icons.Rounded.SystemUpdate, { it.tertiaryContainer }, { it.onTertiaryContainer }, { L.settingsUpdates }, { L.settingsCardUpdatesSub }, SettingsKeywords.updates, updateBadge = true, group = SettingsGroup.About))
     add(CardData("faq", Icons.Rounded.HelpOutline, { lerp(it.secondaryContainer, it.tertiaryContainer, 0.5f) }, { it.onSecondaryContainer }, { L.settingsFaq }, { L.settingsCardFaqSub }, SettingsKeywords.faq, group = SettingsGroup.About))

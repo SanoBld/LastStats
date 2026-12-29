@@ -159,6 +159,10 @@ internal data class LinkMsg(
     val port: Int = 0,
     val ok: Boolean = false,
     val error: String = "",
+    /** A push the person did not press for. */
+    val auto: Boolean = false,
+    /** Account of the history sent. */
+    val user: String = "",
 )
 
 private const val APP = "laststats"
@@ -277,7 +281,8 @@ object DeviceLink {
                 while (isActive) {
                     delay(3_000)
                     val sig = BackupService.themeSignature()
-                    if (sig != lastThemeSig) {
+                    // With cloud sync, the theme already travels that way: two paths would fight
+                    if (sig != lastThemeSig && !com.sanobld.laststats.system.sync.CloudSync.connected()) {
                         lastThemeSig = sig
                         pushThemeToAll()
                     }
@@ -419,7 +424,7 @@ object DeviceLink {
             if (known != null) {
                 val moved = known.host != host || known.port != b.port
                 updatePaired(known.copy(host = host, port = b.port, name = b.name.take(40), lastSeen = now))
-                if (moved && settings.get(autoThemePref)) scope.launch { push(known.copy(host = host, port = b.port), LinkKind.Theme, quiet = true) }
+                if (moved && settings.get(autoThemePref) && !com.sanobld.laststats.system.sync.CloudSync.connected()) scope.launch { push(known.copy(host = host, port = b.port), LinkKind.Theme, quiet = true) }
             }
         }
     }
@@ -497,6 +502,14 @@ object DeviceLink {
         val kind = LinkKind.of(m.kind) ?: return LinkMsg("err", error = "bad")
         return when (m.t) {
             "push" -> {
+                // An automatic theme from another device is ignored when this one uses the cloud
+                if (kind == LinkKind.Theme && m.auto && com.sanobld.laststats.system.sync.CloudSync.connected()) return me
+                // The history of another account would be mixed into this one
+                if (kind == LinkKind.History && m.user.isNotEmpty() && settings.get(Prefs.username).isNotEmpty() &&
+                    !m.user.equals(settings.get(Prefs.username), ignoreCase = true)
+                ) {
+                    return LinkMsg("err", error = "refused")
+                }
                 // The look, and a page to open, come in freely from a paired device. The rest is asked.
                 val quiet = kind == LinkKind.Theme || kind == LinkKind.Open || kind == LinkKind.Ring || kind == LinkKind.Text || trusted(dev.id)
                 if (!quiet && !askPerson(LinkAsk.Receive(dev.name, kind, CompletableDeferred()))) return LinkMsg("err", error = "refused")
@@ -506,7 +519,7 @@ object DeviceLink {
             "pull" -> {
                 val quiet = kind == LinkKind.Theme || trusted(dev.id)
                 if (!quiet && !askPerson(LinkAsk.Give(dev.name, kind, CompletableDeferred()))) return LinkMsg("err", error = "refused")
-                me.copy(kind = kind.id, data = build(kind))
+                me.copy(kind = kind.id, data = build(kind), user = settings.get(Prefs.username))
             }
             "forget" -> {
                 removePaired(dev.id)
@@ -661,7 +674,7 @@ object DeviceLink {
     suspend fun push(dev: PairedDevice, kind: LinkKind, quiet: Boolean = false, data: String? = null): Result {
         val (host, port) = addressOf(dev) ?: return Result.Unreachable
         val payload = data ?: build(kind)
-        val r = call(host, port, LinkMsg("push", id = deviceId, secret = dev.secret, kind = kind.id, data = payload))
+        val r = call(host, port, LinkMsg("push", id = deviceId, secret = dev.secret, kind = kind.id, data = payload, auto = quiet, user = settings.get(Prefs.username)))
             ?: return Result.Unreachable
         if (!quiet && r.ok) notices.value = com.sanobld.laststats.core.tx("dev_sent", mapOf("name" to dev.name))
         return if (r.ok) Result.Ok else Result.Refused
@@ -672,6 +685,11 @@ object DeviceLink {
         val r = call(host, port, LinkMsg("pull", id = deviceId, secret = dev.secret, kind = kind.id))
             ?: return Result.Unreachable
         if (!r.ok) return Result.Refused
+        // The history of another account would be mixed into this one
+        val mine = settings.get(Prefs.username)
+        if (kind == LinkKind.History && r.user.isNotEmpty() && mine.isNotEmpty() && !r.user.equals(mine, ignoreCase = true)) {
+            return Result.Refused
+        }
         receive(dev, kind, r.data)
         return Result.Ok
     }

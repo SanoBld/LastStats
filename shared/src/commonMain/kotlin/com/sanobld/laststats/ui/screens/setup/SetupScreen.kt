@@ -124,6 +124,8 @@ import com.sanobld.laststats.data.remote.InternalKeys
 import com.sanobld.laststats.data.remote.LfmInLb
 import androidx.compose.material.icons.rounded.MergeType
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.CloudDownload
 import com.sanobld.laststats.data.repository.SwitchChoice
 import kotlinx.coroutines.delay
 import com.sanobld.laststats.system.BackupService
@@ -224,6 +226,8 @@ fun SetupScreen(home: SetupHome? = null) {
     var showLbOptions by remember { mutableStateOf(false) }
     var showLanguage by remember { mutableStateOf(false) }
     var restoring by remember { mutableStateOf(false) }
+    var cloudPick by remember { mutableStateOf(false) }
+    var cloudKind by remember { mutableStateOf<String?>(null) }
     var favWait by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
     // Switching Last.fm <-> ListenBrainz with a saved history: what to do with it (as in the original app).
     var switchAsk by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
@@ -564,21 +568,46 @@ fun SetupScreen(home: SetupHome? = null) {
         )
     }
 
+    if (cloudPick) {
+        AlertDialog(
+            onDismissRequest = { cloudPick = false },
+            title = { Text(tx("cs_setup_t")) },
+            text = { Text(tx("cs_how")) },
+            confirmButton = {
+                val drive = com.sanobld.laststats.system.sync.GoogleAuth.available
+                com.sanobld.laststats.ui.components.M3DialogButtons(
+                    dismissLabel = tx("cs_server_t"), onDismiss = { cloudPick = false; cloudKind = "dav" },
+                    confirmLabel = if (drive) "Google Drive" else null, onConfirm = { cloudPick = false; cloudKind = "drive" },
+                )
+            },
+        )
+    }
+    cloudKind?.let { kind ->
+        com.sanobld.laststats.ui.screens.settings.CloudConnectDialog(
+            kind, onDismiss = { cloudKind = null }, askSide = false,
+            onDone = {
+                if (settings.get(Prefs.username).isEmpty()) {
+                    scope.launch { snackbar.showApp(tx("su_restore_nologin")) }
+                } else {
+                    // A device filled from the cloud is already set up
+                    container.setOnboardingPending(false)
+                    runCatching { com.sanobld.laststats.system.BackgroundTasks.scheduleAll() }
+                }
+            },
+        )
+    }
+
     // ── Restore a backup (only from the signed-out home) ──
     suspend fun restoreBackup() {
         val say: (String) -> Unit = { msg -> scope.launch { snackbar.showApp(msg) } }
         val file = try {
-            com.sanobld.laststats.system.SystemHost.files.pickFile(listOf("application/json", "text/plain", "application/octet-stream"))
+            com.sanobld.laststats.system.SystemHost.files.pickFile(BackupService.fileTypes)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             null
         } ?: return // cancelled
-        val raw = try {
-            file.bytes.decodeToString()
-        } catch (_: Exception) {
-            ""
-        }
+        val raw = BackupService.readBackup(file.bytes).orEmpty()
         val preview = BackupService.previewBackup(raw)
         if (preview == null) {
             say(L.importInvalidFormat)
@@ -684,6 +713,7 @@ fun SetupScreen(home: SetupHome? = null) {
                         open = ::open,
                         restoring = restoring,
                         onLinkDevice = if (home == null) null else ({ linking = true }),
+                        onCloud = if (home == null) null else ({ cloudPick = true }),
                         onRestore = if (home == null) null else ({
                             if (!restoring) {
                                 scope.launch {
@@ -919,6 +949,7 @@ private fun ChoiceStep(
     restoring: Boolean,
     onRestore: (() -> Unit)?,
     onLinkDevice: (() -> Unit)? = null,
+    onCloud: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Text(tx("su_start"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
@@ -994,6 +1025,22 @@ private fun ChoiceStep(
                 } else {
                     Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant)
                 }
+            }
+        }
+    }
+    if (onCloud != null) {
+        Spacer(Modifier.height(8.dp))
+        M3PressCard(color = scheme.surfaceContainerLow, padding = 14.dp, onClick = onCloud) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                M3CookieBadge(color = scheme.primaryContainer, size = 40.dp) {
+                    Icon(Icons.Rounded.CloudDownload, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(tx("cs_setup_t"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(tx("cs_setup_s"), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant)
             }
         }
     }

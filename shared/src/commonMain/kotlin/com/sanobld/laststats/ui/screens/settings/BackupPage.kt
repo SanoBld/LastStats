@@ -16,8 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
@@ -227,38 +227,26 @@ fun BackupPage(nav: NavController, part: String = "main") {
         }
     }
 
-    SettingsPageFrame(nav, if (part == "crash") L.settingsCrashLog else L.settingsBackup) {
+    val title = when (part) {
+        "crash" -> L.settingsCrashLog
+        "contents" -> tx("cs_contents")
+        else -> L.settingsBackup
+    }
+    SettingsPageFrame(nav, title) {
         // Saving or restoring: a wavy Material circle at the top of the page, where it is seen
         androidx.compose.animation.AnimatedVisibility(part == "main" && (exporting || importing)) {
             com.sanobld.laststats.ui.components.M3BusyCard(if (exporting) tx("bk_busy_export") else tx("bk_busy_import"))
         }
-        if (part == "main") SettingsStatusCard(
-            on = autoOn,
-            iconOn = Icons.Rounded.CloudDone,
-            iconOff = Icons.Rounded.CloudOff,
-            title = tx(if (autoOn) "st_bkp_on" else "st_bkp_off"),
-            subtitle = when {
-                !autoOn -> tx("st_bkp_off_s")
-                nextDue != null -> tx("st_bkp_next", mapOf("d" to fmtDate(nextDue)))
-                else -> tx("st_bkp_on_s")
-            },
-        )
-
-        if (part == "main") Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(scheme.primaryContainer.copy(alpha = 0.4f))
-                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(28.dp))
-                .padding(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Backup, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(L.backupWhatsIncluded, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = scheme.onPrimaryContainer)
+        if (part == "main") {
+            CloudSections()
+            SettingsSection(tx("cs_nearby")) {
+                row {
+                    SettingActionRow(
+                        Icons.Rounded.Devices, tx("dev_title"), subtitle = tx("cs_nearby_s"),
+                        onClick = { nav.push("settings_devices") { n -> DevicesPage(n) } },
+                    )
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            Text(L.settingsBackupInfo, style = MaterialTheme.typography.bodySmall, color = scheme.onPrimaryContainer)
         }
 
         if (part == "main") SettingsSection(L.settingsExport) {
@@ -279,6 +267,15 @@ fun BackupPage(nav: NavController, part: String = "main") {
                     onClick = if (exporting) null else ({ export() }),
                 )
             }
+            row {
+                SettingActionRow(
+                    Icons.Rounded.Tune, tx("cs_contents"), subtitle = tx("cs_contents_s"),
+                    onClick = { nav.push("settings_backup_contents") { n -> BackupPage(n, "contents") } },
+                )
+            }
+        }
+
+        if (part == "contents") SettingsSection(tx("cs_contents")) {
             row { SettingSwitchRow(Icons.Rounded.VpnKey, L.backupRestoreApiKeyLabel, incApi, { settings.put(optApiKey, it) }, subtitle = L.backupIncludeKeysDesc) }
             row { SettingSwitchRow(Icons.Rounded.Key, L.backupRestoreSecretKeyLabel, incSecret, { settings.put(optSecretKey, it) }) }
             row { SettingSwitchRow(Icons.Rounded.Folder, L.backupIncludeFoldersLabel, incFolders, { settings.put(optFolders, it) }, subtitle = L.backupIncludeFoldersDesc) }
