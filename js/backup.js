@@ -354,9 +354,12 @@
       if (!m.has(y)) m.set(y, []);
       m.get(y).push([s.ts, s.track, s.artist, s.album]);
     };
+    // "ls": Last.fm or ListenBrainz plays read back from a LastStats backup. They go in the years, never apart.
+    // A year with such plays holds its imported plays too, as in the app's own files
+    const lsYears = new Set(r.list.filter((s) => s.src === 'ls').map((s) => new Date(s.ts * 1000).getFullYear()));
     for (const s of r.list) {
-      if (r.services) put(years, s);
-      if (s.src !== 'lfm' && s.src !== 'lb') put(imported, s, s.src);
+      if (r.services || lsYears.has(new Date(s.ts * 1000).getFullYear())) put(years, s);
+      if (s.src !== 'lfm' && s.src !== 'lb' && s.src !== 'ls') put(imported, s, s.src);
     }
     const fromYear = r.from ? new Date(r.from * 1000).getFullYear() : null;
     const toYear = r.partialEnd ? new Date(r.to * 1000).getFullYear() : null;
@@ -364,7 +367,8 @@
     const scrobbles = {};
     const sorted = [...years.keys()].sort((a, b) => a - b);
     for (const y of sorted) {
-      const ok = y !== fromYear && y !== toYear;
+      // Without an account fetched just now, the app completes the year at its next sync
+      const ok = r.services && y !== fromYear && y !== toYear;
       scrobbles['year_' + y] = JSON.stringify({ v: 2, ts: now, ok, data: years.get(y) });
     }
     if (sorted.length) scrobbles.meta = JSON.stringify({ ts: now, data: { loaded_years: sorted, last_sync_ts: now } });
@@ -457,7 +461,7 @@
 
   // Each format gives a file. The PDF takes a while on a big history: it reports its progress.
   const FORMATS = {
-    laststats: async (r) => downloadBlob('laststats_backup_' + today() + '.json', new Blob([buildLastStats(r)], { type: 'application/json' })),
+    laststats: async (r) => downloadBlob('laststats_backup_' + today() + '.zip', window.BkExport.zip(window.BkFormat.files(buildLastStats(r), r.list), 'application/zip')),
     xlsx: async (r, onProgress) => { await withImages(r, onProgress); downloadBlob(baseName(r) + '.xlsx', window.BkExport.xlsx(r, labels())); },
     html: async (r, onProgress) => { await withImages(r, onProgress); downloadBlob(baseName(r) + '.html', new Blob([await window.BkExport.report(r, labels())], { type: 'text/html;charset=utf-8' })); },
     pdf: async (r, onProgress) => { const p = await withImages(r, onProgress); downloadBlob(baseName(r) + '.pdf', await window.BkPdf.build(r, labels(), p)); },

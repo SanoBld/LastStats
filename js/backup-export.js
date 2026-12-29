@@ -42,7 +42,7 @@
     return (c ^ 0xFFFFFFFF) >>> 0;
   }
   // Stored zip (no compression): enough for Excel, and fast even with a million rows.
-  function zip(files) {
+  function zip(files, type) {
     const enc = new TextEncoder();
     const parts = [];
     const central = [];
@@ -70,7 +70,7 @@
       ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length),
       ...u32(size), ...u32(offset), ...u16(0),
     ]);
-    return new Blob([...parts, ...central, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    return new Blob([...parts, ...central, end], { type: type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
 
   // Text for XML: escaped, and without the control characters XML refuses.
@@ -465,5 +465,5 @@ hfilter();
       '<script>' + REPORT_JS + '</script></body></html>';
   }
 
-  window.BkExport = { xlsx, report, tops };
+  window.BkExport = { xlsx, report, tops, zip };
 })();

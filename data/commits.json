@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-29T13:27:27Z",
+  "updated": "2026-12-29T13:47:23Z",
   "commits": [
+    {
+      "sha": "027bdab27828ef478948b98c6c1ceb65dac0e4fa",
+      "message": "feat: Update localization strings for backup and sync features across multiple languages\n\n- Updated Italian, Japanese, Portuguese, Russian, and Chinese localization files to reflect changes in backup and sync instructions.\n- Enhanced clarity on file formats and processes for exporting and importing data.\n- Added support for LastStats backup format in the JavaScript files, including reading and writing functionalities.\n- Improved user guidance on data synchronization with Google Drive and personal servers.\n- Introduced a new backup format handling script to manage LastStats backup files.",
+      "date": "2026-12-29T13:46:55Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/027bdab27828ef478948b98c6c1ceb65dac0e4fa",
+      "tags": []
+    },
     {
       "sha": "ec33099b9e015fcbf6d15a062084c71f2983a1e5",
       "message": "feat: Ajouter la synchronisation des données avec Google Drive et améliorer la gestion des clés de signature",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/2d53599a6ab5905afbdfbabb9207d9e3c98cf751",
-      "tags": []
-    },
-    {
-      "sha": "74b76cad8a9520e2f03836071f9b366ce4f0b917",
-      "message": "feat: ajouter l'option d'utiliser les couleurs de la photo de profil pour le partage dans le récapitulatif de l'année",
-      "date": "2026-10-18T09:36:57Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/74b76cad8a9520e2f03836071f9b366ce4f0b917",
       "tags": []
     }
   ]

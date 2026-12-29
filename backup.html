@@ -107,7 +107,7 @@
           <!-- Other platforms: data exports picked on the device, read in the browser -->
           <div class="bk-account bk-account-wide" id="bk-sp-box">
             <span class="bk-label" data-i18n="bk.imp.title">Historique importé</span>
-            <p class="bk-hint" data-i18n="bk.imp.desc">Facultatif. Ajoutez l’historique d’écoute de Spotify, Deezer, Apple Music, YouTube Music ou Amazon Music, même d’avant Last.fm ou ListenBrainz. Les fichiers sont lus dans votre navigateur, rien n’est envoyé.</p>
+            <p class="bk-hint" data-i18n="bk.imp.desc">Facultatif. Ajoutez une sauvegarde LastStats (zip ou json), ou l’historique de Spotify, Deezer, Apple Music, YouTube Music, Amazon Music ou d’un fichier CSV, même d’avant Last.fm ou ListenBrainz. Les fichiers sont lus dans votre navigateur, rien n’est envoyé.</p>
             <input id="bk-sp-file" type="file" accept=".zip,.json,.csv,.xlsx,.txt" multiple hidden>
             <ul id="bk-imp-files" class="bk-imp-files" hidden></ul>
             <div class="bk-sp-row">
@@ -233,8 +233,8 @@
         <button type="button" class="bk-file md-ripple" data-format="laststats">
           <span class="ms" aria-hidden="true">smartphone</span>
           <span class="bk-file-text">
-            <span class="bk-file-name" data-i18n="bk.f.app">Pour l’app LastStats (.json)</span>
-            <span class="bk-file-desc" data-i18n="bk.f.app_d">À ouvrir dans l’app : Paramètres &gt; Sauvegarde &amp; restauration &gt; Restaurer une sauvegarde. Votre historique est fusionné avec celui déjà sur l’appareil.</span>
+            <span class="bk-file-name" data-i18n="bk.f.app">Pour l’app LastStats (.zip)</span>
+            <span class="bk-file-desc" data-i18n="bk.f.app_d">À ouvrir dans l’app : Paramètres &gt; Sauvegarde &amp; synchro &gt; Restaurer une sauvegarde. Votre historique est fusionné avec celui déjà sur l’appareil.</span>
           </span>
         </button>
         <button type="button" class="bk-file md-ripple" data-format="xlsx">
@@ -290,6 +290,7 @@
   <script src="js/backup-pdf.js"></script>
   <script src="js/backup-images.js"></script>
   <script src="js/brand-icons.js"></script>
+  <script src="js/backup-format.js"></script>
   <script src="js/backup-spotify.js"></script>
   <script src="js/backup.js"></script>
   <script src="js/page-ready.js"></script>

@@ -13,6 +13,8 @@
 
   // The platforms in the app's order (ImportSource). `url` is where the data is asked for.
   const SOURCES = [
+    // A LastStats backup (from the app or from this page): its Last.fm and ListenBrainz plays
+    { id: 'ls', label: 'LastStats', url: '' },
     { id: 'sp', label: 'Spotify', url: 'https://www.spotify.com/account/privacy/' },
     { id: 'dz', label: 'Deezer', url: 'https://www.deezer.com/account' },
     { id: 'am', label: 'Apple Music', url: 'https://privacy.apple.com' },
@@ -388,7 +390,7 @@
   const fileId = (f) => f.name + '|' + f.size + '|' + f.lastModified;
   // {source, plays (oldest first), tooShort, podcasts, noArtist, name}, or null when nothing in it is a history.
   async function readFile(f) {
-    const parts = [];
+    const parts = [], backup = [];
     const apple = appleFiles(), amazon = amazonFiles();
     async function one(path, data, depth) {
       const file = baseName(path);
@@ -405,7 +407,12 @@
       } else if (file.endsWith('.json')) {
         let items;
         try { items = JSON.parse(decode(data)); } catch (e) { return; }
-        if (!Array.isArray(items)) return;
+        if (!Array.isArray(items)) {
+          // A LastStats backup, alone or inside its zip (settings files have no history and are skipped)
+          const found = window.BkFormat && window.BkFormat.read(items);
+          if (found) for (const [source, plays] of found) backup.push(result(source, plays));
+          return;
+        }
         // Inside an archive only the history files of Spotify are read as such
         const r = (depth === 0 || isSpotifyFile(path) ? parseSpotify(items) : null) || parseYouTube(items);
         if (r) parts.push(r);
@@ -418,6 +425,15 @@
       }
     }
     await one(f.name, new Uint8Array(await f.arrayBuffer()), 0);
+    // A backup gives one entry per platform it holds (its scrobbles.csv repeats the same plays)
+    if (backup.length) {
+      return backup.map((r) => {
+        r.plays.sort((a, b) => a.ts - b.ts);
+        r.name = f.name;
+        r.id = fileId(f);
+        return r;
+      });
+    }
     for (const r of [apple.result(), amazon.result()]) if (r) parts.push(r);
     if (!parts.length) return null;
     // One platform per file: the one with the most plays
@@ -461,8 +477,8 @@
     }
     const failed = [];
     for (const f of rest) {
-      const r = await readFile(f);
-      if (r && r.plays.length) out.push(r); else failed.push(f.name);
+      const found = [].concat((await readFile(f)) || []).filter((r) => r.plays.length);
+      if (found.length) out.push(...found); else failed.push(f.name);
     }
     return { files: out, failed };
   }
