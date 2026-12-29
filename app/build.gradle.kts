@@ -36,21 +36,27 @@ android {
         buildConfigField("String", "GITHUB_REPO", "\"SanoBld/LastStats\"")
     }
 
+    // The signing key is not in the repository: CI writes release.keystore from
+    // the LS_KEYSTORE secret. Without it, the machine's own debug key is used.
+    val releaseKey = rootProject.file("release.keystore")
     signingConfigs {
-        create("shared") {
-            storeFile = rootProject.file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (releaseKey.exists()) {
+            create("shared") {
+                storeFile = releaseKey
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
+    val apkSigning = signingConfigs.findByName("shared") ?: signingConfigs.getByName("debug")
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("shared")
+            signingConfig = apkSigning
         }
         release {
-            signingConfig = signingConfigs.getByName("shared")
+            signingConfig = apkSigning
             // R8 shrinks code and resources (smaller APK, less RAM, faster start).
             // Off until checked on a device or emulator: build with -Pr8=true to turn it on.
             val r8 = providers.gradleProperty("r8").map { it.toBoolean() }.getOrElse(false)

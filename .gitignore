@@ -17,7 +17,6 @@
 key.properties
 *.jks
 *.keystore
-!debug.keystore
 
 # Kotlin Multiplatform / Compose
 .kotlin/

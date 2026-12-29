@@ -166,6 +166,9 @@ jobs:
           mkdir -p "$APPDIR/usr"
           cp -r desktop/build/compose/binaries/main/app/LastStats/* "$APPDIR/usr/"
           cp desktop/icons/icon.png "$APPDIR/laststats.png"
+          # Author, licence and links, read by software centres and AppImage tools
+          mkdir -p "$APPDIR/usr/share/metainfo"
+          cp desktop/linux/com.sanobld.laststats.appdata.xml "$APPDIR/usr/share/metainfo/"
           cat > "$APPDIR/laststats.desktop" <<'DESK'
           [Desktop Entry]
           Type=Application
@@ -188,7 +191,7 @@ jobs:
           chmod +x "$APPDIR/AppRun"
           curl -fsSL -o appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.appimage }}.AppImage"
           chmod +x appimagetool
-          ARCH=${{ matrix.appimage }} ./appimagetool --appimage-extract-and-run "$APPDIR" "dist/LastStats${{ matrix.suffix }}.AppImage"
+          ARCH=${{ matrix.appimage }} ./appimagetool --appimage-extract-and-run --no-appstream "$APPDIR" "dist/LastStats${{ matrix.suffix }}.AppImage"
           ls -la dist
 
       - uses: actions/upload-artifact@v4

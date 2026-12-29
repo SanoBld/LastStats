@@ -41,6 +41,24 @@ jobs:
         with:
           gradle-version: '9.9.2'
 
+      # The key that signs every release. A release signed with another key could
+      # not be installed over the previous one, so stop rather than use one.
+      - name: Restore signing key
+        shell: bash
+        env:
+          IN_VERSION: ${{ inputs.version }}
+          LS_KEYSTORE: ${{ secrets.LS_KEYSTORE }}
+        run: |
+          if [ -n "$LS_KEYSTORE" ]; then
+            printf '%s' "$LS_KEYSTORE" | tr -d ' \r\n' | base64 -d > release.keystore
+            echo "fb63eeb0b2cc570bf0d75c89ab00b49046a2f14666ad2eff8ed85409dc16c00a  release.keystore" | sha256sum -c -
+          elif [ -n "$IN_VERSION" ]; then
+            echo "::error::The LS_KEYSTORE secret is missing."
+            exit 1
+          else
+            echo "::warning::No LS_KEYSTORE secret: dev build signed with a temporary key."
+          fi
+
       # No version given = dev build: never claim to be a real release.
       - name: Build release APKs
         shell: bash

@@ -84,7 +84,8 @@ compose.desktop {
             linux {
                 iconFile.set(project.file("icons/icon.png"))
                 packageName = "laststats"
-                debMaintainer = "SanoBld"
+                // jpackage writes "Maintainer: vendor <this>": it must be an address
+                debMaintainer = "117576435+SanoBld@users.noreply.github.com"
                 appCategory = "Audio"
                 // Freedesktop menu: Sound & Video, with a menu entry for the app
                 menuGroup = "AudioVideo;Audio;"

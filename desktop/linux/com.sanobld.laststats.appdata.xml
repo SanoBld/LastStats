@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.sanobld.laststats</id>
+  <name>LastStats</name>
+  <summary>Last.fm and ListenBrainz listening statistics</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.sanobld">
+    <name>SanoBld</name>
+  </developer>
+  <description>
+    <p>Your listening history, charts and yearly recap from Last.fm and ListenBrainz.</p>
+  </description>
+  <launchable type="desktop-id">laststats.desktop</launchable>
+  <url type="homepage">https://sanobld.github.io/LastStats/</url>
+  <url type="bugtracker">https://github.com/SanoBld/LastStats/issues</url>
+  <url type="vcs-browser">https://github.com/SanoBld/LastStats</url>
+  <content_rating type="oars-1.1"/>
+</component>

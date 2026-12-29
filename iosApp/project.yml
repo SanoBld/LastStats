@@ -27,6 +27,7 @@ targets:
       path: Sources/Info.plist
       properties:
         CFBundleDisplayName: LastStats
+        NSHumanReadableCopyright: Copyright © 2026 SanoBld. Free software under the GNU GPL v3.
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
