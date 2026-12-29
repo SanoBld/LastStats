@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -91,9 +92,9 @@ private class TiltState {
     var panX by mutableFloatStateOf(0f)
     var panY by mutableFloatStateOf(0f)
 
-    fun keepPanInside(w: Float, h: Float) {
-        val x = (targetZoom - 1f).coerceAtLeast(0f) * w / 2f
-        val y = (targetZoom - 1f).coerceAtLeast(0f) * h / 2f
+    fun keepPanInside(w: Float, h: Float, pictureW: Float, pictureH: Float) {
+        val x = (pictureW * targetZoom - w).coerceAtLeast(0f) / 2f
+        val y = (pictureH * targetZoom - h).coerceAtLeast(0f) / 2f
         panX = panX.coerceIn(-x, x)
         panY = panY.coerceIn(-y, y)
     }
@@ -147,6 +148,8 @@ fun Tilt3DCard(
     onFullTap: (() -> Unit)? = null,
     /** Turns the card back to the picture. */
     showPicture: Boolean = false,
+    /** Width / height of the picture, 0 while unknown. In full screen it is laid out whole, to zoom out to all of it. */
+    ratio: Float = 0f,
 ) {
     val container = AppContainer.instance
     val livingPref by container.settings.collectAsState(Prefs.livingArtwork)
@@ -167,6 +170,16 @@ fun Tilt3DCard(
     val heightPx by rememberUpdatedState(with(density) { height.toPx() })
     val fullTap by rememberUpdatedState(onFullTap)
     val inFull = onFullTap != null
+    // The picture covers the card at its own shape: what goes past the edges is there when zooming out
+    var pictureW = width
+    var pictureH = height
+    if (ratio > 0f && (inFull || full > 0f)) {
+        if (ratio > width / height) pictureW = height * ratio else pictureH = width / ratio
+    }
+    val pictureWPx by rememberUpdatedState(with(density) { pictureW.toPx() })
+    val pictureHPx by rememberUpdatedState(with(density) { pictureH.toPx() })
+    // All of it on screen, the parallax enlargement included
+    val wholeZoom by rememberUpdatedState((min(width / pictureW, height / pictureH) / 1.17f).coerceAtMost(1f))
 
     LaunchedEffect(showPicture) {
         if (showPicture && flip.value > 0f) flip.animateTo(0f, tween(420, easing = M3Motion.Emphasized))
@@ -284,8 +297,8 @@ fun Tilt3DCard(
                             fullTap != null && ev.type == PointerEventType.Scroll -> {
                                 // Mouse wheel
                                 val turn = first?.scrollDelta?.y ?: 0f
-                                st.targetZoom = (st.targetZoom * (1f - turn * 0.1f)).coerceIn(MIN_ZOOM, FULL_ZOOM)
-                                st.keepPanInside(widthPx, heightPx)
+                                st.targetZoom = (st.targetZoom * (1f - turn * 0.1f)).coerceIn(wholeZoom, FULL_ZOOM)
+                                st.keepPanInside(widthPx, heightPx, pictureWPx, pictureHPx)
                                 first?.consume()
                             }
                             pressed.size >= 2 && (currentEnabled || fullTap != null) -> {
@@ -297,8 +310,10 @@ fun Tilt3DCard(
                                     startDist = dist
                                     zoomStart = st.targetZoom
                                 } else {
-                                    st.targetZoom = (zoomStart * dist / startDist).coerceIn(MIN_ZOOM, if (fullTap != null) FULL_ZOOM else MAX_ZOOM)
-                                    st.keepPanInside(widthPx, heightPx)
+                                    st.targetZoom = (zoomStart * dist / startDist).coerceIn(
+                                        if (fullTap != null) wholeZoom else MIN_ZOOM, if (fullTap != null) FULL_ZOOM else MAX_ZOOM,
+                                    )
+                                    st.keepPanInside(widthPx, heightPx, pictureWPx, pictureHPx)
                                 }
                             }
                             pressed.size == 1 -> {
@@ -320,7 +335,7 @@ fun Tilt3DCard(
                                         val change = pressed[0].position - pressed[0].previousPosition
                                         st.panX += change.x
                                         st.panY += change.y
-                                        st.keepPanInside(widthPx, heightPx)
+                                        st.keepPanInside(widthPx, heightPx, pictureWPx, pictureHPx)
                                     } else if (moved && currentEnabled) {
                                         st.dragging = true
                                         st.targetRy = (startRy + dx / widthPx * 2.2f).coerceIn(-1f, 1f)
@@ -379,6 +394,7 @@ fun Tilt3DCard(
                 Modifier
                     .fillMaxSize()
                     .drawBehind {
+                        if (full >= 1f) return@drawBehind
                         val r = radius.toPx()
                         val ox = -st.ry * 10f * d
                         val oy = (10f + st.rx * 8f) * d
@@ -398,9 +414,9 @@ fun Tilt3DCard(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .clip(shape)
+                    .then(if (full < 1f) Modifier.clip(shape) else Modifier)
                     .drawBehind {
-                        if (tierColors != null) {
+                        if (tierColors != null && full < 1f) {
                             // The shine of the border moves with the tilt
                             val w = size.width
                             val h = size.height
@@ -425,7 +441,7 @@ fun Tilt3DCard(
                     }
                     // A thicker rim so the tier border reads as a real edge
                     .padding(if (showTier) 5.dp * (1f - full) else 0.dp)
-                    .clip(innerShape),
+                    .then(if (full < 1f) Modifier.clip(innerShape) else Modifier),
             ) {
                 if (showFront) {
                     if (enabled) {
@@ -439,9 +455,9 @@ fun Tilt3DCard(
                                 scaleX = 1.05f + 0.1f * full
                                 scaleY = 1.05f + 0.1f * full
                             },
-                        ) { front() }
+                        ) { Box(Modifier.align(Alignment.Center).requiredSize(pictureW, pictureH)) { front() } }
                     } else {
-                        Box(Modifier.fillMaxSize()) { front() }
+                        Box(Modifier.fillMaxSize()) { Box(Modifier.align(Alignment.Center).requiredSize(pictureW, pictureH)) { front() } }
                     }
                 } else {
                     // The back is turned by 180°, so turn it again to read it

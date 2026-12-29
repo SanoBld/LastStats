@@ -475,6 +475,8 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
     val scope = rememberCoroutineScope()
     var musicAsked by remember(model) { mutableStateOf(false) }
     var musicOn by remember(model) { mutableStateOf(false) }
+    // The song is the one the lyrics were timed on
+    var musicOwn by remember(model) { mutableStateOf(false) }
     val visible by com.sanobld.laststats.core.AppVisibility.visible.collectAsState()
     val active = com.sanobld.laststats.ui.theme.LocalPageActive.current
     LaunchedEffect(music, visible, active) { music.appVisible(visible && active) }
@@ -492,7 +494,14 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             musicOn = true
             if (model.previewPlaying) model.togglePreview()
             scope.launch {
-                music.playFor(com.sanobld.laststats.ui.screens.recap.PvReq(model.type, model.name, model.artist))
+                val own = model.previewUrl?.takeIf { model.type == "tracks" }
+                musicOwn = own != null
+                if (own != null) {
+                    model.preparePreviewLyrics()
+                    music.playUrl(own, model.name)
+                } else {
+                    music.playFor(com.sanobld.laststats.ui.screens.recap.PvReq(model.type, model.name, model.artist))
+                }
                 // Nothing found, or the zoom was left while it was looked up
                 if (!zoomed || music.title.isEmpty()) {
                     music.stop()
@@ -504,6 +513,21 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             music.toggle()
             musicOn = music.playing
         }
+    }
+    // Still looked for after the music was stopped by leaving: nothing to show then
+    val lyricsWanted by AppContainer.instance.settings.collectAsState(Prefs.previewLyrics)
+    val zoomLyrics = lyricsWanted && musicOwn && musicAsked && model.previewLyrics.isNotEmpty()
+    // With the buttons hidden, the phone still beats with the song
+    if (zoomed && !chrome && musicOn && music.playing) {
+        com.sanobld.laststats.ui.components.rememberBeatPulse(music.pulse, { music.positionSec })
+    }
+    // Shape of the picture and of the video, so zooming out reaches all of it
+    val still0 = rememberNetImage(image, 1600)
+    var videoRatio by remember(model.motionUrl) { mutableStateOf(0f) }
+    val ratio = when {
+        model.showMotion && model.motionUrl != null && videoRatio > 0f -> videoRatio
+        still0 is NetImageState.Ready -> still0.bitmap.width.toFloat() / still0.bitmap.height
+        else -> 0f
     }
     fun enterZoom() {
         zoomed = true
@@ -542,11 +566,16 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
         val density = androidx.compose.ui.platform.LocalDensity.current.density
         FillImage(
             image, 48,
-            Modifier.fillMaxSize().graphicsLayer { softBlur(50f * density) },
+            Modifier.fillMaxSize().graphicsLayer {
+                softBlur(50f * density)
+                // Its soft edges stay off the screen behind the zoomed out picture
+                scaleX = 1f + 0.35f * dive
+                scaleY = 1f + 0.35f * dive
+            },
         ) { Box(Modifier.fillMaxSize().background(edge)) }
         Box(
             Modifier.fillMaxSize().background(
-                Brush.radialGradient(0f to Color.Transparent, 1f to edge.copy(alpha = 0.93f), radius = 1.2f * maxOf(constraints.maxWidth, constraints.maxHeight) / 2f),
+                Brush.radialGradient(0f to Color.Transparent, 1f to edge.copy(alpha = 0.93f * (1f - dive)), radius = 1.2f * maxOf(constraints.maxWidth, constraints.maxHeight) / 2f),
             ).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { nav.pop() },
         )
         // With lyrics, the card goes up (and shrinks if the screen is short) to leave them room below
@@ -607,7 +636,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                             FillImage(image, 1600, Modifier.fillMaxSize()) { InitialsCover(model.name, Modifier.fillMaxSize()) }
                             val motion = model.motionUrl
                             if (ready && model.showMotion && motion != null) {
-                                MotionArtworkVideo(motion, Modifier.fillMaxSize(), onFailed = { model.motionUrl = null })
+                                MotionArtworkVideo(motion, Modifier.fillMaxSize(), onFailed = { model.motionUrl = null }, onRatio = { videoRatio = it })
                             }
                         }
                     },
@@ -654,6 +683,7 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                     width = w + (screenW - w) * dive, height = h + (screenH - h) * dive, tier = tier, showTierChip = false,
                     radius = 28.dp * (1f - dive), full = dive, showPicture = zoomed,
                     onFullTap = if (zoomed) ({ chrome = !chrome }) else null,
+                    ratio = ratio,
                 )
             }
         }
@@ -697,7 +727,10 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(400, delayMillis = 200)),
             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)),
         ) {
-            CardLyrics(model, { cardBeat.beat }, Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(lyricsHeight))
+            CardLyrics(
+                model.previewLyrics, model.previewPlaying, { model.previewPositionSec }, { cardBeat.beat },
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(lyricsHeight),
+            )
         }
         if (canPlay && !zoomed) {
             Box(
@@ -705,7 +738,17 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             ) { ViewerPlayButton(model) }
         }
         if (zoomed) {
-            ZoomControls(model, cardLogo, chrome, hasVideo, musicOn && music.playing, musicAsked && music.title.isEmpty(), { toggleMusic() }) { leaveZoom() }
+            ZoomControls(
+                model, cardLogo, chrome, hasVideo, musicOn && music.playing, musicAsked && music.title.isEmpty(),
+                music.pulse, { music.positionSec },
+                lyrics = if (zoomLyrics) ({
+                    CardLyrics(
+                        model.previewLyrics, musicOn && music.playing, { music.positionSec }, { 0f },
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(lyricsHeight), overPicture = Color.White,
+                    )
+                }) else null,
+                onMusic = { toggleMusic() },
+            ) { leaveZoom() }
         }
     }
     if (sharing) DetailShare(model, image) { sharing = false }
@@ -724,6 +767,10 @@ private fun androidx.compose.foundation.layout.BoxScope.ZoomControls(
     hasVideo: Boolean,
     playing: Boolean,
     searching: Boolean,
+    pulse: com.sanobld.laststats.ui.screens.recap.PulseTrack?,
+    positionSec: () -> Double,
+    /** The line being sung, null when there is none to show. It stays when the buttons are hidden. */
+    lyrics: (@Composable () -> Unit)?,
     onMusic: () -> Unit,
     onLeave: () -> Unit,
 ) {
@@ -766,35 +813,26 @@ private fun androidx.compose.foundation.layout.BoxScope.ZoomControls(
             }
         }
     }
-    androidx.compose.animation.AnimatedVisibility(
-        arrived && shown, Modifier.align(Alignment.BottomCenter),
-        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(spatial, initialScale = 0.7f) +
-            androidx.compose.animation.slideInVertically(slide) { it },
-        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it },
-    ) {
-        Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 28.dp)) {
+        if (lyrics != null) lyrics()
+        androidx.compose.animation.AnimatedVisibility(
+            arrived && shown, Modifier.fillMaxWidth(),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically() +
+                androidx.compose.animation.scaleIn(spatial, initialScale = 0.7f),
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically(),
         ) {
-            when (logo) {
-                is LogoState.Ready -> ArtistLogo(logo.bitmap, model.name, surface = Color.Black, text = Color.White, maxLogoHeight = 120.dp)
-                LogoState.Pending -> {}
-                LogoState.None -> TitleBubble(model.name, "")
-            }
-            Spacer(Modifier.height(16.dp))
-            M3TonalButton(
-                onClick = onMusic, width = 72.dp, height = 56.dp, radius = M3Corners.all(if (playing) 18.dp else 28.dp),
-                padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = if (playing) s.primary else s.secondaryContainer,
+            Column(
+                Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                val tint = if (playing) s.onPrimary else s.onSecondaryContainer
-                if (searching) {
-                    com.sanobld.laststats.ui.components.M3Spinner(Modifier.align(Alignment.Center).size(24.dp), color = tint)
-                } else {
-                    Icon(
-                        if (playing) Icons.Rounded.Pause else Icons.Rounded.MusicNote, tx("ui_play_preview"),
-                        tint = tint, modifier = Modifier.align(Alignment.Center).size(28.dp),
-                    )
+                when (logo) {
+                    is LogoState.Ready -> ArtistLogo(logo.bitmap, model.name, surface = Color.Black, text = Color.White, maxLogoHeight = 120.dp)
+                    LogoState.Pending -> {}
+                    LogoState.None -> TitleBubble(model.name, "")
                 }
+                Spacer(Modifier.height(12.dp))
+                // The same button as under the card
+                RoundPlayButton(playing, searching, pulse, positionSec, onMusic)
             }
         }
     }
@@ -903,18 +941,32 @@ private fun brandAssetOf(name: String): String = when (name) {
     else -> ""
 }
 
-/** Round play button; while the preview plays it becomes a slowly turning cookie. */
+/** Under the card: the 30 second preview of the track. */
 @Composable
 private fun ViewerPlayButton(model: DetailModel) {
+    RoundPlayButton(
+        model.previewPlaying, model.previewLoading || model.previewBuffering, model.previewPulse,
+        { model.previewPositionSec },
+    ) { if (!model.previewLoading) model.togglePreview() }
+}
+
+/** Round play button; while the music plays it becomes a slowly turning cookie. */
+@Composable
+private fun RoundPlayButton(
+    playing: Boolean,
+    busy: Boolean,
+    pulse: com.sanobld.laststats.ui.screens.recap.PulseTrack?,
+    positionSec: () -> Double,
+    onToggle: () -> Unit,
+) {
     val s = MaterialTheme.colorScheme
-    val playing = model.previewPlaying
     val amp by androidx.compose.animation.core.animateFloatAsState(
         if (playing) 0.22f else 0f,
         androidx.compose.animation.core.tween(500, easing = com.sanobld.laststats.ui.theme.M3Motion.Emphasized), label = "amp",
     )
     val spin = com.sanobld.laststats.ui.theme.rememberLoop(9000, enabled = playing)
     // A boom on each beat of the preview and on a press, with the phone vibrating on the beats
-    val (beat, boom) = com.sanobld.laststats.ui.components.rememberBeatPulse(model.previewPulse, { model.previewPositionSec })
+    val (beat, boom) = com.sanobld.laststats.ui.components.rememberBeatPulse(pulse, positionSec)
     val still = com.sanobld.laststats.ui.theme.LocalReducedMotion.current
     Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
         // Official M3 cookie turning while it plays; no per-frame shape morph (lighter, no crash)
@@ -933,9 +985,9 @@ private fun ViewerPlayButton(model: DetailModel) {
                 }
                 .clip(cookie)
                 .background(bg)
-                .m3Clickable(onClick = { if (!model.previewLoading) { boom(true); model.togglePreview() } }),
+                .m3Clickable(onClick = { boom(true); onToggle() }),
         )
-        if (model.previewLoading || model.previewBuffering) {
+        if (busy) {
             com.sanobld.laststats.ui.components.M3Spinner(Modifier.size(26.dp), color = fg)
         } else {
             Icon(

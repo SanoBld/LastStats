@@ -672,6 +672,9 @@ class DetailModel(
         }
     }
 
+    /** For the full screen picture, which plays the preview with its own looping player. */
+    fun preparePreviewLyrics() = loadPreviewLyrics()
+
     /** Reads the beats of the preview once (a second, small download of the same 30 s MP3). */
     private fun loadPulse(url: String) {
         if (previewPulse != null || pulseJob?.isActive == true) return

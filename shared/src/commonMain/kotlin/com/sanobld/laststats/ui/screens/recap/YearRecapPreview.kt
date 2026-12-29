@@ -177,6 +177,26 @@ internal class YrPreview {
         startUrl(res.url)
     }
 
+    /** Plays the preview at [url], already found by the caller, over and over like the others. */
+    suspend fun playUrl(url: String, name: String) {
+        stop()
+        val tok = token
+        title = name
+        if (userPaused) pendingUrl = url else startUrl(url)
+        // The beat of the song, read while it plays
+        if (!pulseCache.containsKey(url)) {
+            try {
+                val r = ApiHttp.get(url, timeoutMs = 10_000)
+                if (r.status == 200 && r.bytes.size > 4096) pulseCache[url] = analyze(r.bytes, PvRes(url, name, "", ""))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No beats: the song still plays.
+            }
+        }
+        if (tok == token) pulse = pulseCache[url]
+    }
+
     private var startedAtMs = 0L
     private var looping = false
 

@@ -41,7 +41,7 @@
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
-- 3D card: a zoom button takes you into the picture, full screen with a parallax effect, pinch to zoom, a looping extract, and the phone bars hidden; a touch hides or shows the buttons and the title.
+- 3D card: a zoom button takes you into the picture, full screen with a parallax effect; pinch out to see the whole picture or video on its blurred copy, synced lyrics with the looping extract, the same play button as under the card, and a touch hides the buttons and the title.
 - Navigation bar at the top on phones and computers, without the app name beside it.
 - The fifth tab is now "Share", with backup second, on the Share and Backup pages.
 - Help: illustrated tour of the app (13 screens with numbered arrows and the meaning of each icon, 10 languages).

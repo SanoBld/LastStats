@@ -6,6 +6,7 @@
 
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -113,7 +114,7 @@ internal fun PreviewLyricsCard(model: DetailModel) {
         enter = expandVertically(tween(450, easing = FastOutSlowInEasing)) + fadeIn(tween(300, delayMillis = 100)),
         exit = shrinkVertically(tween(350, easing = FastOutSlowInEasing)) + fadeOut(tween(200)),
     ) {
-        val (active, position) = rememberLyricsPosition(model)
+        val (active, position) = rememberLyricsPosition(lines, model.previewPlaying) { model.previewPositionSec }
         val colors = MaterialTheme.colorScheme
         AccentCard {
             Column {
@@ -139,13 +140,13 @@ private fun rememberPlainLyrics(): Boolean {
 
 /** The line being sung and the clock of the preview, refreshed at each frame while words are timed. */
 @Composable
-private fun rememberLyricsPosition(model: DetailModel): Pair<Int, () -> Double> {
-    val lines = model.previewLyrics
+private fun rememberLyricsPosition(lines: List<LyricLine>, playing: Boolean, positionSec: () -> Double): Pair<Int, () -> Double> {
+    val now by rememberUpdatedState(positionSec)
     var active by remember(lines) { mutableStateOf(-1) }
     val plain = rememberPlainLyrics()
-    LaunchedEffect(lines, model.previewPlaying, plain) {
-        while (model.previewPlaying) {
-            val at = model.previewPositionSec
+    LaunchedEffect(lines, playing, plain) {
+        while (playing) {
+            val at = now()
             // Negative while it loads: the current line stays
             if (at >= 0) active = activeLine(lines, at + LEAD_SEC)
             delay(if (plain) 250L else 50L)
@@ -153,19 +154,19 @@ private fun rememberLyricsPosition(model: DetailModel): Pair<Int, () -> Double> 
     }
     // Time of the preview, refreshed at each frame so the words fill smoothly
     val clock = remember(lines) { mutableStateOf(-1.0) }
-    LaunchedEffect(lines, model.previewPlaying, plain) {
+    LaunchedEffect(lines, playing, plain) {
         var last = -1.0
         var since = 0L
-        while (!plain && model.previewPlaying && lines.any { it.words.isNotEmpty() || it.text.isEmpty() }) {
-            withFrameNanos { now ->
-                val at = model.previewPositionSec
+        while (!plain && playing && lines.any { it.words.isNotEmpty() || it.text.isEmpty() }) {
+            withFrameNanos { frame ->
+                val at = now()
                 if (at >= 0) {
                     // Some players update their position in steps: fill in between them
                     if (at != last) {
                         last = at
-                        since = now
+                        since = frame
                     }
-                    clock.value = at + ((now - since) / 1e9).coerceIn(0.0, 0.25)
+                    clock.value = at + ((frame - since) / 1e9).coerceIn(0.0, 0.25)
                 }
             }
         }
@@ -175,15 +176,23 @@ private fun rememberLyricsPosition(model: DetailModel): Pair<Int, () -> Double> 
 
 /** Under the 3D card: only the line being sung, which bounces on the beats. */
 @Composable
-internal fun CardLyrics(model: DetailModel, beat: () -> Float, modifier: Modifier = Modifier) {
-    val lines = model.previewLyrics
-    val (active, position) = rememberLyricsPosition(model)
-    val color = MaterialTheme.colorScheme.onSurface
+internal fun CardLyrics(
+    lines: List<LyricLine>,
+    playing: Boolean,
+    positionSec: () -> Double,
+    beat: () -> Float,
+    modifier: Modifier = Modifier,
+    /** Set over a picture: the words are then drawn in this colour, with a shadow to read them. */
+    overPicture: Color = Color.Unspecified,
+) {
+    val (active, position) = rememberLyricsPosition(lines, playing, positionSec)
+    val color = if (overPicture != Color.Unspecified) overPicture else MaterialTheme.colorScheme.onSurface
     val plain = rememberPlainLyrics()
     val reduced = LocalReducedMotion.current || plain
     val style = TextStyle(
         color = color, fontSize = 22.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold,
         letterSpacing = (-0.3).sp, textAlign = TextAlign.Center,
+        shadow = if (overPicture != Color.Unspecified) Shadow(Color.Black.copy(alpha = 0.75f), blurRadius = 16f) else null,
     )
     AnimatedContent(
         active,
