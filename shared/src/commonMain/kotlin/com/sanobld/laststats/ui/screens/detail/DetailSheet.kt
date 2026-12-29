@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.ui.components.M3TabSwitch
 import com.sanobld.laststats.core.encodePng
 import com.sanobld.laststats.core.fmtCompact
 import com.sanobld.laststats.core.L
@@ -290,15 +291,13 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
                 ),
             )
             // An artist with a logo of their own: it takes the place of the label and the name bubble.
-            val logoUrl by androidx.compose.runtime.produceState("", type, name) {
-                value = if (type == "artists") com.sanobld.laststats.data.remote.ArtistLogoService.find(name) else ""
-            }
-            val logo = (rememberNetImage(logoUrl, 1000) as? NetImageState.Ready)?.bitmap
-            com.sanobld.laststats.ui.theme.M3Switcher(logo) { shownLogo ->
-                if (shownLogo != null) {
-                    ArtistLogo(shownLogo, name, Modifier.padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 4.dp))
-                } else {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            val logo = rememberArtistLogo(if (type == "artists") name else "")
+            com.sanobld.laststats.ui.theme.M3Switcher(logo) { shown ->
+                when (shown) {
+                    is LogoState.Ready -> ArtistLogo(shown.bitmap, name, Modifier.padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 4.dp))
+                    // Still looking: the place stays empty rather than showing a name that would change.
+                    LogoState.Pending -> Spacer(Modifier.fillMaxWidth().height(92.dp))
+                    LogoState.None -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                         Box(Modifier.clip(RoundedCornerShape(20.dp)).background(s.primary).padding(horizontal = 10.dp, vertical = 3.dp)) {
                             Text(typeLabel(type), color = s.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
                         }
@@ -433,6 +432,8 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
     val dark = s.surface.luminance() < 0.5f
     val edge = if (dark) androidx.compose.ui.graphics.lerp(s.surface, Color.Black, 0.6f) else s.surface
     val playing = model.previewPlaying
+    // Read before the card is turned, so its back is ready.
+    val cardLogo = rememberArtistLogo(if (model.type == "artists") model.name else "")
     val canPlay = model.type == "tracks" && (model.previewUrl != null || model.previewLoading)
     BoxWithConstraints(Modifier.fillMaxSize().background(edge)) {
         val w = (maxWidth * 0.8f).coerceAtMost(340.dp)
@@ -515,7 +516,11 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                             Modifier.fillMaxSize().background(s.primaryContainer).padding(24.dp),
                             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(model.name, color = s.onPrimaryContainer, fontWeight = FontWeight.Black, fontSize = 24.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            when (val logo = cardLogo) {
+                                is LogoState.Ready -> ArtistLogo(logo.bitmap, model.name, surface = s.primaryContainer, text = s.onPrimaryContainer, maxLogoHeight = 96.dp)
+                                LogoState.Pending -> Spacer(Modifier.height(64.dp))
+                                LogoState.None -> Text(model.name, color = s.onPrimaryContainer, fontWeight = FontWeight.Black, fontSize = 24.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            }
                             if (model.type != "artists") Text(model.artist, color = s.onPrimaryContainer.copy(alpha = 0.8f), fontSize = 16.sp)
                             // Only the numbers that are known: no "—" placeholder on the card
                             if (model.userPlays > 0) {
@@ -744,65 +749,111 @@ private fun ViewerPlayButton(model: DetailModel) {
     }
 }
 
+/**
+ * Sharing a page as a picture. An artist with a logo of their own gets the choice first: the plain
+ * name, or the name written their way.
+ */
 @Composable
 private fun DetailShare(model: DetailModel, image: String, onDone: () -> Unit) {
     val settings = AppContainer.instance.settings
     val me = settings.get(com.sanobld.laststats.data.local.Prefs.displayName).trim()
         .ifEmpty { settings.get(com.sanobld.laststats.data.local.Prefs.username) }
+    val logo = rememberArtistLogo(if (model.type == "artists") model.name else "")
+    var artistStyle by remember { mutableStateOf(settings.get(com.sanobld.laststats.data.local.Prefs.shareArtistStyle)) }
+    var chosen by remember { mutableStateOf(false) }
+    if (logo == LogoState.Pending) return
+    val bitmap = (logo as? LogoState.Ready)?.bitmap
+    if (bitmap != null && !chosen) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = onDone,
+            title = { Text(tx("share_style_t")) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // A small live preview: the same card, drawn at a lower density.
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f, fill = false), contentAlignment = Alignment.Center) {
+                        val k = minOf(1f, maxWidth / com.sanobld.laststats.ui.components.ShareCardWidth, 380.dp / com.sanobld.laststats.ui.components.ShareCardHeight)
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * k, 1f),
+                        ) { DetailShareCard(model, image, me, bitmap.takeIf { artistStyle }) }
+                    }
+                    M3TabSwitch(
+                        listOf(tx("share_style_basic"), tx("share_style_artist")), if (artistStyle) 1 else 0,
+                        {
+                            artistStyle = it == 1
+                            settings.put(com.sanobld.laststats.data.local.Prefs.shareArtistStyle, artistStyle)
+                        },
+                        padding = androidx.compose.foundation.layout.PaddingValues(top = 12.dp),
+                    )
+                }
+            },
+            confirmButton = { androidx.compose.material3.Button(onClick = { chosen = true }) { Text(tx("share_style_go")) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text(tx("share_style_cancel")) } },
+        )
+        return
+    }
     com.sanobld.laststats.ui.components.ShareCaptureDialog(
         "laststats_${model.name.take(24).replace(' ', '_')}.png", onDone,
+    ) { DetailShareCard(model, image, me, bitmap.takeIf { artistStyle }) }
+}
+
+/** The picture shared for a page. [logo] replaces the written name when the artist style is chosen. */
+@Composable
+private fun DetailShareCard(model: DetailModel, image: String, me: String, logo: androidx.compose.ui.graphics.ImageBitmap?) {
+    val s = MaterialTheme.colorScheme
+    val srcRows = rememberSourceRows(model)
+    // Same layout as the "top" cards of the year recap: the picture, the name in the accent, then the numbers
+    ShareCardFrame(
+        title = typeLabel(model.type), kicker = me, footer = "", cover = image,
+        sources = tx("ui_source", mapOf("source" to srcRows.map { it.first }.distinct().joinToString(" · "))),
+        fillContent = true,
     ) {
-        val s = MaterialTheme.colorScheme
-        val srcRows = rememberSourceRows(model)
-        // Same layout as the "top" cards of the year recap: the picture, the name in the accent, then the numbers
-        ShareCardFrame(
-            title = typeLabel(model.type), kicker = me, footer = "", cover = image,
-            sources = tx("ui_source", mapOf("source" to srcRows.map { it.first }.distinct().joinToString(" · "))),
-            fillContent = true,
-        ) {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                // The picture takes all the room the text leaves, as big as the card allows
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val side = minOf(maxWidth, maxHeight)
-                    com.sanobld.laststats.ui.components.M3NetImage(image, side, seed = model.name)
-                }
-                Spacer(Modifier.height(14.dp))
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            // The picture takes all the room the text leaves, as big as the card allows
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val side = minOf(maxWidth, maxHeight)
+                com.sanobld.laststats.ui.components.M3NetImage(image, side, seed = model.name)
+            }
+            Spacer(Modifier.height(14.dp))
+            if (logo != null) {
+                ArtistLogo(logo, model.name, surface = com.sanobld.laststats.ui.components.shareSolidColor(s), text = s.onSurface, maxLogoHeight = 72.dp)
+            } else {
                 Text(
                     model.name, color = s.primary, fontSize = 24.sp, fontWeight = FontWeight.Black, lineHeight = 27.sp,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
-                val sub = listOfNotNull(
-                    model.artist.takeIf { model.type != "artists" && it.isNotEmpty() },
-                    model.album.takeIf { model.type == "tracks" && it.isNotEmpty() },
-                ).joinToString(" · ")
-                if (sub.isNotEmpty()) {
-                    Text(
-                        sub, color = com.sanobld.laststats.ui.components.shareSoft(s), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+            }
+            val sub = listOfNotNull(
+                model.artist.takeIf { model.type != "artists" && it.isNotEmpty() },
+                model.album.takeIf { model.type == "tracks" && it.isNotEmpty() },
+            ).joinToString(" · ")
+            if (sub.isNotEmpty()) {
+                Text(
+                    sub, color = com.sanobld.laststats.ui.components.shareSoft(s), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            val stats = buildList {
+                if (model.userPlays > 0) add(L.detailUserPlays to fmtCompact(model.userPlays.toLong()))
+                if (model.userRank > 0) add(L.detailUserRank to "#${model.userRank}")
+                if (model.globalListeners > 0) add(L.detailGlobalListenersLabel to fmtCompact(model.globalListeners))
+                if (size < 3 && model.globalPlays > 0) add(L.detailGlobalPlays to fmtCompact(model.globalPlays))
+            }.take(3)
+            if (stats.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    stats.forEach { (label, value) -> com.sanobld.laststats.ui.components.ShareStat(label, value, Modifier.weight(1f)) }
                 }
-                Spacer(Modifier.height(16.dp))
-                val stats = buildList {
-                    if (model.userPlays > 0) add(L.detailUserPlays to fmtCompact(model.userPlays.toLong()))
-                    if (model.userRank > 0) add(L.detailUserRank to "#${model.userRank}")
-                    if (model.globalListeners > 0) add(L.detailGlobalListenersLabel to fmtCompact(model.globalListeners))
-                    if (size < 3 && model.globalPlays > 0) add(L.detailGlobalPlays to fmtCompact(model.globalPlays))
-                }.take(3)
-                if (stats.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        stats.forEach { (label, value) -> com.sanobld.laststats.ui.components.ShareStat(label, value, Modifier.weight(1f)) }
-                    }
-                }
-                val tags = model.tags.take(4)
-                if (tags.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        tags.forEach { t ->
-                            Text(
-                                t, color = s.onSecondaryContainer, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                                modifier = Modifier.clip(RoundedCornerShape(50)).background(s.secondaryContainer).padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
-                        }
+            }
+            val tags = model.tags.take(4)
+            if (tags.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    tags.forEach { t ->
+                        Text(
+                            t, color = s.onSecondaryContainer, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(s.secondaryContainer).padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
                     }
                 }
             }

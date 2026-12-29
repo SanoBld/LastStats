@@ -34,8 +34,11 @@
 
 ### Highlights
 - Artist pages show the artist's own logo in place of their name, when they have one.
+- The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
+- On large screens, the artist's "About" card and page use the whole width.
+- A logo seen once is saved and shows right away, also after restarting the app.
 - Black or white logos follow the theme, so they stay readable on dark and light pages.
 - New switch in Appearance to turn artist logos off.
 

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -38,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.CarouselDefaults
 import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -76,6 +76,8 @@ import com.sanobld.laststats.ui.theme.m3Clickable
 private val CardShape = RoundedCornerShape(28.dp)
 private val PhotoShape = RoundedCornerShape(24.dp)
 private const val GALLERY_RATIO = 0.86f
+/** Past this width, the page spreads out. */
+private val WIDE = 700.dp
 
 /** The photos to show: those found, or the picture of the page alone while there is none. */
 internal fun galleryOf(model: DetailModel, image: String): List<ArtistPhoto> =
@@ -106,47 +108,61 @@ internal fun ArtistAboutCard(model: DetailModel, image: String, onOpen: () -> Un
     val photo = model.about.photos.map { it.url }.let { all -> all.firstOrNull { it != image } ?: image }
     if (bio.isEmpty() && model.about.photos.isEmpty()) return
     SectionHeader(tx("dt_about"))
-    Box(
+    BoxWithConstraints(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth()
             .m3Clickable(onOpen, shape = CardShape)
             .clip(CardShape).background(s.surfaceContainer),
-        contentAlignment = Alignment.BottomStart,
     ) {
-        if (photo.isNotEmpty()) {
-            Photo(photo, 1200, Modifier.fillMaxWidth().height(400.dp), BiasAlignment(0f, -0.44f))
-            // The photo melts into the card so the text under it stays readable on any picture
-            Box(
-                Modifier.matchParentSize().background(
-                    Brush.verticalGradient(
-                        0.25f to s.surfaceContainer.copy(alpha = 0f), 0.62f to s.surfaceContainer.copy(alpha = 0.82f), 1f to s.surfaceContainer,
+        if (maxWidth > WIDE && photo.isNotEmpty()) {
+            // Wide screen: the photo beside the text. Stretched over the whole width, it cut the faces.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Photo(photo, 1200, Modifier.width(360.dp).height(400.dp), BiasAlignment(0f, -0.44f))
+                AboutSummary(model, bio, lines = 9, Modifier.weight(1f).padding(horizontal = 32.dp, vertical = 24.dp))
+            }
+        } else {
+            if (photo.isNotEmpty()) {
+                Photo(photo, 1200, Modifier.fillMaxWidth().height(400.dp), BiasAlignment(0f, -0.44f))
+                // The photo melts into the card so the text under it stays readable on any picture
+                Box(
+                    Modifier.matchParentSize().background(
+                        Brush.verticalGradient(
+                            0.25f to s.surfaceContainer.copy(alpha = 0f), 0.62f to s.surfaceContainer.copy(alpha = 0.82f), 1f to s.surfaceContainer,
+                        ),
                     ),
-                ),
+                )
+            }
+            AboutSummary(
+                model, bio, lines = 4,
+                Modifier.align(Alignment.BottomStart).padding(horizontal = 24.dp, vertical = 22.dp),
             )
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 22.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    model.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
-                    color = s.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-                val audience = when {
-                    model.about.monthlyAudience > 0 -> tx("dt_monthly_n", mapOf("n" to fmtCompact(model.about.monthlyAudience)))
-                    model.about.fans > 0 -> tx("dt_fans_n", mapOf("n" to fmtCompact(model.about.fans)))
-                    else -> ""
-                }
-                if (audience.isNotEmpty()) Text(audience, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = s.primary)
-                if (bio.isNotEmpty()) {
-                    Text(
-                        bio, style = MaterialTheme.typography.bodyMedium, lineHeight = 21.sp,
-                        color = s.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis,
-                    )
-                }
+    }
+}
+
+/** Name, audience and the first lines of the biography, with the arrow that says there is more. */
+@Composable
+private fun AboutSummary(model: DetailModel, bio: String, lines: Int, modifier: Modifier) {
+    val s = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                model.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
+                color = s.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            val audience = when {
+                model.about.monthlyAudience > 0 -> tx("dt_monthly_n", mapOf("n" to fmtCompact(model.about.monthlyAudience)))
+                model.about.fans > 0 -> tx("dt_fans_n", mapOf("n" to fmtCompact(model.about.fans)))
+                else -> ""
             }
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, tx("dt_about"), Modifier.padding(bottom = 2.dp).size(28.dp), tint = s.primary)
+            if (audience.isNotEmpty()) Text(audience, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = s.primary)
+            if (bio.isNotEmpty()) {
+                Text(
+                    bio, style = MaterialTheme.typography.bodyMedium, lineHeight = 21.sp,
+                    color = s.onSurfaceVariant, maxLines = lines, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
+        Icon(Icons.AutoMirrored.Rounded.ArrowForward, tx("dt_about"), Modifier.padding(bottom = 2.dp).size(28.dp), tint = s.primary)
     }
 }
 
@@ -155,7 +171,7 @@ internal fun ArtistAboutCard(model: DetailModel, image: String, onOpen: () -> Un
 internal fun ArtistAboutPage(model: DetailModel, image: String, nav: NavController) {
     PageScaffold(title = model.name, onBack = { nav.pop() }) { inner ->
         Box(Modifier.fillMaxSize().padding(top = inner.calculateTopPadding()), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 val photos = galleryOf(model, image)
                 if (photos.isNotEmpty()) {
                     Gallery(photos) { i ->
@@ -193,6 +209,19 @@ private fun Gallery(photos: List<ArtistPhoto>, onOpen: (Int) -> Unit) {
                 photos[0].url, 1200,
                 Modifier.width(focused).aspectRatio(GALLERY_RATIO).m3Clickable({ onOpen(0) }, shape = PhotoShape).clip(PhotoShape),
             )
+        } else if (maxWidth > WIDE) {
+            // Wide screen: several photos side by side over the whole width.
+            val state = rememberCarouselState { photos.size }
+            HorizontalMultiBrowseCarousel(
+                state = state,
+                preferredItemWidth = 360.dp,
+                modifier = Modifier.fillMaxWidth().height(440.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp), itemSpacing = gap,
+            ) { i ->
+                Box(Modifier.fillMaxSize().maskClip(PhotoShape).clickable { onOpen(i) }) {
+                    Photo(photos[i].url, 1200, Modifier.fillMaxSize(), BiasAlignment(0f, -0.44f))
+                }
+            }
         } else {
             val state = rememberCarouselState { photos.size }
             HorizontalCenteredHeroCarousel(
@@ -233,15 +262,21 @@ private fun AudienceGrid(model: DetailModel) {
     if (cells.isEmpty()) return
     val s = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        for (pair in cells.chunked(2)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                for ((n, label) in pair) {
-                    Column(Modifier.weight(1f)) {
-                        Text(fmtAudience(n), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = s.primary, maxLines = 1)
-                        Text(label, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // Two numbers a row on a phone, more when there is room
+        BoxWithConstraints {
+            val perRow = if (maxWidth > WIDE) 4 else 2
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                for (row in cells.chunked(perRow)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        for ((n, label) in row) {
+                            Column(Modifier.weight(1f)) {
+                                Text(fmtAudience(n), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = s.primary, maxLines = 1)
+                                Text(label, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

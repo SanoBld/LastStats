@@ -52,8 +52,6 @@ object DataCache {
         // Photos and audience of an artist, and who made a song (detail pages)
         "artist_about" to 3 * 24 * 60,
         "track_credits" to 30 * 24 * 60,
-        // Logo an artist writes their name with
-        "artist_logo" to 30 * 24 * 60,
         // Second of the song where its preview starts: it never moves
         "preview_start" to 90 * 24 * 60,
     )

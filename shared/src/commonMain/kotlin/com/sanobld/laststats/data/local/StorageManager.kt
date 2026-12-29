@@ -106,6 +106,7 @@ object StorageManager {
         clearVideos()
         clearFriends()
         clearRecapAudio()
+        com.sanobld.laststats.data.remote.ArtistLogoService.clear()
     }
 
     fun formatBytes(bytes: Long): String = fmtSize(bytes)

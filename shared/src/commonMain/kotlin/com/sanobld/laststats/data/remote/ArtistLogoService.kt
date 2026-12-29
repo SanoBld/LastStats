@@ -6,14 +6,25 @@
 package com.sanobld.laststats.data.remote
 
 import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.core.AppJson
+import com.sanobld.laststats.core.IoDispatcher
+import com.sanobld.laststats.core.appDataDirectory
+import com.sanobld.laststats.core.nowMillis
 import com.sanobld.laststats.core.asArray
 import com.sanobld.laststats.core.asObject
 import com.sanobld.laststats.core.long
 import com.sanobld.laststats.core.parseJson
 import com.sanobld.laststats.core.text
-import com.sanobld.laststats.data.local.DataCache
 import com.sanobld.laststats.data.local.Prefs
+import com.sanobld.laststats.data.local.StorageIo
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
 
 /** The logo an artist writes their name with, as Apple Music shows it: a transparent picture. */
@@ -22,20 +33,61 @@ object ArtistLogoService {
 
     private val keys = listOf("musicContentColorLogoTrimmed", "musicContentColorLogo", "artistLogo")
 
+    /** [u] is "" for an artist without a logo, [t] when it was asked. */
+    @Serializable
+    private data class Saved(val u: String, val t: Long)
+
+    // Kept in a file of its own, not in the short-lived cache: a logo found once shows at once next time.
+    private val file by lazy { StorageIo.path(appDataDirectory(), "artist_logos.json") }
+    private val mapSerializer = MapSerializer(String.serializer(), Saved.serializer())
+    private val saved by lazy {
+        MutableStateFlow(
+            try {
+                StorageIo.readText(file)?.let { AppJson.decodeFromString(mapSerializer, it) } ?: emptyMap()
+            } catch (_: Exception) {
+                emptyMap()
+            },
+        )
+    }
+    private val writing = Mutex()
+
+    private const val FOUND_DAYS = 30
+    private const val MISSING_DAYS = 7
+
+    private fun enabled() = AppContainer.instance.settings.get(Prefs.artistLogos)
+
+    private fun keyOf(artist: String) = artist.trim().lowercase()
+
+    /** What is already known, without waiting: the address, "" for no logo, null if never asked. */
+    fun known(artist: String): String? =
+        if (artist.isBlank() || !enabled()) "" else saved.value[keyOf(artist)]?.u
+
     /** Address of the logo, or "" when the artist has none, the setting is off or the lookup failed. */
     suspend fun find(artist: String): String {
-        if (artist.isBlank() || !AppContainer.instance.settings.get(Prefs.artistLogos)) return ""
-        val key = "artist_logo|${artist.trim().lowercase()}"
-        DataCache.get(key)?.let { return it.text() }
+        if (artist.isBlank() || !enabled()) return ""
+        val old = saved.value[keyOf(artist)]
+        val days = if (old?.u.isNullOrEmpty()) MISSING_DAYS else FOUND_DAYS
+        if (old != null && nowMillis() - old.t < days * 86_400_000L) return old.u
         return try {
-            val url = lookUp(artist) ?: return ""
-            DataCache.setText(key, url)
+            val url = lookUp(artist)
+            if (url == null) return old?.u ?: ""
+            save(keyOf(artist), Saved(url, nowMillis()))
             url
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            ""
+            old?.u ?: ""
         }
+    }
+
+    private suspend fun save(key: String, value: Saved) = writing.withLock {
+        saved.value = saved.value + (key to value)
+        withContext(IoDispatcher) { StorageIo.writeText(file, AppJson.encodeToString(mapSerializer, saved.value)) }
+    }
+
+    suspend fun clear() = writing.withLock {
+        saved.value = emptyMap()
+        withContext(IoDispatcher) { StorageIo.delete(file) }
     }
 
     /** null = could not ask (try again next time), "" = asked, no logo. */
