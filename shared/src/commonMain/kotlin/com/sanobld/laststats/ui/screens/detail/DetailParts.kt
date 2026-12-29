@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -157,14 +158,17 @@ fun StatsRow(model: DetailModel) {
     cells.add { m ->
         // Loader to number with a blurred cross-fade (as in the original app).
         com.sanobld.laststats.ui.theme.M3BlurSwap(model.loadingUser, m) { loading ->
-            if (loading) {
-                Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = Alignment.Center) { M3Spinner(Modifier.size(20.dp), color = s.primary) }
-            } else {
-                DetailStatChip(
-                    Icons.Rounded.Headphones,
-                    if (model.userPlays > 0) fmtCompact(model.userPlays.toLong()) else "—",
-                    L.detailUserPlays, Modifier.fillMaxWidth(), highlight = true,
-                )
+            // One height for both, so nothing under the card moves when the number arrives
+            Box(Modifier.fillMaxWidth().heightIn(min = 72.dp), contentAlignment = Alignment.Center) {
+                if (loading) {
+                    M3Spinner(Modifier.size(20.dp), color = s.primary)
+                } else {
+                    DetailStatChip(
+                        Icons.Rounded.Headphones,
+                        if (model.userPlays > 0) fmtCompact(model.userPlays.toLong()) else "—",
+                        L.detailUserPlays, Modifier.fillMaxWidth(), highlight = true,
+                    )
+                }
             }
         }
     }

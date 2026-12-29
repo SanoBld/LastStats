@@ -36,6 +36,8 @@
 - Sync your devices through Google Drive or your own WebDAV server, from anywhere: settings, accounts, favourites and listening history.
 - Artist pages show the artist's own logo in place of their name, when they have one.
 - Famous albums and tracks that have their own logo show it too.
+- When Apple Music has no logo for an artist, the one on Wikimedia is used.
+- The name shows first, the logo takes its place without moving the page.
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements

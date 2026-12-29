@@ -281,31 +281,36 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
         )
         Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-            // An artist with a logo of their own: it takes the place of the label and the name bubble.
+            // A name with a logo of its own: the logo takes the place of the label and the name bubble.
             val logo = rememberLogo(type, name, if (type == "artists") "" else artist)
+            val viewerTaps = remember { MutableInteractionSource() }
+            val openViewer = if (hasImage) {
+                Modifier.clickable(interactionSource = viewerTaps, indication = null) {
+                    nav.push("viewer:$type:$name:$artist") { com.sanobld.laststats.ui.theme.ArtworkThemed(image) { DetailViewerPage(model, image, it) } }
+                }
+            } else Modifier
             Spacer(
-                // A logo is taller than the bubble: it starts higher, so it stands on the picture.
-                Modifier.fillMaxWidth().height(imgH + if (logo == LogoState.None) 66.dp else 24.dp).then(
-                    if (hasImage) {
-                        Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                            nav.push("viewer:$type:$name:$artist") { com.sanobld.laststats.ui.theme.ArtworkThemed(image) { DetailViewerPage(model, image, it) } }
-                        }
-                    } else Modifier,
-                ),
+                Modifier.fillMaxWidth().height(imgH - 20.dp).then(openViewer),
             )
-            com.sanobld.laststats.ui.theme.M3Switcher(logo) { shown ->
-                when (shown) {
-                    // The logo alone: the artist of an album or a track is written further down the page.
-                    is LogoState.Ready -> ArtistLogo(shown.bitmap, name, Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 4.dp))
-                    // Still looking: the place stays empty rather than showing a name that would change.
-                    LogoState.Pending -> Spacer(Modifier.fillMaxWidth().height(134.dp))
-                    LogoState.None -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(s.primary).padding(horizontal = 10.dp, vertical = 3.dp)) {
-                            Text(typeLabel(type), color = s.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+            // Always the same height, and a plain fade: nothing around moves when the logo arrives.
+            androidx.compose.animation.Crossfade(
+                logo, Modifier.fillMaxWidth().height(LOGO_SLOT).then(openViewer),
+                animationSpec = androidx.compose.animation.core.tween(300), label = "logo",
+            ) { shown ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    when (shown) {
+                        // The logo alone: the artist of an album or a track is written further down the page.
+                        is LogoState.Ready -> ArtistLogo(shown.bitmap, name, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp))
+                        // Known from an earlier visit, being read: the written name would only flash.
+                        LogoState.Pending -> {}
+                        LogoState.None -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                            Box(Modifier.clip(RoundedCornerShape(20.dp)).background(s.primary).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                                Text(typeLabel(type), color = s.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            TitleBubble(name, if (type != "artists") artist else "")
+                            Spacer(Modifier.height(4.dp))
                         }
-                        Spacer(Modifier.height(14.dp))
-                        TitleBubble(name, if (type != "artists") artist else "")
-                        Spacer(Modifier.height(4.dp))
                     }
                 }
             }
@@ -518,12 +523,16 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                             Modifier.fillMaxSize().background(s.primaryContainer).padding(24.dp),
                             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            when (val logo = cardLogo) {
-                                is LogoState.Ready -> ArtistLogo(logo.bitmap, model.name, surface = s.primaryContainer, text = s.onPrimaryContainer, maxLogoHeight = 144.dp)
-                                LogoState.Pending -> Spacer(Modifier.height(64.dp))
-                                LogoState.None -> Text(model.name, color = s.onPrimaryContainer, fontWeight = FontWeight.Black, fontSize = 24.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            Box(Modifier.fillMaxWidth().height(144.dp), contentAlignment = Alignment.Center) {
+                                when (val logo = cardLogo) {
+                                    is LogoState.Ready -> ArtistLogo(logo.bitmap, model.name, surface = s.primaryContainer, text = s.onPrimaryContainer, maxLogoHeight = 144.dp)
+                                    LogoState.Pending -> {}
+                                    LogoState.None -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(model.name, color = s.onPrimaryContainer, fontWeight = FontWeight.Black, fontSize = 24.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                        if (model.type != "artists") Text(model.artist, color = s.onPrimaryContainer.copy(alpha = 0.8f), fontSize = 16.sp)
+                                    }
+                                }
                             }
-                            if (model.type != "artists" && cardLogo == LogoState.None) Text(model.artist, color = s.onPrimaryContainer.copy(alpha = 0.8f), fontSize = 16.sp)
                             // Only the numbers that are known: no "—" placeholder on the card
                             if (model.userPlays > 0) {
                                 Spacer(Modifier.height(18.dp))
@@ -760,7 +769,7 @@ private fun DetailShare(model: DetailModel, image: String, onDone: () -> Unit) {
     val settings = AppContainer.instance.settings
     val me = settings.get(com.sanobld.laststats.data.local.Prefs.displayName).trim()
         .ifEmpty { settings.get(com.sanobld.laststats.data.local.Prefs.username) }
-    val logo = rememberLogo(model.type, model.name, model.artist)
+    val logo = rememberLogo(model.type, model.name, model.artist, holdWhileSearching = true)
     var artistStyle by remember { mutableStateOf(settings.get(com.sanobld.laststats.data.local.Prefs.shareArtistStyle)) }
     var chosen by remember { mutableStateOf(false) }
     if (logo == LogoState.Pending) return

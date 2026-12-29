@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
 
-/** Where the logo of an artist stands. [Pending]: not known yet, so nothing is shown in its place. */
+/** Where the logo of a name stands. [None]: the written name is shown. [Pending]: a logo is on its way. */
 internal sealed interface LogoState {
     data object Pending : LogoState
     data object None : LogoState
@@ -46,31 +46,34 @@ internal sealed interface LogoState {
 }
 
 /**
- * The logo of an artist, album or track ([type] is "artists", "albums" or "tracks"), or [LogoState.None]
- * when [name] is blank. Already seen, it is there on the first frame (or right after it is read from
- * disk): the plain name never flashes before it.
+ * The logo of an artist, album or track ([type] is "artists", "albums" or "tracks").
+ *
+ * A page shows the written name until a logo is really there, then changes once. A logo found on an
+ * earlier visit is shown straight away, without the written name first. [holdWhileSearching] is for
+ * a choice that must not be made before the answer is known (sharing): it stays [LogoState.Pending].
  */
 @Composable
-internal fun rememberLogo(type: String, name: String, artist: String): LogoState {
-    var url by remember(type, name, artist) { mutableStateOf(ArtistLogoService.known(type, name, artist)) }
+internal fun rememberLogo(type: String, name: String, artist: String, holdWhileSearching: Boolean = false): LogoState {
+    val before = remember(type, name, artist) { ArtistLogoService.known(type, name, artist) }
+    var url by remember(type, name, artist) { mutableStateOf(before) }
     var gaveUp by remember(type, name, artist) { mutableStateOf(false) }
     LaunchedEffect(type, name, artist) {
-        // Most albums and tracks have no logo: their name is not held back as long.
-        val patience = launch { delay(if (type == "artists") PATIENCE_MS else TITLE_PATIENCE_MS); gaveUp = true }
+        // A stored picture that cannot be read, or a slow answer: the name does not stay hidden.
+        val patience = launch { delay(PATIENCE_MS); gaveUp = true }
         val found = ArtistLogoService.find(type, name, artist)
-        patience.cancel()
         // A refreshed address waits for the next visit: the picture never swaps under the eyes.
-        if (url.isNullOrEmpty() && !(url == "" && found.isEmpty())) url = found
+        if (url.isNullOrEmpty()) url = found
+        if (found.isEmpty()) patience.cancel()
     }
-    val address = url
-    val picture = rememberNetImage(address.orEmpty(), 1000)
+    val address = url.orEmpty()
+    val picture = rememberNetImage(address, 1000)
     // A picture on a solid background is a photo or a box, not a logo.
     val usable = (picture as? NetImageState.Ready)?.let { remember(it.bitmap) { hasTransparency(it.bitmap) } } ?: false
+    val expected = holdWhileSearching || !before.isNullOrEmpty()
     return when {
-        address == null -> if (gaveUp) LogoState.None else LogoState.Pending
-        address.isEmpty() -> LogoState.None
-        picture is NetImageState.Ready -> if (usable) LogoState.Ready(picture.bitmap) else LogoState.None
-        picture is NetImageState.Loading -> LogoState.Pending
+        address.isNotEmpty() && picture is NetImageState.Ready -> if (usable) LogoState.Ready(picture.bitmap) else LogoState.None
+        address.isNotEmpty() && picture is NetImageState.Failed -> LogoState.None
+        expected && !gaveUp && url != "" -> LogoState.Pending
         else -> LogoState.None
     }
 }
@@ -82,9 +85,11 @@ internal fun hasTransparency(bitmap: ImageBitmap): Boolean {
     return px.count { (it ushr 24) < 128 } > px.size / 6
 }
 
-/** How long a first lookup may keep the place empty before the name shows. */
+/** How long the place may stay empty for a logo that is expected. */
 private const val PATIENCE_MS = 2500L
-private const val TITLE_PATIENCE_MS = 1200L
+
+/** Height kept for the name on a page, written or drawn: the page under it never moves. */
+internal val LOGO_SLOT = 176.dp
 
 /** What the logo's own pixels say: [light] from 0 (black) to 1 (white), [oneColor] when it is black, white or grey. */
 internal class LogoTone(val light: Float, val oneColor: Boolean)
