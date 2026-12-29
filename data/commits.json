@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-29T00:01:51Z",
+  "updated": "2026-12-29T00:14:25Z",
   "commits": [
+    {
+      "sha": "e56291514d5c81703ca489725c072bc2f74ee580",
+      "message": "feat: Améliorer la gestion des boutons de dialogue en utilisant M3DialogButtons dans plusieurs composants",
+      "date": "2026-12-29T00:13:55Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/e56291514d5c81703ca489725c072bc2f74ee580",
+      "tags": []
+    },
     {
       "sha": "d721d3662abfa8ee487d5a0a43fcf0428a720c2c",
       "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/d84204c990e4cbbafc88eaa43ce7ddf426584d83",
-      "tags": []
-    },
-    {
-      "sha": "8d38f0f5a2de167585cfbac35889d4228d732fdf",
-      "message": "feat: améliorer la page de récapitulatif de l'année avec une présentation optimisée des artistes, titres et albums",
-      "date": "2026-10-18T08:56:31Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/8d38f0f5a2de167585cfbac35889d4228d732fdf",
       "tags": []
     }
   ]
