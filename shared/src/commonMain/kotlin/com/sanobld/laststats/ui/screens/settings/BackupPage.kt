@@ -1,5 +1,9 @@
 package com.sanobld.laststats.ui.screens.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -134,12 +138,16 @@ fun BackupPage(nav: NavController, part: String = "main") {
     var logBusy by remember { mutableStateOf(false) }
     var dirBusy by remember { mutableStateOf(false) }
     var logSize by remember { mutableStateOf<Int?>(null) }
+    var logEntries by remember { mutableStateOf(emptyList<String>()) }
     var restoreAsk by remember { mutableStateOf<RestoreAsk?>(null) }
     var conflictAsk by remember { mutableStateOf<CompletableDeferred<ScrobbleConflictMode>?>(null) }
     var clearLogDialog by remember { mutableStateOf(false) }
 
     suspend fun refreshLogSize() {
         logSize = if (CrashLogStore.hasEntries()) CrashLogStore.read().encodeToByteArray().size else 0
+        // One card per error, the latest first (a very long log stays light to show)
+        logEntries = CrashLogStore.read().split("── ").map { it.trim() }.filter { it.isNotEmpty() }
+            .takeLast(30).asReversed().map { it.take(3000) }
     }
 
     LaunchedEffect(Unit) { refreshLogSize() }
@@ -448,12 +456,33 @@ fun BackupPage(nav: NavController, part: String = "main") {
                                 }),
                             ),
                             ActionGroupItem(
+                                label = tx("crash_copy"),
+                                icon = Icons.Rounded.ContentCopy,
+                                onClick = if (logEntries.isEmpty()) null else ({
+                                    scope.launch { M3Overlay.copy(CrashLogStore.read(), tx("crash_copy") + " ✓") }
+                                }),
+                            ),
+                            ActionGroupItem(
                                 label = L.backupCrashLogClear,
                                 icon = Icons.Rounded.DeleteOutline,
                                 danger = true,
                                 onClick = if ((logSize ?: 0) == 0) null else ({ clearLogDialog = true }),
                             ),
                         ),
+                    )
+                }
+            }
+        }
+
+        // The log itself, newest first, readable and selectable without sending it anywhere
+        if (part == "crash" && logEntries.isNotEmpty()) SelectionContainer {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (entry in logEntries) {
+                    Text(
+                        entry,
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(scheme.surfaceContainerLow).padding(14.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = scheme.onSurfaceVariant,
                     )
                 }
             }
@@ -537,6 +566,7 @@ fun BackupPage(nav: NavController, part: String = "main") {
                         scope.launch {
                             CrashLogStore.clear()
                             logSize = 0
+                            logEntries = emptyList()
                             M3Overlay.toast(L.backupCrashLogCleared)
                         }
                     },

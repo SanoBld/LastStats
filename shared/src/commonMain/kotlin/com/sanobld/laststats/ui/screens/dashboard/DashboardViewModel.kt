@@ -60,8 +60,6 @@ data class DashboardState(
     val week: PeriodTop = PeriodTop(),
     val month: PeriodTop = PeriodTop(),
     val year: PeriodTop = PeriodTop(),
-    /** Random number that keeps the greeting stable while the screen lives. */
-    val greetSeed: Int = 0,
     /** Plays of the joined Last.fm + ListenBrainz history on the device, 0 when the merge is off. */
     val localCount: Long = 0L,
 ) {
@@ -86,7 +84,7 @@ class DashboardViewModel(
     private val username: String,
     private val scope: CoroutineScope,
 ) {
-    private val _state = MutableStateFlow(DashboardState(greetSeed = (nowSeconds() % 10_000).toInt()))
+    private val _state = MutableStateFlow(DashboardState())
     val state: StateFlow<DashboardState> = _state
 
     private val LOVED_KEY = "dash_loved_count_${username.lowercase()}"

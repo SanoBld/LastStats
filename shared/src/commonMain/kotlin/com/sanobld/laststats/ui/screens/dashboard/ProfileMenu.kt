@@ -9,6 +9,10 @@
 
 package com.sanobld.laststats.ui.screens.dashboard
 
+import com.sanobld.laststats.ui.navigation.PlatformBackHandler
+import com.sanobld.laststats.ui.components.M3Overlay
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -74,14 +78,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.fmtFull
@@ -95,10 +92,6 @@ import com.sanobld.laststats.ui.components.segmentedGroupShape
 import com.sanobld.laststats.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private object FullWindow : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = IntOffset.Zero
-}
 
 /** One shortcut of the menu. */
 private data class MenuRow(val id: String, val icon: ImageVector, val label: String, val danger: Boolean = false, val badge: Int = 0)
@@ -149,7 +142,9 @@ internal fun ProfileMenu(state: DashboardState, username: String, unread: Int, o
     }
     val rows = tiles.chunked(3)
 
-    Popup(popupPositionProvider = FullWindow, onDismissRequest = { close(onDismiss) }, properties = PopupProperties(focusable = true)) {
+    // Drawn by the app-wide overlay, so the dimmed background reaches the edges of the screen
+    val content by rememberUpdatedState<@Composable () -> Unit> {
+        PlatformBackHandler(enabled = true) { close(onDismiss) }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Scrim, 32 % like Metrolist's AccountMenuScrim
             val scrim = MaterialTheme.colorScheme.scrim
@@ -210,6 +205,10 @@ internal fun ProfileMenu(state: DashboardState, username: String, unread: Int, o
                 }
             }
         }
+    }
+    DisposableEffect(Unit) {
+        M3Overlay.layer = { content() }
+        onDispose { M3Overlay.layer = null }
     }
 }
 

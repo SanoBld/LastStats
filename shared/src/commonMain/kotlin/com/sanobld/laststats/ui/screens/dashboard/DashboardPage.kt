@@ -435,19 +435,9 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
 private fun Header(state: DashboardState, bigName: String, realName: String, showLevel: Boolean, bell: Boolean, unread: Int, onBell: () -> Unit, headerUrl: String, onAvatar: () -> Unit, onYearRecap: () -> Unit, onCloud: () -> Unit, scrolled: () -> Int = { 0 }) {
     val scheme = MaterialTheme.colorScheme
     val user = state.user
-    val now = remember(state.greetSeed) { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
     val registered = user?.registeredAt ?: 0L
-    val registeredDate = if (registered > 0) Instant.fromEpochSeconds(registered).toLocalDateTime(TimeZone.currentSystemDefault()).date else null
-    val greeting = remember(state, bigName, now) {
-        GreetingEngine.choose(
-            name = bigName, now = now, registeredUnix = registered, registeredAt = registeredDate,
-            total = state.total, avgPerDay = state.avgPerDay, nowPlaying = state.nowPlaying != null,
-            friends = state.friends.map { GreetingEngine.FriendCount(it.shownName, it.playCount) },
-            countryCode = "", seed = state.greetSeed,
-            nowArtist = state.nowPlaying?.artist.orEmpty(), nowTrack = state.nowPlaying?.name.orEmpty(),
-            weekArtist = state.week.artist?.name.orEmpty(),
-        )
-    }
+    // One sentence per launch of the app: it does not change while moving around
+    val greeting = remember(user != null, bigName) { LaunchGreeting.of(state, bigName) }
     val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     // The picture melts into the page below it (a soft fade instead of a hard edge).
     // With "no animation" chosen in the settings every effect is off: the old straight edge comes back.
@@ -586,7 +576,7 @@ private fun Header(state: DashboardState, bigName: String, realName: String, sho
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(tx(greeting.key, greeting.args), color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                GreetingText(tx(greeting.key, greeting.args))
                 if (realName.isNotEmpty()) Text(realName, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
                 if (showLevel) {
                     val level = AchievementsEngine.accountLevel(state.total.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
@@ -597,6 +587,42 @@ private fun Header(state: DashboardState, bigName: String, realName: String, sho
         }
         }
     }
+}
+
+/** The sentence of this launch. Chosen once the profile is there, then kept until the app is closed. */
+private object LaunchGreeting {
+    private val seed = (Clock.System.now().epochSeconds % 10_000).toInt()
+    private val now by lazy { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+    private var kept: Pair<String, GreetingEngine.Greeting>? = null
+
+    fun of(state: DashboardState, name: String): GreetingEngine.Greeting {
+        kept?.let { (who, greeting) -> if (who == name) return greeting }
+        val registered = state.user?.registeredAt ?: 0L
+        val greeting = GreetingEngine.choose(
+            name = name, now = now, registeredUnix = registered,
+            registeredAt = if (registered > 0) Instant.fromEpochSeconds(registered).toLocalDateTime(TimeZone.currentSystemDefault()).date else null,
+            total = state.total, avgPerDay = state.avgPerDay,
+            // No sentence about the song playing: it would be wrong as soon as the song changes
+            nowPlaying = false,
+            friends = state.friends.map { GreetingEngine.FriendCount(it.shownName, it.playCount) },
+            countryCode = "", seed = seed, weekArtist = state.week.artist?.name.orEmpty(),
+        )
+        if (state.user != null) kept = name to greeting
+        return greeting
+    }
+}
+
+/** The whole sentence, never cut: the letters get smaller until it fits. */
+@Composable
+private fun GreetingText(text: String) {
+    val large = MaterialTheme.typography.titleLarge
+    var scale by remember(text) { mutableStateOf(1f) }
+    Text(
+        text, color = Color.White, fontWeight = FontWeight.Bold,
+        style = large.copy(fontSize = large.fontSize * scale, lineHeight = large.lineHeight * scale),
+        maxLines = if (scale > 0.6f) 3 else 6,
+        onTextLayout = { if (it.hasVisualOverflow && scale > 0.6f) scale -= 0.08f },
+    )
 }
 
 @Composable

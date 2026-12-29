@@ -19,7 +19,9 @@ import kotlinx.serialization.json.contentOrNull
 
 /**
  * Google sign-in with a code typed on google.com/device: the same way on phone, computer and iPhone, with no
- * redirect. The app only asks for its own hidden Drive folder and the e-mail (to show which account is used).
+ * redirect. The app only asks for the Drive files it made itself (drive.file) and the e-mail (to show which account is used).
+ * Do not use drive.appdata (the hidden folder): Google's documentation lists it for this sign-in, but the server
+ * refuses it with "invalid_scope" (checked 2026-12-29).
  */
 object GoogleAuth {
     private val refresh = StringPref("sy_g_refresh")
@@ -27,7 +29,7 @@ object GoogleAuth {
     private val expires = LongPref("sy_g_exp")
     val email = StringPref("sy_g_email")
 
-    private const val SCOPE = "https://www.googleapis.com/auth/drive.appdata email"
+    private const val SCOPE = "https://www.googleapis.com/auth/drive.file email"
 
     /** False on a build made without the Google keys (LS_GOOGLE_ID, LS_GOOGLE_SECRET). */
     val available: Boolean get() = BuildKeys.LS_GOOGLE_ID.isNotEmpty()
@@ -46,7 +48,11 @@ object GoogleAuth {
 
     suspend fun start(): Code {
         val (status, o) = post("https://oauth2.googleapis.com/device/code", "client_id" to BuildKeys.LS_GOOGLE_ID, "scope" to SCOPE)
-        if (status != 200) throw SyncException(SyncError.Config, o.text("error"))
+        if (status != 200) {
+            val why = SyncException(SyncError.Config, "HTTP $status ${o.text("error")} ${o.text("error_description")}")
+            com.sanobld.laststats.data.local.CrashLogStore.logError(why, "google")
+            throw why
+        }
         return Code(
             o.text("device_code"), o.text("user_code"), o.text("verification_url").ifEmpty { "https://www.google.com/device" },
             o.text("interval").toIntOrNull() ?: 5, o.text("expires_in").toIntOrNull() ?: 1800,

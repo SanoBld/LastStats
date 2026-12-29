@@ -41,6 +41,11 @@
 - Backup, sync and nearby devices are on one page, and each device picks what it shares.
 - Backups are a zip with separate files: one file brings back all your scrobbles, and a CSV opens anywhere.
 - More greetings on the home page, some about what you listen to.
+- The website makes the same zip backup as the app, and reads one back.
+- The error log can be read and copied in the app.
+- The welcome tour imports history from any app, not only Spotify.
+- The home greeting is chosen when the app opens, stays the same, and is never cut.
+- The dimmed background of the profile menu covers the whole screen.
 - On large screens, the artist's "About" card and page use the whole width.
 - The buttons of every dialog are joined in one group.
 - The shared picture of an artist, album or track no longer has a faded copy of the photo at the top.

@@ -60,6 +60,25 @@ class DriveStore(private val token: suspend () -> String) : CloudStore {
     private val api = "https://www.googleapis.com/drive/v3/files"
     private val upload = "https://www.googleapis.com/upload/drive/v3/files"
     private val ids = HashMap<String, String>()
+    private val folderType = "application/vnd.google-apps.folder"
+    private var folder = ""
+
+    /** The "LastStats" folder of the person's Drive, made the first time. It only keeps the Drive tidy. */
+    private suspend fun folderId(): String {
+        if (folder.isNotEmpty()) return folder
+        val q = "name='LastStats' and mimeType='$folderType' and trashed=false".encodeURLParameter()
+        val r = call("$api?q=$q&orderBy=createdTime&fields=files(id)")
+        if (r.status.value != 200) fail(r.status.value)
+        val found = (Json.parseToJsonElement(r.bodyAsText()) as? JsonObject)?.get("files") as? JsonArray
+        folder = (found?.firstOrNull() as? JsonObject)?.text("id").orEmpty()
+        if (folder.isEmpty()) {
+            val meta = JsonObject(mapOf("name" to JsonPrimitive("LastStats"), "mimeType" to JsonPrimitive(folderType)))
+            val made = call(api, HttpMethod.Post, meta.toString().encodeToByteArray(), "application/json")
+            if (made.status.value != 200) fail(made.status.value)
+            folder = (Json.parseToJsonElement(made.bodyAsText()) as JsonObject).text("id")
+        }
+        return folder
+    }
 
     private suspend fun call(url: String, method: HttpMethod = HttpMethod.Get, body: ByteArray? = null, type: String? = null) =
         syncHttp.request(url) {
@@ -74,7 +93,9 @@ class DriveStore(private val token: suspend () -> String) : CloudStore {
         var page = ""
         do {
             val r = call(
-                "$api?spaces=appDataFolder&pageSize=1000&orderBy=modifiedTime%20desc&fields=nextPageToken,files(id,name,md5Checksum)" +
+                // The app only sees the files it made: every one of them is a sync file, wherever it was moved
+                "$api?q=${"trashed=false and mimeType!='$folderType'".encodeURLParameter()}" +
+                    "&pageSize=1000&orderBy=modifiedTime%20desc&fields=nextPageToken,files(id,name,md5Checksum)" +
                     if (page.isEmpty()) "" else "&pageToken=$page",
             )
             if (r.status.value != 200) fail(r.status.value)
@@ -105,7 +126,7 @@ class DriveStore(private val token: suspend () -> String) : CloudStore {
     override suspend fun write(name: String, bytes: ByteArray): String {
         var id = ids[name]
         if (id == null) {
-            val meta = JsonObject(mapOf("name" to JsonPrimitive(name), "parents" to JsonArray(listOf(JsonPrimitive("appDataFolder")))))
+            val meta = JsonObject(mapOf("name" to JsonPrimitive(name), "parents" to JsonArray(listOf(JsonPrimitive(folderId())))))
             val r = call(api, HttpMethod.Post, meta.toString().encodeToByteArray(), "application/json")
             if (r.status.value != 200) fail(r.status.value)
             id = (Json.parseToJsonElement(r.bodyAsText()) as JsonObject).text("id")

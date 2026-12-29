@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.components
 
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -30,6 +31,13 @@ import com.sanobld.laststats.core.rememberHaptics
  */
 object M3Overlay {
     val snackbar = SnackbarHostState()
+
+    /**
+     * A full-screen layer drawn above every page (profile menu). A Popup stops at the system bars on a phone:
+     * this is part of the app window, so its dimmed background covers the whole screen.
+     */
+    var layer by androidx.compose.runtime.mutableStateOf<(@Composable () -> Unit)?>(null)
+        internal set
 
     internal var uriHandler: UriHandler? = null
     internal var clipboard: ClipboardManager? = null
@@ -87,6 +95,7 @@ fun M3OverlayHost() {
             M3Overlay.snackbar,
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
         )
+        M3Overlay.layer?.invoke()
         M3MenuLayer()
         UpdateInstallHost()
     }

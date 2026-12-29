@@ -124,6 +124,7 @@ import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.data.local.ScrobblesStore
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -811,7 +812,7 @@ private fun SpotifyOnbCard() {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BrandIcon(asset = "spotify", fallback = Icons.Rounded.GraphicEq, size = 24.dp, color = scheme.primary)
+            Icon(Icons.Rounded.LibraryMusic, null, tint = scheme.primary, modifier = Modifier.size(24.dp))
             Spacer(Modifier.size(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(tx("onb_sp_t"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
@@ -819,25 +820,9 @@ private fun SpotifyOnbCard() {
             }
         }
         Text(tx("onb_sp_s"), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-        // The short how-to, the same as in Settings
-        for ((i, k) in listOf("spi_step1_s", "spi_step2_s", "spi_step3_s").withIndex()) {
-            Text("${i + 1}. ${tx(k)}", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-        }
         when (step) {
             OnboardingSync.SpotifyStep.None -> {
                 error?.let { Text(it, color = scheme.error, style = MaterialTheme.typography.bodySmall) }
-                M3LabelButton(
-                    label = tx("spi_open_privacy"),
-                    onClick = {
-                        try {
-                            uri.openUri(com.sanobld.laststats.data.repository.SpotifyImport.PRIVACY_URL)
-                        } catch (_: Exception) {
-                        }
-                    },
-                    kind = M3ButtonKind.Text,
-                    icon = Icons.Rounded.OpenInNew,
-                    height = 40.dp,
-                )
                 M3LabelButton(
                     label = tx("spi_pick"),
                     loading = reading,
@@ -849,13 +834,12 @@ private fun SpotifyOnbCard() {
                         error = null
                         scope.launch {
                             try {
-                                val f = com.sanobld.laststats.system.SystemHost.files.pickFile(
-                                    listOf("application/zip", "application/x-zip-compressed", "application/json", "application/octet-stream", "text/plain"),
-                                )
+                                // Any type: pickers name .csv and .xlsx files in many ways
+                                val f = com.sanobld.laststats.system.SystemHost.files.pickFile(listOf("*/*"))
                                 if (f != null) {
                                     when (val r = com.sanobld.laststats.data.repository.SpotifyImport.read(f.name, f.bytes)) {
                                         is com.sanobld.laststats.data.repository.ImportRead.Ok -> OnboardingSync.queueSpotify(r.plays)
-                                        com.sanobld.laststats.data.repository.ImportRead.NotSpotify -> error = tx("spi_not_spotify")
+                                        com.sanobld.laststats.data.repository.ImportRead.NotSpotify -> error = tx("imp_bad")
                                     }
                                 }
                             } catch (e: CancellationException) {

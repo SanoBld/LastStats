@@ -87,6 +87,9 @@ enum class ScrobbleConflictMode {
 }
 
 /**
+ * KEEP IN SYNC WITH THE WEBSITE: the backup files are also written and read by site/js/backup-format.js.
+ * A change to the file names, the JSON fields, the history keys or scrobbles.csv goes in both places.
+ *
  * Export and import of the settings. Every key that starts with "ls_" is saved automatically (minus a short
  * list of runtime values), so a new setting is backed up without touching this file.
  */
