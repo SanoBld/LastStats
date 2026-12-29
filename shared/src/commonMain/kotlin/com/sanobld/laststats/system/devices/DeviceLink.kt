@@ -8,6 +8,10 @@ import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.data.local.StringPref
 import com.sanobld.laststats.system.BackupOptions
 import com.sanobld.laststats.system.BackupService
+import com.sanobld.laststats.system.sync.SyncCrypto
+import com.sanobld.laststats.system.sync.SyncCryptoPlatform
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import io.ktor.utils.io.core.use
 import io.ktor.network.selector.SelectorManager
 import io.ktor.network.sockets.BoundDatagramSocket
@@ -57,6 +61,11 @@ import kotlin.random.Random
  * a server. Only paired devices (they share a random secret) may push or pull data; a pairing always
  * needs a yes on the other device, or its QR code (scanning it proves you hold that device).
  *
+ * Protection: a pairing made with the QR code (128-bit key) or the 8-character code never puts that key or
+ * the shared secret on the network in the clear, and everything sent afterwards is encrypted (AES-256 with a
+ * MAC, see [SyncCrypto]). Accounts and keys only travel between devices paired that way; a pairing made by
+ * tapping a nearby device and comparing digits is not encrypted.
+ *
  * "Meet" mode is the public side: while it is on, the device also announces the Last.fm name of its
  * owner, so people around (same Wi-Fi, or Bluetooth on Android) can open each other's profile and add it.
  *
@@ -75,6 +84,8 @@ data class PairedDevice(
     val host: String = "",
     val port: Int = 0,
     val lastSeen: Long = 0,
+    /** Paired by QR code or link code: its messages are encrypted. */
+    val secure: Boolean = false,
 )
 
 /** A LastStats seen on the network right now. [user] is set only when its owner turned meet mode on. */
@@ -89,6 +100,8 @@ data class NearbyDevice(
     val seenAt: Long,
     /** Its owner opened "add a device": it takes a link code. */
     val adding: Boolean = false,
+    /** Protocol of the other app: from 2 on it takes an encrypted pairing. */
+    val v: Int = 1,
 )
 
 /** A device that was paired, then forgotten: listed like a known Wi-Fi network, and recognised if it comes back. */
@@ -111,6 +124,8 @@ enum class LinkKind(val id: String) {
     Ring("ring"),
     /** A link or a piece of text, for the other device's clipboard. */
     Text("text"),
+    /** What the person ticked for a new device: account, keys, look, history... in one go. */
+    Setup("setup"),
     ;
 
     companion object {
@@ -163,6 +178,10 @@ internal data class LinkMsg(
     val auto: Boolean = false,
     /** Account of the history sent. */
     val user: String = "",
+    /** [secret] (pairing) or [data] is encrypted. */
+    val enc: Boolean = false,
+    /** Pairing answer: this device has no account yet. */
+    val fresh: Boolean = false,
 )
 
 private const val APP = "laststats"
@@ -171,6 +190,12 @@ private const val MAX_LINE = 64 * 1024 * 1024
 private const val PEER_TTL_MS = 40_000L
 /** After pairing by QR or code, the new device may fetch the account and settings without a second question. */
 private const val TRUST_MS = 180_000L
+/** A new device waits longer: the person picks what to send on the other one. */
+private const val TRUST_NEW_MS = 600_000L
+private const val PROTOCOL = 2
+/** No 0, 1, I or O: they are read wrong. */
+private const val CODE_LETTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+const val LINK_CODE_LENGTH = 8
 
 object DeviceLink {
     private val deviceIdPref = StringPref("dl_device_id")
@@ -220,11 +245,15 @@ object DeviceLink {
     private val _forgotten = MutableStateFlow<List<ForgottenDevice>>(emptyList())
     val forgotten: StateFlow<List<ForgottenDevice>> = _forgotten.asStateFlow()
 
-    // The 6-digit code shown by "add a device": typing it on the other device pairs both. Never broadcast.
+    // The code shown by "add a device": typing it on the other device pairs both. Never sent: it is the key
+    // that encrypts the pairing.
     private val _linkCode = MutableStateFlow("")
     val linkCode: StateFlow<String> = _linkCode.asStateFlow()
     private var wrongCodes = 0
     private val trustedUntil = mutableMapOf<String, Long>()
+
+    /** A device without an account was just paired: ask what to send it. */
+    val offer = MutableStateFlow<PairedDevice?>(null)
 
     /** A paired device made this one ring: its name, while the alert shows. */
     val ringing = MutableStateFlow<String?>(null)
@@ -299,7 +328,7 @@ object DeviceLink {
     /** "Add a device" opens: a fresh link code, and fast beacons so the other device finds this one. */
     fun openAdding(): String {
         wrongCodes = 0
-        _linkCode.value = newCode()
+        _linkCode.value = newLinkCode()
         hold("add")
         return _linkCode.value
     }
@@ -386,7 +415,7 @@ object DeviceLink {
             // The Devices page alone just keeps the paired list up to date.
             val fast = holders.value.any { it != "page" }
             val b = Beacon(
-                id = deviceId, name = deviceName, platform = PlatformCaps.name, port = serverPort,
+                v = PROTOCOL, id = deviceId, name = deviceName, platform = PlatformCaps.name, port = serverPort,
                 user = if (_meet.value) settings.get(Prefs.username) else "", meet = _meet.value,
                 adding = _linkCode.value.isNotEmpty(),
             )
@@ -416,7 +445,7 @@ object DeviceLink {
             if (b.app != APP || b.id == deviceId || b.port <= 0) continue
             val host = (d.address as? InetSocketAddress)?.hostname ?: continue
             val now = Clock.System.now().toEpochMilliseconds()
-            val dev = NearbyDevice(b.id, b.name.take(40), b.platform, host, b.port, b.user.take(30), b.meet, now, b.adding)
+            val dev = NearbyDevice(b.id, b.name.take(40), b.platform, host, b.port, b.user.take(30), b.meet, now, b.adding, b.v)
             _nearby.update { list -> (listOf(dev) + list.filterNot { it.id == b.id }) }
             if (b.meet && b.user.isNotEmpty()) addPerson(b.user)
             // A paired device came back: remember where it is, and give it our theme if it changed meanwhile
@@ -474,34 +503,47 @@ object DeviceLink {
             "hello" -> return me
             "pair" -> {
                 if (m.id.isEmpty() || m.secret.length < 16) return LinkMsg("err", error = "bad")
-                // The QR code of this device was scanned, or the code of "add a device" typed: no question.
-                // Otherwise the person checks the code shown on both screens.
-                val byQr = m.token.isNotEmpty() && m.token == _qrToken.value
-                val byCode = m.token.isNotEmpty() && _linkCode.value.isNotEmpty() && m.token == _linkCode.value
-                if (m.token.isNotEmpty() && !byQr && !byCode) {
-                    // A wrong code: after 5 tries the code changes, so it can't be guessed
-                    if (_linkCode.value.isNotEmpty() && ++wrongCodes >= 5) {
-                        wrongCodes = 0
-                        _linkCode.value = newCode()
+                // Encrypted with the QR key or the code of "add a device": opening it proves the other device
+                // saw this screen, no question. Otherwise the person checks the digits shown on both screens.
+                var secret = m.secret
+                var byQr = false
+                var byCode = false
+                if (m.enc) {
+                    val withQr = open(m.secret, _qrToken.value)
+                    val withCode = if (withQr == null) open(m.secret, _linkCode.value) else null
+                    byQr = withQr != null
+                    byCode = withCode != null
+                    secret = withQr ?: withCode ?: run {
+                        // A wrong code: after 5 tries it changes, so it can't be guessed
+                        if (_linkCode.value.isNotEmpty() && ++wrongCodes >= 5) {
+                            wrongCodes = 0
+                            _linkCode.value = newLinkCode()
+                        }
+                        return LinkMsg("err", error = "refused")
                     }
-                    return LinkMsg("err", error = "refused")
+                } else if (m.token.isNotEmpty()) {
+                    return LinkMsg("err", error = "refused") // an old version: its code travels in the clear
                 }
                 val yes = byQr || byCode || askPerson(LinkAsk.Pair(m.name.ifEmpty { "?" }, m.platform, m.code, CompletableDeferred()))
                 if (!yes) return LinkMsg("err", error = "refused")
-                if (byQr) _qrToken.value = randomHex(8)
-                if (byCode) _linkCode.value = newCode()
-                trustedUntil[m.id] = now() + TRUST_MS
-                updatePaired(PairedDevice(m.id, m.name.take(40), m.platform, m.secret, lastSeen = now()))
+                if (byQr) _qrToken.value = secureHex(16)
+                if (byCode) _linkCode.value = newLinkCode()
+                val fresh = settings.get(Prefs.username).isEmpty()
+                trustedUntil[m.id] = now() + if (fresh && m.enc) TRUST_NEW_MS else TRUST_MS
+                updatePaired(PairedDevice(m.id, m.name.take(40), m.platform, secret, lastSeen = now(), secure = m.enc))
                 unforget(m.id)
                 notices.value = com.sanobld.laststats.core.tx("dev_paired_with", mapOf("name" to m.name))
-                return me
+                return me.copy(fresh = fresh)
             }
         }
-        val dev = _paired.value.firstOrNull { it.id == m.id && it.secret == m.secret }
+        val dev = _paired.value.firstOrNull { it.id == m.id && wireSecret(it) == m.secret }
             ?: return LinkMsg("err", error = "unknown")
         val kind = LinkKind.of(m.kind) ?: return LinkMsg("err", error = "bad")
+        // Accounts and keys never travel on a pairing that is not encrypted
+        if (!dev.secure && (kind == LinkKind.Account || kind == LinkKind.Setup)) return LinkMsg("err", error = "unprotected")
         return when (m.t) {
             "push" -> {
+                val data = if (!dev.secure) m.data else (if (m.enc) open(m.data, dev.secret) else null) ?: return LinkMsg("err", error = "bad")
                 // An automatic theme from another device is ignored when this one uses the cloud
                 if (kind == LinkKind.Theme && m.auto && com.sanobld.laststats.system.sync.CloudSync.connected()) return me
                 // The history of another account would be mixed into this one
@@ -513,13 +555,14 @@ object DeviceLink {
                 // The look, and a page to open, come in freely from a paired device. The rest is asked.
                 val quiet = kind == LinkKind.Theme || kind == LinkKind.Open || kind == LinkKind.Ring || kind == LinkKind.Text || trusted(dev.id)
                 if (!quiet && !askPerson(LinkAsk.Receive(dev.name, kind, CompletableDeferred()))) return LinkMsg("err", error = "refused")
-                receive(dev, kind, m.data)
+                if (!receive(dev, kind, data)) return LinkMsg("err", error = "bad")
                 me
             }
             "pull" -> {
                 val quiet = kind == LinkKind.Theme || trusted(dev.id)
                 if (!quiet && !askPerson(LinkAsk.Give(dev.name, kind, CompletableDeferred()))) return LinkMsg("err", error = "refused")
-                me.copy(kind = kind.id, data = build(kind), user = settings.get(Prefs.username))
+                val out = build(kind)
+                me.copy(kind = kind.id, data = if (dev.secure) seal(out, dev.secret) else out, enc = dev.secure, user = settings.get(Prefs.username))
             }
             "forget" -> {
                 removePaired(dev.id)
@@ -552,10 +595,11 @@ object DeviceLink {
                 includeScrobbles = true,
             ),
         )
-        LinkKind.Open, LinkKind.Ring, LinkKind.Text -> ""
+        // Setup is built from the person's choices, see [sendSetup]
+        LinkKind.Open, LinkKind.Ring, LinkKind.Text, LinkKind.Setup -> ""
     }
 
-    private suspend fun receive(dev: PairedDevice, kind: LinkKind, data: String) {
+    private suspend fun receive(dev: PairedDevice, kind: LinkKind, data: String): Boolean {
         when (kind) {
             LinkKind.Theme -> {
                 BackupService.applyBackupJson(data, restoreApiKey = false, restoreSecretKey = false)
@@ -586,7 +630,14 @@ object DeviceLink {
             }
             LinkKind.Ring -> ringing.value = dev.name
             LinkKind.Text -> if (data.isNotBlank()) received.value = dev.name to data.take(4000)
+            LinkKind.Setup -> {
+                val done = BackupService.applyBackupJson(data, restoreApiKey = true, restoreSecretKey = true, restoreScrobbles = true)
+                if (!done.success) return false
+                lastThemeSig = BackupService.themeSignature()
+                notices.value = com.sanobld.laststats.core.tx("dev_got_account", mapOf("name" to dev.name))
+            }
         }
+        return true
     }
 
     // ── Client side ──────────────────────────────────────────────────────────
@@ -614,21 +665,28 @@ object DeviceLink {
     }
 
     /** Result of an action on another device, for the page to show. */
-    enum class Result { Ok, Refused, Unreachable }
+    enum class Result { Ok, Refused, Unreachable, Unprotected }
 
     /**
-     * Pairs with [host]:[port]. [token] comes from a scanned QR code (no question on the other side);
-     * otherwise [code] is shown here and the other device asks its owner to check it.
+     * Pairs with [host]:[port]. [token] is the key of a scanned QR code or a typed link code (no question on
+     * the other side, everything encrypted); otherwise [code] is shown here and the other device asks its
+     * owner to check it.
      */
     suspend fun pair(host: String, port: Int, token: String = "", code: String = ""): Result {
-        val secret = randomHex(24)
+        val secret = secureHex(24)
+        val secure = token.isNotEmpty()
         val r = call(
             host, port,
-            LinkMsg("pair", id = deviceId, name = deviceName, platform = PlatformCaps.name, secret = secret, code = code, token = token),
+            LinkMsg(
+                "pair", id = deviceId, name = deviceName, platform = PlatformCaps.name, code = code,
+                secret = if (secure) seal(secret, token) else secret, enc = secure,
+            ),
         ) ?: return Result.Unreachable
         if (!r.ok || r.id.isEmpty()) return Result.Refused
-        updatePaired(PairedDevice(r.id, r.name.take(40), r.platform, secret, host, port, now()))
+        val dev = PairedDevice(r.id, r.name.take(40), r.platform, secret, host, port, now(), secure)
+        updatePaired(dev)
         unforget(r.id)
+        if (secure && r.fresh && settings.get(Prefs.username).isNotEmpty()) offer.value = dev
         return Result.Ok
     }
 
@@ -637,14 +695,14 @@ object DeviceLink {
      * its beacon. Returns the new device, or null with the reason.
      */
     suspend fun pairWithCode(code: String): Pair<Result, PairedDevice?> {
-        val clean = code.filter { it.isDigit() }
-        if (clean.length != 6) return Result.Refused to null
+        val clean = cleanCode(code)
+        if (clean.length != LINK_CODE_LENGTH) return Result.Refused to null
         hold("code")
         try {
             val tried = mutableSetOf<String>()
             var any = false
             repeat(24) {
-                val candidates = _nearby.value.filter { it.adding && it.id !in tried }
+                val candidates = _nearby.value.filter { it.adding && it.v >= PROTOCOL && it.id !in tried }
                 for (n in candidates) {
                     any = true
                     tried += n.id
@@ -672,17 +730,30 @@ object DeviceLink {
     fun isOnline(dev: PairedDevice): Boolean = _nearby.value.any { it.id == dev.id }
 
     suspend fun push(dev: PairedDevice, kind: LinkKind, quiet: Boolean = false, data: String? = null): Result {
+        if (!dev.secure && (kind == LinkKind.Account || kind == LinkKind.Setup)) return Result.Unprotected
         val (host, port) = addressOf(dev) ?: return Result.Unreachable
         val payload = data ?: build(kind)
-        val r = call(host, port, LinkMsg("push", id = deviceId, secret = dev.secret, kind = kind.id, data = payload, auto = quiet, user = settings.get(Prefs.username)))
-            ?: return Result.Unreachable
+        val r = call(
+            host, port,
+            LinkMsg(
+                "push", id = deviceId, secret = wireSecret(dev), kind = kind.id, auto = quiet, user = settings.get(Prefs.username),
+                data = if (dev.secure) seal(payload, dev.secret) else payload, enc = dev.secure,
+            ),
+            // A whole history takes a while to send and to put away
+            if (kind == LinkKind.Setup || kind == LinkKind.History) 600_000 else 120_000,
+        ) ?: return Result.Unreachable
         if (!quiet && r.ok) notices.value = com.sanobld.laststats.core.tx("dev_sent", mapOf("name" to dev.name))
         return if (r.ok) Result.Ok else Result.Refused
     }
 
+    /** Sends a new device what the person ticked. */
+    suspend fun sendSetup(dev: PairedDevice, options: BackupOptions): Result =
+        push(dev, LinkKind.Setup, data = BackupService.buildBackupJson(options))
+
     suspend fun pull(dev: PairedDevice, kind: LinkKind): Result {
+        if (!dev.secure && kind == LinkKind.Account) return Result.Unprotected
         val (host, port) = addressOf(dev) ?: return Result.Unreachable
-        val r = call(host, port, LinkMsg("pull", id = deviceId, secret = dev.secret, kind = kind.id))
+        val r = call(host, port, LinkMsg("pull", id = deviceId, secret = wireSecret(dev), kind = kind.id))
             ?: return Result.Unreachable
         if (!r.ok) return Result.Refused
         // The history of another account would be mixed into this one
@@ -690,8 +761,8 @@ object DeviceLink {
         if (kind == LinkKind.History && r.user.isNotEmpty() && mine.isNotEmpty() && !r.user.equals(mine, ignoreCase = true)) {
             return Result.Refused
         }
-        receive(dev, kind, r.data)
-        return Result.Ok
+        val data = if (!dev.secure) r.data else (if (r.enc) open(r.data, dev.secret) else null) ?: return Result.Refused
+        return if (receive(dev, kind, data)) Result.Ok else Result.Refused
     }
 
     /** Opens an artist, album or track page on [dev]. */
@@ -705,7 +776,7 @@ object DeviceLink {
     suspend fun sendText(dev: PairedDevice, text: String): Result = push(dev, LinkKind.Text, data = text.take(4000))
 
     suspend fun forget(dev: PairedDevice) {
-        addressOf(dev)?.let { (h, p) -> call(h, p, LinkMsg("forget", id = deviceId, secret = dev.secret, kind = "theme"), 5_000) }
+        addressOf(dev)?.let { (h, p) -> call(h, p, LinkMsg("forget", id = deviceId, secret = wireSecret(dev), kind = "theme"), 5_000) }
         removePaired(dev.id)
         addForgotten(dev)
     }
@@ -723,8 +794,8 @@ object DeviceLink {
     suspend fun qrPayload(): String? {
         val ip = localIp() ?: return null
         if (serverPort <= 0) return null
-        if (_qrToken.value.isEmpty()) _qrToken.value = randomHex(8)
-        return "laststats://link?h=$ip&p=$serverPort&k=${_qrToken.value}&n=${encode(deviceName)}"
+        if (_qrToken.value.isEmpty()) _qrToken.value = secureHex(16)
+        return "laststats://link?v=$PROTOCOL&h=$ip&p=$serverPort&k=${_qrToken.value}&n=${encode(deviceName)}"
     }
 
     class QrTarget(val host: String, val port: Int, val token: String, val name: String)
@@ -735,6 +806,7 @@ object DeviceLink {
         val h = q["h"].orEmpty()
         val p = q["p"]?.toIntOrNull() ?: return null
         val k = q["k"].orEmpty()
+        if ((q["v"]?.toIntOrNull() ?: 1) < PROTOCOL) return null
         if (h.isEmpty() || k.isEmpty()) return null
         return QrTarget(h, p, k, decode(q["n"].orEmpty()))
     }
@@ -791,11 +863,35 @@ object DeviceLink {
         if (_forgotten.value.any { it.id == id }) writeForgotten(_forgotten.value.filterNot { it.id == id })
     }
 
+    /** Digits compared by eye when pairing a nearby device. */
     fun newCode(): String = Random.nextInt(0, 1_000_000).toString().padStart(6, '0')
+
+    private fun newLinkCode(): String =
+        SyncCryptoPlatform.random(LINK_CODE_LENGTH).map { CODE_LETTERS[(it.toInt() and 0xFF) % CODE_LETTERS.length] }.joinToString("")
+
+    /** What was typed, as a link code: capitals, without spaces or the characters codes never hold. */
+    fun cleanCode(text: String): String = text.uppercase().filter { it in CODE_LETTERS }.take(LINK_CODE_LENGTH)
+
+    private fun secureHex(bytes: Int): String = hex(SyncCryptoPlatform.random(bytes))
+
+    private fun hex(bytes: ByteArray): String = bytes.joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+
+    /** What proves who sends: on an encrypted pairing a value derived from the secret, never the secret. */
+    private fun wireSecret(dev: PairedDevice): String =
+        if (!dev.secure) dev.secret
+        else hex(SyncCryptoPlatform.hmacSha256(dev.secret.encodeToByteArray(), "laststats-auth".encodeToByteArray()))
+
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun seal(text: String, key: String): String = Base64.encode(SyncCrypto.encrypt(text.encodeToByteArray(), key))
+
+    /** Null when [key] is not the one it was sealed with, or the text was changed on the way. */
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun open(sealed: String, key: String): String? =
+        runCatching { SyncCrypto.decrypt(Base64.decode(sealed), key)?.decodeToString() }.getOrNull()
 
     private fun now() = Clock.System.now().toEpochMilliseconds()
 
-    private fun randomHex(bytes: Int): String = Random.nextBytes(bytes).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+    private fun randomHex(bytes: Int): String = hex(Random.nextBytes(bytes))
 
     private fun encode(s: String): String = buildString {
         for (b in s.encodeToByteArray()) {

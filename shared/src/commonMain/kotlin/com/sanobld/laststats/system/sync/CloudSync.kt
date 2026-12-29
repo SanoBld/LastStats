@@ -85,11 +85,11 @@ private data class SyncState(
 )
 
 /**
- * Keeps the person's devices alike through their own Google Drive or WebDAV server. Devices never talk to
+ * Keeps the person's devices alike through their own WebDAV server. Devices never talk to
  * each other: each one merges what the cloud holds with what it holds, so they can be anywhere, in any order.
  */
 object CloudSync {
-    /** "" (off), "drive" or "dav". Sync settings start with "sy_": they are never synced nor backed up. */
+    /** "" (off) or "dav". Sync settings start with "sy_": they are never synced nor backed up. */
     val provider = StringPref("sy_provider")
     val davUrl = StringPref("sy_dav_url")
     val davUser = StringPref("sy_dav_user")
@@ -132,7 +132,6 @@ object CloudSync {
     fun enabled(c: SyncCategory): Boolean = settings.get(c.pref)
 
     private fun store(): CloudStore = when (settings.get(provider)) {
-        "drive" -> DriveStore { GoogleAuth.token() }
         "dav" -> WebDavStore(settings.get(davUrl), settings.get(davUser), settings.get(davPassword))
         else -> throw SyncException(SyncError.Config)
     }
@@ -142,6 +141,7 @@ object CloudSync {
     fun install() {
         if (installed) return
         installed = true
+        dropGoogleDrive()
         _status.value = SyncStatus(lastSync = settings.get(lastSync))
         scope.launch {
             AppContainer.instance.storageReady.first { it }
@@ -161,6 +161,17 @@ object CloudSync {
         scope.launch {
             ScrobblesStore.revision.drop(1).debounce(30_000).collect { if (connected() && AppVisibility.visible.value) sync() }
         }
+    }
+
+    /** Google Drive sync was removed: a device connected to it goes back to "off", its sign-in erased. */
+    private fun dropGoogleDrive() {
+        if (settings.get(provider) == "drive") {
+            settings.remove(provider)
+            settings.remove(lastSync)
+            StorageIo.delete(stateFile)
+        }
+        for (name in listOf("sy_g_refresh", "sy_g_access", "sy_g_email", "sy_g_pending")) settings.remove(StringPref(name))
+        settings.remove(LongPref("sy_g_exp"))
     }
 
     /**
@@ -223,7 +234,6 @@ object CloudSync {
         settings.remove(provider)
         settings.remove(davPassword)
         settings.remove(password)
-        GoogleAuth.forget()
         StorageIo.delete(stateFile)
         settings.remove(lastSync)
         _status.value = SyncStatus()

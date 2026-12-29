@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddToDrive
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -30,12 +29,10 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState as collectFlowAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,14 +41,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sanobld.laststats.AppContainer
-import com.sanobld.laststats.core.AppVisibility
 import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.M3Haptic
 import com.sanobld.laststats.core.timeAgo
@@ -59,7 +52,6 @@ import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.collectAsState
 import com.sanobld.laststats.system.BackupService
 import com.sanobld.laststats.system.sync.CloudSync
-import com.sanobld.laststats.system.sync.GoogleAuth
 import com.sanobld.laststats.system.sync.SyncCategory
 import com.sanobld.laststats.system.sync.SyncError
 import com.sanobld.laststats.system.sync.SyncException
@@ -110,7 +102,6 @@ fun CloudSections() {
     val password by settings.collectAsState(CloudSync.password)
     val fromCloud by settings.collectAsState(CloudSync.historyFromCloud)
     val cloudBackup by settings.collectAsState(CloudSync.cloudBackup)
-    val email by settings.collectAsState(GoogleAuth.email)
 
     var connect by remember { mutableStateOf<String?>(null) }
     var askPassword by remember { mutableStateOf(false) }
@@ -123,16 +114,12 @@ fun CloudSections() {
         on = on && status.error == null,
         iconOn = if (status.running) Icons.Rounded.CloudSync else Icons.Rounded.CloudDone,
         iconOff = Icons.Rounded.CloudOff,
-        title = if (on) tx("cs_on", mapOf("where" to if (provider == "drive") "Google Drive" else tx("cs_server"))) else tx("cs_off"),
-        subtitle = if (on) listOf(syncStatusText(status), if (provider == "drive") email else "").filter { it.isNotEmpty() }.joinToString(" · ")
-        else tx("cs_off_s"),
+        title = if (on) tx("cs_on", mapOf("where" to tx("cs_server"))) else tx("cs_off"),
+        subtitle = if (on) syncStatusText(status) else tx("cs_off_s"),
     )
 
     if (!on) {
         SettingsSection(tx("cs_connect"), footer = tx("cs_how")) {
-            if (GoogleAuth.available) {
-                row { SettingActionRow(Icons.Rounded.AddToDrive, "Google Drive", subtitle = tx("cs_drive_s"), onClick = { connect = "drive" }) }
-            }
             row { SettingActionRow(Icons.Rounded.Dns, tx("cs_server_t"), subtitle = tx("cs_server_s"), onClick = { connect = "dav" }) }
         }
     } else {
@@ -143,9 +130,7 @@ fun CloudSections() {
                     onClick = if (status.running) null else ({ scope.launch { CloudSync.sync() } }),
                 )
             }
-            if (status.error == SyncError.Auth && provider == "drive") {
-                row { SettingActionRow(Icons.Rounded.AddToDrive, tx("cs_reconnect"), onClick = { connect = "drive" }) }
-            } else if (status.error != null && provider == "dav") {
+            if (status.error != null) {
                 row { SettingActionRow(Icons.Rounded.Dns, tx("cs_reconnect"), onClick = { connect = "dav" }) }
             }
         }
@@ -208,7 +193,7 @@ fun CloudSections() {
         if (restoring) M3BusyCard(tx("bk_busy_import"))
     }
 
-    connect?.let { kind -> CloudConnectDialog(kind, onDismiss = { connect = null }) }
+    connect?.let { CloudConnectDialog(onDismiss = { connect = null }) }
     if (askPassword) PasswordDialog(password) { askPassword = false }
     if (askLeave) ConfirmDialog(tx("cs_disconnect"), tx("cs_disconnect_s"), { askLeave = false }) { scope.launch { CloudSync.disconnect() } }
     if (askWipe) {
@@ -289,33 +274,20 @@ private fun Field(value: String, onChange: (String) -> Unit, label: String, secr
 }
 
 /**
- * Connects Google Drive ([kind] "drive") or a WebDAV server ("dav"), asks which side wins when both already hold
- * something, then syncs. [onDone] runs after a successful first sync.
+ * Connects a WebDAV server, asks which side wins when both already hold something, then syncs.
+ * [onDone] runs after a successful first sync.
  */
 @Composable
-fun CloudConnectDialog(kind: String, onDismiss: () -> Unit, askSide: Boolean = true, onDone: () -> Unit = {}) {
+fun CloudConnectDialog(onDismiss: () -> Unit, askSide: Boolean = true, onDone: () -> Unit = {}) {
     val settings = AppContainer.instance.settings
     val scope = rememberCoroutineScope()
     var url by remember { mutableStateOf(settings.get(CloudSync.davUrl)) }
     var user by remember { mutableStateOf(settings.get(CloudSync.davUser)) }
     var pass by remember { mutableStateOf("") }
     var secretPass by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf<GoogleAuth.Code?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var side by remember { mutableStateOf(false) }
-    var waiting by remember { mutableStateOf<GoogleAuth.Waiting?>(null) }
-    var checked by remember { mutableStateOf(false) }
-    var attempt by remember { mutableStateOf(0) }
-    val appVisible by AppVisibility.visible.collectFlowAsState()
-
-    fun fail(e: Exception) {
-        busy = false
-        val kind_ = (e as? SyncException)?.kind ?: SyncError.Network
-        // The exact answer under the short sentence, so a problem can be told apart from another
-        error = if (e.message == GoogleAuth.NO_DRIVE_SCOPE) tx("cs_google_scope")
-        else listOfNotNull(syncErrorText(kind_), e.message?.takeIf { it != kind_.name }).joinToString("\n")
-    }
 
     suspend fun finish(deviceWins: Boolean) {
         busy = true
@@ -330,15 +302,15 @@ fun CloudConnectDialog(kind: String, onDismiss: () -> Unit, askSide: Boolean = t
         onDismiss()
     }
 
-    /** The provider is set only once the cloud answers. */
+    /** The provider is set only once the server answers. */
     suspend fun open() {
         val before = settings.get(CloudSync.provider)
         if (before.isEmpty()) CloudSync.forgetMemory()
-        settings.put(CloudSync.provider, kind)
+        settings.put(CloudSync.provider, "dav")
         if (secretPass.isNotEmpty()) settings.put(CloudSync.password, secretPass)
         try {
             val has = CloudSync.cloudHasData()
-            // A device that is already set up chooses; a fresh one simply takes what the cloud holds
+            // A device that is already set up chooses; a fresh one simply takes what the server holds
             if (has && askSide && before.isEmpty() && settings.get(com.sanobld.laststats.data.local.Prefs.username).isNotEmpty()) {
                 busy = false
                 side = true
@@ -349,32 +321,8 @@ fun CloudConnectDialog(kind: String, onDismiss: () -> Unit, askSide: Boolean = t
             throw e
         } catch (e: Exception) {
             settings.put(CloudSync.provider, before)
-            // A sign-in Google no longer accepts is dropped, so the next try asks for a new code
-            if (kind == "drive" && (e as? SyncException)?.kind == SyncError.Auth) GoogleAuth.forget()
-            fail(e)
-        }
-    }
-
-    if (kind == "drive") {
-        // Back from the browser: ask Google at once
-        LaunchedEffect(appVisible) { if (appVisible) GoogleAuth.checkNow() }
-        LaunchedEffect(attempt) {
-            try {
-                error = null
-                if (!(GoogleAuth.signedIn && settings.get(CloudSync.provider).isEmpty())) {
-                    val c = GoogleAuth.start()
-                    code = c
-                    GoogleAuth.await(c) { waiting = it }
-                    code = null
-                }
-                busy = true
-                open()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                code = null
-                fail(e)
-            }
+            busy = false
+            error = syncErrorText((e as? SyncException)?.kind ?: SyncError.Network)
         }
     }
 
@@ -395,57 +343,29 @@ fun CloudConnectDialog(kind: String, onDismiss: () -> Unit, askSide: Boolean = t
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (kind == "drive") "Google Drive" else tx("cs_server_t")) },
+        title = { Text(tx("cs_server_t")) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (kind == "drive") {
-                    val c = code
-                    if (c != null) {
-                        Text(tx("cs_code_s", mapOf("url" to c.url.removePrefix("https://"))), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text(c.user, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        FilledTonalButton(onClick = { checked = true; GoogleAuth.checkNow() }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                            Text(tx("cs_google_check"))
-                        }
-                        val state = when {
-                            waiting == GoogleAuth.Waiting.Network -> "cs_google_offline"
-                            checked && waiting == GoogleAuth.Waiting.Google -> "cs_google_notyet"
-                            else -> "cs_google_waiting"
-                        }
-                        Text(tx(state), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    }
-                } else {
-                    Text(tx("cs_server_help"), style = MaterialTheme.typography.bodySmall)
-                    Field(url, { url = it; error = null }, tx("cs_url"), url = true)
-                    Field(user, { user = it; error = null }, tx("cs_user"))
-                    Field(pass, { pass = it; error = null }, tx("cs_app_password"), secret = true)
-                }
+                Text(tx("cs_server_help"), style = MaterialTheme.typography.bodySmall)
+                Field(url, { url = it; error = null }, tx("cs_url"), url = true)
+                Field(user, { user = it; error = null }, tx("cs_user"))
+                Field(pass, { pass = it; error = null }, tx("cs_app_password"), secret = true)
                 Field(secretPass, { secretPass = it }, tx("cs_password_optional"), secret = true)
-                if (busy || (kind == "drive" && code == null && error == null)) {
+                if (busy) {
                     Spacer(Modifier.height(4.dp))
                     M3LoadingIndicator(size = 32.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterHorizontally))
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                if (kind == "drive" && error != null && !busy) {
-                    FilledTonalButton(onClick = { error = null; checked = false; waiting = null; attempt++ }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text(tx("cs_google_retry"))
-                    }
-                }
             }
         },
         confirmButton = {
-            val c = code
             M3DialogButtons(
                 dismissLabel = L.commonCancel,
                 onDismiss = onDismiss,
-                confirmLabel = if (kind == "drive") tx("cs_open_google") else tx("cs_connect_btn"),
-                confirmEnabled = !busy && (if (kind == "drive") c != null else url.isNotBlank() && user.isNotBlank() && pass.isNotBlank()),
+                confirmLabel = tx("cs_connect_btn"),
+                confirmEnabled = !busy && url.isNotBlank() && user.isNotBlank() && pass.isNotBlank(),
                 onConfirm = {
-                    if (kind == "drive") {
-                        if (c != null) {
-                            M3Overlay.copy(c.user, tx("cs_code_copied"))
-                            M3Overlay.openUrl(c.url)
-                        }
-                    } else if (!url.trim().startsWith("https://")) {
+                    if (!url.trim().startsWith("https://")) {
                         error = tx("cs_https")
                     } else {
                         busy = true

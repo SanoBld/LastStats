@@ -227,7 +227,6 @@ fun SetupScreen(home: SetupHome? = null) {
     var showLanguage by remember { mutableStateOf(false) }
     var restoring by remember { mutableStateOf(false) }
     var cloudPick by remember { mutableStateOf(false) }
-    var cloudKind by remember { mutableStateOf<String?>(null) }
     var favWait by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
     // Switching Last.fm <-> ListenBrainz with a saved history: what to do with it (as in the original app).
     var switchAsk by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
@@ -569,22 +568,8 @@ fun SetupScreen(home: SetupHome? = null) {
     }
 
     if (cloudPick) {
-        AlertDialog(
-            onDismissRequest = { cloudPick = false },
-            title = { Text(tx("cs_setup_t")) },
-            text = { Text(tx("cs_how")) },
-            confirmButton = {
-                val drive = com.sanobld.laststats.system.sync.GoogleAuth.available
-                com.sanobld.laststats.ui.components.M3DialogButtons(
-                    dismissLabel = tx("cs_server_t"), onDismiss = { cloudPick = false; cloudKind = "dav" },
-                    confirmLabel = if (drive) "Google Drive" else null, onConfirm = { cloudPick = false; cloudKind = "drive" },
-                )
-            },
-        )
-    }
-    cloudKind?.let { kind ->
         com.sanobld.laststats.ui.screens.settings.CloudConnectDialog(
-            kind, onDismiss = { cloudKind = null }, askSide = false,
+            onDismiss = { cloudPick = false }, askSide = false,
             onDone = {
                 if (settings.get(Prefs.username).isEmpty()) {
                     scope.launch { snackbar.showApp(tx("su_restore_nologin")) }

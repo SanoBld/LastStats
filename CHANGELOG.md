@@ -33,7 +33,7 @@
 ## v5.2.0
 
 ### Highlights
-- Sync your devices through Google Drive or your own WebDAV server, from anywhere: settings, accounts, favourites and listening history.
+- Sync your devices through your own WebDAV server, from anywhere: settings, accounts, favourites and listening history.
 - Artist pages show the artist's own logo in place of their name, when they have one.
 - Famous albums and tracks that have their own logo show it too.
 - When Apple Music has no logo for an artist, the one on Wikimedia is used.
@@ -41,6 +41,13 @@
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
+- Long press the picture of an artist, album or track page: the page slides down and the picture (or video) fills the screen with its logo or styled title at the bottom; touch the screen to bring the buttons back.
+- Navigation bar at the top on phones and computers, without the app name beside it.
+- The fifth tab is now "Share", with backup second, on the Share and Backup pages.
+- Help: illustrated tour of the app (13 screens with numbered arrows and the meaning of each icon, 10 languages).
+- A new device shows a QR code and a code: scan or type it on your other device, then pick what to send. The exchange is encrypted.
+- Google Drive sync is removed: automatic backup and your own WebDAV server cover it.
+- The home greetings that showed a raw name such as gr_winter3 are now translated.
 - Backup, sync and nearby devices are on one page, and each device picks what it shares.
 - Backups are a zip with separate files: one file brings back all your scrobbles, and a CSV opens anywhere.
 - More greetings on the home page, some about what you listen to.
@@ -61,12 +68,12 @@
 - In battery saver and light mode, those lyrics are simpler and lighter on the phone.
 
 ### Fixes
+- Logos with outlines or textures (Lil Nas X, for example) show their real drawing instead of a solid blot.
 - Some greetings showed a code name instead of a sentence.
 - Restored favourite folders showed only after restarting the app.
 - Animated covers from Apple Music are found more reliably.
 - Apple Music stays ahead of Spotify for animated covers: track pages now look for the album's video, and a failed Apple answer is asked again.
 - A video is shown even when no picture was found, and a track without a picture takes its album's cover.
-- Google Drive sign-in: the app checks as soon as you come back from the browser, with an "I've approved, check" button, a retry button and Google's exact error when it fails. The code is kept if you leave the app.
 - Backup and sync: picture logo, shared card, chart page and year recap colour settings are now filed with appearance and layout.
 
 ### Website

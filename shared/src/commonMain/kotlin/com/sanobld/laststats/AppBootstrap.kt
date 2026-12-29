@@ -70,7 +70,7 @@ object AppBootstrap {
         com.sanobld.laststats.domain.EcoModeController.start(scope, settings, state)
         // Paired devices: theme sync and the Devices page (only runs while the app is open)
         com.sanobld.laststats.system.devices.DeviceLink.install()
-        // Devices kept alike through the person's Google Drive or server
+        // Devices kept alike through the person's own server
         com.sanobld.laststats.system.sync.CloudSync.install()
     }
 }

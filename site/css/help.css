@@ -255,3 +255,71 @@
   .help-hub-grid { grid-template-columns: 1fr; }
   .help-tile { padding: 1rem 1.1rem; }
 }
+
+/* ── illustrated tour: app screenshots with numbered arrows (Material You) ── */
+.tour-intro { margin: -.4rem 0 1.4rem; color: var(--md-on-surface-variant); line-height: 1.6; max-width: 62ch; }
+.help-card[id^="scr-"] { container-type: inline-size; }
+.help-card[id^="scr-"] h3 { display: flex; align-items: center; gap: .6rem; }
+.help-card[id^="scr-"] h3 > .ms {
+  flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 14px;
+  background: var(--md-primary-container); color: var(--md-on-primary-container); font-size: 1.35rem;
+}
+.tour { display: grid; gap: 1.4rem; align-items: start; margin-top: 1rem; }
+.tour-figure { display: flex; justify-content: center; }
+/* the arrows start in the margin around the phone: --g wide at the sides and below */
+.tour-stage { --g: 34px; position: relative; width: min(100% - 2 * var(--g), 290px); margin: var(--g) 0; direction: ltr; }
+.tour-stage img { display: block; width: 100%; height: auto; border-radius: 26px; border: 5px solid var(--md-surface-container-highest); box-sizing: border-box; }
+.pin { position: absolute; pointer-events: none; }
+.pin b {
+  position: absolute; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--md-primary); color: var(--md-on-primary); font: 800 .75rem/1 var(--font-headline);
+  box-shadow: 0 0 0 2px var(--md-surface-container), 0 2px 8px rgba(0,0,0,.45); z-index: 2;
+}
+/* shaft and head of the arrow */
+.pin::before, .pin::after { content: ''; position: absolute; z-index: 1; }
+.pin::before { background: var(--md-primary); box-shadow: 0 0 0 1px var(--md-on-primary); }
+.pin::after { border: 6px solid transparent; filter: drop-shadow(0 0 1px var(--md-on-primary)); }
+.pin-l { left: calc(-1 * var(--g)); top: var(--y); width: calc(var(--g) + var(--x)); }
+.pin-r { right: calc(-1 * var(--g)); top: var(--y); width: calc(var(--g) + 100% - var(--x)); }
+.pin-t { top: calc(-1 * var(--g)); left: var(--x); height: calc(var(--g) + var(--y)); }
+.pin-b { bottom: calc(-1 * var(--g)); left: var(--x); height: calc(var(--g) + 100% - var(--y)); }
+.pin-l::before, .pin-r::before { top: -1px; height: 2px; left: 12px; right: 8px; }
+.pin-r::before { left: 8px; right: 12px; }
+.pin-t::before, .pin-b::before { left: -1px; width: 2px; top: 12px; bottom: 8px; }
+.pin-b::before { top: 8px; bottom: 12px; }
+.pin-l b { left: 0; top: -12px; }
+.pin-r b { right: 0; top: -12px; }
+.pin-t b { top: 0; left: -12px; }
+.pin-b b { bottom: 0; left: -12px; }
+.pin-l::after { right: -1px; top: -6px; border-left-color: var(--md-primary); border-right-width: 0; border-left-width: 9px; }
+.pin-r::after { left: -1px; top: -6px; border-right-color: var(--md-primary); border-left-width: 0; border-right-width: 9px; }
+.pin-t::after { bottom: -1px; left: -6px; border-top-color: var(--md-primary); border-bottom-width: 0; border-top-width: 9px; }
+.pin-b::after { top: -1px; left: -6px; border-bottom-color: var(--md-primary); border-top-width: 0; border-bottom-width: 9px; }
+/* a badge sitting on the element itself, for grids of buttons */
+.pin-on { left: var(--x); top: var(--y); }
+.pin-on b { left: -12px; top: -12px; }
+.pin-on::before, .pin-on::after { display: none; }
+
+/* legend: a grouped Material list */
+.help-card .tour-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.tour-list li { display: flex; gap: .85rem; align-items: center; padding: .75rem .9rem; border-radius: 6px; background: var(--md-surface-container-high); }
+.tour-list li:first-child { border-radius: 20px 20px 6px 6px; }
+.tour-list li:last-child { border-radius: 6px 6px 20px 20px; }
+.tour-ic {
+  position: relative; flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%;
+  background: var(--md-secondary-container); color: var(--md-on-secondary-container);
+}
+.tour-ic .ms { font-size: 1.35rem; }
+.tour-ic b {
+  position: absolute; top: -4px; inset-inline-end: -5px; display: grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px;
+  background: var(--md-primary); color: var(--md-on-primary); font: 800 .68rem/1 var(--font-headline);
+}
+.tour-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.tour-txt strong { color: var(--md-on-surface); font-family: var(--font-headline); }
+.tour-txt span { color: var(--md-on-surface-variant); font-size: .92rem; }
+@container (min-width: 640px) {
+  .tour { grid-template-columns: 360px minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .tour-stage { --g: 28px; }
+}

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import com.sanobld.laststats.system.devices.DeviceLink
 import com.sanobld.laststats.ui.theme.m3Clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -109,6 +110,22 @@ private fun CameraScanner(nav: NavController, onProfile: (String) -> Unit) {
     // The camera sees the same code many times a second: one hit opens the profile, then waits a little.
     fun onCode(raw: String) {
         if (handled) return
+        // The QR code of another device of the person: pair with it
+        val link = DeviceLink.parseQr(raw)
+        if (link != null) {
+            handled = true
+            haptic(M3Haptic.Success)
+            com.sanobld.laststats.AppContainer.instance.appScope.launch {
+                DeviceLink.hold("scan")
+                val r = DeviceLink.pair(link.host, link.port, token = link.token)
+                DeviceLink.release("scan")
+                com.sanobld.laststats.ui.components.M3Overlay.toast(
+                    if (r == DeviceLink.Result.Ok) tx("dev_paired_with", mapOf("name" to link.name)) else tx("dev_unreachable"),
+                )
+            }
+            nav.pop()
+            return
+        }
         val user = QrLinkService.usernameFromScan(raw)
         if (user != null) {
             handled = true
