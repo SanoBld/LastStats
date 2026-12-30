@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-29T23:39:10Z",
+  "updated": "2026-12-30T00:37:27Z",
   "commits": [
+    {
+      "sha": "a0bc9af633f9178aa6828e1b52b0676563bb0223",
+      "message": "Refactor device linking and relay functionality\n\n- Removed unused preview lyrics preparation method in DetailViewModel.\n- Simplified lyrics position management in PreviewLyrics.\n- Updated QR scanner logic to connect devices directly without pairing.\n- Cleaned up YearRecapPreview by removing unused playUrl method.\n- Enhanced DevicesPage to utilize new DeviceLink.connectQr method for device connections.\n- Added LinkingDialog to provide user feedback during device linking.\n- Updated DeviceLinkPlatform to support multiple LAN addresses.\n- Introduced DeviceRelay for secure file transfer between devices not on the same network.\n- Updated legal texts in multiple languages to include device relay information.",
+      "date": "2026-12-30T00:37:06Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/a0bc9af633f9178aa6828e1b52b0676563bb0223",
+      "tags": []
+    },
+    {
+      "sha": "0824200fe7f97b768cffff9e87def93f15afba73",
+      "message": "feat: Supprimer la gestion des barres système pour Android, iOS et Desktop",
+      "date": "2026-12-30T00:36:50Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/0824200fe7f97b768cffff9e87def93f15afba73",
+      "tags": []
+    },
     {
       "sha": "1125123af6bbcbadadd109fd496874f7448c7a12",
       "message": "feat: Améliorer l'animation et la gestion des zooms dans les cartes 3D",
@@ -2703,24 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/5244c2563eac5aad3206343c5693ec857406e12d",
-      "tags": []
-    },
-    {
-      "sha": "90c274d44acf1c0182b084434e91c2568ac90013",
-      "message": "feat: ajouter des sélecteurs de date localisés et améliorer l'interface utilisateur des dialogues de calendrier",
-      "date": "2026-10-18T18:45:50Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/90c274d44acf1c0182b084434e91c2568ac90013",
-      "tags": []
-    },
-    {
-      "sha": "4b64f7faf8a44ffd8b9170e0a2cc937101116876",
-      "message": "feat: améliorer la fonctionnalité de récapitulatif annuel avec des restrictions d'accès et un nouveau design d'image partagée",
-      "date": "2026-10-18T13:49:47Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/4b64f7faf8a44ffd8b9170e0a2cc937101116876",
       "tags": []
     }
   ]
