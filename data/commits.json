@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-30T21:22:32Z",
+  "updated": "2026-12-30T21:33:37Z",
   "commits": [
+    {
+      "sha": "1e541c77f086a74a8ab03e9dc08bc0972a7ccf38",
+      "message": "Refactor code structure for improved readability and maintainability",
+      "date": "2026-12-30T21:33:05Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/1e541c77f086a74a8ab03e9dc08bc0972a7ccf38",
+      "tags": []
+    },
     {
       "sha": "d9ba0f5103a866bf689c02e3ab623d4c52a0c8dd",
       "message": "feat: add appearance settings sheet for theme, colors, and language selection",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/617841dbd97b77afa4b4d2acbf425496b254fcf2",
-      "tags": []
-    },
-    {
-      "sha": "1b5c43d7583b9d25e24955a91f8d0c078a1fa6b2",
-      "message": "feat: mettre à jour le changelog et améliorer la gestion des erreurs pour Spotify Canvas",
-      "date": "2026-10-18T19:44:32Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/1b5c43d7583b9d25e24955a91f8d0c078a1fa6b2",
       "tags": []
     }
   ]

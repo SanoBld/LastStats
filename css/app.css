@@ -67,16 +67,16 @@
 /* ---------- Appearance: one button in the bar, one sheet for theme, colours and language ---------- */
 .nav { display: none; }
 .tab-more {
-  flex: none; align-self: center; width: 46px; height: 46px; margin-inline-start: 4px; padding: 0; border: 0; border-radius: 16px; cursor: pointer;
+  flex: none; align-self: center; width: 48px; height: 48px; margin-inline: 0 4px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
   display: grid; place-items: center; position: relative; overflow: hidden;
   background: var(--md-surface-container-high); color: var(--md-on-surface);
-  transition: border-radius .35s var(--spring-default), transform .35s var(--spring-fast);
+  transition: background-color .2s var(--effects), color .2s var(--effects), transform .35s var(--spring-fast);
 }
-.tab-more[aria-expanded="true"] { border-radius: 50%; }
+.tab-more[aria-expanded="true"] { background: var(--md-primary); color: var(--md-on-primary); }
 .tab-more:active { transform: scale(1.08); }
 .tab-more .ms { font-size: 22px; }
-@media (max-width: 359px) { .tab-more { width: 38px; height: 38px; border-radius: 13px; margin-inline-start: 2px; } }
-@media (min-width: 1000px) { .tab-more { width: 44px; height: 44px; margin-inline-start: 8px; } }
+@media (max-width: 359px) { .tab-more { width: 44px; height: 44px; margin-inline: 2px 4px; } }
+@media (min-width: 1000px) { .tab-more { width: 44px; height: 44px; margin-inline: 8px 0; } }
 
 html.sheet-lock { overflow: hidden; }
 .sheet-wrap { position: fixed; inset: 0; z-index: 300; }
