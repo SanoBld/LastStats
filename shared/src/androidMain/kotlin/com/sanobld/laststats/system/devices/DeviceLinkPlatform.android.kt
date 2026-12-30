@@ -41,17 +41,21 @@ actual object DeviceLinkPlatform {
 
     actual val radio: NearbyRadio? = BleRadio
 
-    actual fun lanAddress(): String? = runCatching {
-        // Private IPv4 of an interface that is up (192.168.x, 10.x, 172.16-31.x), Wi-Fi / Ethernet before the others
-        val cards = java.net.NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
-            .filter { it.isUp && !it.isLoopback && !it.isVirtual && !it.isPointToPoint }
-            .sortedBy { n -> val nm = n.name.lowercase(); if (nm.startsWith("wlan") || nm.startsWith("en") || nm.startsWith("eth") || nm.startsWith("wl")) 0 else 1 }
-        cards.asSequence()
-            .flatMap { it.inetAddresses.toList().asSequence() }
+    actual fun lanAddresses(): List<String> = runCatching {
+        // Every private IPv4 (192.168.x, 10.x, 172.16-31.x) of an interface that is up. Wi-Fi and Ethernet first,
+        // virtual cards (virtual machines, VPN, containers) last: another device can't reach those.
+        val virtual = listOf("virtual", "vmware", "vbox", "hyper-v", "vethernet", "wsl", "docker", "br-", "tap", "tun", "vpn", "rmnet", "ccmni")
+        java.net.NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+            .filter { it.isUp && !it.isLoopback && !it.isPointToPoint }
+            .sortedBy { n ->
+                val names = (n.name + " " + n.displayName.orEmpty()).lowercase()
+                if (n.isVirtual || virtual.any { it in names }) 2 else if (listOf("wlan", "en", "eth", "wl", "ap", "swlan").any { n.name.startsWith(it) }) 0 else 1
+            }
+            .flatMap { it.inetAddresses.toList() }
             .filterIsInstance<java.net.Inet4Address>()
-            .firstOrNull { it.isSiteLocalAddress }
-            ?.hostAddress
-    }.getOrNull()
+            .filter { it.isSiteLocalAddress }
+            .mapNotNull { it.hostAddress }
+    }.getOrDefault(emptyList())
 }
 
 /** Bluetooth Low Energy meet radio: a service UUID in the advert, "LS" + the Last.fm name in the scan response. */

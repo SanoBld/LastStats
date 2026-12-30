@@ -41,7 +41,7 @@
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
-- 3D card: a zoom button takes you into the picture, full screen with a parallax effect; pinch out to see the whole picture or video on its blurred copy, synced lyrics with the looping extract, the same play button as under the card, and a touch hides the buttons and the title.
+- After scanning a new device's QR code, sending also works without a shared network, encrypted, through the public relay ntfy.sh.
 - Navigation bar at the top on phones and computers, without the app name beside it.
 - The fifth tab is now "Share", with backup second, on the Share and Backup pages.
 - Help: illustrated tour of the app (13 screens with numbered arrows and the meaning of each icon, 10 languages).
@@ -68,6 +68,8 @@
 - In battery saver and light mode, those lyrics are simpler and lighter on the phone.
 
 ### Fixes
+- Linking a new device by QR code works more often: the code holds every address of the device and stays right when the app comes back.
+- "Scan a profile" on the home page also reads a new device's QR code and asks what to send it. If it can't be reached, the app says why.
 - Logos with outlines or textures (Lil Nas X, for example) show their real drawing instead of a solid blot.
 - Some greetings showed a code name instead of a sentence.
 - Restored favourite folders showed only after restarting the app.

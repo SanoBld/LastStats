@@ -12,7 +12,7 @@ actual object DeviceLinkPlatform {
     actual val radio: NearbyRadio? = null
 
     // The route trick of DeviceLink.localIp() answers on iOS
-    actual fun lanAddress(): String? = null
+    actual fun lanAddresses(): List<String> = emptyList()
 }
 
 @Composable

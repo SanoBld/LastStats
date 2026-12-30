@@ -86,7 +86,18 @@ data class PairedDevice(
     val lastSeen: Long = 0,
     /** Paired by QR code or link code: its messages are encrypted. */
     val secure: Boolean = false,
+    /** Not a pairing: a scanned device no local network reaches, [secret] being the key of its QR code. */
+    @kotlinx.serialization.Transient val relay: Boolean = false,
 )
+
+/** Where a scanned QR code stands, for the person to see. */
+sealed class Linking {
+    abstract val target: DeviceLink.QrTarget
+
+    class Trying(override val target: DeviceLink.QrTarget) : Linking()
+    /** [sameNetwork]: both seem to be on one network, so something blocks the way. */
+    class Failed(override val target: DeviceLink.QrTarget, val refused: Boolean, val sameNetwork: Boolean) : Linking()
+}
 
 /** A LastStats seen on the network right now. [user] is set only when its owner turned meet mode on. */
 data class NearbyDevice(
@@ -186,6 +197,9 @@ internal data class LinkMsg(
 
 private const val APP = "laststats"
 private const val PORT = 47621
+/** The port messages come in on, the same each time so a firewall rule and a shown QR code stay right. */
+private const val TCP_PORT = 47622
+private const val CONNECT_MS = 6_000L
 private const val MAX_LINE = 64 * 1024 * 1024
 private const val PEER_TTL_MS = 40_000L
 /** After pairing by QR or code, the new device may fetch the account and settings without a second question. */
@@ -359,7 +373,13 @@ object DeviceLink {
         val sel = SelectorManager(Dispatchers.IO)
         selector = sel
         try {
-            val srv = aSocket(sel).tcp().bind(InetSocketAddress("0.0.0.0", 0))
+            val srv = try {
+                aSocket(sel).tcp().bind(InetSocketAddress("0.0.0.0", TCP_PORT)) { reuseAddress = true }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                aSocket(sel).tcp().bind(InetSocketAddress("0.0.0.0", 0))
+            }
             server = srv
             serverPort = (srv.localAddress as? InetSocketAddress)?.port ?: 0
             val sock = try {
@@ -383,6 +403,7 @@ object DeviceLink {
                         launch { beaconLoop(sock) }
                     }
                     launch { expireLoop() }
+                    if (DeviceRelay.enabled) launch { relayLoop() }
                     kotlinx.coroutines.awaitCancellation()
                 } finally {
                     release()
@@ -420,12 +441,16 @@ object DeviceLink {
                 adding = _linkCode.value.isNotEmpty(),
             )
             val text = json.encodeToString(Beacon.serializer(), b)
-            try {
-                sock.send(Datagram(buildPacket { writeText(text) }, InetSocketAddress("255.255.255.255", PORT)))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Throwable) {
-                // No network right now: try again on the next beat.
+            // Some routers and phones drop the global broadcast: each network's own one is tried too
+            val targets = listOf("255.255.255.255") + DeviceLinkPlatform.lanAddresses().map { it.substringBeforeLast('.') + ".255" }
+            for (target in targets.distinct()) {
+                try {
+                    sock.send(Datagram(buildPacket { writeText(text) }, InetSocketAddress(target, PORT)))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    // No network right now: try again on the next beat.
+                }
             }
             delay(if (fast) 3_000 else 15_000)
         }
@@ -487,7 +512,7 @@ object DeviceLink {
                 socket.use { s ->
                     val input = s.openReadChannel()
                     val output = s.openWriteChannel(autoFlush = true)
-                    val line = withTimeoutOrNull(30_000) { input.readUTF8Line(MAX_LINE) } ?: return@use
+                    val line = withTimeoutOrNull(300_000) { input.readUTF8Line(MAX_LINE) } ?: return@use
                     val msg = runCatching { json.decodeFromString(LinkMsg.serializer(), line) }.getOrNull()
                     val reply = if (msg == null) LinkMsg("err", error = "bad") else handle(msg)
                     output.writeStringUtf8(json.encodeToString(LinkMsg.serializer(), reply) + "\n")
@@ -647,7 +672,8 @@ object DeviceLink {
         val own = sel !== selector
         return try {
             withTimeout(timeoutMs) {
-                aSocket(sel).tcp().connect(InetSocketAddress(host, port)).use { s ->
+                // An address no route leads to would otherwise hang for minutes
+                withTimeout(CONNECT_MS) { aSocket(sel).tcp().connect(InetSocketAddress(host, port)) }.use { s ->
                     val output = s.openWriteChannel(autoFlush = true)
                     val input = s.openReadChannel()
                     output.writeStringUtf8(json.encodeToString(LinkMsg.serializer(), msg) + "\n")
@@ -686,6 +712,8 @@ object DeviceLink {
         val dev = PairedDevice(r.id, r.name.take(40), r.platform, secret, host, port, now(), secure)
         updatePaired(dev)
         unforget(r.id)
+        // The newest goes last, so [connectQr] finds it
+        writePaired(_paired.value.filterNot { it.id == dev.id } + dev)
         if (secure && r.fresh && settings.get(Prefs.username).isNotEmpty()) offer.value = dev
         return Result.Ok
     }
@@ -727,6 +755,47 @@ object DeviceLink {
         return if (dev.host.isNotEmpty() && dev.port > 0) dev.host to dev.port else null
     }
 
+    /** Where the last scanned QR code stands; null when nothing is going on. */
+    val linking = MutableStateFlow<Linking?>(null)
+
+    /**
+     * Connects to the device whose QR code was scanned, trying each of its addresses, then asks what to send
+     * it ([offer]). Runs on the link's own scope: leaving the scanner does not stop it.
+     */
+    fun connectQr(target: QrTarget) {
+        if (linking.value is Linking.Trying) return
+        linking.value = Linking.Trying(target)
+        scope.launch {
+            hold("scan")
+            try {
+                var result = Result.Unreachable
+                for (host in target.hosts) {
+                    result = pair(host, target.port, token = target.token)
+                    if (result != Result.Unreachable) break
+                }
+                val signedIn = settings.get(Prefs.username).isNotEmpty()
+                when {
+                    linking.value == null -> return@launch // cancelled by the person
+                    result == Result.Ok -> {
+                        // Scanning a device's code means wanting to send it something
+                        if (signedIn) offer.value = _paired.value.lastOrNull { it.secure && it.host in target.hosts }
+                        linking.value = null
+                    }
+                    result == Result.Unreachable && signedIn && target.relay && DeviceRelay.enabled -> {
+                        offer.value = PairedDevice("relay", target.name, "", target.token, secure = true, relay = true)
+                        linking.value = null
+                    }
+                    else -> {
+                        val mine = DeviceLinkPlatform.lanAddresses().map { it.substringBeforeLast('.') }.toSet()
+                        linking.value = Linking.Failed(target, result == Result.Refused, target.hosts.any { it.substringBeforeLast('.') in mine })
+                    }
+                }
+            } finally {
+                release("scan")
+            }
+        }
+    }
+
     fun isOnline(dev: PairedDevice): Boolean = _nearby.value.any { it.id == dev.id }
 
     suspend fun push(dev: PairedDevice, kind: LinkKind, quiet: Boolean = false, data: String? = null): Result {
@@ -747,8 +816,30 @@ object DeviceLink {
     }
 
     /** Sends a new device what the person ticked. */
-    suspend fun sendSetup(dev: PairedDevice, options: BackupOptions): Result =
-        push(dev, LinkKind.Setup, data = BackupService.buildBackupJson(options))
+    suspend fun sendSetup(dev: PairedDevice, options: BackupOptions): Result {
+        if (!dev.relay) return push(dev, LinkKind.Setup, data = BackupService.buildBackupJson(options))
+        // The relay only takes small files: the new device fetches the history from the account itself
+        val data = BackupService.buildBackupJson(options.copy(includeScrobbles = false))
+        val msg = LinkMsg("push", id = deviceId, name = deviceName, platform = PlatformCaps.name, kind = LinkKind.Setup.id, data = data)
+        return if (DeviceRelay.send(dev.secret, json.encodeToString(LinkMsg.serializer(), msg))) Result.Ok else Result.Unreachable
+    }
+
+    /** While this device shows its QR code: takes what a device on another network leaves on the relay. */
+    private suspend fun relayLoop() {
+        while (currentCoroutineContextActive()) {
+            val key = _qrToken.value
+            if (_linkCode.value.isNotEmpty() && key.isNotEmpty()) {
+                val msg = DeviceRelay.receive(key)?.let { runCatching { json.decodeFromString(LinkMsg.serializer(), it) }.getOrNull() }
+                if (msg != null && msg.kind == LinkKind.Setup.id) {
+                    val from = PairedDevice(msg.id, msg.name.take(40), msg.platform, key, secure = true, relay = true)
+                    val ok = receive(from, LinkKind.Setup, msg.data)
+                    DeviceRelay.answer(key, ok)
+                    if (ok) _qrToken.value = secureHex(16)
+                }
+            }
+            delay(DeviceRelay.POLL_MS)
+        }
+    }
 
     suspend fun pull(dev: PairedDevice, kind: LinkKind): Result {
         if (!dev.secure && kind == LinkKind.Account) return Result.Unprotected
@@ -792,13 +883,17 @@ object DeviceLink {
 
     /** Text of the QR code that lets another device pair with this one, or null when there is no network. */
     suspend fun qrPayload(): String? {
-        val ip = localIp() ?: return null
+        val hosts = localIps()
+        if (hosts.isEmpty() && !DeviceRelay.enabled) return null
         if (serverPort <= 0) return null
         if (_qrToken.value.isEmpty()) _qrToken.value = secureHex(16)
-        return "laststats://link?v=$PROTOCOL&h=$ip&p=$serverPort&k=${_qrToken.value}&n=${encode(deviceName)}"
+        val more = hosts.drop(1).take(3).joinToString(",")
+        return "laststats://link?v=$PROTOCOL&h=${hosts.firstOrNull() ?: "0.0.0.0"}&p=$serverPort&k=${_qrToken.value}&n=${encode(deviceName)}" +
+            (if (more.isNotEmpty()) "&a=$more" else "") + (if (DeviceRelay.enabled) "&r=1" else "")
     }
 
-    class QrTarget(val host: String, val port: Int, val token: String, val name: String)
+    /** [relay]: the device also watches the relay, for when no local network leads to it. */
+    class QrTarget(val hosts: List<String>, val port: Int, val token: String, val name: String, val relay: Boolean = false)
 
     fun parseQr(raw: String): QrTarget? {
         if (!raw.startsWith("laststats://link?")) return null
@@ -808,16 +903,18 @@ object DeviceLink {
         val k = q["k"].orEmpty()
         if ((q["v"]?.toIntOrNull() ?: 1) < PROTOCOL) return null
         if (h.isEmpty() || k.isEmpty()) return null
-        return QrTarget(h, p, k, decode(q["n"].orEmpty()))
+        val hosts = (listOf(h) + q["a"].orEmpty().split(',')).filter { it.isNotEmpty() }.distinct()
+        return QrTarget(hosts, p, k, decode(q["n"].orEmpty()), q["r"] == "1")
     }
 
-    /** The address of this device on the local network: the route a datagram would take (nothing is sent). */
-    suspend fun localIp(): String? {
-        // The address of the Wi-Fi / Ethernet card first: the "route to the internet" trick below fails on some
-        // phones (no route without mobile data, IPv6 only, VPN), which showed "no local network" on a working Wi-Fi
-        DeviceLinkPlatform.lanAddress()?.let { return it }
-        val sel = selector ?: return null
-        return try {
+    /**
+     * The addresses of this device on local networks. First the one a datagram would leave from (nothing is
+     * sent), which is the real network card, unless a VPN takes that route.
+     */
+    suspend fun localIps(): List<String> {
+        val cards = DeviceLinkPlatform.lanAddresses()
+        val sel = selector
+        val route = if (sel == null) null else try {
             aSocket(sel).udp().connect(InetSocketAddress("8.8.8.8", 53)).use { s ->
                 (s.localAddress as? InetSocketAddress)?.hostname?.takeIf { it != "0.0.0.0" && !it.startsWith("127.") }
             }
@@ -826,6 +923,8 @@ object DeviceLink {
         } catch (_: Throwable) {
             null
         }
+        // Some phones have no route (no mobile data, IPv6 only) while their Wi-Fi works: the cards still answer
+        return if (route != null && (cards.isEmpty() || route in cards)) (listOf(route) + cards).distinct() else cards
     }
 
     // ── Storage ──────────────────────────────────────────────────────────────
@@ -928,8 +1027,8 @@ expect object DeviceLinkPlatform {
     /** Bluetooth "meet" radio, or null when this platform has none. */
     val radio: NearbyRadio?
 
-    /** This device's IPv4 address on the local network (Wi-Fi or Ethernet), or null when it can't tell. */
-    fun lanAddress(): String?
+    /** This device's IPv4 addresses on local networks, the likeliest first. Empty when it can't tell. */
+    fun lanAddresses(): List<String>
 }
 
 /** Finds people around over Bluetooth Low Energy while meet mode is on. */

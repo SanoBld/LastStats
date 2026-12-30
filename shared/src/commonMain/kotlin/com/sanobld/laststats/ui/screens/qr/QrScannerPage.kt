@@ -110,20 +110,13 @@ private fun CameraScanner(nav: NavController, onProfile: (String) -> Unit) {
     // The camera sees the same code many times a second: one hit opens the profile, then waits a little.
     fun onCode(raw: String) {
         if (handled) return
-        // The QR code of another device of the person: pair with it
+        // The QR code of a new device of the person: connect, then choose what to send it
         val link = DeviceLink.parseQr(raw)
         if (link != null) {
             handled = true
             haptic(M3Haptic.Success)
-            com.sanobld.laststats.AppContainer.instance.appScope.launch {
-                DeviceLink.hold("scan")
-                val r = DeviceLink.pair(link.host, link.port, token = link.token)
-                DeviceLink.release("scan")
-                com.sanobld.laststats.ui.components.M3Overlay.toast(
-                    if (r == DeviceLink.Result.Ok) tx("dev_paired_with", mapOf("name" to link.name)) else tx("dev_unreachable"),
-                )
-            }
             nav.pop()
+            DeviceLink.connectQr(link)
             return
         }
         val user = QrLinkService.usernameFromScan(raw)

@@ -93,7 +93,7 @@ private fun percentDecode(s: String): String {
  * YouTube links end with "#yt=<start>,<len>" (seconds), and maybe "&fb=<fallback link>" (the safe 360p stream).
  */
 @Composable
-fun MotionArtworkVideo(url: String, modifier: Modifier = Modifier, onFailed: (() -> Unit)? = null, onRatio: ((Float) -> Unit)? = null) {
+fun MotionArtworkVideo(url: String, modifier: Modifier = Modifier, onFailed: (() -> Unit)? = null) {
     // A looping video is an animation: battery saver, light mode and reduced animations keep the still cover
     if (com.sanobld.laststats.ui.theme.LocalReducedMotion.current) return
     val failedCallback by rememberUpdatedState(onFailed)
@@ -200,7 +200,6 @@ fun MotionArtworkVideo(url: String, modifier: Modifier = Modifier, onFailed: (()
             val vw = player.videoWidth
             val vh = player.videoHeight
             if (vw > 0 && vh > 0) {
-                LaunchedEffect(vw, vh) { onRatio?.invoke(vw.toFloat() / vh) }
                 // Cover the box like a "centre crop": scale the video until both sides are filled
                 val boxW = with(density) { maxWidth.toPx() }
                 val boxH = with(density) { maxHeight.toPx() }
