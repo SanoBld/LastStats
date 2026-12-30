@@ -2,6 +2,15 @@ package com.sanobld.laststats.ui.screens.detail
 
 import com.sanobld.laststats.core.LocalClock
 import androidx.compose.foundation.Canvas
+import com.sanobld.laststats.ui.navigation.NavController
+import com.sanobld.laststats.data.remote.ConcertService
+import com.sanobld.laststats.AppContainer
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -341,26 +350,65 @@ fun TrendCard(model: DetailModel) {
     }
 }
 
-/** Concerts and festivals of the artist, from MusicBrainz. Hidden when there is none. */
+/**
+ * Concerts of the artist: upcoming ones from OpenAgenda (near the picked town first, with booking) and from
+ * MusicBrainz (worldwide). Also the way to the Concerts page.
+ */
 @Composable
-fun EventsCard(model: DetailModel) {
-    val ev = model.events ?: return
-    if (ev.isEmpty) return
+fun EventsCard(model: DetailModel, nav: NavController) {
+    val ev = model.events?.takeIf { !it.isEmpty }
+    val shows = model.shows.orEmpty()
     val s = MaterialTheme.colorScheme
-    // Upcoming shows first; with none, the latest past ones
-    val shown = (ev.upcoming.take(3) + ev.past).take(3)
+    val settings = AppContainer.instance.settings
+    var city by remember { mutableStateOf(ConcertService.city(settings)) }
+    var askCity by remember { mutableStateOf(false) }
+    var all by remember { mutableStateOf(false) }
+    // The town may have been changed on the Concerts page
+    LaunchedEffect(nav.stack.size) {
+        val town = ConcertService.city(settings)
+        if (town != city) {
+            city = town
+            model.loadShows()
+        }
+    }
+    // MusicBrainz knows other countries: its dates are added when OpenAgenda has none that day
+    val taken = shows.mapTo(HashSet()) { it.date }
+    val others = ev?.upcoming.orEmpty().filter { it.date !in taken }
+    val upcoming = shows.size + others.size
+    // With nothing coming, the latest past ones
+    val old = if (upcoming > 0) emptyList() else ev?.past.orEmpty().take(3)
     val sub = listOfNotNull(
-        ev.upcoming.size.takeIf { it > 0 }?.let { tx("dt_events_upcoming", mapOf("n" to "$it")) },
-        ev.past.size.takeIf { it > 0 }?.let { tx("dt_events_past", mapOf("n" to "$it")) },
+        upcoming.takeIf { it > 0 }?.let { tx("dt_events_upcoming", mapOf("n" to "$it")) },
+        ev?.past?.size?.takeIf { it > 0 }?.let { tx("dt_events_past", mapOf("n" to "$it")) },
     ).joinToString(" · ")
     PlainCard {
         CardTitle(Icons.Rounded.Event, tx("dt_events_t"), sub)
         Spacer(Modifier.height(8.dp))
-        for (e in shown) EventRow(e)
+        for (show in if (all) shows.take(30) else shows.take(3)) ShowRow(show, nav)
+        for (e in others.take(if (all) 30 else (3 - shows.size).coerceAtLeast(0))) EventRow(e)
+        for (e in old) EventRow(e)
+        if (upcoming == 0 && old.isEmpty()) {
+            Text(tx("dt_events_none"), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
+        }
         Spacer(Modifier.height(8.dp))
-        SmallPill(tx("dt_events_all"), Icons.Rounded.OpenInNew) { M3Overlay.openUrl(ev.allUrl) }
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (upcoming > 3) SmallPill(tx(if (all) "dt_events_less" else "dt_events_more"), Icons.Rounded.ExpandMore) { all = !all }
+            SmallPill(city?.name ?: tx("dt_city_t"), Icons.Rounded.Place) { askCity = true }
+            SmallPill(tx("dt_concerts_t"), Icons.Rounded.LibraryMusic) { openConcerts(model.service, nav) }
+            if (ev != null) SmallPill(tx("dt_events_all"), Icons.Rounded.OpenInNew) { M3Overlay.openUrl(ev.allUrl) }
+        }
         Spacer(Modifier.height(8.dp))
-        Text(tx("dt_events_src"), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant.copy(alpha = 0.8f))
+        Text(
+            listOfNotNull(tx("dt_concerts_src").takeIf { shows.isNotEmpty() }, tx("dt_events_src").takeIf { ev != null }).joinToString("\n"),
+            style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant.copy(alpha = 0.8f),
+        )
+    }
+    if (askCity) CityDialog(onDismiss = { askCity = false }) { c ->
+        ConcertService.setCity(settings, c)
+        city = c
+        askCity = false
+        model.loadShows()
     }
 }
 

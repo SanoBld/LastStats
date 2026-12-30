@@ -57,9 +57,9 @@ android {
         }
         release {
             signingConfig = apkSigning
-            // R8 shrinks code and resources (smaller APK, less RAM, faster start).
-            // Off until checked on a device or emulator: build with -Pr8=true to turn it on.
-            val r8 = providers.gradleProperty("r8").map { it.toBoolean() }.getOrElse(false)
+            // R8 shrinks and optimizes code and resources (smaller APK, less RAM, faster and
+            // smoother). Checked on an emulator. Build with -Pr8=false to turn it off.
+            val r8 = providers.gradleProperty("r8").map { it.toBoolean() }.getOrElse(true)
             isMinifyEnabled = r8
             isShrinkResources = r8
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -143,6 +143,8 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
+    // Installs the baseline profile (src/main/baseline-prof.txt) for APKs installed outside a store
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)

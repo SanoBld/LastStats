@@ -92,6 +92,10 @@ private fun MainHost() {
         com.sanobld.laststats.ui.screens.settings.OtherServicePromptHost(nav)
         // Same friend name on both services: "same person?"
         com.sanobld.laststats.ui.screens.profile.FriendLinkPromptHost()
+        // Back on another tab returns to the start tab; only from there does it leave the app.
+        // Declared before the pages, so their own back handling still comes first.
+        val home = settings.get(Prefs.startupTab).coerceIn(0, AppTab.HISTORY_INDEX)
+        PlatformBackHandler(enabled = !nav.canPop && nav.selectedTab != home) { nav.selectTab(home) }
         Box(Modifier.fillMaxSize()) {
             // Under an opaque page the tabs are neither drawn nor animated (saves GPU and battery).
             val covered = nav.coverIndex >= 0

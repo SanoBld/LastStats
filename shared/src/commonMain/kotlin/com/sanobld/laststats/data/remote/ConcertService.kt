@@ -1,0 +1,324 @@
+package com.sanobld.laststats.data.remote
+
+import com.sanobld.laststats.core.asArray
+import com.sanobld.laststats.core.asObject
+import com.sanobld.laststats.core.parseJson
+import com.sanobld.laststats.core.parseJsonAsync
+import com.sanobld.laststats.core.text
+import com.sanobld.laststats.data.local.SettingsStore
+import com.sanobld.laststats.data.local.StringPref
+import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlin.math.PI
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** The town the person picked: no GPS, no location permission. */
+data class ConcertCity(val name: String, val lat: Double, val lon: Double, val country: String, val countryName: String = "") {
+    val label: String get() = if (country.isEmpty()) name else "$name ($country)"
+}
+
+/** One upcoming concert. [km] is the distance to the picked town, null without a town or a venue position. */
+data class Show(
+    val id: String,
+    /** The artist looked up, empty in a search or a nearby list. */
+    val artist: String,
+    val name: String,
+    val date: LocalDate,
+    /** "20:00" at the venue, empty when unknown. */
+    val time: String,
+    val venue: String,
+    val address: String,
+    val city: String,
+    val summary: String,
+    val description: String,
+    val price: String,
+    val image: String,
+    /** Booking link given by the organiser, empty when there is none. */
+    val ticketUrl: String,
+    val pageUrl: String,
+    val lat: Double?,
+    val lon: Double?,
+    val soldOut: Boolean,
+    val cancelled: Boolean,
+    val postponed: Boolean,
+    val km: Int? = null,
+) {
+    val near: Boolean get() = km != null && km <= ConcertService.NEAR_KM
+}
+
+/** Near the town first, then the others; soonest first in both. */
+fun List<Show>.nearFirst(): List<Show> = sortedWith(compareBy<Show>({ !it.near }, { it.date }))
+
+/** A page of a search: [next] is where the following page starts, null at the end. */
+class ShowPage(val shows: List<Show>, val next: Int?)
+
+/**
+ * Concerts without any key or account: an artist's dates worldwide from YouTube ([YouTubeConcerts]), and the
+ * public events of OpenAgenda (open data by Opendatasoft, Licence Ouverte, mostly France) for details,
+ * searches and "around me". Town positions come from Open-Meteo geocoding.
+ */
+object ConcertService {
+    const val NEAR_KM = 150
+    private const val TIMEOUT_MS = 12_000L
+    private const val PAGE = 50
+    private const val HOST = "public.opendatasoft.com"
+    private const val PATH = "/api/explore/v2.1/catalog/datasets/evenements-publics-openagenda/records"
+    private const val FIELDS = "uid,title_fr,description_fr,longdescription_fr,conditions_fr,keywords_fr,image," +
+        "timings,status,registration,canonicalurl,location_name,location_address,location_city,location_coordinates"
+
+    /** Words that make an event a music one, asked to the server. */
+    private val MUSIC = listOf("concert", "festival", "tournée", "musique")
+        .joinToString(" or ", "(", ")") { "search(title_fr, \"$it\") or search(description_fr, \"$it\") or search(keywords_fr, \"$it\")" }
+
+    private val cityPref = StringPref("ls_concert_city") // name|lat|lon|country
+
+    fun city(settings: SettingsStore): ConcertCity? {
+        val p = settings.get(cityPref).split('|')
+        if (p.size != 4) return null
+        return ConcertCity(p[0], p[1].toDoubleOrNull() ?: return null, p[2].toDoubleOrNull() ?: return null, p[3])
+    }
+
+    fun setCity(settings: SettingsStore, c: ConcertCity) =
+        settings.put(cityPref, listOf(c.name.replace("|", " "), c.lat, c.lon, c.country).joinToString("|"))
+
+    private val artists = HashMap<String, List<Show>>()
+    private val known = HashMap<String, Show>()
+
+    /** A show already listed, for its own page. */
+    fun byId(id: String): Show? = known[id]
+
+    private fun quoted(s: String): String = s.replace("\\", " ").replace("\"", " ").trim()
+
+    private suspend fun fetch(where: String, today: LocalDate, offset: Int, limit: Int, artist: String): Pair<Int, List<Show>>? = try {
+        val url = ApiHttp.url(
+            HOST, PATH,
+            mapOf("where" to where, "order_by" to "firstdate_begin", "limit" to "$limit", "offset" to "$offset", "select" to FIELDS),
+        )
+        val res = ApiHttp.get(url, timeoutMs = TIMEOUT_MS)
+        if (res.status != 200) null else parseJsonAsync(res.text).asObject()?.let { read(it, today, artist) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Total count on the server and the shows of this answer. */
+    internal fun read(root: JsonObject, today: LocalDate, artist: String): Pair<Int, List<Show>> {
+        val total = root["total_count"].text().toIntOrNull() ?: 0
+        val shows = root["results"].asArray()?.mapNotNull { show(it.asObject() ?: return@mapNotNull null, today, artist) }.orEmpty()
+        shows.forEach { known[it.id] = it }
+        return total to shows
+    }
+
+    /** Some fields come as JSON written inside a string. */
+    private fun unwrap(e: JsonElement?): JsonElement? {
+        val t = e.text()
+        return if (t.startsWith("[") || t.startsWith("{")) parseJson(t) else e
+    }
+
+    private val tags = Regex("<[^>]*>")
+
+    private fun plain(html: String): String = html
+        .replace("</p>", "\n").replace("<br>", "\n").replace("<br />", "\n")
+        .replace(tags, "")
+        .replace("&nbsp;", " ").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+        .replace(Regex("\n\\s*\n+"), "\n\n").trim()
+
+    private fun show(o: JsonObject, today: LocalDate, artist: String): Show? {
+        // A tour sheet can hold several dates: the next one counts
+        val next = unwrap(o["timings"]).asArray()?.mapNotNull { it.asObject()?.get("begin").text().takeIf { b -> b.length >= 16 } }
+            ?.sorted()?.firstOrNull { (runCatching { LocalDate.parse(it.take(10)) }.getOrNull() ?: return@firstOrNull false) >= today }
+            ?: return null
+        val status = unwrap(o["status"]).asObject()?.get("id").text()
+        val links = unwrap(o["registration"]).asArray()?.mapNotNull { it.asObject() }.orEmpty()
+        val pos = unwrap(o["location_coordinates"]).asObject()
+        return Show(
+            id = o["uid"].text(),
+            artist = artist,
+            name = o["title_fr"].text(),
+            date = LocalDate.parse(next.take(10)),
+            time = next.substring(11, 16),
+            venue = o["location_name"].text(),
+            address = o["location_address"].text(),
+            city = o["location_city"].text(),
+            summary = o["description_fr"].text(),
+            description = plain(o["longdescription_fr"].text()),
+            price = o["conditions_fr"].text(),
+            image = o["image"].text(),
+            ticketUrl = links.firstOrNull { it["type"].text() == "link" }?.get("value").text().takeIf { it.startsWith("http") }.orEmpty(),
+            pageUrl = o["canonicalurl"].text(),
+            lat = pos?.get("lat").text().toDoubleOrNull(),
+            lon = pos?.get("lon").text().toDoubleOrNull(),
+            soldOut = status == "5",
+            postponed = status == "4",
+            cancelled = status == "6",
+        )
+    }
+
+    /** Adds the distance to the picked town. */
+    fun withDistance(settings: SettingsStore, list: List<Show>): List<Show> {
+        val town = city(settings)
+        return list.map { s ->
+            s.copy(km = if (town != null && s.lat != null && s.lon != null) distanceKm(town.lat, town.lon, s.lat, s.lon) else null)
+        }
+    }
+
+    /** The same concert is often listed by several agendas: one is kept, the one with a booking link. */
+    private fun unique(list: List<Show>, key: (Show) -> String): List<Show> =
+        list.groupBy(key).values.map { same -> same.firstOrNull { it.ticketUrl.isNotEmpty() } ?: same.first() }
+
+    /**
+     * Concerts matching [query] (artist, venue, festival; empty: all) within [km] of [town]
+     * (null town or 0: anywhere). Soonest first. Null on network trouble.
+     */
+    suspend fun search(query: String, town: ConcertCity?, km: Int, today: LocalDate, offset: Int): ShowPage? {
+        val q = quoted(query)
+        val where = buildList {
+            add(MUSIC)
+            if (q.isNotEmpty()) {
+                add("search(\"$q\")")
+                add("lastdate_begin >= date'$today'")
+            } else {
+                add("firstdate_begin >= date'$today'")
+            }
+            if (town != null && km > 0) add("within_distance(location_coordinates, geom'POINT(${town.lon} ${town.lat})', ${km}km)")
+        }.joinToString(" and ")
+        val (total, shows) = fetch(where, today, offset, PAGE, "") ?: return null
+        val list = unique(shows) { key(it.name) + it.date + key(it.city) }.sortedWith(compareBy({ it.date }, { it.time }))
+        return ShowPage(list, (offset + PAGE).takeIf { it < total && it < 9_900 })
+    }
+
+    /** Upcoming concerts of one artist worldwide, those near the town first. Null on network trouble. */
+    suspend fun artist(settings: SettingsStore, artist: String, today: LocalDate): List<Show>? {
+        val k = key(artist)
+        val q = quoted(artist)
+        if (k.isEmpty() || q.isEmpty()) return emptyList()
+        val all = artists[k] ?: run {
+            val open = fetch("search(title_fr, \"$q\") and lastdate_begin >= date'$today'", today, 0, 100, artist)
+                ?.second?.filter { isBy(it, artist) }
+            val world = try {
+                YouTubeConcerts.find(artist, today)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (open == null && world == null) return null
+            val merged = merge(unique(open.orEmpty()) { it.date.toString() }, world.orEmpty())
+            merged.forEach { known[it.id] = it }
+            // YouTube sometimes leaves the list out: only a full answer is kept, else the next visit asks again
+            if (open != null && !world.isNullOrEmpty()) artists[k] = merged
+            merged
+        }
+        return locate(settings, all.filter { it.date >= today }).nearFirst()
+    }
+
+    /** Same day, one concert: the OpenAgenda sheet says more, the YouTube one may have the booking link. */
+    private fun merge(open: List<Show>, world: List<Show>): List<Show> {
+        val byDay = open.associateBy { it.date }
+        val extra = world.associateBy { it.date }
+        return open.map { s -> if (s.ticketUrl.isEmpty()) s.copy(ticketUrl = extra[s.date]?.ticketUrl.orEmpty()) else s } +
+            world.filter { it.date !in byDay }
+    }
+
+    private val towns = HashMap<String, Pair<Double, Double>?>()
+
+    /** Position of "Lyon" or "Lisboa, Portugal", null when unknown. */
+    private suspend fun position(town: String): Pair<Double, Double>? {
+        if (town in towns) return towns[town]
+        val name = town.substringBefore(',').trim()
+        var country = town.substringAfterLast(',', "").trim()
+        // "Orchard Park, NY": a two letter state means the United States
+        if (country.length == 2) country = "United States"
+        val found = searchCity(name, "en", 20) ?: return null
+        // A town of another country is worse than no distance
+        val hit = if (country.isEmpty()) found.firstOrNull() else found.firstOrNull { it.countryName.equals(country, ignoreCase = true) }
+        return hit?.let { it.lat to it.lon }.also { towns[town] = it }
+    }
+
+    /** Distances to the picked town, looking up the venue town when the source gave no position. */
+    suspend fun locate(settings: SettingsStore, list: List<Show>): List<Show> {
+        if (city(settings) == null) return list.map { it.copy(km = null) }
+        val placed = list.map { s ->
+            if (s.lat != null || s.city.isEmpty()) s else position(s.city)?.let { s.copy(lat = it.first, lon = it.second) } ?: s
+        }
+        return withDistance(settings, placed).onEach { known[it.id] = it }
+    }
+
+    /** Lower case, no accents, words separated by one space. */
+    private fun words(s: String): String = buildString {
+        for (c in s.lowercase()) {
+            val plain = when (c) {
+                'à', 'â', 'ä', 'á' -> 'a'
+                'é', 'è', 'ê', 'ë' -> 'e'
+                'î', 'ï', 'í' -> 'i'
+                'ô', 'ö', 'ó' -> 'o'
+                'ù', 'û', 'ü', 'ú' -> 'u'
+                'ç' -> 'c'
+                else -> c
+            }
+            if (plain.isLetterOrDigit()) append(plain) else if (isNotEmpty() && last() != ' ') append(' ')
+        }
+    }.trim()
+
+    private fun key(s: String): String = words(s).replace(" ", "")
+
+    private val separators = Regex("\\s[-–—]\\s|\\s?[:|/+•,(]\\s?|\\)")
+    private val filler = setOf("en", "concert", "tour", "tournee", "live", "le", "la", "arena", "stadium", "nouveau", "nouvel", "album")
+    private val tribute = listOf("tribute", "hommage", "immersif", "cover", "reprises", "chante ", "musee", "exposition")
+    private val musical = listOf("concert", "musique", "tournee", "tour", "festival", "live", "rap", "pop", "rock", "chanson", "scene")
+
+    /**
+     * True when the event is a concert of [artist]. A title search also finds museums ("Muse") and
+     * tribute bands, so the name has to stand on its own in one part of the title.
+     */
+    fun isBy(show: Show, artist: String): Boolean {
+        val want = words(artist)
+        if (want.isEmpty()) return false
+        val title = words(show.name)
+        if (tribute.any { it in "$title " && it.trim() !in want }) return false
+        val named = show.name.split(separators).any { part ->
+            val w = words(part)
+            w == want || w.split(' ').filter { it !in filler && !(it.length == 4 && it.toIntOrNull() != null) }.joinToString(" ") == want
+        } || (' ' in want && " $title ".contains(" $want "))
+        if (!named) return false
+        val text = words(show.name + " " + show.summary + " " + show.description.take(600))
+        return musical.any { " $text ".contains(" $it ") } || show.ticketUrl.isNotEmpty()
+    }
+
+    /** Towns matching [query], null on network trouble. */
+    suspend fun searchCity(query: String, lang: String, count: Int = 5): List<ConcertCity>? = try {
+        val url = ApiHttp.url("geocoding-api.open-meteo.com", "/v1/search", mapOf("name" to query.trim(), "count" to "$count", "language" to lang))
+        val res = ApiHttp.get(url, timeoutMs = TIMEOUT_MS)
+        if (res.status != 200) null else parseJsonAsync(res.text).asObject()?.let { root ->
+            root["results"].asArray()?.mapNotNull { item ->
+                val o = item.asObject() ?: return@mapNotNull null
+                ConcertCity(
+                    name = o["name"].text(),
+                    lat = o["latitude"].text().toDoubleOrNull() ?: return@mapNotNull null,
+                    lon = o["longitude"].text().toDoubleOrNull() ?: return@mapNotNull null,
+                    country = o["country_code"].text(),
+                    countryName = o["country"].text(),
+                )
+            }.orEmpty()
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Great circle distance (haversine). */
+    fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Int {
+        fun rad(d: Double) = d * PI / 180.0
+        val a = sin(rad(lat2 - lat1) / 2).pow(2) + cos(rad(lat1)) * cos(rad(lat2)) * sin(rad(lon2 - lon1) / 2).pow(2)
+        return (2 * 6371.0 * asin(sqrt(a.coerceIn(0.0, 1.0)))).roundToInt()
+    }
+}

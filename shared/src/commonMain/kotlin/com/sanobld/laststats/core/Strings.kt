@@ -11,7 +11,9 @@ private fun arr(key: String): List<String> = StringTable.array(key)
 
 private val lfmKeep = Regex(
     "^(svc_|lfm_|faq_lfm_|faq_lb_|conn_|sw_|key_|img_src_lastfm|ui_to_last_fm|ui_view_on_last_fm|" +
-        "ui_source_last_fm|ui_original_text|wl_|about_legal_marks|acct_switch|merge_|yr_world_|yr_song_|yr_gem_)"
+        "ui_source_last_fm|ui_original_text|wl_|about_legal_marks|acct_switch|merge_|yr_world_|yr_song_|yr_gem_|" +
+        // Texts that name both services on purpose
+        "dev_w_account|su_hero_s|su_feat_merge|onb_both_s|spi_|onb_sp_s|imp_intro|cs_cat_account_s)"
 )
 
 private val nonKeyChars = Regex("[^a-z0-9_]")

@@ -41,6 +41,20 @@ object ApiRegistry {
             hosts = listOf("coverartarchive.org"), needsUserAgent = true,
         ),
         ApiDef(
+            id = "ytconcerts", name = "YouTube (concerts)", category = ApiCategory.Metadata,
+            hosts = listOf("www.youtube.com"), ceiling = ApiRule(8, 1_000), maxWaitMs = 15_000, unofficial = true,
+        ),
+        ApiDef(
+            id = "openagenda", name = "OpenAgenda (concerts)", category = ApiCategory.Metadata,
+            hosts = listOf("public.opendatasoft.com"), needsUserAgent = true,
+            ceiling = ApiRule(5, 1_000), maxWaitMs = 10_000, cooldownMs = 60_000,
+        ),
+        ApiDef(
+            id = "openmeteo", name = "Open-Meteo (towns)", category = ApiCategory.Other,
+            hosts = listOf("geocoding-api.open-meteo.com"),
+            ceiling = ApiRule(5, 1_000), maxWaitMs = 3_000,
+        ),
+        ApiDef(
             id = "itunes", name = "iTunes Search", category = ApiCategory.Artwork,
             hosts = listOf("itunes.apple.com"),
             official = ApiRule(20, 60_000), ceiling = ApiRule(18, 60_000),

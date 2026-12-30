@@ -384,7 +384,7 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
             }
             // Listening trend and events, then the Last.fm discussion and the sources at the very end
             if (model.trend != null) com.sanobld.laststats.ui.theme.M3FadeIn { TrendCard(model) }
-            if (type == "artists" && model.events?.isEmpty == false) com.sanobld.laststats.ui.theme.M3FadeIn { EventsCard(model) }
+            if (type == "artists" && model.concertsReady) com.sanobld.laststats.ui.theme.M3FadeIn { EventsCard(model, nav) }
             com.sanobld.laststats.ui.theme.M3FadeIn { ShoutboxCard(model) }
             SourcesFooter(model)
             }

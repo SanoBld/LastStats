@@ -2,6 +2,7 @@ package com.sanobld.laststats.ui.screens.settings
 
 // settings-search: backup
 
+import androidx.compose.ui.focus.focusRequester
 import com.sanobld.laststats.core.M3Haptic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -541,9 +542,12 @@ internal fun AddDeviceDialog(onDismiss: () -> Unit, onScan: () -> Unit, onPick: 
 /** Field for the code of "add a device". */
 @Composable
 private fun CodeField(value: String, onChange: (String) -> Unit, enabled: Boolean = true) {
+    // Ready to type as soon as the dialog opens
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     OutlinedTextField(
         value, { onChange(DeviceLink.cleanCode(it)) },
-        Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
+        Modifier.fillMaxWidth().focusRequester(focus), enabled = enabled, singleLine = true,
         placeholder = { Text("ABCD 2345", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
         textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center, letterSpacing = 4.sp, fontWeight = FontWeight.Bold),

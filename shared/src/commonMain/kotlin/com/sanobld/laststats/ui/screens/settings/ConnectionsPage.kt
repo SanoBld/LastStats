@@ -1,5 +1,14 @@
 package com.sanobld.laststats.ui.screens.settings
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.SpatialAudioOff
+import androidx.compose.material.icons.rounded.MusicVideo
+import com.sanobld.laststats.ui.components.M3Chip
+import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.data.local.collectAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -75,7 +84,7 @@ fun ConnectionsPage(nav: NavController, username: String) {
         }
     }
 
-    SettingsPageFrame(nav, tx("conn_btn_t")) {
+    SettingsPageFrame(nav, tx("conn_title")) {
         if (DataSource.lb) {
             ServiceCard(
                 logo = { BrandIcon("assets/icons/listenbrainz.svg", Icons.Rounded.Favorite, size = 24.dp, color = scheme.onPrimaryContainer) },
@@ -294,6 +303,8 @@ fun ConnectionsPage(nav: NavController, username: String) {
                 )
             }
         }
+
+        MusicPlatformSection()
     }
 }
 
@@ -363,4 +374,66 @@ private fun ServiceCard(
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { actions() }
     }
+}
+
+/** Which music platforms get a link on artist, album and track pages. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MusicPlatformSection() {
+    val scheme = MaterialTheme.colorScheme
+    val settings = AppContainer.instance.settings
+    val platformRaw by settings.collectAsState(Prefs.musicPlatform)
+    val platforms = platformRaw.split(',').filter { it.isNotEmpty() }.toSet()
+
+    fun toggle(key: String) {
+        val next = platforms.toMutableSet()
+        if (key == "all") {
+            if ("all" in next) next.clear() else { next.clear(); next.add("all") }
+        } else {
+            next.remove("all")
+            if (!next.remove(key)) next.add(key)
+        }
+        settings.put(Prefs.musicPlatform, next.joinToString(","))
+    }
+
+        SettingsSection(L.settingsMusicPlatform) {
+            row {
+                // Text and chips in one full-width block (the chips used to sit in a narrower box)
+                Column(Modifier.fillMaxWidth()) {
+                Text(
+                    L.settingsMusicPlatformSub,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 10.dp),
+                )
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val items = listOf(
+                        "all" to Icons.Rounded.DoneAll,
+                        "lastfm" to Icons.Rounded.BarChart,
+                        "listenbrainz" to Icons.Rounded.Album,
+                        "spotify" to Icons.Rounded.SpatialAudioOff,
+                        "ytmusic" to Icons.Rounded.MusicVideo,
+                    )
+                    for ((key, icon) in items) {
+                        M3Chip(
+                            label = when (key) {
+                                "all" -> L.settingsShowAllPlatformLinks
+                                "lastfm" -> L.platformLastfm
+                                "listenbrainz" -> "ListenBrainz"
+                                "spotify" -> L.platformSpotify
+                                else -> L.platformYtMusic
+                            },
+                            selected = key in platforms,
+                            onSelected = { toggle(key) },
+                            icon = icon,
+                        )
+                    }
+                }
+                }
+            }
+        }
 }

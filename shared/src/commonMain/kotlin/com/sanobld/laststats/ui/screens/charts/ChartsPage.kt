@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.charts
 
+import com.sanobld.laststats.ui.navigation.ScrollTopOnReselect
 import com.sanobld.laststats.core.launchSafely
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -326,7 +327,9 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
                     },
                     label = "chartTab",
                 ) { shownTab ->
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 48.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
+                val chartScroll = rememberScrollState()
+                ScrollTopOnReselect(chartScroll)
+                Column(Modifier.fillMaxSize().verticalScroll(chartScroll).padding(start = 16.dp, end = 16.dp, bottom = 48.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
                     HistoryBanner(state) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
                     val all = chartSections(state, wide, today, insights, genres, genresLoading, tagStream, streamLoading, roots, rootsLoading, periodTags, periodTagsLoading) { scope.launchSafely { ScrobblesRepository.loadAll(service) } }
                     val sections = ChartFilters.apply(all, { it.index }, shownTab, hidden, pinned)

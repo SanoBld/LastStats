@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.search
 
+import com.sanobld.laststats.ui.navigation.ScrollTopOnReselect
 import com.sanobld.laststats.ui.theme.leaveOnOutsideTouch
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.animateContentSize
@@ -102,6 +103,8 @@ import com.sanobld.laststats.ui.navigation.DetailLauncher
 import com.sanobld.laststats.ui.navigation.FoldersLauncher
 import com.sanobld.laststats.ui.navigation.ProfileLauncher
 import com.sanobld.laststats.ui.theme.m3Clickable
+import com.sanobld.laststats.ui.screens.detail.openConcerts
+import androidx.compose.material.icons.rounded.ConfirmationNumber
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private fun typeOf(cat: Int): String = when (cat) {
@@ -123,6 +126,7 @@ fun SearchPage() {
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val haptic = rememberHaptics()
+    val nav = com.sanobld.laststats.ui.navigation.currentNav()
     val q = state.query.trim()
     val showResults = q.isNotEmpty() && state.submitted
 
@@ -139,7 +143,10 @@ fun SearchPage() {
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Spacer(Modifier.height(12.dp))
-        SearchBar(state, vm, focus, focusManager)
+        SearchBar(state, vm, focus, focusManager) {
+            focusManager.clearFocus()
+            openConcerts(LastFmService(apiKey, username, secret, sessionKey), nav)
+        }
         if (showResults) {
             Spacer(Modifier.height(12.dp))
             Rail(state.tab) { haptic(M3Haptic.Selection); vm.switchTab(it) }
@@ -153,7 +160,7 @@ fun SearchPage() {
 }
 
 @Composable
-private fun SearchBar(state: SearchState, vm: SearchViewModel, focus: FocusRequester, focusManager: androidx.compose.ui.focus.FocusManager) {
+private fun SearchBar(state: SearchState, vm: SearchViewModel, focus: FocusRequester, focusManager: androidx.compose.ui.focus.FocusManager, onConcerts: () -> Unit) {
     val s = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp).clip(RoundedCornerShape(28.dp))
@@ -185,6 +192,7 @@ private fun SearchBar(state: SearchState, vm: SearchViewModel, focus: FocusReque
             M3LoadingIndicator(size = 28.dp, modifier = Modifier.padding(horizontal = 8.dp))
         }
         if (state.query.isEmpty()) {
+            IconButton(onClick = onConcerts) { Icon(Icons.Rounded.ConfirmationNumber, tx("dt_concerts_t"), tint = s.primary) }
             IconButton(onClick = { FoldersLauncher.open() }) { Icon(Icons.Rounded.Folder, L.searchFolders, tint = s.primary) }
         } else {
             IconButton(onClick = { vm.clear(); focus.requestFocus() }) { Icon(Icons.Rounded.Close, null, tint = s.primary) }
@@ -289,7 +297,7 @@ private fun Results(state: SearchState, vm: SearchViewModel, onOpen: (SearchHit)
             else -> if (state.tab == SearchTab.ALL) {
                 val order = remember(state.all, q) { SearchEngine.sectionOrder(state.all, q) }
                 if (order.isEmpty()) NoResults()
-                else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
+                else LazyColumn(Modifier.fillMaxSize(), rememberLazyListState().also { ScrollTopOnReselect(it) }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
                     item(key = "best") { BestCard(state, order.first(), vm, onOpen) }
                     if (state.local.isNotEmpty()) {
                         item(key = "lib_title") { SectionTitle(tx("sr_in_library")) }
@@ -318,6 +326,7 @@ private fun Results(state: SearchState, vm: SearchViewModel, onOpen: (SearchHit)
             } else if (state.results.isEmpty()) NoResults()
             else {
                 val ls = rememberLazyListState()
+                ScrollTopOnReselect(ls)
                 LaunchedEffect(ls, vm) {
                     snapshotFlow { ls.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 >= ls.layoutInfo.totalItemsCount - 4 }
                         .distinctUntilChanged().collect { if (it) vm.loadMore() }
@@ -440,7 +449,7 @@ private fun Home(state: SearchState, vm: SearchViewModel, q: String, onOpen: (Se
             EmptyState(state.tab)
             return
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
+        LazyColumn(Modifier.fillMaxSize(), rememberLazyListState().also { ScrollTopOnReselect(it) }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
             if (state.recentItems.isNotEmpty()) {
                 item { SectionTitle(tx("sr_from_recent"), onClear = { vm.clearRecentItems() }) }
                 item {
@@ -465,7 +474,7 @@ private fun Home(state: SearchState, vm: SearchViewModel, q: String, onOpen: (Se
     val sugg = remember(q, state.recents, names) { SearchEngine.suggestions(q, state.recents, names) }
     val order = remember(state.all, q) { SearchEngine.sectionOrder(state.all, q) }
     val best: SearchHit? = if (state.searching) null else if (state.tab == SearchTab.ALL) order.firstOrNull()?.let { state.all[it]?.firstOrNull() } else state.results.firstOrNull()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
+    LazyColumn(Modifier.fillMaxSize(), rememberLazyListState().also { ScrollTopOnReselect(it) }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp + com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current)) {
         if (state.local.isNotEmpty()) {
             item(key = "lib_title") { SectionTitle(tx("sr_in_library")) }
             items(state.local.distinctBy { it.key }, key = { "lib_${it.key}" }) { h ->

@@ -331,7 +331,9 @@ object DeviceLink {
                     // With cloud sync, the theme already travels that way: two paths would fight
                     if (sig != lastThemeSig && !com.sanobld.laststats.system.sync.CloudSync.connected()) {
                         lastThemeSig = sig
-                        pushThemeToAll()
+                        // A new device that has not signed in yet has no look of its own to share:
+                        // its default theme would replace the one of the device that sets it up
+                        if (settings.get(Prefs.username).isNotEmpty()) pushThemeToAll()
                     }
                 }
             }
@@ -482,7 +484,7 @@ object DeviceLink {
             if (known != null) {
                 val moved = known.host != host || known.port != b.port
                 updatePaired(known.copy(host = host, port = b.port, name = b.name.take(40), lastSeen = now))
-                if (moved && settings.get(autoThemePref) && !com.sanobld.laststats.system.sync.CloudSync.connected()) scope.launch { push(known.copy(host = host, port = b.port), LinkKind.Theme, quiet = true) }
+                if (moved && settings.get(autoThemePref) && settings.get(Prefs.username).isNotEmpty() && !com.sanobld.laststats.system.sync.CloudSync.connected()) scope.launch { push(known.copy(host = host, port = b.port), LinkKind.Theme, quiet = true) }
             }
         }
     }

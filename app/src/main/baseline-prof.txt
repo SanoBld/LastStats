@@ -1,0 +1,6 @@
+# Baseline profile: the app's own code is compiled ahead of time when the app is installed
+# (or in the next night on a sideloaded APK), instead of while the person scrolls.
+# This removes the small freezes seen the first times a screen is opened.
+# Compose and the other libraries already bring their own profiles.
+HSPLcom/sanobld/laststats/**->**(**)**
+Lcom/sanobld/laststats/**;

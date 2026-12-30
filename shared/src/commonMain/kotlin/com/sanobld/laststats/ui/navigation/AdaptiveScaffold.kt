@@ -126,8 +126,9 @@ fun AdaptiveScaffold(
     val focusManager = LocalFocusManager.current
 
     val select: (Int) -> Unit = { index ->
-        if (index != selectedIndex) haptic(M3Haptic.Selection)
+        haptic(M3Haptic.Selection)
         focusManager.clearFocus()
+        if (index == selectedIndex) TabReselect.events.tryEmit(index)
         onSelect(index)
     }
 
@@ -197,7 +198,9 @@ private fun NarrowLayout(
                     index = selectedIndex,
                     count = AppTab.NARROW_COUNT,
                     modifier = Modifier.fillMaxSize(),
-                ) { page -> pageContent(page) }
+                ) { page ->
+                    androidx.compose.runtime.CompositionLocalProvider(LocalTabIndex provides page) { pageContent(page) }
+                }
             }
             }
         }
@@ -442,7 +445,9 @@ private fun WideLayout(
                             index = selectedIndex,
                             count = AppTab.entries.size,
                             modifier = Modifier.fillMaxSize(),
-                        ) { page -> pageContent(page) }
+                        ) { page ->
+                            androidx.compose.runtime.CompositionLocalProvider(LocalTabIndex provides page) { pageContent(page) }
+                        }
                     }
                 }
             }

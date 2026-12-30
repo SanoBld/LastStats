@@ -366,31 +366,34 @@ internal fun AppearanceInterfaceSections() {
     }
 
     SettingsSection(L.apInteractionsSection) {
-        row {
-            SettingSwitchRow(
-                Icons.Rounded.Vibration, L.onboardHapticTitle, haptic,
-                { v ->
-                    settings.put(Prefs.hapticFeedback, v)
-                    // Confirm that it works. The platform buzz ignores the setting, which is not saved yet.
-                    if (v) buzz(M3Haptic.Medium)
-                },
-                subtitle = L.apHapticFeedbackSub,
-            )
-        }
-        // Vibrations that follow the music: each one can be turned off on its own
-        row {
-            SettingSwitchRow(
-                Icons.Rounded.GraphicEq, tx("set_pv_haptic_t"), previewHaptic && haptic,
-                if (haptic) ({ v -> settings.put(Prefs.previewHaptics, v) }) else null,
-                subtitle = tx("set_pv_haptic_s"),
-            )
-        }
-        row {
-            SettingSwitchRow(
-                Icons.Rounded.AutoAwesome, tx("set_yr_haptic_t"), yearHaptic && haptic,
-                if (haptic) ({ v -> settings.put(Prefs.yearHaptics, v) }) else null,
-                subtitle = tx("set_yr_haptic_s"),
-            )
+        // A computer has nothing that vibrates
+        if (com.sanobld.laststats.core.PlatformCaps.name != "desktop") {
+            row {
+                SettingSwitchRow(
+                    Icons.Rounded.Vibration, L.onboardHapticTitle, haptic,
+                    { v ->
+                        settings.put(Prefs.hapticFeedback, v)
+                        // Confirm that it works. The platform buzz ignores the setting, which is not saved yet.
+                        if (v) buzz(M3Haptic.Medium)
+                    },
+                    subtitle = L.apHapticFeedbackSub,
+                )
+            }
+            // Vibrations that follow the music: each one can be turned off on its own
+            row {
+                SettingSwitchRow(
+                    Icons.Rounded.GraphicEq, tx("set_pv_haptic_t"), previewHaptic && haptic,
+                    if (haptic) ({ v -> settings.put(Prefs.previewHaptics, v) }) else null,
+                    subtitle = tx("set_pv_haptic_s"),
+                )
+            }
+            row {
+                SettingSwitchRow(
+                    Icons.Rounded.AutoAwesome, tx("set_yr_haptic_t"), yearHaptic && haptic,
+                    if (haptic) ({ v -> settings.put(Prefs.yearHaptics, v) }) else null,
+                    subtitle = tx("set_yr_haptic_s"),
+                )
+            }
         }
         row {
             SettingSwitchRow(

@@ -116,6 +116,9 @@ class DetailModel(
     /** Concerts and festivals of the artist (artist pages only). */
     var events by mutableStateOf<com.sanobld.laststats.data.remote.ArtistEvents?>(null)
     /** Where and when the artist started, from MusicBrainz (artist pages only). */
+    /** Upcoming concerts from OpenAgenda, those near the picked town first (null: not loaded). */
+    var shows by mutableStateOf<List<com.sanobld.laststats.data.remote.Show>?>(null)
+    var concertsReady by mutableStateOf(false)
     var origin by mutableStateOf<com.sanobld.laststats.data.remote.ArtistOrigin?>(null)
     /** Release date, label and genres from Deezer (album and track pages only). */
     var release by mutableStateOf<com.sanobld.laststats.data.remote.ReleaseInfo?>(null)
@@ -196,7 +199,9 @@ class DetailModel(
                     .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()).date
                 events = com.sanobld.laststats.data.remote.ArtistEventsService.find(name, today = today)
                 origin = com.sanobld.laststats.data.remote.ArtistEventsService.originOf(name)
+                concertsReady = true
             }
+            loadShows()
             scope.launch { loadAbout() }
             scope.launch { topTracks = service.getArtistTopTracks(name, 10) }
             scope.launch { topAlbums = service.getArtistTopAlbums(name, 12) }
@@ -385,6 +390,15 @@ class DetailModel(
             } catch (_: Exception) {
                 // The section stays with what is on the device
             }
+        }
+    }
+
+    /** Also called again when the town changes. */
+    fun loadShows() {
+        scope.launch {
+            shows = com.sanobld.laststats.data.remote.ConcertService.artist(
+                com.sanobld.laststats.AppContainer.instance.settings, name, concertsToday(),
+            )
         }
     }
 

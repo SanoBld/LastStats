@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.history
 
+import com.sanobld.laststats.ui.navigation.ScrollTopOnReselect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -377,6 +378,7 @@ private fun ChronView(tracks: List<DayTrack>, firsts: Set<String>) {
     val s = MaterialTheme.colorScheme
     val groups = remember(tracks) { HistoryEngine.byHour(tracks) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    ScrollTopOnReselect(listState)
     com.sanobld.laststats.ui.components.ScrollbarBox(
         listState, Modifier.fillMaxSize(), androidx.compose.foundation.layout.PaddingValues(bottom = com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current),
     ) {
@@ -404,6 +406,7 @@ private fun ChronView(tracks: List<DayTrack>, firsts: Set<String>) {
 private fun ListView(tracks: List<DayTrack>, firsts: Set<String>) {
     val firstTimes = rememberFirstTimes(tracks, firsts)
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    ScrollTopOnReselect(listState)
     com.sanobld.laststats.ui.components.ScrollbarBox(
         listState, Modifier.fillMaxSize(), androidx.compose.foundation.layout.PaddingValues(bottom = com.sanobld.laststats.ui.navigation.LocalBottomBarSpace.current),
     ) {

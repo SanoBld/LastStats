@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.rankings
 
+import com.sanobld.laststats.ui.navigation.ScrollTopOnReselect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -194,6 +195,7 @@ private fun RankBody(type: String, list: RankList, key: String) {
 private fun RankListView(type: String, list: RankList, state: RankListState, key: String) {
     val items = state.items
     val listState = rememberLazyListState()
+    ScrollTopOnReselect(listState)
     val hasPodium = items.size >= 3
     val offset = if (hasPodium) 3 else 0
     LaunchedEffect(listState, list) {

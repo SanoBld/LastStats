@@ -381,7 +381,8 @@ fun DashboardSettingsPage(nav: NavController, part: String = "main") {
                 )
             }
             row {
-                val enabled = sessionKey.isNotEmpty()
+                // ListenBrainz favourites need no secret key
+                val enabled = com.sanobld.laststats.core.DataSource.lb || sessionKey.isNotEmpty()
                 SettingSwitchRow(
                     Icons.Rounded.Favorite, L.settingsFavoritesSection, enabled && showFavorites,
                     if (enabled) ({ v ->

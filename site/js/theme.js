@@ -21,7 +21,7 @@
     root.setAttribute('data-theme-mode', mode);
     if (btn) {
       const lang = (window.i18n && window.i18n.lang) || 'fr';
-      const label = LABELS[lang][mode];
+      const label = (LABELS[lang] || LABELS.en)[mode];
       btn.setAttribute('aria-label', label);
       btn.setAttribute('title', label);
     }
@@ -52,4 +52,7 @@
   }
 
   apply(getMode());
+
+  // for the appearance sheet (js/appearance.js)
+  window.LSTheme = { get: getMode, set: (m) => window.softSwap(() => setMode(m)) };
 })();

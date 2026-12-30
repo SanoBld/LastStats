@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.settings
 
+import com.sanobld.laststats.ui.navigation.ScrollTopOnReselect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -194,24 +195,24 @@ private fun quickLinks(): List<QuickLink> = listOf(
     QuickLink(SettingsKeywords.linkTheme, Icons.Rounded.DarkMode, "qs_l2_t", "appearance"),
     QuickLink(SettingsKeywords.linkFont, Icons.Rounded.FontDownload, "qs_l8_t", "appearance"),
     QuickLink(SettingsKeywords.linkLanguage, Icons.Rounded.Language, "qs_l3_t", "language"),
-    QuickLink(SettingsKeywords.linkPlatform, Icons.Rounded.GraphicEq, "qs_l4_t", "startup"),
+    QuickLink(SettingsKeywords.linkPlatform, Icons.Rounded.GraphicEq, "qs_l4_t", "connections"),
     QuickLink(SettingsKeywords.linkAccount, Icons.Rounded.Person, "qs_l5_t", "account"),
     QuickLink(SettingsKeywords.linkSync, Icons.Rounded.Sync, "qs_l6_t", "sync"),
     QuickLink(SettingsKeywords.linkCache, Icons.Rounded.Storage, "qs_l7_t", "cache"),
 )
 
 private fun buildCards(localeCode: String): List<CardData> = buildList {
-    add(CardData("connections", Icons.Rounded.Link, { it.secondaryContainer }, { it.onSecondaryContainer }, { tx("conn_btn_t") }, { if (DataSource.lb) tx("conn_btn_s").replace("Last.fm", "ListenBrainz") else tx("conn_btn_s") }, SettingsKeywords.account, group = SettingsGroup.Account))
+    add(CardData("connections", Icons.Rounded.Link, { it.secondaryContainer }, { it.onSecondaryContainer }, { tx("conn_title") }, { if (DataSource.lb) tx("conn_btn_s").replace("Last.fm", "ListenBrainz") else tx("conn_btn_s") }, SettingsKeywords.account, group = SettingsGroup.Account))
     add(CardData("appearance", Icons.Rounded.Palette, { it.primaryContainer }, { it.onPrimaryContainer }, { L.settingsAppearance }, { L.settingsCardAppearanceSub }, SettingsKeywords.appearance))
     add(CardData("dashboard", Icons.Rounded.Dashboard, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsDashboardSection }, { L.settingsCardDashboardSub }, SettingsKeywords.dashboard))
     add(CardData("startup", Icons.Rounded.RocketLaunch, { it.tertiaryContainer }, { it.onTertiaryContainer }, { L.settingsStartupPage }, { L.settingsCardStartupSub }, SettingsKeywords.startup))
     add(CardData("language", Icons.Rounded.Translate, { lerp(it.primaryContainer, it.secondaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.settingsLanguage }, { supportedLocaleFor(localeCode).nativeName }, SettingsKeywords.language))
     add(CardData("notifications", Icons.Rounded.Notifications, { lerp(it.primaryContainer, it.tertiaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.settingsNotifications }, { L.settingsCardNotificationsSub }, SettingsKeywords.notifications, group = SettingsGroup.Alerts))
-    add(CardData("sync", Icons.Rounded.Sync, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsSync }, { L.settingsCardSyncSub }, SettingsKeywords.sync, group = SettingsGroup.Alerts))
+    add(CardData("sync", Icons.Rounded.Sync, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.syncPageTitle }, { L.settingsCardSyncSub }, SettingsKeywords.sync, group = SettingsGroup.Alerts))
     if (isMobileApp) {
         add(CardData("battery", Icons.Rounded.BatterySaver, { it.tertiaryContainer }, { it.onTertiaryContainer }, { tx("ui_battery_saver") }, { tx("ui_save_battery_fewer_eff") }, SettingsKeywords.battery, group = SettingsGroup.Alerts))
     }
-    add(CardData("cache", Icons.Rounded.Storage, { lerp(it.primaryContainer, it.tertiaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.settingsCache }, { L.settingsCardCacheSub }, SettingsKeywords.cache, group = SettingsGroup.Data))
+    add(CardData("cache", Icons.Rounded.Storage, { lerp(it.primaryContainer, it.tertiaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.cacheTitle }, { L.settingsCardCacheSub }, SettingsKeywords.cache, group = SettingsGroup.Data))
     add(CardData("backup", Icons.Rounded.Backup, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsBackup }, { L.settingsCardBackupSub }, SettingsKeywords.backup + listOf("sync", "cloud", "drive", "webdav", "nextcloud", "device", "appareil", "qr"), group = SettingsGroup.Account))
     add(CardData("api", Icons.Rounded.Hub, { lerp(it.secondaryContainer, it.primaryContainer, 0.5f) }, { it.onSecondaryContainer }, { L.apiTitle }, { L.apiCardSub }, SettingsKeywords.api, group = SettingsGroup.Data))
     add(CardData("updates", Icons.Rounded.SystemUpdate, { it.tertiaryContainer }, { it.onTertiaryContainer }, { L.settingsUpdates }, { L.settingsCardUpdatesSub }, SettingsKeywords.updates, updateBadge = true, group = SettingsGroup.About))
@@ -309,7 +310,10 @@ fun SettingsPage(onBack: (() -> Unit)? = null) {
                 padding = PaddingValues(0.dp),
             )
         }
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        ScrollTopOnReselect(listState)
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxWidth().weight(1f)
                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                 .drawWithContent {
@@ -694,7 +698,7 @@ private fun DeepResults(hits: List<DeepHit>, cards: List<CardData>, onOpen: (Str
     ) {
         for ((route, group) in hits.groupBy { it.route }) {
             val card = cards.firstOrNull { it.id == route }
-            val pageName = card?.title?.invoke() ?: if (route == "connections") tx("conn_btn_t") else route
+            val pageName = card?.title?.invoke() ?: if (route == "connections") tx("conn_title") else route
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(card?.icon ?: Icons.Rounded.Link, null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))

@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.dashboard
 
+import com.sanobld.laststats.ui.navigation.ScrollTopOnReselect
 import com.sanobld.laststats.ui.components.singleLineMarquee
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
@@ -234,6 +235,7 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
     val bigName = nickname.ifEmpty { name }
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    ScrollTopOnReselect(listState)
     // Back at the very top (scrolled by hand, by a tap on the tab or after a refresh): the status bar band goes away
     val statusAtTop = com.sanobld.laststats.ui.components.LocalStatusBarAtTop.current
     LaunchedEffect(listState) {

@@ -257,7 +257,7 @@ fun BackupPage(nav: NavController, part: String = "main") {
             }
         }
 
-        if (part == "main") SettingsSection(L.settingsExport) {
+        if (part == "main") SettingsSection(tx("cs_files")) {
             row {
                 SettingTile(
                     title = L.settingsExport,

@@ -41,6 +41,12 @@
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
+- Settings pages have clearer names, and music platform links moved to Connections.
+- Towns with the same name show their region, and input fields are ready to type in.
+- Smoother app: the Android build is now optimized and its code is prepared when installed, to remove small freezes.
+- Tap the current tab again to go back to the top of the page.
+- The back button returns to the first tab before leaving the app.
+- Concerts: a new ticket button in Search opens the concerts around your town, a search, the concerts of your most played artists and a page for each one. Also on artist pages. No key needed: artist dates worldwide, plus local listings in France.
 - After scanning a new device's QR code, sending also works without a shared network, encrypted, through the public relay ntfy.sh. The whole listening history goes with it, plays imported from Spotify, Deezer, Apple Music, YouTube Music, Amazon Music or CSV included.
 - Navigation bar at the top on phones and computers, without the app name beside it.
 - The fifth tab is now "Share", with backup second, on the Share and Backup pages.
@@ -68,6 +74,10 @@
 - In battery saver and light mode, those lyrics are simpler and lighter on the phone.
 
 ### Fixes
+- Setting up a new device no longer replaces your theme with its default one.
+- With ListenBrainz, some texts said "ListenBrainz or ListenBrainz".
+- Translated a few settings that stayed in English in 8 languages.
+- The instructions for linking a device now give the real menu path.
 - Linking a new device by QR code works more often: the code holds every address of the device and stays right when the app comes back.
 - "Scan a profile" on the home page also reads a new device's QR code and asks what to send it. If it can't be reached, the app says why.
 - Logos with outlines or textures (Lil Nas X, for example) show their real drawing instead of a solid blot.
@@ -79,6 +89,8 @@
 - Backup and sync: picture logo, shared card, chart page and year recap colour settings are now filed with appearance and layout.
 
 ### Website
+- Theme, colours and language now open from one "Appearance" button in the navigation bar, as a bottom sheet on phones.
+- Help: every guide now shows where to tap, a real app screenshot and a worked example (10 languages); FAQ answers link to the matching guide.
 - New "Share" page: make a picture of an artist, album, track or top 5 from your LastStats backup (or a Spotify, Deezer, Apple Music... export), in the look of the app's share cards.
 - Pictures in 9:16, 4:5, 1:1 or 16:9, with your own colour, style, light or dark theme, picture shape and photo.
 - Backup page: send the fetched history straight to the Share page.

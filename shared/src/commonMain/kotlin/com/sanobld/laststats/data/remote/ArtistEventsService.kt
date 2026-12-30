@@ -101,7 +101,10 @@ object ArtistEventsService {
     private suspend fun load(mbid: String, today: LocalDate): ArtistEvents? {
         val list = getJson("/ws/2/event", mapOf("artist" to mbid, "inc" to "place-rels+area-rels", "limit" to "100"))
             .asObject()?.get("events").asArray()?.mapNotNull { it.asObject() } ?: return null
-        val events = list.mapNotNull { e ->
+        // The list above stops at 100 events in no useful order: the coming ones are asked for too
+        val coming = getJson("/ws/2/event/", mapOf("query" to "arid:$mbid AND begin:[$today TO 2100-01-01]", "limit" to "100"))
+            .asObject()?.get("events").asArray()?.mapNotNull { it.asObject() }.orEmpty()
+        val events = (coming + list).distinctBy { it["id"].text() }.mapNotNull { e ->
             val id = e["id"].text()
             if (id.isEmpty()) return@mapNotNull null
             val begin = e["life-span"].asObject()?.get("begin").text()

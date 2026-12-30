@@ -90,7 +90,7 @@ internal fun openArtistAbout(model: DetailModel, image: String, nav: NavControll
 
 /** A photo that fills its box, a calm tile while it loads or when it fails. */
 @Composable
-private fun Photo(url: String, maxPx: Int, modifier: Modifier, alignment: Alignment = Alignment.Center) {
+internal fun Photo(url: String, maxPx: Int, modifier: Modifier, alignment: Alignment = Alignment.Center) {
     val state = rememberNetImage(url, maxPx)
     if (state is NetImageState.Ready) {
         Image(state.bitmap, null, modifier, alignment = alignment, contentScale = ContentScale.Crop)
