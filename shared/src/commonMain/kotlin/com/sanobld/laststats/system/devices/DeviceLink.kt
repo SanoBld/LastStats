@@ -49,6 +49,10 @@ import kotlinx.datetime.Clock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.random.Random
 
 /*
@@ -613,13 +617,14 @@ object DeviceLink {
         LinkKind.Theme -> BackupService.buildThemeJson()
         LinkKind.Settings -> BackupService.buildBackupJson(BackupOptions(includeApiKey = false, includeSecretKey = false))
         LinkKind.Account -> BackupService.buildBackupJson(BackupOptions())
-        LinkKind.History -> BackupService.buildBackupJson(
+        LinkKind.History -> withHistory(
             BackupOptions(
                 includeApiKey = false, includeSecretKey = false, includeFolders = false, includeThemes = false,
                 includeLibrary = false, includeDashboard = false, includeNotifications = false, includeProfiles = false,
                 includeScrobbles = true,
             ),
-        )
+            LAN_ROOM,
+        ).orEmpty()
         // Setup is built from the person's choices, see [sendSetup]
         LinkKind.Open, LinkKind.Ring, LinkKind.Text, LinkKind.Setup -> ""
     }
@@ -642,7 +647,7 @@ object DeviceLink {
                 notices.value = com.sanobld.laststats.core.tx("dev_got_account", mapOf("name" to dev.name))
             }
             LinkKind.History -> {
-                BackupService.applyBackupJson(data, restoreApiKey = false, restoreSecretKey = false, restoreScrobbles = true)
+                if (!applyWithHistory(data, account = false)) return false
                 notices.value = com.sanobld.laststats.core.tx("dev_got_history", mapOf("name" to dev.name))
             }
             LinkKind.Open -> {
@@ -656,10 +661,11 @@ object DeviceLink {
             LinkKind.Ring -> ringing.value = dev.name
             LinkKind.Text -> if (data.isNotBlank()) received.value = dev.name to data.take(4000)
             LinkKind.Setup -> {
-                val done = BackupService.applyBackupJson(data, restoreApiKey = true, restoreSecretKey = true, restoreScrobbles = true)
-                if (!done.success) return false
+                if (!applyWithHistory(data, account = true)) return false
                 lastThemeSig = BackupService.themeSignature()
-                notices.value = com.sanobld.laststats.core.tx("dev_got_account", mapOf("name" to dev.name))
+                val imported = com.sanobld.laststats.data.local.ImportedPlaysStore.count()
+                notices.value = if (imported > 0) com.sanobld.laststats.core.tx("dev_got_account_n", mapOf("name" to dev.name, "n" to imported.toString()))
+                else com.sanobld.laststats.core.tx("dev_got_account", mapOf("name" to dev.name))
             }
         }
         return true
@@ -691,7 +697,7 @@ object DeviceLink {
     }
 
     /** Result of an action on another device, for the page to show. */
-    enum class Result { Ok, Refused, Unreachable, Unprotected }
+    enum class Result { Ok, Refused, Unreachable, Unprotected, NoRoom }
 
     /**
      * Pairs with [host]:[port]. [token] is the key of a scanned QR code or a typed link code (no question on
@@ -815,13 +821,47 @@ object DeviceLink {
         return if (r.ok) Result.Ok else Result.Refused
     }
 
+    /** The history travels packed in its own field of the backup, see [HistoryPack]. */
+    private const val PACKED = "link_history"
+
+    /** The longest packed history a direct transfer takes: one line of [MAX_LINE] bytes, sealed and escaped. */
+    private const val LAN_ROOM = 40 * 1024 * 1024
+
+    /** The backup of [options], with the history when ticked. Null when the history cannot fit in [room]. */
+    private suspend fun withHistory(options: BackupOptions, room: Int): String? {
+        val base = BackupService.buildBackupJson(options.copy(includeScrobbles = false))
+        if (!options.includeScrobbles) return base
+        val packed = HistoryPack.build(room - base.encodeToByteArray().size * 2) ?: return null
+        return JsonObject(json.parseToJsonElement(base).jsonObject + (PACKED to JsonPrimitive(packed))).toString()
+    }
+
+    /** Applies a received backup, its packed history and imported files included. */
+    private suspend fun applyWithHistory(data: String, account: Boolean): Boolean {
+        val root = runCatching { json.parseToJsonElement(data).jsonObject }.getOrNull() ?: return false
+        val packed = root[PACKED]?.jsonPrimitive?.content
+        val history = packed?.let { HistoryPack.decode(it) ?: return false }
+        val backup = if (history == null) data
+        else JsonObject(root - PACKED + ("scrobbles" to JsonObject(history.raw.mapValues { JsonPrimitive(it.value) }))).toString()
+        val done = BackupService.applyBackupJson(backup, restoreApiKey = account, restoreSecretKey = account, restoreScrobbles = true)
+        if (!done.success) return false
+        history?.let { HistoryPack.addFiles(it.files) }
+        return true
+    }
+
     /** Sends a new device what the person ticked. */
     suspend fun sendSetup(dev: PairedDevice, options: BackupOptions): Result {
-        if (!dev.relay) return push(dev, LinkKind.Setup, data = BackupService.buildBackupJson(options))
-        // The relay only takes small files: the new device fetches the history from the account itself
-        val data = BackupService.buildBackupJson(options.copy(includeScrobbles = false))
+        if (!dev.relay) {
+            val data = withHistory(options, LAN_ROOM) ?: return Result.NoRoom
+            return push(dev, LinkKind.Setup, data = data)
+        }
+        val data = withHistory(options, DeviceRelay.ROOM) ?: return Result.NoRoom
         val msg = LinkMsg("push", id = deviceId, name = deviceName, platform = PlatformCaps.name, kind = LinkKind.Setup.id, data = data)
-        return if (DeviceRelay.send(dev.secret, json.encodeToString(LinkMsg.serializer(), msg))) Result.Ok else Result.Unreachable
+        return when (DeviceRelay.send(dev.secret, json.encodeToString(LinkMsg.serializer(), msg))) {
+            DeviceRelay.Sent.Ok -> Result.Ok
+            DeviceRelay.Sent.Refused -> Result.Refused
+            DeviceRelay.Sent.NoRoom -> Result.NoRoom
+            DeviceRelay.Sent.NoAnswer -> Result.Unreachable
+        }
     }
 
     /** While this device shows its QR code: takes what a device on another network leaves on the relay. */
@@ -829,11 +869,12 @@ object DeviceLink {
         while (currentCoroutineContextActive()) {
             val key = _qrToken.value
             if (_linkCode.value.isNotEmpty() && key.isNotEmpty()) {
-                val msg = DeviceRelay.receive(key)?.let { runCatching { json.decodeFromString(LinkMsg.serializer(), it) }.getOrNull() }
+                val left = DeviceRelay.receive(key)
+                val msg = left?.let { runCatching { json.decodeFromString(LinkMsg.serializer(), it.text) }.getOrNull() }
                 if (msg != null && msg.kind == LinkKind.Setup.id) {
                     val from = PairedDevice(msg.id, msg.name.take(40), msg.platform, key, secure = true, relay = true)
                     val ok = receive(from, LinkKind.Setup, msg.data)
-                    DeviceRelay.answer(key, ok)
+                    DeviceRelay.answer(key, left.id, ok)
                     if (ok) _qrToken.value = secureHex(16)
                 }
             }

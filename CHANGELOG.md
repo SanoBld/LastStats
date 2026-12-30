@@ -41,7 +41,7 @@
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
-- After scanning a new device's QR code, sending also works without a shared network, encrypted, through the public relay ntfy.sh.
+- After scanning a new device's QR code, sending also works without a shared network, encrypted, through the public relay ntfy.sh. The whole listening history goes with it, plays imported from Spotify, Deezer, Apple Music, YouTube Music, Amazon Music or CSV included.
 - Navigation bar at the top on phones and computers, without the app name beside it.
 - The fifth tab is now "Share", with backup second, on the Share and Backup pages.
 - Help: illustrated tour of the app (13 screens with numbered arrows and the meaning of each icon, 10 languages).

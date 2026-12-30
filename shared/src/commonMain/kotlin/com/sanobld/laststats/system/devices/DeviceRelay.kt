@@ -27,9 +27,24 @@ object DeviceRelay {
     var enabled = true
     var base = "https://ntfy.sh"
 
-    /** The file limit of the relay is 15 MB. */
-    private const val MAX = 14 * 1024 * 1024
+    /**
+     * ntfy.sh takes 2 MB a file and 20 MB in all per address for people without an account (checked on
+     * 30 December on /v1/account), so a long message goes in several files.
+     */
+    private const val PART = 1_900_000
+
+    /** The longest message that fits, all its files together, with room left for their headers. */
+    const val ROOM = 18 * 1024 * 1024
     private val seen = HashSet<String>()
+
+    /** Parts received so far, by message. */
+    private val parts = HashMap<String, Array<ByteArray?>>()
+
+    /** What became of a message left on the relay. */
+    enum class Sent { Ok, Refused, NoRoom, NoAnswer }
+
+    /** A message read from the relay; [id] goes back with the answer. */
+    class Received(val id: String, val text: String)
 
     /** ntfy.sh takes about one request every 5 s per address once its first burst is used. */
     const val POLL_MS = 6_000L
@@ -38,33 +53,67 @@ object DeviceRelay {
         "ls-" + SyncCryptoPlatform.hmacSha256(key.encodeToByteArray(), "laststats-relay-$way".encodeToByteArray())
             .joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }.take(40)
 
-    private suspend fun put(key: String, way: String, text: String): Boolean {
-        val body = SyncCrypto.encrypt(text.encodeToByteArray(), key)
-        if (body.size > MAX) return false
-        return attempt {
-            syncHttp.put("$base/${topic(key, way)}") {
-                header("Filename", "data.bin")
-                setBody(body)
-            }.status.value == 200
-        } == true
+    /** Each part: "LSP1", 16 hex characters naming the message, its number, how many there are, then the bytes. */
+    private suspend fun put(key: String, way: String, id: String, text: String): Sent {
+        val body = text.encodeToByteArray()
+        if (body.size > ROOM) return Sent.NoRoom
+        val count = maxOf(1, (body.size + PART - 1) / PART)
+        for (i in 0 until count) {
+            val head = "LSP1$id".encodeToByteArray() + byteArrayOf(i.toByte(), count.toByte())
+            val part = SyncCrypto.encrypt(head + body.copyOfRange(i * PART, minOf(body.size, (i + 1) * PART)), key)
+            var status = 0
+            // A lost connection is tried again; a full quota is not, it frees up after 3 hours only
+            for (attempt in 1..3) {
+                status = attempt {
+                    syncHttp.put("$base/${topic(key, way)}") {
+                        header("Filename", "data.bin")
+                        setBody(part)
+                    }.status.value
+                } ?: 0
+                if (status == 200 || status == 413 || status == 429) break
+                delay(POLL_MS)
+            }
+            if (status == 413 || status == 429) return Sent.NoRoom
+            if (status != 200) return Sent.NoAnswer
+        }
+        return Sent.Ok
     }
 
-    /** The newest file of a channel not read yet, decrypted; null when there is none. */
-    private suspend fun take(key: String, way: String): String? = attempt {
+    /** The next message of a channel whose parts are all there, decrypted; null when there is none yet. */
+    private suspend fun take(key: String, way: String): Received? = attempt {
         val lines = syncHttp.get("$base/${topic(key, way)}/json?poll=1&since=all").bodyAsText().lines()
-        for (line in lines.asReversed()) {
+        for (line in lines) {
             if (line.isBlank()) continue
             val o = Json.parseToJsonElement(line).jsonObject
-            val id = o["id"]?.jsonPrimitive?.content ?: continue
+            val file = o["id"]?.jsonPrimitive?.content ?: continue
             val url = o["attachment"]?.jsonObject?.get("url")?.jsonPrimitive?.content ?: continue
-            if (id in seen || !url.startsWith(base)) continue
-            val file = syncHttp.get(url).bodyAsBytes()
-            seen += id
+            if (file in seen || !url.startsWith(base)) continue
+            val answer = syncHttp.get(url)
+            if (answer.status.value != 200) continue
+            val sealed = answer.bodyAsBytes()
+            seen += file
             // Anything not sealed with this key is ignored
-            SyncCrypto.decrypt(file, key)?.let { return@attempt it.decodeToString() }
+            val part = SyncCrypto.decrypt(sealed, key) ?: continue
+            if (part.size < 22 || part.decodeToString(0, 4) != "LSP1") continue
+            val id = part.decodeToString(4, 20)
+            val i = part[20].toInt()
+            val all = parts.getOrPut(id) { arrayOfNulls(maxOf(1, part[21].toInt())) }
+            if (i !in all.indices) continue
+            all[i] = part.copyOfRange(22, part.size)
+            if (all.any { it == null }) continue
+            parts.remove(id)
+            val whole = ByteArray(all.sumOf { it!!.size })
+            var at = 0
+            for (p in all) {
+                p!!.copyInto(whole, at)
+                at += p.size
+            }
+            return@attempt Received(id, whole.decodeToString())
         }
         null
     }
+
+    private fun messageId(): String = SyncCryptoPlatform.random(8).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
 
     private suspend fun <T> attempt(block: suspend () -> T): T? = try {
         block()
@@ -74,19 +123,24 @@ object DeviceRelay {
         null
     }
 
-    /** Leaves [message] for the new device and waits for its answer. */
-    suspend fun send(key: String, message: String): Boolean {
-        if (!put(key, "up", message)) return false
-        repeat(20) {
+    /** Leaves [message] for the new device and waits for its answer: 5 minutes, a long history takes a while. */
+    suspend fun send(key: String, message: String): Sent {
+        val id = messageId()
+        val left = put(key, "up", id, message)
+        if (left != Sent.Ok) return left
+        repeat(50) {
             delay(POLL_MS)
-            take(key, "down")?.let { return it == "ok" }
+            val answer = take(key, "down")?.text
+            // The answer names its message: a late one for an earlier try is not taken for this one
+            if (answer == "ok:$id") return Sent.Ok
+            if (answer == "no:$id") return Sent.Refused
         }
-        return false
+        return Sent.NoAnswer
     }
 
-    suspend fun receive(key: String): String? = take(key, "up")
+    suspend fun receive(key: String): Received? = take(key, "up")
 
-    suspend fun answer(key: String, ok: Boolean) {
-        put(key, "down", if (ok) "ok" else "no")
+    suspend fun answer(key: String, id: String, ok: Boolean) {
+        put(key, "down", messageId(), if (ok) "ok:$id" else "no:$id")
     }
 }

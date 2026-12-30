@@ -361,6 +361,7 @@ private fun resultText(r: DeviceLink.Result, name: String): String = when (r) {
     DeviceLink.Result.Refused -> tx("dev_refused")
     DeviceLink.Result.Unreachable -> tx("dev_unreachable")
     DeviceLink.Result.Unprotected -> tx("dev_unprotected")
+    DeviceLink.Result.NoRoom -> tx("dev_no_room")
 }
 
 @Composable
@@ -808,7 +809,7 @@ private fun SendSetupDialog(d: PairedDevice, onDismiss: () -> Unit) {
                 choice(tx("dev_w_look"), look, { look = it })
                 choice(tx("dev_w_notifs"), notifications, { notifications = it })
                 choice(tx("dev_w_library"), library, { library = it })
-                if (!d.relay) choice(tx("dev_w_history"), history, { history = it })
+                choice(tx("dev_w_history"), history, { history = it })
                 if (busy) {
                     Spacer(Modifier.height(12.dp))
                     M3LoadingIndicator(size = 32.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterHorizontally))
