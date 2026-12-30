@@ -144,10 +144,11 @@
     toggles.insertBefore(wrap, toggles.querySelector('.lang-wrap, .lang-toggle'));
 
     const btn = wrap.querySelector('.color-toggle');
-    const range = wrap.querySelector('.color-range');
-    const sw = wrap.querySelector('.color-swatches');
-    const chk = wrap.querySelector('input[type=checkbox]');
-    const rand = wrap.querySelector('.color-random');
+    const menu = wrap.querySelector('.color-menu'); // js/appearance.js moves it into its sheet
+    const range = menu.querySelector('.color-range');
+    const sw = menu.querySelector('.color-swatches');
+    const chk = menu.querySelector('input[type=checkbox]');
+    const rand = menu.querySelector('.color-random');
     range.value = hue;
     chk.checked = read(localStorage, KEY) !== null;
     chk.checked = chk.checked || rdMode(localStorage) !== null || rdFlag(localStorage) !== null;
@@ -164,7 +165,7 @@
       sw.querySelectorAll('.color-sw').forEach((b) => b.classList.toggle('is-active', !randomOn && +b.dataset.h === hue));
       rand.classList.toggle('is-active', randomOn); rand.setAttribute('aria-pressed', randomOn);
       range.style.setProperty('--thumb', swatch(hue));
-      wrap.querySelectorAll('.color-modes button').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
+      menu.querySelectorAll('.color-modes button').forEach((b) => { const on = b.dataset.m === mode; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', on); });
       document.dispatchEvent(new Event('accentchange'));
     }
     function persist() {
@@ -181,14 +182,14 @@
     function set(h, keepRandom) { hue = +h; if (!keepRandom) randomOn = false; range.value = hue; apply(hue); persist(); marks(); }
     function labels() {
       btn.setAttribute('aria-label', t('color.pick', 'Color')); btn.title = t('color.pick', 'Color');
-      wrap.querySelector('.color-save-label').textContent = t('color.save', 'Remember on this browser');
+      menu.querySelector('.color-save-label').textContent = t('color.save', 'Remember on this browser');
       rand.textContent = t('color.random', 'Random');
-      wrap.querySelector('.color-modes-title').textContent = t('color.style', 'Style');
-      STYLES.forEach((m) => { wrap.querySelector('[data-m=' + m + ']').textContent = styleName(m); });
+      menu.querySelector('.color-modes-title').textContent = t('color.style', 'Style');
+      STYLES.forEach((m) => { menu.querySelector('[data-m=' + m + ']').textContent = styleName(m); });
     }
 
     const setStyle = (m) => softSwap(() => { mode = m; apply(hue); persist(); marks(); });
-    wrap.querySelectorAll('.color-modes button').forEach((b) => b.addEventListener('click', () => setStyle(b.dataset.m)));
+    menu.querySelectorAll('.color-modes button').forEach((b) => b.addEventListener('click', () => setStyle(b.dataset.m)));
     // same choices for the colour block of the home page (js/home.js)
     window.LSAccent = {
       hues: HUES, styles: STYLES, swatch, styleName,

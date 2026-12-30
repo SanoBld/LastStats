@@ -323,3 +323,30 @@
 @media (max-width: 600px) {
   .tour-stage { --g: 28px; }
 }
+
+/* ── in every guide: where to tap, the screen, an example ── */
+.help-visual { container-type: inline-size; display: grid; gap: .9rem; margin-top: 1.2rem; }
+.help-card .help-path { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.help-path li { display: inline-flex; align-items: center; gap: .4rem; margin: 0; padding: .45rem .8rem; border-radius: 999px; background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-size: .85rem; font-weight: 600; max-width: 100%; }
+.help-path li .ms { font-size: 1.1rem; }
+.help-path li + li { position: relative; margin-inline-start: 1.1rem; }
+.help-path li + li::before { content: ""; position: absolute; inset-inline-start: -1.05rem; top: 50%; width: 7px; height: 7px; border-top: 2px solid var(--md-outline); border-inline-end: 2px solid var(--md-outline); translate: 0 -50%; rotate: 45deg; }
+[dir="rtl"] .help-path li + li::before { rotate: -45deg; }
+.help-shot { margin: 0; display: grid; gap: .9rem; justify-items: center; align-items: center; }
+.shot-crop { position: relative; width: min(100%, 290px); aspect-ratio: 390 / var(--h); direction: ltr; }
+.shot-crop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% calc(var(--top) / (844 - var(--h)) * 100%); border-radius: 22px; box-shadow: 0 0 0 4px var(--md-surface-container-highest); }
+.help-shot figcaption { width: 100%; min-width: 0; }
+.help-card .shot-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.shot-legend li { display: flex; gap: .7rem; align-items: center; margin: 0; padding: .65rem .8rem; border-radius: 6px; background: var(--md-surface-container-high); line-height: 1.45; font-size: .92rem; }
+.shot-legend li:first-child { border-start-start-radius: 18px; border-start-end-radius: 18px; }
+.shot-legend li:last-child { border-end-start-radius: 18px; border-end-end-radius: 18px; }
+.shot-legend li > b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--md-primary); color: var(--md-on-primary); font: 800 .75rem/1 var(--font-headline); }
+.shot-legend strong { display: block; color: var(--md-on-surface); }
+.help-card .shot-note { margin: 0 0 .4rem; color: var(--md-on-surface-variant); }
+.help-example { display: flex; gap: .8rem; padding: .9rem 1rem; border-radius: 18px; background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
+.help-example > .ms { flex: none; font-size: 1.4rem; }
+.help-card .help-example p { margin: 0; color: inherit; line-height: 1.55; }
+.help-example strong { display: block; color: inherit; }
+.faq-guide { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; margin: .2rem 0 .9rem; padding: 0 1rem; border-radius: 999px; background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 600; font-size: .9rem; text-decoration: none; }
+.faq-item > .faq-guide { margin-inline: 1.2rem; }
+@container (min-width: 560px) { .help-shot:has(figcaption) { grid-template-columns: 290px minmax(0, 1fr); } }

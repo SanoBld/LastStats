@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-30T13:47:26Z",
+  "updated": "2026-12-30T20:52:40Z",
   "commits": [
+    {
+      "sha": "d9ba0f5103a866bf689c02e3ab623d4c52a0c8dd",
+      "message": "feat: add appearance settings sheet for theme, colors, and language selection",
+      "date": "2026-12-30T20:52:10Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/d9ba0f5103a866bf689c02e3ab623d4c52a0c8dd",
+      "tags": []
+    },
     {
       "sha": "6e93265b679e6be41e70d151e6f1a8b126f832ee",
       "message": "feat: add device history relay functionality and improve localization\n\n- Implemented HistoryPack to manage device history transfer, including plays from various sources.\n- Updated localization files to include new device relay descriptions in multiple languages.\n- Modified DevicesPage to handle new device states and history options.\n- Enhanced SendSetupDialog to always show history option regardless of relay status.\n- Added tests for HistoryPack to ensure data integrity during encoding and decoding.",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/1b5c43d7583b9d25e24955a91f8d0c078a1fa6b2",
-      "tags": []
-    },
-    {
-      "sha": "69beb7d21e7e078d10d86554a688db5cfa938fa8",
-      "message": "feat: ajouter cocoapods au Gemfile pour iOS et macOS",
-      "date": "2026-10-18T19:18:58Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/69beb7d21e7e078d10d86554a688db5cfa938fa8",
       "tags": []
     }
   ]
