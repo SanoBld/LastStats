@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T22:23:54Z",
+  "updated": "2026-12-30T23:21:22Z",
   "stars": 8,
   "releases": [
     {
@@ -37,7 +37,7 @@
         {
           "name": "LastStats-arm64.AppImage",
           "size": 130398728,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.1/LastStats-arm64.AppImage"
         },
         {
@@ -133,7 +133,7 @@
         {
           "name": "LastStats.ipa",
           "size": 27114216,
-          "download_count": 98,
+          "download_count": 99,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.1/LastStats.ipa"
         }
       ]
