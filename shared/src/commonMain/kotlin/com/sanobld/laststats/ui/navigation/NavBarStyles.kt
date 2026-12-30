@@ -3,6 +3,10 @@ package com.sanobld.laststats.ui.navigation
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +55,8 @@ import com.sanobld.laststats.ui.theme.m3Clickable
  * - docked: flat docked bar (the M3 Expressive replacement of the bottom app bar); a pill
  *   indicator slides from tab to tab.
  * - pill: small floating capsule in the surface colours, icons only, a round indicator slides.
+ * - glued: the connected buttons of the website, rounded at both ends; the chosen one rounds, widens
+ *   and takes the accent.
  * - minimal: no container, a thin bar slides on top of the selected tab, which takes the accent.
  */
 object NavStyle {
@@ -58,10 +65,11 @@ object NavStyle {
     const val DOCKED = "docked"
     const val PILL = "pill"
     const val MINIMAL = "minimal"
-    val all = listOf(CLASSIC, FLOATING, DOCKED, PILL, MINIMAL)
+    const val GLUED = "glued"
+    val all = listOf(CLASSIC, FLOATING, GLUED, DOCKED, PILL, MINIMAL)
 
     /** The bar floats over the page: the page goes on under it. */
-    fun floats(style: String) = style == FLOATING || style == PILL
+    fun floats(style: String) = style == FLOATING || style == PILL || style == GLUED
 
     /** Saved style; before the setting existed, the "floating bar" switch chose between two. */
     fun resolve(saved: String, legacyFloating: Boolean) =
@@ -114,6 +122,84 @@ internal fun DockedTabBar(selectedIndex: Int, showLabels: Boolean, onSelect: (In
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 4.dp),
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Connected buttons: pill ends, nearly square where they touch. The chosen tab (and the one under the
+ * finger) turns fully round and widens, and the chosen one is filled with the accent colour.
+ */
+@Composable
+internal fun GluedTabBar(selectedIndex: Int, showLabels: Boolean, onSelect: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val count = AppTab.NARROW_COUNT
+    val height = 54.dp
+    val outer = 27.dp
+    val inner = 7.dp
+    BoxWithConstraints(
+        Modifier.fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    0f to scheme.surface.copy(alpha = 0f), 0.5f to scheme.surface.copy(alpha = 0.5f),
+                    1f to scheme.surface.copy(alpha = 0.9f),
+                ),
+            )
+            .padding(start = 10.dp, end = 10.dp, top = 18.dp, bottom = bottomInset + 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Narrow phones: icons only, so the name is never cut.
+        val roomForLabel = showLabels && maxWidth >= 330.dp
+        Row(Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            for (i in 0 until count) {
+                val tab = AppTab.entries[i]
+                val selected = i == selectedIndex
+                val source = remember { MutableInteractionSource() }
+                val pressed by source.collectIsPressedAsState()
+                val grow by animateFloatAsState(
+                    when {
+                        selected -> if (roomForLabel) 2.4f else 1.35f
+                        pressed -> 1.3f
+                        else -> 1f
+                    },
+                    motion.fastSpatialSpec(), label = "gluedWeight",
+                )
+                val round = selected || pressed
+                val start by animateDpAsState(if (round || i == 0) outer else inner, motion.fastEffectsSpec(), label = "gluedStart")
+                val end by animateDpAsState(if (round || i == count - 1) outer else inner, motion.fastEffectsSpec(), label = "gluedEnd")
+                val container by animateColorAsState(
+                    if (selected) scheme.primary else scheme.secondaryContainer,
+                    motion.fastEffectsSpec(), label = "gluedColor",
+                )
+                val content = if (selected) scheme.onPrimary else scheme.onSecondaryContainer
+                Box(
+                    Modifier.weight(grow.coerceAtLeast(0.5f)).height(height)
+                        .clip(RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end))
+                        .background(container)
+                        .selectable(
+                            selected = selected, interactionSource = source, indication = LocalIndication.current,
+                            role = Role.Tab, onClick = { onSelect(i) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (selected) tab.filled else tab.outlined, tab.label, tint = content)
+                        if (selected && roomForLabel) {
+                            Text(
+                                tab.label,
+                                color = content,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 6.dp, end = 4.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -253,6 +339,20 @@ fun NavStylePreview(style: String, selected: Boolean, modifier: Modifier = Modif
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             when (style) {
+                NavStyle.GLUED -> Row(
+                    Modifier.align(Alignment.Center).padding(start = 7.dp, end = 7.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    for (i in 0 until 4) {
+                        val start = if (i <= 1) 9.dp else 3.dp
+                        val end = if (i == 1 || i == 3) 9.dp else 3.dp
+                        Box(
+                            Modifier.weight(if (i == 1) 2f else 1f).height(18.dp)
+                                .clip(RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end))
+                                .background(if (i == 1) s.primary else s.secondaryContainer),
+                        )
+                    }
+                }
                 NavStyle.FLOATING, NavStyle.PILL -> {
                     val vibrant = style == NavStyle.FLOATING
                     Row(

@@ -2,6 +2,8 @@ package com.sanobld.laststats.ui.screens.detail
 
 import com.sanobld.laststats.core.LocalClock
 import androidx.compose.foundation.Canvas
+import com.sanobld.laststats.ui.components.Glued
+import com.sanobld.laststats.ui.components.GluedButtons
 import com.sanobld.laststats.ui.navigation.NavController
 import com.sanobld.laststats.data.remote.ConcertService
 import com.sanobld.laststats.AppContainer
@@ -9,8 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -391,13 +391,14 @@ fun EventsCard(model: DetailModel, nav: NavController) {
             Text(tx("dt_events_none"), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
         }
         Spacer(Modifier.height(8.dp))
-        @OptIn(ExperimentalLayoutApi::class)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (upcoming > 3) SmallPill(tx(if (all) "dt_events_less" else "dt_events_more"), Icons.Rounded.ExpandMore) { all = !all }
-            SmallPill(city?.name ?: tx("dt_city_t"), Icons.Rounded.Place) { askCity = true }
-            SmallPill(tx("dt_concerts_t"), Icons.Rounded.LibraryMusic) { openConcerts(model.service, nav) }
-            if (ev != null) SmallPill(tx("dt_events_all"), Icons.Rounded.OpenInNew) { M3Overlay.openUrl(ev.allUrl) }
-        }
+        GluedButtons(
+            listOfNotNull(
+                if (upcoming > 3) Glued(tx(if (all) "dt_events_less" else "dt_events_more"), Icons.Rounded.ExpandMore) { all = !all } else null,
+                Glued(city?.takeUnless { ConcertService.isHere(it) }?.name ?: tx("dt_city_t"), Icons.Rounded.Place) { askCity = true },
+                Glued(tx("dt_concerts_t"), Icons.Rounded.LibraryMusic, main = true) { openConcerts(model.service, nav) },
+                ev?.let { Glued("MusicBrainz", Icons.Rounded.OpenInNew) { M3Overlay.openUrl(it.allUrl) } },
+            ),
+        )
         Spacer(Modifier.height(8.dp))
         Text(
             listOfNotNull(tx("dt_concerts_src").takeIf { shows.isNotEmpty() }, tx("dt_events_src").takeIf { ev != null }).joinToString("\n"),

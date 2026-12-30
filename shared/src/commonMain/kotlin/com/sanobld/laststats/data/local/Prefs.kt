@@ -52,7 +52,7 @@ object Prefs {
     val navLabels = BoolPref("ls_nav_labels", true)
     /** Floating tab bar (Material 3 Expressive toolbar) instead of the classic navigation bar. */
     val navFloating = BoolPref("ls_nav_floating", false)
-    /** Tab bar style (NavStyle): classic | floating | docked | pill | minimal. Empty = from navFloating. */
+    /** Tab bar style (NavStyle): classic | floating | glued | docked | pill | minimal. Empty = from navFloating. */
     val navStyle = StringPref("ls_nav_style", "")
     val navLayout = StringPref("ls_pc_mode", "auto")     // auto | on (side rail) | off (bottom bar)
     val railCollapsed = BoolPref("ls_rail_collapsed", false)

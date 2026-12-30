@@ -1,11 +1,19 @@
 package com.sanobld.laststats.ui.screens.detail
 
 import androidx.compose.foundation.background
+import com.sanobld.laststats.ui.components.TileMap
+import com.sanobld.laststats.ui.components.MapPin
+import com.sanobld.laststats.ui.components.GluedButtons
+import com.sanobld.laststats.ui.components.Glued
+import com.sanobld.laststats.system.rememberLocationRequest
+import com.sanobld.laststats.system.LocationAnswer
+import com.sanobld.laststats.data.remote.ApiHttp
+import androidx.compose.material.icons.rounded.ViewList
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -152,10 +160,11 @@ internal fun ShowRow(show: Show, nav: NavController) {
 }
 
 /** Everything known about one concert, with booking and map. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ShowPageScreen(show: Show, nav: NavController) {
+private fun ShowPageScreen(first: Show, nav: NavController) {
     val s = MaterialTheme.colorScheme
+    var show by remember { mutableStateOf(first) }
+    LaunchedEffect(first.id) { show = ConcertService.placed(first) }
     PageScaffold(title = tx("dt_show_t"), onBack = { nav.pop() }, compact = true) { pad ->
         Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -181,25 +190,34 @@ private fun ShowPageScreen(show: Show, nav: NavController) {
                     Spacer(Modifier.height(8.dp))
                     Text(show.price, style = MaterialTheme.typography.bodyMedium, color = s.onSurface)
                 }
-                Spacer(Modifier.height(16.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (show.ticketUrl.isNotEmpty()) {
-                        M3LabelButton(tx("dt_show_tickets"), onClick = { M3Overlay.openUrl(show.ticketUrl) }, icon = Icons.Rounded.ConfirmationNumber)
-                    }
-                    if (show.lat != null && show.lon != null) {
-                        M3LabelButton(
-                            tx("dt_show_map"),
-                            onClick = { M3Overlay.openUrl("https://www.openstreetmap.org/?mlat=${show.lat}&mlon=${show.lon}#map=17/${show.lat}/${show.lon}") },
-                            icon = Icons.Rounded.Map,
-                        )
-                    }
-                    if (show.artist.isNotEmpty()) {
-                        M3LabelButton(show.artist, onClick = { DetailLauncher.open("artists", show.artist, show.artist) }, icon = Icons.Rounded.Mic)
-                    }
-                    if (show.pageUrl.isNotEmpty()) {
-                        M3LabelButton(tx("dt_show_page"), onClick = { M3Overlay.openUrl(show.pageUrl) }, icon = Icons.Rounded.OpenInNew)
+                val lat = show.lat
+                val lon = show.lon
+                if (lat != null && lon != null) {
+                    Spacer(Modifier.height(16.dp))
+                    TileMap(lat, lon, if (show.approx) 11f else 14.5f, listOf(MapPin(show.id, lat, lon)), Modifier.fillMaxWidth().height(260.dp))
+                    if (show.approx) {
+                        Text(tx("dt_map_town"), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
                     }
                 }
+                Spacer(Modifier.height(16.dp))
+                GluedButtons(
+                    listOfNotNull(
+                        show.ticketUrl.takeIf { it.isNotEmpty() }?.let { url ->
+                            Glued(tx("dt_show_tickets"), Icons.Rounded.ConfirmationNumber, main = true) { M3Overlay.openUrl(url) }
+                        },
+                        if (lat != null && lon != null) Glued(tx("dt_show_route"), Icons.Rounded.Directions) {
+                            // The venue by its name when only the town is known
+                            val to = if (show.approx) "query=" + ApiHttp.encode("${show.venue} ${show.city}") else "query=$lat%2C$lon"
+                            M3Overlay.openUrl("https://www.google.com/maps/search/?api=1&$to")
+                        } else null,
+                        show.artist.takeIf { it.isNotEmpty() }?.let { name ->
+                            Glued(name, Icons.Rounded.Mic) { DetailLauncher.open("artists", name, name) }
+                        },
+                        show.pageUrl.takeIf { it.isNotEmpty() }?.let { url ->
+                            Glued(tx("dt_show_page"), Icons.Rounded.OpenInNew) { M3Overlay.openUrl(url) }
+                        },
+                    ),
+                )
                 val text = show.description.ifEmpty { show.summary }
                 if (text.isNotEmpty()) {
                     Spacer(Modifier.height(16.dp))
@@ -271,6 +289,30 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
     val scope = rememberCoroutineScope()
     var city by remember { mutableStateOf(ConcertService.city(settings)) }
     var askCity by remember { mutableStateOf(false) }
+    var locating by remember { mutableStateOf(false) }
+    var denied by remember { mutableStateOf(false) }
+    var onMap by rememberSaveable { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<String?>(null) }
+    val locate = rememberLocationRequest { answer ->
+        locating = false
+        when (answer) {
+            is LocationAnswer.Found -> {
+                denied = false
+                city = ConcertService.setHere(settings, tx("dt_here"), answer.lat, answer.lon)
+            }
+            else -> denied = true
+        }
+    }
+    fun ask() {
+        locating = true
+        locate?.invoke()
+    }
+    // Asked once, on this page only: the answer is kept, the "My location" button reads it again
+    var asked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!asked && locate != null && city == null) ask()
+        asked = true
+    }
     var tab by rememberSaveable { mutableStateOf(0) }
     var text by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
@@ -366,8 +408,27 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
                     )
                 }
                 item {
-                    M3LabelButton(city?.label ?: tx("dt_city_t"), onClick = { askCity = true }, icon = Icons.Rounded.Place)
+                    val town = city
+                    GluedButtons(
+                        listOfNotNull(
+                            locate?.let { Glued(tx("dt_here"), Icons.Rounded.MyLocation, main = ConcertService.isHere(town)) { ask() } },
+                            Glued(
+                                town?.takeUnless { ConcertService.isHere(it) }?.label ?: tx("dt_city_t"),
+                                Icons.Rounded.Place, main = town != null && !ConcertService.isHere(town),
+                            ) { askCity = true },
+                        ),
+                    )
                 }
+                item {
+                    GluedButtons(
+                        listOf(
+                            Glued(tx("dt_view_list"), Icons.Rounded.ViewList, main = !onMap) { onMap = false },
+                            Glued(tx("dt_show_map"), Icons.Rounded.Map, main = onMap) { onMap = true },
+                        ),
+                    )
+                }
+                if (locating) item { Text(tx("dt_locating"), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant) }
+                if (denied) item { Text(tx("dt_here_denied"), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant) }
                 if (tab == 0) {
                     item {
                         OutlinedTextField(
@@ -398,7 +459,8 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
                     }
                     if (city == null && query.isEmpty()) item { Text(tx("dt_concerts_nocity"), style = note, color = s.onSurfaceVariant) }
                     if (city != null && query.isEmpty()) item { Text(tx("dt_concerts_around_note"), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant) }
-                    items(found, key = { "f_${it.id}" }) { ShowCard(it, nav) }
+                    if (onMap) item { ShowsMap(found, city, km, picked, nav) { picked = it } }
+                    else items(found, key = { "f_${it.id}" }) { ShowCard(it, nav) }
                     if (loading) item { M3LinearProgress(modifier = Modifier.fillMaxWidth()) }
                     if (failed) item {
                         Column {
@@ -424,7 +486,8 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
                     }
                     if (mineFailed) item { Text(tx("dt_concerts_error"), style = note, color = s.onSurfaceVariant) }
                     if (mineReady && mine.isEmpty()) item { Text(tx("dt_concerts_none_mine"), style = note, color = s.onSurfaceVariant) }
-                    items(mine, key = { "m_${it.id}" }) { ShowCard(it, nav) }
+                    if (onMap) item { ShowsMap(mine, city, 0, picked, nav) { picked = it } }
+                    else items(mine, key = { "m_${it.id}" }) { ShowCard(it, nav) }
                 }
                 item {
                     Text(tx("dt_concerts_src"), Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
@@ -437,6 +500,31 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
         ConcertService.setCity(settings, c)
         city = c
         askCity = false
+    }
+}
+
+/** The listed concerts on the map; a tap on a marker shows its concert underneath. */
+@Composable
+private fun ShowsMap(shows: List<Show>, town: ConcertCity?, km: Int, picked: String?, nav: NavController, onPick: (String) -> Unit) {
+    // Shows at the same venue share one marker
+    val pins = remember(shows) {
+        shows.filter { it.lat != null && it.lon != null }.distinctBy { it.lat to it.lon }.map { MapPin(it.id, it.lat!!, it.lon!!) }
+    }
+    val lat = town?.lat ?: pins.firstOrNull()?.lat ?: 46.6
+    val lon = town?.lon ?: pins.firstOrNull()?.lon ?: 2.4
+    val zoom = when {
+        town == null -> 3f
+        km == 25 -> 9f
+        km == 50 -> 8f
+        km == 150 -> 6.5f
+        else -> 4f
+    }
+    val chosen = shows.firstOrNull { it.id == picked }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TileMap(lat, lon, zoom, pins, Modifier.fillMaxWidth().height(440.dp), selected = picked, onPin = onPick)
+        if (chosen != null) {
+            for (show in shows.filter { it.lat == chosen.lat && it.lon == chosen.lon }.take(5)) ShowCard(show, nav)
+        }
     }
 }
 

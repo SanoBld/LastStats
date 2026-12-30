@@ -45,6 +45,10 @@ object ApiRegistry {
             hosts = listOf("www.youtube.com"), ceiling = ApiRule(8, 1_000), maxWaitMs = 15_000, unofficial = true,
         ),
         ApiDef(
+            id = "openfreemap", name = "OpenFreeMap (map)", category = ApiCategory.Other,
+            hosts = listOf("tiles.openfreemap.org"), needsUserAgent = true, ceiling = ApiRule(30, 1_000), maxWaitMs = 10_000,
+        ),
+        ApiDef(
             id = "openagenda", name = "OpenAgenda (concerts)", category = ApiCategory.Metadata,
             hosts = listOf("public.opendatasoft.com"), needsUserAgent = true,
             ceiling = ApiRule(5, 1_000), maxWaitMs = 10_000, cooldownMs = 60_000,

@@ -55,6 +55,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +64,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -113,6 +116,9 @@ fun AdaptiveScaffold(
     onEscape: () -> Boolean = { false },
     onRefresh: () -> Unit = {},
     onWideChange: (Boolean) -> Unit = {},
+    contentModifier: Modifier = Modifier,
+    pageOpen: Boolean = false,
+    overlay: @Composable () -> Unit = {},
     pageContent: @Composable (Int) -> Unit,
 ) {
     val settings = AppContainer.instance.settings
@@ -128,7 +134,7 @@ fun AdaptiveScaffold(
     val select: (Int) -> Unit = { index ->
         haptic(M3Haptic.Selection)
         focusManager.clearFocus()
-        if (index == selectedIndex) TabReselect.events.tryEmit(index)
+        if (index == selectedIndex && !pageOpen) TabReselect.events.tryEmit(index)
         onSelect(index)
     }
 
@@ -147,17 +153,26 @@ fun AdaptiveScaffold(
                 onSelect = select,
                 onEscape = onEscape,
                 onRefresh = onRefresh,
+                contentModifier = contentModifier,
+                pageOpen = pageOpen,
+                overlay = overlay,
                 pageContent = pageContent,
             )
         } else {
             // Settings has no place in the bottom bar. A saved index of 5 shows the last bar tab.
-            NarrowLayout(
-                selectedIndex = selectedIndex.coerceIn(0, AppTab.NARROW_COUNT - 1),
-                showLabels = showLabels,
-                style = barStyle,
-                onSelect = select,
-                pageContent = pageContent,
-            )
+            // On a phone the pages cover the whole screen, the bottom bar included.
+            Box(Modifier.fillMaxSize()) {
+                Box(contentModifier) {
+                    NarrowLayout(
+                        selectedIndex = selectedIndex.coerceIn(0, AppTab.NARROW_COUNT - 1),
+                        showLabels = showLabels,
+                        style = barStyle,
+                        onSelect = select,
+                        pageContent = pageContent,
+                    )
+                }
+                overlay()
+            }
         }
     }
 }
@@ -182,6 +197,7 @@ private fun NarrowLayout(
                 NavStyle.FLOATING -> ExpressiveTabToolbar(selectedIndex = selectedIndex, showLabels = showLabels, onSelect = onSelect)
                 NavStyle.DOCKED -> DockedTabBar(selectedIndex = selectedIndex, showLabels = showLabels, onSelect = onSelect)
                 NavStyle.PILL -> PillTabBar(selectedIndex = selectedIndex, onSelect = onSelect)
+                NavStyle.GLUED -> GluedTabBar(selectedIndex = selectedIndex, showLabels = showLabels, onSelect = onSelect)
                 NavStyle.MINIMAL -> MinimalTabBar(selectedIndex = selectedIndex, showLabels = showLabels, onSelect = onSelect)
                 else -> ClassicTabBar(selectedIndex = selectedIndex, showLabels = showLabels, onSelect = onSelect)
             }
@@ -356,6 +372,9 @@ private fun WideLayout(
     onSelect: (Int) -> Unit,
     onEscape: () -> Boolean,
     onRefresh: () -> Unit,
+    contentModifier: Modifier,
+    pageOpen: Boolean,
+    overlay: @Composable () -> Unit,
     pageContent: @Composable (Int) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -365,7 +384,11 @@ private fun WideLayout(
         label = "railWidth",
     )
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
+    var hasFocus by remember { mutableStateOf(false) }
+    // A click on the rail drops the focus: take it back so Escape and the shortcuts keep working.
+    LaunchedEffect(selectedIndex, pageOpen) {
+        kotlinx.coroutines.delay(100)
+        if (hasFocus) return@LaunchedEffect
         // Some platforms refuse focus before the first layout. The shortcuts then wait for a click.
         try {
             focus.requestFocus()
@@ -379,6 +402,7 @@ private fun WideLayout(
             .background(scheme.surfaceContainer)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .focusRequester(focus)
+            .onFocusChanged { hasFocus = it.hasFocus }
             .focusable()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -439,7 +463,7 @@ private fun WideLayout(
                     .background(scheme.surface),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                Box(Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxSize()) {
+                Box(contentModifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxSize()) {
                     TabsStatusBar(selectedIndex) {
                         M3FadeThroughStack(
                             index = selectedIndex,
@@ -450,6 +474,8 @@ private fun WideLayout(
                         }
                     }
                 }
+                // Pages opened from a tab stay in this panel, so the rail is always reachable.
+                overlay()
             }
         }
     }

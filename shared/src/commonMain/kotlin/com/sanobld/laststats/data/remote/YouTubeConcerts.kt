@@ -1,5 +1,8 @@
 package com.sanobld.laststats.data.remote
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import com.sanobld.laststats.core.asArray
 import com.sanobld.laststats.core.asObject
 import com.sanobld.laststats.core.parseJsonAsync
@@ -18,7 +21,8 @@ internal object YouTubeConcerts {
     private const val VERSION = "2.20261201.00.00"
     private const val TIMEOUT_MS = 12_000L
     /** The list is not under every video: a few are tried. */
-    private const val VIDEOS = 4
+    private const val TRIES = 12
+    private const val PARALLEL = 4
 
     private suspend fun call(endpoint: String, field: String, value: String): JsonElement {
         val body = buildJsonObject {
@@ -69,9 +73,14 @@ internal object YouTubeConcerts {
     /** Throws on network trouble; empty when the artist has no announced concert there. */
     suspend fun find(artist: String, today: LocalDate): List<Show> {
         val search = call("search", "query", "$artist official video")
-        for (id in ownVideos(search, artist).take(VIDEOS)) {
-            val shelf = find(call("next", "videoId", id), "ticketShelfRenderer").firstOrNull() ?: continue
-            return read(shelf, artist, today)
+        val own = ownVideos(search, artist)
+        if (own.isEmpty()) return emptyList()
+        // YouTube only attaches the dates to some answers, even for the same video: ask several times
+        for (batch in List(TRIES) { own[it % own.size] }.chunked(PARALLEL)) {
+            val shelf = coroutineScope {
+                batch.map { id -> async { runCatching { call("next", "videoId", id) }.getOrNull() } }.awaitAll()
+            }.firstNotNullOfOrNull { find(it, "ticketShelfRenderer").firstOrNull() }
+            if (shelf != null) return read(shelf, artist, today)
         }
         return emptyList()
     }

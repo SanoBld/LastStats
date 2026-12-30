@@ -41,12 +41,14 @@
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
+- New navigation bar style "Connected", like the buttons of the website: the current tab widens and takes the accent colour (Appearance, Interface).
+- Computer and tablet: pages opened from a tab stay beside the left navigation instead of covering the whole window.
 - Settings pages have clearer names, and music platform links moved to Connections.
 - Towns with the same name show their region, and input fields are ready to type in.
 - Smoother app: the Android build is now optimized and its code is prepared when installed, to remove small freezes.
 - Tap the current tab again to go back to the top of the page.
 - The back button returns to the first tab before leaving the app.
-- Concerts: a new ticket button in Search opens the concerts around your town, a search, the concerts of your most played artists and a page for each one. Also on artist pages. No key needed: artist dates worldwide, plus local listings in France.
+- Concerts: a new ticket button in Search opens the concerts around your town, a search, the concerts of your most played artists and a page for each one. Also on artist pages. No key needed: artist dates worldwide, plus local listings in France. Your approximate location (asked only there) and a map in the app's colours.
 - After scanning a new device's QR code, sending also works without a shared network, encrypted, through the public relay ntfy.sh. The whole listening history goes with it, plays imported from Spotify, Deezer, Apple Music, YouTube Music, Amazon Music or CSV included.
 - Navigation bar at the top on phones and computers, without the app name beside it.
 - The fifth tab is now "Share", with backup second, on the Share and Backup pages.
@@ -89,6 +91,8 @@
 - Backup and sync: picture logo, shared card, chart page and year recap colour settings are now filed with appearance and layout.
 
 ### Website
+- Every troubleshooting card and FAQ answer now has numbered steps, app screenshots, what you should see and an example.
+- The Appearance button in the navigation bar is now round, matching the end of the bar.
 - Theme, colours and language now open from one "Appearance" button in the navigation bar, as a bottom sheet on phones.
 - Help: every guide now shows where to tap, a real app screenshot and a worked example (10 languages); FAQ answers link to the matching guide.
 - New "Share" page: make a picture of an artist, album, track or top 5 from your LastStats backup (or a Spotify, Deezer, Apple Music... export), in the look of the app's share cards.

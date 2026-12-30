@@ -21,7 +21,7 @@ import kotlin.math.sqrt
 
 /** The town the person picked: no GPS, no location permission. */
 data class ConcertCity(val name: String, val lat: Double, val lon: Double, val country: String, val countryName: String = "") {
-    val label: String get() = if (country.isEmpty()) name else "$name ($country)"
+    val label: String get() = if (country.length != 2) name else "$name ($country)"
 }
 
 /** One upcoming concert. [km] is the distance to the picked town, null without a town or a venue position. */
@@ -49,6 +49,8 @@ data class Show(
     val cancelled: Boolean,
     val postponed: Boolean,
     val km: Int? = null,
+    /** The position is the middle of the town, not the venue. */
+    val approx: Boolean = false,
 ) {
     val near: Boolean get() = km != null && km <= ConcertService.NEAR_KM
 }
@@ -66,6 +68,7 @@ class ShowPage(val shows: List<Show>, val next: Int?)
  */
 object ConcertService {
     const val NEAR_KM = 150
+    private const val HERE = "@"
     private const val TIMEOUT_MS = 12_000L
     private const val PAGE = 50
     private const val HOST = "public.opendatasoft.com"
@@ -243,11 +246,26 @@ object ConcertService {
         return hit?.let { it.lat to it.lon }.also { towns[town] = it }
     }
 
+    /** True when the saved town is the device's own position: it is asked again on the next visit. */
+    fun isHere(town: ConcertCity?): Boolean = town?.country == HERE
+
+    /** Saves the device position, rounded to about a kilometre before it is kept or sent anywhere. */
+    fun setHere(settings: SettingsStore, name: String, lat: Double, lon: Double): ConcertCity {
+        val town = ConcertCity(name, (lat * 100).roundToInt() / 100.0, (lon * 100).roundToInt() / 100.0, HERE)
+        setCity(settings, town)
+        return town
+    }
+
+    /** A show with a position, from its town when the source gave none. */
+    suspend fun placed(show: Show): Show =
+        if (show.lat != null || show.city.isEmpty()) show
+        else position(show.city)?.let { show.copy(lat = it.first, lon = it.second, approx = true) } ?: show
+
     /** Distances to the picked town, looking up the venue town when the source gave no position. */
     suspend fun locate(settings: SettingsStore, list: List<Show>): List<Show> {
         if (city(settings) == null) return list.map { it.copy(km = null) }
         val placed = list.map { s ->
-            if (s.lat != null || s.city.isEmpty()) s else position(s.city)?.let { s.copy(lat = it.first, lon = it.second) } ?: s
+            if (s.lat != null || s.city.isEmpty()) s else position(s.city)?.let { s.copy(lat = it.first, lon = it.second, approx = true) } ?: s
         }
         return withDistance(settings, placed).onEach { known[it.id] = it }
     }

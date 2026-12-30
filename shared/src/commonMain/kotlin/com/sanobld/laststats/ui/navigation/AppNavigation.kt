@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,22 +97,24 @@ private fun MainHost() {
         // Declared before the pages, so their own back handling still comes first.
         val home = settings.get(Prefs.startupTab).coerceIn(0, AppTab.HISTORY_INDEX)
         PlatformBackHandler(enabled = !nav.canPop && nav.selectedTab != home) { nav.selectTab(home) }
+        // One movable instance: the open pages keep their state when the window changes layout.
+        val pages = remember(nav) { movableContentOf { PageStack(nav) } }
         Box(Modifier.fillMaxSize()) {
             // Under an opaque page the tabs are neither drawn nor animated (saves GPU and battery).
             val covered = nav.coverIndex >= 0
-            Box(Modifier.fillMaxSize().tabsMotion(nav, LocalReducedMotion.current).drawWithContent { if (!covered) drawContent() }) {
+            AdaptiveScaffold(
+                selectedIndex = nav.selectedTab,
+                onSelect = { nav.selectTab(it) },
+                onEscape = { nav.pop() },
+                onWideChange = { nav.wideLayout = it },
+                contentModifier = Modifier.tabsMotion(nav, LocalReducedMotion.current).drawWithContent { if (!covered) drawContent() },
+                pageOpen = nav.canPop,
+                overlay = pages,
+            ) { index ->
                 CompositionLocalProvider(LocalPageActive provides !covered) {
-                    AdaptiveScaffold(
-                        selectedIndex = nav.selectedTab,
-                        onSelect = { nav.selectTab(it) },
-                        onEscape = { nav.pop() },
-                        onWideChange = { nav.wideLayout = it },
-                    ) { index ->
-                        TabContent(AppTab.entries[index])
-                    }
+                    TabContent(AppTab.entries[index])
                 }
             }
-            PageStack(nav)
         }
     }
 

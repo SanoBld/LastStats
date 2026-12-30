@@ -350,3 +350,23 @@
 .faq-guide { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; margin: .2rem 0 .9rem; padding: 0 1rem; border-radius: 999px; background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 600; font-size: .9rem; text-decoration: none; }
 .faq-item > .faq-guide { margin-inline: 1.2rem; }
 @container (min-width: 560px) { .help-shot:has(figcaption) { grid-template-columns: 290px minmax(0, 1fr); } }
+
+/* Dépannage et FAQ : étapes illustrées */
+.help-visual .hx-title { margin: 0; padding: 0; font: 800 1rem/1.3 var(--font-headline); color: var(--md-primary); }
+.help-visual .hx-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.help-visual .hx-steps > li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: .75rem; margin: 0; padding: .9rem; border-radius: 8px; background: var(--md-surface-container-high); }
+.help-visual .hx-steps > li:first-child { border-start-start-radius: 20px; border-start-end-radius: 20px; }
+.help-visual .hx-steps > li:last-child { border-end-start-radius: 20px; border-end-end-radius: 20px; }
+.hx-n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--md-primary); color: var(--md-on-primary); font: 800 .8rem/1 var(--font-headline); }
+.hx-body { display: grid; gap: .8rem; min-width: 0; align-content: start; }
+.help-visual .hx-body p { margin: 0; padding: 2px 0 0; line-height: 1.6; color: var(--md-on-surface); overflow-wrap: anywhere; }
+.hx-body p a { color: var(--md-primary); unicode-bidi: isolate; }
+.hx-fig { justify-self: center; width: 100%; }
+.hx-fig .shot-crop { width: min(100%, 260px); }
+.hx-expect { padding: 1rem; border-radius: 20px; background: var(--md-secondary-container); }
+.help-visual .hx-expect p { color: var(--md-on-secondary-container); }
+.hx-expect strong { display: block; }
+.faq-item > .help-visual { margin: 0 1.2rem 1rem; }
+.faq-item .help-example p { margin: 0; padding: 0; color: inherit; }
+@container (min-width: 560px) { .hx-body.has-fig { grid-template-columns: minmax(0, 1fr) 260px; align-items: center; } }
+@media (max-width: 480px) { .faq-item > .help-visual { margin-inline: .6rem; } .help-visual .hx-steps > li { padding: .75rem; } }

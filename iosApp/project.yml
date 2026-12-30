@@ -32,6 +32,7 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         NSCameraUsageDescription: LastStats uses the camera to scan profile QR codes.
+        NSLocationWhenInUseUsageDescription: LastStats uses your approximate location to show concerts around you.
         # "Save image" in the share sheet writes to Photos: without this text iOS closes the app
         NSPhotoLibraryAddUsageDescription: LastStats saves the pictures you share (Wrapped, charts, cards) to your photos.
         # Devices: finding and linking your other devices on the same Wi-Fi
