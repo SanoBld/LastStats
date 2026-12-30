@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-30T00:38:10Z",
+  "updated": "2026-12-30T00:50:19Z",
   "commits": [
+    {
+      "sha": "6e93265b679e6be41e70d151e6f1a8b126f832ee",
+      "message": "feat: add device history relay functionality and improve localization\n\n- Implemented HistoryPack to manage device history transfer, including plays from various sources.\n- Updated localization files to include new device relay descriptions in multiple languages.\n- Modified DevicesPage to handle new device states and history options.\n- Enhanced SendSetupDialog to always show history option regardless of relay status.\n- Added tests for HistoryPack to ensure data integrity during encoding and decoding.",
+      "date": "2026-12-30T00:49:46Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/6e93265b679e6be41e70d151e6f1a8b126f832ee",
+      "tags": []
+    },
     {
       "sha": "a0bc9af633f9178aa6828e1b52b0676563bb0223",
       "message": "Refactor device linking and relay functionality\n\n- Removed unused preview lyrics preparation method in DetailViewModel.\n- Simplified lyrics position management in PreviewLyrics.\n- Updated QR scanner logic to connect devices directly without pairing.\n- Cleaned up YearRecapPreview by removing unused playUrl method.\n- Enhanced DevicesPage to utilize new DeviceLink.connectQr method for device connections.\n- Added LinkingDialog to provide user feedback during device linking.\n- Updated DeviceLinkPlatform to support multiple LAN addresses.\n- Introduced DeviceRelay for secure file transfer between devices not on the same network.\n- Updated legal texts in multiple languages to include device relay information.",
@@ -2712,15 +2721,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/69beb7d21e7e078d10d86554a688db5cfa938fa8",
-      "tags": []
-    },
-    {
-      "sha": "5244c2563eac5aad3206343c5693ec857406e12d",
-      "message": "feat: refactor CI workflows for Android, iOS, Linux, macOS, and Windows; add Fastlane support and streamline build processes",
-      "date": "2026-10-18T19:05:14Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/5244c2563eac5aad3206343c5693ec857406e12d",
       "tags": []
     }
   ]
