@@ -41,6 +41,11 @@
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
+- Modest phones: the concert map and the biggest pictures take much less memory.
+- Scrobble progression: the monthly curve is back next to the bars.
+- Tags sit on one line you can slide, with "Add a tag" always there.
+- Parts of a page open into place instead of popping up, and a translated biography fades in.
+- History figures and the progression totals are centred.
 - Screen sizes: tab names stay whole on small phones, the "In brief" card is easier to read there, and detail pages keep a readable width on large screens.
 - Artist, album and track pages: changing the period moves smoothly from one number to the next, without blinking.
 - Smoother animations: pictures settle in as they arrive, and the events of an artist page appear one after the other.
@@ -54,7 +59,7 @@
 - Smoother app: the Android build is now optimized and its code is prepared when installed, to remove small freezes.
 - Tap the current tab again to go back to the top of the page.
 - The back button returns to the first tab before leaving the app.
-- Concerts: a new ticket button in Search opens the concerts around your town, a search, the concerts of your most played artists and a page for each one. Also on artist pages. No key needed: artist dates worldwide, plus local listings in France. Your approximate location (asked only there) and a map in the app's colours. Only real concerts are listed, with clearer pictures and a picture card for each date. "My artists" now covers your whole library, by artist or by place, with a date picker, a smoother map with search, and readable descriptions with links.
+- Concerts: a new ticket button in Search opens the concerts around your town, a search, the concerts of your most played artists and a page for each one. Also on artist pages. No key needed: artist dates worldwide, plus local listings from open data. Your approximate location (asked only there) and a map in the app's colours. Only real concerts are listed, with clearer pictures and a picture card for each date. "My artists" now covers your whole library, by artist or by place, with a date picker, a smoother map with search, and readable descriptions with links.
 - After scanning a new device's QR code, sending also works without a shared network, encrypted, through the public relay ntfy.sh. The whole listening history goes with it, plays imported from Spotify, Deezer, Apple Music, YouTube Music, Amazon Music or CSV included.
 - Navigation bar at the top on phones and computers, without the app name beside it.
 - The fifth tab is now "Share", with backup second, on the Share and Backup pages.
@@ -82,6 +87,8 @@
 - In battery saver and light mode, those lyrics are simpler and lighter on the phone.
 
 ### Fixes
+- An artist named like a common word (Future, for example) now gets their own biography.
+- On a phone, the History date stays on one line and long button labels are no longer cut.
 - Detail pages: a long title in the top bar now moves aside when a button is pressed, and scrolls once to be read in full
 - The backup of your theme now keeps every appearance setting: text size, animations, card outline, lyrics, vibrations and the app icon.
 - Turning the phone to landscape and back no longer puts buttons under the status bar.

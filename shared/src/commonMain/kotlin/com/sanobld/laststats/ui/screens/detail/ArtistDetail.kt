@@ -46,6 +46,7 @@ fun ArtistSections(model: DetailModel, image: String, onAbout: () -> Unit) {
     val hasPopular = model.topTracks.isNotEmpty()
     val hasRecent = model.recentSongs.isNotEmpty()
     if (hasPopular || hasRecent) {
+        Appear {
         var tab by remember { mutableStateOf(0) }
         val shown = if (hasPopular && hasRecent) tab else if (hasPopular) 0 else 1
         SectionHeader(L.detailTopTracks)
@@ -75,8 +76,9 @@ fun ArtistSections(model: DetailModel, image: String, onAbout: () -> Unit) {
                 }
             }
         }
+        }
     }
-    if (model.topAlbums.isNotEmpty()) {
+    if (model.topAlbums.isNotEmpty()) Appear {
         SectionHeader(L.detailTopAlbums)
         val max = model.topAlbums.maxOf { it.playCount }
         TopList(model.topAlbums, Modifier.padding(horizontal = 16.dp)) { i, a ->
@@ -96,12 +98,14 @@ internal fun MyTracksSection(model: DetailModel) {
     val mine = model.myTracks
     if (mine.isEmpty()) return
     val max = mine.first().plays
+    Appear {
     SectionHeader(tx("dt_my_tracks"))
     TopList(mine.take(MY_TRACKS), Modifier.padding(horizontal = 16.dp)) { i, t ->
         ItemTile(
             i, t.name, if (model.type == "albums") "" else t.album, fmtCompact(t.plays.toLong()), "",
             t.plays.toFloat() / max, type = "tracks", artist = model.artist,
         ) { DetailLauncher.open("tracks", t.name, model.artist) }
+    }
     }
 }
 
@@ -114,8 +118,8 @@ private fun LatestRelease(model: DetailModel) {
     val r = model.about.latest ?: return
     val s = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(28.dp)
-    SectionHeader(tx("dt_latest"))
-    com.sanobld.laststats.ui.theme.M3FadeIn {
+    Appear {
+        SectionHeader(tx("dt_latest"))
         Row(
             Modifier.padding(horizontal = 16.dp).fillMaxWidth()
                 .m3Clickable({ DetailLauncher.open("albums", r.title, model.name) }, shape = shape)
@@ -149,4 +153,10 @@ private fun releaseDay(raw: String): String = try {
     fmtDateDmy(LocalDate.parse(raw.take(10)))
 } catch (_: Exception) {
     raw
+}
+
+/** A part of the page that arrives later opens into place instead of popping up (nothing moves in eco mode). */
+@Composable
+internal fun Appear(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    com.sanobld.laststats.ui.theme.M3FadeIn { Column(content = content) }
 }

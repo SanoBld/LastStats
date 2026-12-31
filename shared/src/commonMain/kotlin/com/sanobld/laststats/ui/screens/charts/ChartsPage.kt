@@ -281,7 +281,8 @@ private fun ChartsContent(state: ChartsState, vm: ChartsViewModel, service: Last
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(L.chartsTitle, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = s.primary)
+            // On a very narrow phone the title gets smaller rather than breaking in two
+            Text(L.chartsTitle, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = s.primary, maxLines = 1, softWrap = false, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 24.sp))
             // "You against you": two years of your own listening side by side
             // Glued in one Material 3 Expressive group: round outside, small corners between
             com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {

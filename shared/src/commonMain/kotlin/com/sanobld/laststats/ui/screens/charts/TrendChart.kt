@@ -1,5 +1,8 @@
 package com.sanobld.laststats.ui.screens.charts
 
+import com.sanobld.laststats.data.local.collectAsState
+import androidx.compose.material.icons.rounded.ShowChart
+import com.sanobld.laststats.data.local.Prefs
 import androidx.compose.material.icons.rounded.StackedLineChart
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.animation.core.Animatable
@@ -72,22 +75,31 @@ private const val PAD_T = 28f
 private const val PAD_B = 24f
 
 private fun maxZoom(n: Int): Float = if (n <= 3) 1f else min(16f, (n - 1) / 2f)
+private const val TREND_BARS = 0
+private const val TREND_CURVE = 1
+private const val TREND_TOTAL = 2
+
 private fun spanOf(n: Int, z: Float): Float = if (n <= 1) 0f else (n - 1) / z
 private fun clampLo(n: Int, lo: Float, span: Float): Float = if (n <= 1) 0f else lo.coerceIn(0f, max(0f, (n - 1) - span))
 
+/** Monthly scrobbles as bars or as a curve, or their running total as a smooth line (pinch or use the buttons to zoom, tap to read a month). */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-/** Monthly scrobbles as bars, or their running total as a smooth line (pinch or use the buttons to zoom, tap to read a month). */
 @Composable
 fun TrendChart(monthly: Map<String, Int>) {
     val s = MaterialTheme.colorScheme
-    var cumul by remember { mutableStateOf(false) }
+    // Bars, curve or running total: the choice is remembered
+    val settings = com.sanobld.laststats.AppContainer.instance.settings
+    val mode by settings.collectAsState(Prefs.trendMode)
+    val cumul = mode == TREND_TOTAL
+    val line = mode != TREND_BARS
     var sel by remember { mutableStateOf<Int?>(null) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var lo by remember { mutableFloatStateOf(0f) }
     val capture = com.sanobld.laststats.ui.theme.LocalCapture.current
-    val anim = remember { Animatable(if (capture) 1f else 0f) }
-    LaunchedEffect(monthly, cumul) {
-        if (capture) return@LaunchedEffect
+    val still = capture || com.sanobld.laststats.ui.theme.LocalReducedMotion.current
+    val anim = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(monthly, mode) {
+        if (still) { anim.snapTo(1f); return@LaunchedEffect }
         anim.snapTo(0f)
         anim.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
     }
@@ -117,38 +129,39 @@ fun TrendChart(monthly: Map<String, Int>) {
     }
 
     Column(Modifier.fillMaxWidth().chartCard(s, s.primaryContainer).padding(if (capture) PaddingValues(0.dp) else PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 14.dp))) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ChipStat(tx("ui_total"), fmtCompact(total), s.primaryContainer, s.onPrimaryContainer)
             ChipStat(tx("ui_avg_mo"), fmtCompact(avg), s.secondaryContainer, s.onSecondaryContainer)
             if (raw.isNotEmpty()) ChipStat(tx("cx_best_month"), labels[bestI], s.tertiaryContainer, s.onTertiaryContainer)
         }
         // Buttons only on screen: a shared picture shows the chart, not the controls
         if (!capture) Spacer(Modifier.height(14.dp))
-        if (!capture) Row(verticalAlignment = Alignment.CenterVertically) {
+        if (!capture) {
             M3SegmentedButton(
                 segments = listOf(
-                    M3Segment(false, tx("cx_by_month"), Icons.Rounded.BarChart),
-                    M3Segment(true, tx("cx_cumulative"), Icons.Rounded.StackedLineChart),
+                    M3Segment(TREND_BARS, tx("cx_by_month")),
+                    M3Segment(TREND_CURVE, tx("cx_curve")),
+                    M3Segment(TREND_TOTAL, tx("cx_cumulative")),
                 ),
-                selected = setOf(cumul),
-                onSelectionChanged = { cumul = it.first(); sel = null },
-                modifier = Modifier.weight(1f),
+                selected = setOf(mode),
+                onSelectionChanged = { settings.put(Prefs.trendMode, it.first()); zoom = 1f; lo = 0f; sel = null },
+                modifier = Modifier.fillMaxWidth(),
             )
-            if (cumul && raw.size > 3) {
-                Spacer(Modifier.width(8.dp))
-                com.sanobld.laststats.ui.components.M3PressRow(fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 12.dp) {
-                FilledTonalIconButton(onClick = { zoomTo(raw.size, zoom / 1.6f, 0.5f) }, enabled = zoom > 1f, modifier = Modifier.ownWidth(), shape = com.sanobld.laststats.ui.components.m3GroupShape(0, 2)) {
-                    Icon(Icons.Rounded.ZoomOut, null)
-                }
-                FilledTonalIconButton(onClick = { zoomTo(raw.size, zoom * 1.6f, 0.5f) }, enabled = zoom < maxZoom(raw.size), modifier = Modifier.ownWidth(), shape = com.sanobld.laststats.ui.components.m3GroupShape(1, 2)) {
-                    Icon(Icons.Rounded.ZoomIn, null)
-                }
+            // The curves can be zoomed; their own line, so the three choices keep their names on a phone
+            androidx.compose.animation.AnimatedVisibility(line && raw.size > 3, Modifier.align(Alignment.End)) {
+                com.sanobld.laststats.ui.components.M3PressRow(Modifier.padding(top = 8.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 12.dp) {
+                    FilledTonalIconButton(onClick = { zoomTo(raw.size, zoom / 1.6f, 0.5f) }, enabled = zoom > 1f, modifier = Modifier.ownWidth(), shape = com.sanobld.laststats.ui.components.m3GroupShape(0, 2)) {
+                        Icon(Icons.Rounded.ZoomOut, null)
+                    }
+                    FilledTonalIconButton(onClick = { zoomTo(raw.size, zoom * 1.6f, 0.5f) }, enabled = zoom < maxZoom(raw.size), modifier = Modifier.ownWidth(), shape = com.sanobld.laststats.ui.components.m3GroupShape(1, 2)) {
+                        Icon(Icons.Rounded.ZoomIn, null)
+                    }
                 }
             }
         }
         Spacer(Modifier.height(16.dp))
-        // Month by month: Metrolist's bars. The running total stays a line, with its zoom
-        if (!cumul) {
+        // Month by month: Metrolist's bars, unless a curve was chosen
+        if (!line) {
             MonthBars(keys, remember(raw) { raw.map { it.toInt() } })
             return@Column
         }

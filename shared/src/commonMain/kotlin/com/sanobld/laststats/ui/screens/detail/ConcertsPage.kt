@@ -121,7 +121,7 @@ private fun Chip(label: String, icon: ImageVector, on: Boolean = false, name: St
     }
 }
 
-private fun short(d: LocalDate): String = "${d.dayOfMonth} ${L.months.getOrElse(d.monthNumber) { "" }}"
+private fun short(d: LocalDate): String = "${d.dayOfMonth} ${L.monthsFull.getOrElse(d.monthNumber) { "" }}"
 
 /** Pick the first and the last day. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -341,27 +341,14 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
                     "", if (onMap) Icons.Rounded.ViewList else Icons.Rounded.Map, on = true,
                     name = tx(if (onMap) "dt_view_list" else "dt_show_map"),
                 ) { onMap = !onMap }
-                Box {
-                    var menu by remember { mutableStateOf(false) }
+                run {
                     val town = city
                     val label = when {
                         town == null -> tx("dt_city_t")
                         ConcertService.isHere(town) -> tx("dt_here")
                         else -> town.label
                     }
-                    Chip(label, if (ConcertService.isHere(town)) Icons.Rounded.MyLocation else Icons.Rounded.Place) {
-                        if (locate == null) askCity = true else menu = true
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(tx("dt_here")) }, leadingIcon = { Icon(Icons.Rounded.MyLocation, null) },
-                            onClick = { menu = false; area = null; camera.moved = false; ask() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(tx("dt_city_t")) }, leadingIcon = { Icon(Icons.Rounded.Place, null) },
-                            onClick = { menu = false; askCity = true },
-                        )
-                    }
+                    Chip(label, if (ConcertService.isHere(town)) Icons.Rounded.MyLocation else Icons.Rounded.Place) { askCity = true }
                 }
                 Box {
                     var menu by remember { mutableStateOf(false) }

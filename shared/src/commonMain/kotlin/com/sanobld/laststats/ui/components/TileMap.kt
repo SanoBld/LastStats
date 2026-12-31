@@ -105,7 +105,8 @@ private const val MIN_ZOOM = 1f
 private const val TOP_ZOOM = 17f
 
 /** Side of the picture a tile is painted into, and how many of them are kept. */
-private const val PICTURE = 1024
+// A quarter of the memory on modest phones (4 MB instead of 16 for each of the tiles kept)
+private val PICTURE = if (com.sanobld.laststats.core.PlatformCaps.lowEnd) 512 else 1024
 private const val PICTURES = 16
 
 /** Where the map looks. Only read while drawing, so that moving it does not rebuild the screen. */

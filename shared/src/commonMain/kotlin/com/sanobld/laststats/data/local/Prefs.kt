@@ -85,6 +85,8 @@ object Prefs {
     val achievementsEnabled = BoolPref("ls_achievements_enabled", true)
     /** Outline of the play level around the 3D card. */
     val cardBorder = BoolPref("ls_card_border", true)
+    /** Scrobble progression: 0 bars, 1 curve, 2 running total. */
+    val trendMode = IntPref("ls_trend_mode", 0)
 
     // ── Eco mode ─────────────────────────────────────────────────────────────
     val ecoModeManual = BoolPref("ls_eco_mode_manual", false)

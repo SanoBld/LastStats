@@ -124,6 +124,7 @@ fun HistoryPage() {
     // The lists show one day; the statistics can cover a longer period, and the arrows then move by it
     var picked by remember { mutableStateOf(StatScope.Day) }
     val onStats = tab == 2
+    val narrow = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() } < 420.dp
     val span = if (onStats) picked else StatScope.Day
     val isToday = PeriodStatsEngine.range(span, state.date) == PeriodStatsEngine.range(span, vm.today())
     val hasData = !state.loading && state.error == null && state.tracks.isNotEmpty()
@@ -157,7 +158,7 @@ fun HistoryPage() {
             M3TonalButton(onClick = { picking = true }, modifier = Modifier.weight(1f), radius = M3Corners.all(8.dp)) {
                 Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
                     AnimatedContent(periodLabel(span, state.date, dateFmt(state.date)), transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) }, label = "date") { t ->
-                        Text(t, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(t, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                     }
                     Spacer(Modifier.width(8.dp))
                     Icon(Icons.Rounded.CalendarMonth, null, Modifier.size(18.dp), tint = s.primary)
@@ -168,9 +169,12 @@ fun HistoryPage() {
                     Spacer(Modifier.width(2.dp))
                     M3TonalButton(onClick = { haptic(M3Haptic.Selection); vm.goToday() }, color = s.primaryContainer, radius = M3Corners.all(8.dp)) {
                         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Today, null, Modifier.size(18.dp), tint = s.onPrimaryContainer)
-                            Spacer(Modifier.width(6.dp))
-                            Text(L.historyToday, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = s.onPrimaryContainer)
+                            Icon(Icons.Rounded.Today, L.historyToday, Modifier.size(18.dp), tint = s.onPrimaryContainer)
+                            // A phone keeps the icon only, so that the date stays on one line
+                            if (!narrow) {
+                                Spacer(Modifier.width(6.dp))
+                                Text(L.historyToday, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = s.onPrimaryContainer)
+                            }
                         }
                     }
                 }
@@ -247,7 +251,7 @@ fun HistoryPage() {
 private fun DayHeader(state: HistoryState, known: Set<String>, newTracks: Int) {
     val s = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth()) {
-        Text(L.dayLabel(state.date), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(L.dayLabel(state.date), Modifier.fillMaxWidth().padding(horizontal = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         val pills = remember(state.tracks, known, newTracks) {
             listOfNotNull(
@@ -257,7 +261,8 @@ private fun DayHeader(state: HistoryState, known: Set<String>, newTracks: Int) {
                 if (newTracks > 0) Icons.Rounded.AutoAwesome to "${tx("hs_new_tracks")} · $newTracks" else null,
             )
         }
-        LazyRow(Modifier.fillMaxWidth().height(32.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Centred while they fit, slid from side to side when they do not
+        LazyRow(Modifier.fillMaxWidth().height(32.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             items(pills) { (ic, label) ->
                 Row(Modifier.clip(RoundedCornerShape(28.dp)).background(s.primary).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(ic, null, Modifier.size(14.dp), tint = s.onPrimary)

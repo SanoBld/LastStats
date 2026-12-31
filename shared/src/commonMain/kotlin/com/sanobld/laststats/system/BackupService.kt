@@ -132,7 +132,7 @@ object BackupService {
         "ls_motion_yt_dash", "ls_last_artwork_color",
         // The rest of the Appearance settings: text size, animations, card outline, lyrics, vibrations
         "ls_text_scale", "ls_anim_level", "ls_card_border", "ls_preview_lyrics", "ls_haptic_feedback",
-        "ls_preview_haptics", "ls_year_haptics", "ls_year_auto_play",
+        "ls_preview_haptics", "ls_year_haptics", "ls_year_auto_play", "ls_trend_mode",
     )
 
     /** Look settings that depend on the screen or the phone: in the file, never pushed to another device. */

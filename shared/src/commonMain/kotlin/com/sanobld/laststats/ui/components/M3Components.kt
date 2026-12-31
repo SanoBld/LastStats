@@ -81,7 +81,9 @@ fun M3LabelButton(
         Text(
             text = label,
             style = ButtonDefaults.textStyleFor(height),
-            maxLines = 1,
+            // A long label takes a second line on a phone, it is never cut
+            maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
         )
     }

@@ -9,6 +9,7 @@
 
 package com.sanobld.laststats.ui.components
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -169,7 +170,8 @@ fun SegmentedToggle(
                 enabled = enabled,
                 modifier = Modifier.weight(w).fillMaxHeight().semantics { this.selected = checked },
                 shapes = shapes,
-                contentPadding = ButtonDefaults.contentPaddingFor(48.dp),
+                // Little space at the sides: a narrow phone keeps the whole name
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
             ) {
                 val icon = icons?.getOrNull(index)
                 if (icon != null) {
@@ -181,7 +183,9 @@ fun SegmentedToggle(
                         text = label,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 16.sp),
                     )
                 }
             }

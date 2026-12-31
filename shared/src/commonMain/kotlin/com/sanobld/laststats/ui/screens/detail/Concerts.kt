@@ -117,7 +117,7 @@ internal fun openShow(show: Show, nav: NavController) {
     nav.push("detail:concert:${show.id}") { ShowPageScreen(show, it) }
 }
 
-internal fun dateText(d: LocalDate): String = "${d.dayOfMonth} ${L.months.getOrElse(d.monthNumber) { "" }} ${d.year}"
+internal fun dateText(d: LocalDate): String = "${d.dayOfMonth} ${L.monthsFull.getOrElse(d.monthNumber) { "" }} ${d.year}"
 
 private fun statusText(show: Show): String? = when {
     show.cancelled -> tx("dt_events_cancelled")
@@ -312,6 +312,16 @@ internal fun CityDialog(onDismiss: () -> Unit, onPick: (ConcertCity) -> Unit) {
     var results by remember { mutableStateOf<List<ConcertCity>?>(null) }
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    var locating by remember { mutableStateOf(false) }
+    val settings = AppContainer.instance.settings
+    // "Where I am" instead of typing: saved like a picked town
+    val locate = rememberLocationRequest { answer ->
+        locating = false
+        when (answer) {
+            is LocationAnswer.Found -> onPick(ConcertService.setHere(settings, tx("dt_here"), answer.lat, answer.lon))
+            else -> message = tx("dt_here_denied")
+        }
+    }
     fun search() {
         if (text.isBlank()) return
         scope.launch {
@@ -329,6 +339,16 @@ internal fun CityDialog(onDismiss: () -> Unit, onPick: (ConcertCity) -> Unit) {
         title = { Text(tx("dt_city_t")) },
         text = {
             Column {
+                if (locate != null) {
+                    GluedButtons(
+                        listOf(Glued(tx(if (locating) "dt_locating" else "dt_use_here"), Icons.Rounded.MyLocation, main = true) {
+                            locating = true
+                            message = ""
+                            locate()
+                        }),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
                 OutlinedTextField(
                     value = text, onValueChange = { text = it.take(60) }, singleLine = true,
                     label = { Text(tx("dt_city_label")) },
@@ -477,7 +497,7 @@ internal fun LazyListScope.showList(prefix: String, shows: List<Show>, columns: 
         val first = group.first()
         item(key = "${prefix}h_${first.id}") {
             Text(
-                "${L.months.getOrElse(first.date.monthNumber) { "" }} ${first.date.year}",
+                "${L.cap(L.monthsFull.getOrElse(first.date.monthNumber) { "" })} ${first.date.year}",
                 Modifier.padding(start = 4.dp, top = 8.dp),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.primary,

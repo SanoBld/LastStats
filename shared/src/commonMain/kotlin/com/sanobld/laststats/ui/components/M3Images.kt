@@ -122,7 +122,9 @@ sealed interface NetImageState {
 
 /** Loads a picture from the offline cache (or the network) and decodes it. */
 @Composable
-fun rememberNetImage(url: String, maxPx: Int = 0): NetImageState {
+fun rememberNetImage(url: String, wantedPx: Int = 0): NetImageState {
+    // Very big pictures are decoded smaller on modest phones (never for a share picture)
+    val maxPx = if (com.sanobld.laststats.core.PlatformCaps.lowEnd && !com.sanobld.laststats.ui.theme.LocalCapture.current) minOf(wantedPx, 1280) else wantedPx
     var sharp by remember(url, maxPx) { mutableStateOf(false) }
     var state by remember(url, maxPx) {
         val exact = if (url.isBlank()) null else ImageMemory.get(url, maxPx)

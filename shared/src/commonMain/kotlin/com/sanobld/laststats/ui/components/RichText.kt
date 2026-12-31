@@ -26,13 +26,17 @@ internal class RichBlock(val text: AnnotatedString, val heading: Boolean = false
 
 private val token = Regex("<[^>]*>|[^<]+")
 private val href = Regex("href\\s*=\\s*[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
-private val address = Regex("(https?://|www\\.)[^\\s<>\"]+[^\\s<>\".,;:!?)\\]]|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
+// A phone number: French "03 86 68 47 41" or with a country code "+33 3 86 68 47 41"
+private const val PHONE = "(?<![\\w/+-])(?:\\+\\d{1,3}[ .]?(?:\\(0\\)[ .]?)?\\d(?:[ .-]?\\d{2,4}){2,5}|0[1-9](?:[ .-]?\\d{2}){4})(?![\\w-])"
+private val address = Regex("$PHONE|(https?://|www\\.)[^\\s<>\"]+[^\\s<>\".,;:!?)\\]]|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
 
 private fun unescape(s: String): String = s
     .replace("&nbsp;", " ").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'")
     .replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
 
 private fun target(raw: String): String = when {
+    raw.startsWith("tel:") -> raw
+    Regex(PHONE).matches(raw) -> "tel:" + raw.replace("(0)", "").filter { it.isDigit() || it == '+' }
     raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("mailto:") -> raw
     raw.startsWith("www.") -> "https://$raw"
     '@' in raw && '/' !in raw -> "mailto:$raw"

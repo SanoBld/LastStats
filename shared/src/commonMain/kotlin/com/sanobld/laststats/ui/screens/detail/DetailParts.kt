@@ -1,5 +1,9 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.animation.Crossfade
+import com.sanobld.laststats.ui.components.mouseDragScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
@@ -178,10 +182,10 @@ fun StatsRow(model: DetailModel) {
     )
     // Listeners and scrobbles of everyone, for artists, albums and tracks alike
     if (model.globalListeners > 0) {
-        cells.add { m -> DetailStatChip(Icons.Rounded.People, fmtCompact(model.globalListeners), L.detailGlobalListeners, m) }
+        cells.add { m -> com.sanobld.laststats.ui.theme.M3FadeIn(m) { DetailStatChip(Icons.Rounded.People, fmtCompact(model.globalListeners), L.detailGlobalListeners, Modifier.fillMaxWidth()) } }
     }
     if (model.globalPlays > 0) {
-        cells.add { m -> DetailStatChip(Icons.Rounded.PlayCircle, fmtCompact(model.globalPlays), L.detailGlobalPlays, m) }
+        cells.add { m -> com.sanobld.laststats.ui.theme.M3FadeIn(m) { DetailStatChip(Icons.Rounded.PlayCircle, fmtCompact(model.globalPlays), L.detailGlobalPlays, Modifier.fillMaxWidth()) } }
     }
     cells.add { m ->
         // Loader to number with a blurred cross-fade (as in the original app).
@@ -301,10 +305,12 @@ fun TagsRow(model: DetailModel) {
     val mine = model.myTags
     val popular = model.tags.filterNot { p -> mine.any { it.equals(p, ignoreCase = true) } }
     val openTag = { t: String -> M3Overlay.openUrl("https://www.last.fm/tag/" + encodeUrl(t.lowercase())) }
-    FlowRow(
-        Modifier.padding(horizontal = 16.dp, vertical = 10.dp).animateContentSize(),
+    // One line, slid from side to side (dragged with the mouse on a computer)
+    val scroll = rememberScrollState()
+    Row(
+        Modifier.fillMaxWidth().mouseDragScroll(scroll).horizontalScroll(scroll).padding(horizontal = 16.dp, vertical = 10.dp).animateContentSize(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         for (t in mine) {
             key("mine", t) {
@@ -326,13 +332,11 @@ fun TagsRow(model: DetailModel) {
                 )
             }
         }
-        // None of your own yet: a "+" chip is the way to add the first one (afterwards, long press a tag)
-        if (mine.isEmpty()) {
-            M3Chip(
-                label = tx("tag_menu_add"), selected = false, compact = true, icon = Icons.Rounded.Add,
-                onSelected = { dialog = TagDialog.Add },
-            )
-        }
+        // Always there, between your tags and the popular ones (a long press on a tag edits or removes it)
+        M3Chip(
+            label = tx("tag_menu_add"), selected = false, compact = true, icon = Icons.Rounded.Add,
+            onSelected = { dialog = TagDialog.Add },
+        )
         for (t in popular) {
             key("top", t) {
                 TagChip(
@@ -549,8 +553,9 @@ fun BioCard(model: DetailModel) {
         // From Metrolist's ExpandableText: the text is cut at a line, with the system ellipsis, and the
         // "read more" pill only shows when lines are really hidden. The whole text can be tapped too.
         var overflows by remember(text) { mutableStateOf(false) }
+        FadingText(text, Modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 180f))) { shown ->
         Text(
-            text,
+            shown,
             Modifier.fillMaxWidth()
                 .animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 180f))
                 .then(
@@ -564,9 +569,10 @@ fun BioCard(model: DetailModel) {
             maxLines = if (expanded) Int.MAX_VALUE else BIO_PREVIEW_LINES,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { layout ->
-                if (!expanded) overflows = layout.hasVisualOverflow || layout.lineCount > BIO_PREVIEW_LINES
+                if (!expanded && shown == text) overflows = layout.hasVisualOverflow || layout.lineCount > BIO_PREVIEW_LINES
             },
         )
+        }
         Spacer(Modifier.height(10.dp))
         if (overflows) {
             SmallPill(
@@ -641,4 +647,14 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         text, modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
         fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium,
     )
+}
+
+/** A text that is replaced (the translation arriving, or going back) melts into the new one. */
+@Composable
+internal fun FadingText(text: String, modifier: Modifier = Modifier, content: @Composable (String) -> Unit) {
+    if (com.sanobld.laststats.ui.theme.LocalReducedMotion.current) {
+        content(text)
+        return
+    }
+    Crossfade(text, modifier, androidx.compose.animation.core.tween(450)) { content(it) }
 }

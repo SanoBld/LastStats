@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.animation.animateContentSize
 import com.sanobld.laststats.ui.components.imageAppear
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.Image
@@ -158,10 +159,12 @@ private fun AboutSummary(model: DetailModel, bio: String, lines: Int, modifier: 
             }
             if (audience.isNotEmpty()) Text(audience, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = s.primary)
             if (bio.isNotEmpty()) {
-                Text(
-                    bio, style = MaterialTheme.typography.bodyMedium, lineHeight = 21.sp,
-                    color = s.onSurfaceVariant, maxLines = lines, overflow = TextOverflow.Ellipsis,
-                )
+                FadingText(bio, Modifier.animateContentSize()) { shown ->
+                    Text(
+                        shown, style = MaterialTheme.typography.bodyMedium, lineHeight = 21.sp,
+                        color = s.onSurfaceVariant, maxLines = lines, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         Icon(Icons.AutoMirrored.Rounded.ArrowForward, tx("dt_about"), Modifier.padding(bottom = 2.dp).size(28.dp), tint = s.primary)
@@ -262,6 +265,7 @@ private fun AudienceGrid(model: DetailModel) {
         model.userPlays.toLong() to L.detailUserPlays,
     ).filter { it.first > 0 }
     if (cells.isEmpty()) return
+    Appear {
     val s = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // Two numbers a row on a phone, more when there is room
@@ -282,12 +286,14 @@ private fun AudienceGrid(model: DetailModel) {
             }
         }
     }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GenreChips(tags: List<String>) {
     if (tags.isEmpty()) return
+    Appear {
     val s = MaterialTheme.colorScheme
     FlowRow(
         Modifier.padding(horizontal = 16.dp).padding(top = 20.dp),
@@ -300,6 +306,7 @@ private fun GenreChips(tags: List<String>) {
             )
         }
     }
+    }
 }
 
 /** Artists people also listen to, as a carousel of pictures. A tap opens their page. */
@@ -307,6 +314,7 @@ private fun GenreChips(tags: List<String>) {
 internal fun SimilarArtists(model: DetailModel) {
     val list = model.about.similar
     if (list.isEmpty()) return
+    Appear {
     val s = MaterialTheme.colorScheme
     SectionHeader(tx("dt_similar"))
     M3BrowseCarousel(list, itemWidth = 132.dp) { a, _ ->
@@ -318,6 +326,7 @@ internal fun SimilarArtists(model: DetailModel) {
                 Text(a.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+    }
     }
 }
 
