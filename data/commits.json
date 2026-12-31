@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-31T12:55:04Z",
+  "updated": "2026-12-31T13:31:08Z",
   "commits": [
+    {
+      "sha": "6fce45644a0c84f9891570a2184aa96156af7c9b",
+      "message": "Enhance UI and functionality across various components\n\n- Added \"ls_trend_mode\" to BackupService settings.\n- Improved SegmentedToggle with better padding and text auto-sizing.\n- Updated M3LabelButton to allow for two lines of text.\n- Modified rememberNetImage to handle large images on low-end devices.\n- Enhanced RichText to recognize phone numbers and adjust link targets.\n- Adjusted TileMap memory usage for modest phones.\n- Updated ChartsPage title to adapt to narrow screens.\n- Enhanced TrendChart to remember user preferences for display modes.\n- Introduced Appear composable for smoother content loading in AlbumDetail and ArtistAbout.\n- Added FadingText for smoother text transitions in various detail components.\n- Improved ConcertsPage date formatting and added location functionality.\n- Created WikiBioServiceTest to validate artist recognition logic.",
+      "date": "2026-12-31T13:30:36Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/6fce45644a0c84f9891570a2184aa96156af7c9b",
+      "tags": []
+    },
     {
       "sha": "3d7873ae4a14278b6b98e8d9affd848cfde67d60",
       "message": "Add RichText component and Concerts screens\n\n- Implemented RichText component for rendering formatted text with links and styles.\n- Created ConcertsMine screen to display concerts grouped by location and artist.\n- Developed ConcertsPage screen for searching and filtering concerts, including map integration.\n- Added functionality for date selection and location services.\n- Enhanced UI with new components and improved user interaction.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/0d60a4b9d271604f51b2aea1c6eb36df8720025a",
-      "tags": []
-    },
-    {
-      "sha": "a6fe64f2f7ed0c56a4639be4ee5629af74cc193c",
-      "message": "chore: bump version to 4.2.0 [skip ci]",
-      "date": "2026-10-18T20:49:14Z",
-      "author": "github-actions[bot]",
-      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/a6fe64f2f7ed0c56a4639be4ee5629af74cc193c",
       "tags": []
     }
   ]
