@@ -3,7 +3,7 @@
 // If it is missing, we ask the GitHub API once (first page only).
 (function () {
   const tag = document.currentScript;
-  const repo = (tag && encodeURI(tag.getAttribute('data-repo') || '')) || 'SanoBld/LastStats-App';
+  const repo = (tag && encodeURI(tag.getAttribute('data-repo') || '')) || 'SanoBld/LastStats';
   const STEP = 30;
 
   const listEl = document.getElementById('cm-list');

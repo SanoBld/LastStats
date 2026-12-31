@@ -1,5 +1,5 @@
 // Scrobble backup page (backup.html).
-// Downloads the whole listening history from Last.fm and/or ListenBrainz, straight from the browser, adds the
+// Downloads the whole listening history from Last.fm, ListenBrainz, Sonosphere and/or teal.fm, straight from the browser, adds the
 // plays of the data exports of other platforms if files are picked (js/backup-spotify.js), joins them in the order the person
 // chose, like the app does (domain/HistoryMerge.kt), then offers several files.
 // The "LastStats" file is the app's own backup format (system/BackupService.kt + ScrobblesStore.kt),
@@ -20,7 +20,15 @@
 
   const LFM_API = 'https://ws.audioscrobbler.com/2.0/';
   const LB_API = 'https://api.listenbrainz.org/1';
+  // Sonosphere answers with the same API as ListenBrainz
+  const SONO_API = 'https://sonosphere.fm/1';
+  // teal.fm has no server of its own: plays are public records of an AT Protocol (Bluesky) account
+  const BSKY_API = 'https://public.api.bsky.app/xrpc';
+  const PLC = 'https://plc.directory/';
+  const TEAL_COLLECTIONS = ['fm.teal.feed.play', 'fm.teal.alpha.feed.play'];
   const STORE = 'ls_backup_form';
+  // The services read from an account, in their default order of priority
+  const ACCOUNTS = ['lfm', 'lb', 'sono', 'teal'];
 
   // ── Text matching, same rules as the app (domain/LibraryMerge.kt) ───────────────────────────
   const FROM = 'àáâãäåāçćčèéêëēěìíîïīñńòóôõöøōùúûüūýÿžśšß';
@@ -271,7 +279,7 @@
   // each page says when the oldest listen is.
   async function fetchListenBrainz(user, token, from, to, progress) {
     try {
-      return await lbPages(user, token, from, to, progress);
+      return await lbPages(LB_API, 'ListenBrainz', user, token, from, to, progress);
     } catch (e) {
       if (e instanceof StopError || e instanceof UserError) throw e;
       // Refused (bot check, no CORS header) or down: the token is what lets the API know who asks.
@@ -280,7 +288,15 @@
         : tr('bk.err.lb_blocked', 'ListenBrainz refuse la demande. Ouvrez « Jeton ListenBrainz », collez votre jeton et réessayez.'));
     }
   }
-  async function lbPages(user, token, from, to, progress) {
+  async function fetchSonosphere(user, token, from, to, progress) {
+    try {
+      return await lbPages(SONO_API, 'Sonosphere', user, token, from, to, progress);
+    } catch (e) {
+      if (e instanceof StopError || e instanceof UserError) throw e;
+      throw new UserError(tr('bk.err.sono_blocked', 'Sonosphere ne répond pas pour le moment. Réessayez dans quelques minutes.'));
+    }
+  }
+  async function lbPages(api, name, user, token, from, to, progress) {
     const enc = encodeURIComponent(user);
     const opts = token ? { headers: { Authorization: 'Token ' + token } } : undefined;
     const out = [];
@@ -289,10 +305,15 @@
     progress(0, 0);
     for (;;) {
       const q = new URLSearchParams({ count: '1000', max_ts: String(max) });
-      const r = await getJson(LB_API + '/user/' + enc + '/listens?' + q.toString(), opts);
+      const r = await getJson(api + '/user/' + enc + '/listens?' + q.toString(), opts);
       if (!r) break;
-      if (r.status === 404) throw new UserError(tr('bk.err.lb_user', 'Utilisateur ListenBrainz introuvable : {u}.', { u: user }));
-      if (r.status !== 200) throw new Error('ListenBrainz HTTP ' + r.status);
+      if (r.status === 404) {
+        throw new UserError(api === SONO_API ? tr('bk.err.sono_user', 'Utilisateur Sonosphere introuvable : {u}.', { u: user })
+          : tr('bk.err.lb_user', 'Utilisateur ListenBrainz introuvable : {u}.', { u: user }));
+      }
+      // Sonosphere refuses even public reads when the token is wrong
+      if (r.status === 401 && api === SONO_API) throw new UserError(tr('bk.err.sono_token', 'Sonosphere refuse ce jeton. Vérifiez-le, ou laissez le champ vide.'));
+      if (r.status !== 200) throw new Error(name + ' HTTP ' + r.status);
       const payload = (r.body && r.body.payload) || {};
       if (!oldest) oldest = Math.max(Number(payload.oldest_listen_ts) || 0, from || 0);
       const ls = payload.listens || [];
@@ -332,6 +353,69 @@
     return out;
   }
 
+  // teal.fm: the handle gives the account id (DID), the DID gives the account's server, and the server lists the
+  // plays, 100 a page. No password: these records are public (app: data/remote/TealRepo.kt).
+  function cleanHandle(input) {
+    let t = input.trim().replace(/\/$/, '');
+    if (t.includes('/profile/')) t = t.split('/profile/')[1].split('/')[0];
+    t = t.replace(/^at:\/\//, '').replace(/^@/, '').trim();
+    if (t.startsWith('did:')) return t;
+    t = t.toLowerCase();
+    return t && !t.includes('.') ? t + '.bsky.social' : t;
+  }
+  async function tealAccount(input) {
+    const name = cleanHandle(input);
+    const unknown = () => new UserError(tr('bk.err.teal_user', 'Compte introuvable : {u}. Écrivez l’identifiant complet, par exemple nom.bsky.social.', { u: name }));
+    let did = name;
+    if (!name.startsWith('did:')) {
+      const r = await getJson(BSKY_API + '/com.atproto.identity.resolveHandle?handle=' + encodeURIComponent(name));
+      did = (r && r.body && r.body.did) || '';
+    }
+    let url = '';
+    if (did.startsWith('did:plc:')) url = PLC + did;
+    else if (did.startsWith('did:web:')) url = 'https://' + did.slice(8) + '/.well-known/did.json';
+    if (!url) throw unknown();
+    const doc = await getJson(url);
+    const service = ((doc && doc.body && doc.body.service) || []).find((x) => String(x.id).endsWith('#atproto_pds'));
+    const pds = String((service && service.serviceEndpoint) || '').replace(/\/+$/, '');
+    if (!pds.startsWith('https://')) throw unknown();
+    return { did, pds };
+  }
+  async function fetchTeal(account, from, to, progress) {
+    const out = [];
+    progress(0, 0);
+    // Records come in the order they were written, not listened to: everything is read, then cut to the dates
+    for (const collection of TEAL_COLLECTIONS) {
+      let cursor = '';
+      do {
+        checkStop();
+        const q = new URLSearchParams({ repo: account.did, collection, limit: '100' });
+        if (cursor) q.set('cursor', cursor);
+        const r = await getJson(account.pds + '/xrpc/com.atproto.repo.listRecords?' + q.toString());
+        if (!r || r.status !== 200) throw new Error('teal.fm HTTP ' + (r && r.status));
+        const records = (r.body && r.body.records) || [];
+        for (const record of records) {
+          const v = record.value || {};
+          const ts = Math.floor(Date.parse(v.playedTime) / 1000);
+          const track = String(v.trackName || '').trim();
+          if (!track || !(ts > 0) || ts < from || ts > to) continue;
+          let artists = (v.artists || []).map((a) => String(a.artistName || '').trim()).filter(Boolean);
+          if (!artists.length) artists = (v.artistNames || []).map((a) => String(a).trim()).filter(Boolean);
+          const rec = { ts, track, artist: artists.join(', '), album: String(v.releaseName || '').trim() };
+          if (Number(v.duration) > 0) rec.dur = Math.round(Number(v.duration));
+          if (v.recordingMbId) rec.mb = String(v.recordingMbId).replace(/^mbid:/, '');
+          if (v.releaseMbId) rec.mbRel = String(v.releaseMbId).replace(/^mbid:/, '');
+          if (v.originUrl) rec.play = String(v.originUrl);
+          if (v.submissionClientAgent) rec.client = String(v.submissionClientAgent);
+          out.push(rec);
+        }
+        progress(out.length, 0);
+        cursor = records.length ? (r.body.cursor || '') : '';
+      } while (cursor);
+    }
+    return out;
+  }
+
   // ── Files ───────────────────────────────────────────────────────────────────────────────────
   const pad = (n) => String(n).padStart(2, '0');
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
@@ -342,7 +426,7 @@
   // so the app downloads the rest of it at its next sync.
   //
   // Plays from files are also written apart ("imported_<year>", as the app's own backups), so the app keeps them when
-  // it downloads a year again. With no Last.fm or ListenBrainz account, they are written only apart: the app
+  // it downloads a year again. With no account, they are written only apart: the app
   // would otherwise believe those years are downloaded and never ask the service for them.
   function buildLastStats(r) {
     const years = new Map();
@@ -354,12 +438,12 @@
       if (!m.has(y)) m.set(y, []);
       m.get(y).push([s.ts, s.track, s.artist, s.album]);
     };
-    // "ls": Last.fm or ListenBrainz plays read back from a LastStats backup. They go in the years, never apart.
+    // "ls": plays of an account read back from a LastStats backup. They go in the years, never apart.
     // A year with such plays holds its imported plays too, as in the app's own files
     const lsYears = new Set(r.list.filter((s) => s.src === 'ls').map((s) => new Date(s.ts * 1000).getFullYear()));
     for (const s of r.list) {
       if (r.services || lsYears.has(new Date(s.ts * 1000).getFullYear())) put(years, s);
-      if (s.src !== 'lfm' && s.src !== 'lb' && s.src !== 'ls') put(imported, s, s.src);
+      if (s.src !== 'ls' && !ACCOUNTS.includes(s.src)) put(imported, s, s.src);
     }
     const fromYear = r.from ? new Date(r.from * 1000).getFullYear() : null;
     const toYear = r.partialEnd ? new Date(r.to * 1000).getFullYear() : null;
@@ -377,9 +461,10 @@
       app: 'LastStats',
       version: '4',
       exported_at: new Date().toISOString(),
-      source: r.main === 'lb' ? 'lb' : 'lfm',
+      source: ACCOUNTS.includes(r.main) ? r.main : 'lfm',
       username: r.users[r.main] || '',
-      api_key: '',
+      // For teal.fm the app keeps the public account id there; the other tokens are never written
+      api_key: r.main === 'teal' ? r.tealDid || '' : '',
       prefs: {},
       scrobbles,
     });
@@ -474,7 +559,7 @@
   const baseTitle = document.title;
 
   const el = {
-    lfmUser: $('bk-lfm-user'), lfmKey: $('bk-lfm-key'), lbUser: $('bk-lb-user'), lbToken: $('bk-lb-token'),
+    lfmUser: $('bk-lfm-user'), lfmKey: $('bk-lfm-key'), lbUser: $('bk-lb-user'), sonoUser: $('bk-sono-user'), sonoToken: $('bk-sono-token'), tealUser: $('bk-teal-user'), lbToken: $('bk-lb-token'),
     mainBox: $('bk-main'), rangeTo: $('bk-to'), rangeFrom: $('bk-from'), rangeBox: $('bk-range-dates'),
     start: $('bk-start'), stop: $('bk-stop'), status: $('bk-status'), progress: $('bk-progress'),
     result: $('bk-result'), summary: $('bk-summary'), notify: $('bk-notify'), notifyRow: $('bk-notify-row'),
@@ -483,8 +568,8 @@
   // order: which service wins when a play is in several of them (the first keeps all its plays, the next ones
   // only add the plays missing so far). Same default as the app: Last.fm or ListenBrainz, then the files.
   const IMPORTS = window.BkImport ? window.BkImport.SOURCES : [];
-  const SERVICES = ['lfm', 'lb'].concat(IMPORTS.map((x) => x.id));
-  const NAMES = { lfm: 'Last.fm', lb: 'ListenBrainz' };
+  const SERVICES = ACCOUNTS.concat(IMPORTS.map((x) => x.id));
+  const NAMES = { lfm: 'Last.fm', lb: 'ListenBrainz', sono: 'Sonosphere', teal: 'teal.fm' };
   IMPORTS.forEach((x) => { NAMES[x.id] = x.label; });
   const state = { order: SERVICES.slice(), range: 'all' };
   // The picked files: {source, name, plays, tooShort, podcasts, noArtist}
@@ -527,9 +612,12 @@
     });
   }
 
+  const userField = (k) => ({ lfm: el.lfmUser, lb: el.lbUser, sono: el.sonoUser, teal: el.tealUser }[k]);
+
   // The services filled in, in the order of priority.
   function activeOrder() {
-    const on = { lfm: !!el.lfmUser.value.trim(), lb: !!el.lbUser.value.trim() };
+    const on = {};
+    ACCOUNTS.forEach((k) => { on[k] = !!userField(k).value.trim(); });
     imports.forEach((f) => { on[f.source] = true; });
     return state.order.filter((k) => on[k]);
   }
@@ -634,7 +722,8 @@
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify({
-        lfm: el.lfmUser.value.trim(), lb: el.lbUser.value.trim(), order: state.order, notify: el.notify.checked,
+        lfm: el.lfmUser.value.trim(), lb: el.lbUser.value.trim(), sono: el.sonoUser.value.trim(), teal: el.tealUser.value.trim(),
+        order: state.order, notify: el.notify.checked,
         img: imgState.on, imgSources: imgState.sources,
       }));
     } catch (e) {}
@@ -644,9 +733,17 @@
       const s = JSON.parse(localStorage.getItem(STORE) || '{}');
       if (s.lfm) el.lfmUser.value = s.lfm;
       if (s.lb) el.lbUser.value = s.lb;
+      if (s.sono) el.sonoUser.value = s.sono;
+      if (s.teal) el.tealUser.value = s.teal;
       // Unknown entries are dropped and missing ones added in the default order, like the app
       let saved = Array.isArray(s.order) ? s.order : s.main === 'lb' ? ['lb', 'lfm'] : [];
       saved = saved.filter((k, i) => SERVICES.includes(k) && saved.indexOf(k) === i);
+      // An account service that did not exist when the order was saved goes after the other accounts, before the files
+      ACCOUNTS.filter((k) => saved.length && !saved.includes(k)).forEach((k) => {
+        let after = -1;
+        saved.forEach((x, i) => { if (ACCOUNTS.includes(x)) after = i; });
+        saved.splice(after < 0 ? saved.length : after + 1, 0, k);
+      });
       state.order = saved.concat(SERVICES.filter((k) => !saved.includes(k)));
       el.notify.checked = !!s.notify && 'Notification' in window && Notification.permission === 'granted';
       imgState.on = !!s.img;
@@ -751,7 +848,10 @@
     const lfm = el.lfmUser.value.trim();
     const lb = el.lbUser.value.trim();
     const token = el.lbToken.value.trim();
-    if (!lfm && !lb && !imports.length) return;
+    const sono = el.sonoUser.value.trim();
+    const sonoToken = el.sonoToken.value.trim();
+    const teal = el.tealUser.value.trim();
+    if (!lfm && !lb && !sono && !teal && !imports.length) return;
     const now = Math.floor(Date.now() / 1000);
     let from = 0, to = now, partialEnd = false;
     if (state.range === 'dates') {
@@ -783,7 +883,8 @@
     const jobs = [];
     const got = {};
     // Plays of the files in the chosen period, copied so a second run starts from the files again
-    const files = order.filter((k) => k !== 'lfm' && k !== 'lb');
+    const files = order.filter((k) => !ACCOUNTS.includes(k));
+    let tealDid = '';
     for (const k of files) got[k] = importPlays(k).filter((s) => s.ts >= from && s.ts <= to).map((s) => Object.assign({}, s));
     if (lfm) {
       const p = progressRow('lfm', 'Last.fm: ' + lfm);
@@ -792,6 +893,15 @@
     if (lb) {
       const p = progressRow('lb', 'ListenBrainz: ' + lb);
       jobs.push(fetchListenBrainz(lb, token, from, to, p.set).then((l) => { got.lb = dedupe(l.sort(byTs)); p.done(got.lb.length); }, (e) => { p.fail(); throw e; }));
+    }
+    if (sono) {
+      const p = progressRow('sono', 'Sonosphere: ' + sono);
+      jobs.push(fetchSonosphere(sono, sonoToken, from, to, p.set).then((l) => { got.sono = dedupe(l.sort(byTs)); p.done(got.sono.length); }, (e) => { p.fail(); throw e; }));
+    }
+    if (teal) {
+      const p = progressRow('teal', 'teal.fm: ' + cleanHandle(teal));
+      jobs.push(tealAccount(teal).then((a) => { tealDid = a.did; return fetchTeal(a, from, to, p.set); })
+        .then((l) => { got.teal = dedupe(l.sort(byTs)); p.done(got.teal.length); }, (e) => { p.fail(); throw e; }));
     }
 
     try {
@@ -813,14 +923,14 @@
         list = list.concat(extra);
       }
       list.sort(byTs);
-      // The account the app file is for: the first of Last.fm and ListenBrainz in the order
-      const main = order.find((k) => k === 'lfm' || k === 'lb') || order[0];
-      const users = Object.assign({}, lfm ? { lfm } : {}, lb ? { lb } : {});
+      // The account the app file is for: the first account service in the order
+      const main = order.find((k) => ACCOUNTS.includes(k)) || order[0];
+      const users = Object.assign({}, lfm ? { lfm } : {}, lb ? { lb } : {}, sono ? { sono } : {}, teal ? { teal: cleanHandle(teal) } : {});
       const fromFiles = {};
       for (const k of files) { users[k] = ''; fromFiles[k] = got[k].length; }
       result = {
-        list, main, order, services: !!(lfm || lb), from, to, partialEnd, users, names: NAMES,
-        counts: { lfm: got.lfm ? got.lfm.length : null, lb: got.lb ? got.lb.length : null, files: fromFiles, added },
+        list, main, order, services: !!(lfm || lb || sono || teal), from, to, partialEnd, users, names: NAMES, tealDid,
+        counts: { accounts: ACCOUNTS.filter((k) => got[k]).map((k) => [k, got[k].length]), files: fromFiles, added },
       };
       setStatus('');
       S.hide(el.progress);
@@ -857,8 +967,7 @@
     const r = result;
     el.summary.innerHTML = '';
     el.summary.appendChild(tile(tr('bk.res.total', 'scrobbles au total'), nf(r.list.length)));
-    if (r.counts.lfm !== null) el.summary.appendChild(tile(tr('bk.res.from_lfm', 'depuis Last.fm'), nf(r.counts.lfm)));
-    if (r.counts.lb !== null) el.summary.appendChild(tile(tr('bk.res.from_lb', 'depuis ListenBrainz'), nf(r.counts.lb)));
+    for (const [k, n] of r.counts.accounts) el.summary.appendChild(tile(tr('bk.res.from_' + k, 'depuis ' + NAMES[k]), nf(n)));
     for (const k of Object.keys(r.counts.files)) {
       el.summary.appendChild(tile(tr('bk.res.from_file', '{s}, dans vos fichiers', { s: NAMES[k] }), nf(r.counts.files[k])));
     }
@@ -961,7 +1070,7 @@
       const box = $('bk-sp-box');
       if (box) box.hidden = true;
     }
-    [el.lfmUser, el.lbUser].forEach((i) => i.addEventListener('input', () => { refreshForm(); save(); }));
+    [el.lfmUser, el.lbUser, el.sonoUser, el.tealUser].forEach((i) => i.addEventListener('input', () => { refreshForm(); save(); }));
     el.lfmKey.addEventListener('input', refreshForm);
     $('bk-form').addEventListener('submit', (e) => { e.preventDefault(); if (!running) start(); });
     el.stop.addEventListener('click', () => { stopFlag = true; });
@@ -970,7 +1079,7 @@
     if (shareBtn && window.BkShareStore) {
       shareBtn.addEventListener('click', async () => {
         if (!result || !result.list.length) return;
-        const service = result.main === 'lb' ? 'ListenBrainz' : result.main === 'lfm' ? 'Last.fm' : '';
+        const service = ACCOUNTS.includes(result.main) ? NAMES[result.main] : '';
         try {
           await window.BkShareStore.save(result.list, { name: result.users[result.main] || '', service });
           result = null; // nothing is lost by leaving: the history is stored

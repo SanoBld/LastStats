@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-31T13:59:49Z",
+  "updated": "2026-12-31T16:58:25Z",
   "commits": [
+    {
+      "sha": "4af035adae8c28fcd017ed0de10a25f9bcb5c45e",
+      "message": "Refactor repository references and add teal.fm support\n\n- Updated repository references from 'SanoBld/LastStats-App' to 'SanoBld/LastStats' in JavaScript files for consistency.\n- Introduced new Kotlin classes and methods to support teal.fm integration, including:\n  - Service.kt: Enum for listening services with associated properties.\n  - TealStore.kt: Local storage management for teal.fm plays.\n  - TealAdapter.kt: Handles interactions with teal.fm API, including fetching plays and user info.\n  - TealRepo.kt: Manages teal.fm account resolution and data retrieval.\n- Added unit tests for TealRepo to ensure proper functionality of parsing and cleaning input.\n- Updated legal.html to include references to Sonosphere and teal.fm services.",
+      "date": "2026-12-31T16:57:57Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/4af035adae8c28fcd017ed0de10a25f9bcb5c45e",
+      "tags": []
+    },
     {
       "sha": "6fce45644a0c84f9891570a2184aa96156af7c9b",
       "message": "Enhance UI and functionality across various components\n\n- Added \"ls_trend_mode\" to BackupService settings.\n- Improved SegmentedToggle with better padding and text auto-sizing.\n- Updated M3LabelButton to allow for two lines of text.\n- Modified rememberNetImage to handle large images on low-end devices.\n- Enhanced RichText to recognize phone numbers and adjust link targets.\n- Adjusted TileMap memory usage for modest phones.\n- Updated ChartsPage title to adapt to narrow screens.\n- Enhanced TrendChart to remember user preferences for display modes.\n- Introduced Appear composable for smoother content loading in AlbumDetail and ArtistAbout.\n- Added FadingText for smoother text transitions in various detail components.\n- Improved ConcertsPage date formatting and added location functionality.\n- Created WikiBioServiceTest to validate artist recognition logic.",
@@ -2710,15 +2719,6 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/f4407186f8ecb12d1412863ee88ce5954ee89ad0",
-      "tags": []
-    },
-    {
-      "sha": "0d60a4b9d271604f51b2aea1c6eb36df8720025a",
-      "message": "Respect hidden favorites during stat migration\n\nAvoid restoring the favorites stat when the user has hidden it, and rebuild the dashboard stat grid when its visibility changes.",
-      "date": "2026-10-20T20:20:36Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/0d60a4b9d271604f51b2aea1c6eb36df8720025a",
       "tags": []
     }
   ]

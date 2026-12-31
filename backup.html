@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LastStats | Sauvegarde</title>
-<meta name="description" content="Téléchargez tout votre historique Last.fm et ListenBrainz, avec Spotify, Deezer, Apple Music, YouTube Music ou Amazon Music, dans un fichier : pour l'app LastStats, Excel, une page web ou un PDF.">
+<meta name="description" content="Téléchargez tout votre historique Last.fm, ListenBrainz, Sonosphere et teal.fm, avec Spotify, Deezer, Apple Music, YouTube Music ou Amazon Music, dans un fichier : pour l'app LastStats, Excel, une page web ou un PDF.">
 <meta name="theme-color" content="#10617D">
 <script src="js/page-transition.js"></script>
 <script src="js/palette-data.js"></script>
@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://cloud.umami.is" crossorigin>
 <link rel="preconnect" href="https://ws.audioscrobbler.com" crossorigin>
 <link rel="preconnect" href="https://api.listenbrainz.org" crossorigin>
+<link rel="preconnect" href="https://sonosphere.fm" crossorigin>
 <link rel="stylesheet" href="css/animations.css">
 <link rel="icon" href="assets/img/favicon-light.png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="assets/img/favicon-dark.png" media="(prefers-color-scheme: dark)">
@@ -64,7 +65,7 @@
     </nav>
 
     <h1 class="project-page-title reveal" data-i18n="bk.title">Sauvegarder mes scrobbles</h1>
-    <p class="project-page-desc reveal" data-i18n="bk.desc">Téléchargez tout votre historique Last.fm et ListenBrainz, avec celui de Spotify, Deezer, Apple Music, YouTube Music ou Amazon Music si vous voulez, dans un fichier fusionné comme dans l’app. Tout se passe dans votre navigateur : rien n’est envoyé ailleurs qu’à Last.fm et ListenBrainz.</p>
+    <p class="project-page-desc reveal" data-i18n="bk.desc">Téléchargez tout votre historique Last.fm, ListenBrainz, Sonosphere et teal.fm, avec celui de Spotify, Deezer, Apple Music, YouTube Music ou Amazon Music si vous voulez, dans un fichier fusionné comme dans l’app. Tout se passe dans votre navigateur : rien n’est envoyé ailleurs qu’aux services que vous choisissez.</p>
   </section>
 
   <section class="help-section bk-section">
@@ -109,10 +110,35 @@
               <p class="bk-hint" data-i18n-html="bk.token.hint">Il se trouve dans <a href="https://listenbrainz.org/settings/" target="_blank" rel="noopener">vos réglages ListenBrainz</a>. Il sert seulement à lire vos écoutes et n’est jamais enregistré.</p>
             </details>
           </div>
+          <div class="bk-account">
+            <label class="bk-field">
+              <span class="bk-label">Sonosphere</span>
+              <input id="bk-sono-user" type="text" name="sonosphere-username" autocomplete="off" spellcheck="false"
+                     autocapitalize="off" placeholder="Nom d’utilisateur" data-i18n-ph="bk.ph.user">
+            </label>
+            <details class="bk-details" id="bk-sono-details">
+              <summary data-i18n="bk.sono.summary">Jeton Sonosphere (facultatif)</summary>
+              <label class="bk-field">
+                <span class="bk-label" data-i18n="bk.token.label">Votre jeton</span>
+                <input id="bk-sono-token" type="password" name="sonosphere-token" autocomplete="off" spellcheck="false" autocapitalize="off"
+                       placeholder="xxxxxxxx-xxxx-xxxx">
+              </label>
+              <p class="bk-hint" data-i18n-html="bk.sono.hint">Il se trouve dans <a href="https://sonosphere.fm/settings/applications" target="_blank" rel="noopener">vos réglages Sonosphere</a>. Il sert seulement à lire vos écoutes et n’est jamais enregistré.</p>
+            </details>
+          </div>
+
+          <div class="bk-account">
+            <label class="bk-field">
+              <span class="bk-label">teal.fm</span>
+              <input id="bk-teal-user" type="text" name="teal-handle" autocomplete="off" spellcheck="false"
+                     autocapitalize="off" placeholder="nom.bsky.social" data-i18n-ph="bk.ph.handle">
+            </label>
+            <p class="bk-hint" data-i18n="bk.teal.hint">Votre identifiant Bluesky (AT Protocol). Aucun mot de passe : les écoutes teal.fm sont publiques.</p>
+          </div>
           <!-- Other platforms: data exports picked on the device, read in the browser -->
           <div class="bk-account bk-account-wide" id="bk-sp-box">
             <span class="bk-label" data-i18n="bk.imp.title">Historique importé</span>
-            <p class="bk-hint" data-i18n="bk.imp.desc">Facultatif. Ajoutez une sauvegarde LastStats (zip ou json), ou l’historique de Spotify, Deezer, Apple Music, YouTube Music, Amazon Music ou d’un fichier CSV, même d’avant Last.fm ou ListenBrainz. Les fichiers sont lus dans votre navigateur, rien n’est envoyé.</p>
+            <p class="bk-hint" data-i18n="bk.imp.desc">Facultatif. Ajoutez une sauvegarde LastStats (zip ou json), ou l’historique de Spotify, Deezer, Apple Music, YouTube Music, Amazon Music ou d’un fichier CSV, même d’avant votre compte. Les fichiers sont lus dans votre navigateur, rien n’est envoyé.</p>
             <input id="bk-sp-file" type="file" accept=".zip,.json,.csv,.xlsx,.txt" multiple hidden>
             <ul id="bk-imp-files" class="bk-imp-files" hidden></ul>
             <div class="bk-sp-row">
@@ -165,7 +191,7 @@
         <div id="bk-main" class="bk-main" hidden>
           <h4 data-i18n="bk.order.title">Ordre de priorité</h4>
           <ol id="bk-order" class="bk-order"></ol>
-          <p class="bk-hint" data-i18n="bk.order.hint">Le premier service garde toutes ses écoutes. Les suivants ajoutent seulement celles qui manquent : même titre et même artiste à moins d’une minute près, c’est la même écoute. Comme dans l’app, Last.fm ou ListenBrainz passe d’abord, puis vos fichiers.</p>
+          <p class="bk-hint" data-i18n="bk.order.hint">Le premier service garde toutes ses écoutes. Les suivants ajoutent seulement celles qui manquent : même titre et même artiste à moins d’une minute près, c’est la même écoute. Comme dans l’app, vos comptes passent d’abord, puis vos fichiers.</p>
         </div>
       </div>
 
