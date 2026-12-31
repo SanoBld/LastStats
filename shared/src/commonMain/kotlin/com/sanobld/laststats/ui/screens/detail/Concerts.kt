@@ -1,6 +1,15 @@
 package com.sanobld.laststats.ui.screens.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.layout.ContentScale
+import com.sanobld.laststats.ui.components.NetImageState
+import com.sanobld.laststats.ui.components.rememberNetImage
 import com.sanobld.laststats.ui.components.TileMap
 import com.sanobld.laststats.ui.components.MapPin
 import com.sanobld.laststats.ui.components.GluedButtons
@@ -168,10 +177,7 @@ private fun ShowPageScreen(first: Show, nav: NavController) {
     PageScaffold(title = tx("dt_show_t"), onBack = { nav.pop() }, compact = true) { pad ->
         Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                if (show.image.isNotEmpty()) {
-                    Photo(show.image, 1200, Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(28.dp)))
-                    Spacer(Modifier.height(16.dp))
-                }
+                ShowHeader(show)
                 Text(show.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = s.onSurface)
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -194,7 +200,7 @@ private fun ShowPageScreen(first: Show, nav: NavController) {
                 val lon = show.lon
                 if (lat != null && lon != null) {
                     Spacer(Modifier.height(16.dp))
-                    TileMap(lat, lon, if (show.approx) 11f else 14.5f, listOf(MapPin(show.id, lat, lon)), Modifier.fillMaxWidth().height(260.dp))
+                    TileMap(lat, lon, if (show.approx) 9.5f else 10.5f, listOf(MapPin(show.id, lat, lon)), Modifier.fillMaxWidth().height(260.dp))
                     if (show.approx) {
                         Text(tx("dt_map_town"), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
                     }
@@ -398,8 +404,9 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
     PageScaffold(title = tx("dt_concerts_t"), onBack = { nav.pop() }, compact = true) { pad ->
         val s = MaterialTheme.colorScheme
         val note = MaterialTheme.typography.bodyMedium
-        Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(Modifier.widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {
+            val columns = if (maxWidth >= 760.dp) 2 else 1
+            LazyColumn(Modifier.widthIn(max = if (columns == 2) 960.dp else 640.dp).fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     M3TabSwitch(
                         labels = listOf(tx("dt_concerts_around"), tx("dt_concerts_mine")),
@@ -409,6 +416,7 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
                 }
                 item {
                     val town = city
+                    // Where on the first row, how to see it on the second: one connected group
                     GluedButtons(
                         listOfNotNull(
                             locate?.let { Glued(tx("dt_here"), Icons.Rounded.MyLocation, main = ConcertService.isHere(town)) { ask() } },
@@ -416,14 +424,10 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
                                 town?.takeUnless { ConcertService.isHere(it) }?.label ?: tx("dt_city_t"),
                                 Icons.Rounded.Place, main = town != null && !ConcertService.isHere(town),
                             ) { askCity = true },
-                        ),
-                    )
-                }
-                item {
-                    GluedButtons(
-                        listOf(
-                            Glued(tx("dt_view_list"), Icons.Rounded.ViewList, main = !onMap) { onMap = false },
-                            Glued(tx("dt_show_map"), Icons.Rounded.Map, main = onMap) { onMap = true },
+                            Glued(
+                                tx(if (onMap) "dt_view_list" else "dt_show_map"),
+                                if (onMap) Icons.Rounded.ViewList else Icons.Rounded.Map,
+                            ) { onMap = !onMap },
                         ),
                     )
                 }
@@ -458,9 +462,8 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
                         )
                     }
                     if (city == null && query.isEmpty()) item { Text(tx("dt_concerts_nocity"), style = note, color = s.onSurfaceVariant) }
-                    if (city != null && query.isEmpty()) item { Text(tx("dt_concerts_around_note"), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant) }
                     if (onMap) item { ShowsMap(found, city, km, picked, nav) { picked = it } }
-                    else items(found, key = { "f_${it.id}" }) { ShowCard(it, nav) }
+                    else showList("f_", found, columns, nav)
                     if (loading) item { M3LinearProgress(modifier = Modifier.fillMaxWidth()) }
                     if (failed) item {
                         Column {
@@ -487,7 +490,10 @@ fun ConcertsPage(service: LastFmService, nav: NavController) {
                     if (mineFailed) item { Text(tx("dt_concerts_error"), style = note, color = s.onSurfaceVariant) }
                     if (mineReady && mine.isEmpty()) item { Text(tx("dt_concerts_none_mine"), style = note, color = s.onSurfaceVariant) }
                     if (onMap) item { ShowsMap(mine, city, 0, picked, nav) { picked = it } }
-                    else items(mine, key = { "m_${it.id}" }) { ShowCard(it, nav) }
+                    else showList("m_", mine, columns, nav)
+                }
+                if (tab == 0 && city != null && query.isEmpty()) item {
+                    Text(tx("dt_concerts_around_note"), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
                 }
                 item {
                     Text(tx("dt_concerts_src"), Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
@@ -528,12 +534,139 @@ private fun ShowsMap(shows: List<Show>, town: ConcertCity?, km: Int, picked: Str
     }
 }
 
+/** The artist's picture when we know who plays, empty while it loads or when unknown. */
 @Composable
-private fun ShowCard(show: Show, nav: NavController) {
-    Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 8.dp),
-    ) {
-        ShowRow(show, nav)
+private fun rememberArtistPhoto(show: Show): String {
+    val name = ConcertService.headliner(show)
+    var url by remember(name) { mutableStateOf("") }
+    LaunchedEffect(name) { url = ConcertService.photo(name) }
+    return url
+}
+
+/**
+ * Top of a concert's page. Agencies' posters are tiny (about 220 px): the artist's large photo is shown when
+ * there is one, else the whole poster at a size where it stays sharp.
+ */
+@Composable
+private fun ShowHeader(show: Show) {
+    val photo = rememberArtistPhoto(show)
+    val shape = RoundedCornerShape(28.dp)
+    if (photo.isNotEmpty()) {
+        Photo(photo, 1200, Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(shape), BiasAlignment(0f, -0.4f))
+        Spacer(Modifier.height(16.dp))
+    } else if (show.image.isNotEmpty()) {
+        Box(
+            Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val state = rememberNetImage(show.image, 1200)
+            val box = Modifier.widthIn(max = 240.dp).fillMaxWidth()
+            if (state is NetImageState.Ready) {
+                val ratio = state.bitmap.width.toFloat() / state.bitmap.height.coerceAtLeast(1)
+                Image(state.bitmap, null, box.aspectRatio(ratio).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Fit)
+            } else {
+                Box(box.aspectRatio(1f))
+            }
+        }
+        Spacer(Modifier.height(16.dp))
     }
 }
+
+/** The day on a small tile, laid over a picture. */
+@Composable
+private fun DateBadge(date: LocalDate, modifier: Modifier) {
+    val s = MaterialTheme.colorScheme
+    Column(
+        modifier.clip(RoundedCornerShape(12.dp)).background(s.surface.copy(alpha = 0.92f)).padding(horizontal = 8.dp, vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("${date.dayOfMonth}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = s.onSurface)
+        Text(
+            L.months.getOrElse(date.monthNumber) { "" }.uppercase(),
+            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = s.primary,
+        )
+    }
+}
+
+/** A picture, then what, where and how far. */
+@Composable
+private fun ShowCard(show: Show, nav: NavController, modifier: Modifier = Modifier) {
+    val s = MaterialTheme.colorScheme
+    val photo = rememberArtistPhoto(show)
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        modifier.fillMaxWidth()
+            .m3Clickable({ openShow(show, nav) }, shape = shape)
+            .clip(shape).background(s.surfaceContainer).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val tile = Modifier.size(104.dp).clip(RoundedCornerShape(18.dp))
+        Box {
+            val url = photo.ifEmpty { show.image }
+            if (url.isNotEmpty()) {
+                Photo(url, 400, tile)
+            } else {
+                Box(tile.background(s.secondaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Mic, null, Modifier.size(36.dp), tint = s.onSecondaryContainer)
+                }
+            }
+            DateBadge(show.date, Modifier.align(Alignment.BottomStart).padding(6.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                show.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = s.onSurface,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                textDecoration = if (show.cancelled) TextDecoration.LineThrough else null,
+            )
+            val where = listOf(show.venue, show.city).filter { it.isNotEmpty() }.distinct().joinToString(", ")
+            if (where.isNotEmpty()) {
+                Text(where, style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            val km = show.km
+            if (km != null) {
+                Text(
+                    tx(if (show.near) "dt_near" else "dt_far", mapOf("n" to "$km")),
+                    Modifier.padding(top = 4.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (show.near) s.primaryContainer else s.surfaceContainerHighest)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                    color = if (show.near) s.onPrimaryContainer else s.onSurfaceVariant,
+                )
+            }
+            statusText(show)?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = s.error) }
+        }
+    }
+}
+
+/** The cards month by month (or in the given order), two side by side on a wide window. */
+private fun LazyListScope.showList(prefix: String, shows: List<Show>, columns: Int, nav: NavController) {
+    // nearFirst() lists can go back in time: a month then gets one header in each group
+    val groups = ArrayList<MutableList<Show>>()
+    for (show in shows) {
+        val last = groups.lastOrNull()?.first()
+        if (last != null && last.date.year == show.date.year && last.date.monthNumber == show.date.monthNumber && last.near == show.near) {
+            groups.last().add(show)
+        } else {
+            groups.add(mutableListOf(show))
+        }
+    }
+    for (group in groups) {
+        val first = group.first()
+        item(key = "${prefix}h_${first.id}") {
+            Text(
+                "${L.months.getOrElse(first.date.monthNumber) { "" }} ${first.date.year}",
+                Modifier.padding(start = 4.dp, top = 8.dp),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        items(group.chunked(columns), key = { "$prefix${it.first().id}" }) { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (show in row) ShowCard(show, nav, Modifier.weight(1f))
+                if (row.size < columns) Spacer(Modifier.weight((columns - row.size).toFloat()))
+            }
+        }
+    }
+}
+

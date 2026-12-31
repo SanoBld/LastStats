@@ -41,6 +41,10 @@
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
+- Smoother animations: pictures settle in as they arrive, and the events of an artist page appear one after the other.
+- The map of a concert opens wider, so the town is easy to tell.
+- The 3D card has a button to hide or show the outline of your play level.
+- Device transfer: the Spotify sign-in (Canvas) and the home screen layout are separate choices, progress is shown and the transfer goes on in the background.
 - New navigation bar style "Connected", like the buttons of the website: the current tab widens and takes the accent colour (Appearance, Interface).
 - Computer and tablet: pages opened from a tab stay beside the left navigation instead of covering the whole window.
 - Settings pages have clearer names, and music platform links moved to Connections.
@@ -48,7 +52,7 @@
 - Smoother app: the Android build is now optimized and its code is prepared when installed, to remove small freezes.
 - Tap the current tab again to go back to the top of the page.
 - The back button returns to the first tab before leaving the app.
-- Concerts: a new ticket button in Search opens the concerts around your town, a search, the concerts of your most played artists and a page for each one. Also on artist pages. No key needed: artist dates worldwide, plus local listings in France. Your approximate location (asked only there) and a map in the app's colours.
+- Concerts: a new ticket button in Search opens the concerts around your town, a search, the concerts of your most played artists and a page for each one. Also on artist pages. No key needed: artist dates worldwide, plus local listings in France. Your approximate location (asked only there) and a map in the app's colours. Only real concerts are listed, with clearer pictures and a picture card for each date.
 - After scanning a new device's QR code, sending also works without a shared network, encrypted, through the public relay ntfy.sh. The whole listening history goes with it, plays imported from Spotify, Deezer, Apple Music, YouTube Music, Amazon Music or CSV included.
 - Navigation bar at the top on phones and computers, without the app name beside it.
 - The fifth tab is now "Share", with backup second, on the Share and Backup pages.
@@ -76,6 +80,10 @@
 - In battery saver and light mode, those lyrics are simpler and lighter on the phone.
 
 ### Fixes
+- Detail pages: a long title in the top bar now moves aside when a button is pressed, and scrolls once to be read in full
+- The backup of your theme now keeps every appearance setting: text size, animations, card outline, lyrics, vibrations and the app icon.
+- Turning the phone to landscape and back no longer puts buttons under the status bar.
+- Connecting a new phone from a computer: the phone can now scan the computer's QR code, with or without a shared network.
 - Setting up a new device no longer replaces your theme with its default one.
 - With ListenBrainz, some texts said "ListenBrainz or ListenBrainz".
 - Translated a few settings that stayed in English in 8 languages.
@@ -91,6 +99,10 @@
 - Backup and sync: picture logo, shared card, chart page and year recap colour settings are now filed with appearance and layout.
 
 ### Website
+- All app pictures and videos redone with the current app, in English and with several themes
+- New home page blocks: customisation, concerts and device linking
+- Help: new Concerts guide, menu names and screenshots updated to the current app
+- Legal page: services used by Concerts and Bluetooth use added
 - Every troubleshooting card and FAQ answer now has numbered steps, app screenshots, what you should see and an example.
 - The Appearance button in the navigation bar is now round, matching the end of the bar.
 - Theme, colours and language now open from one "Appearance" button in the navigation bar, as a bottom sheet on phones.

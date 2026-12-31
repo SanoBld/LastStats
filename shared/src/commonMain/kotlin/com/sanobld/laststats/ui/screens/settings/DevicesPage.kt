@@ -78,6 +78,10 @@ import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.collectAsState
 import com.sanobld.laststats.data.repository.FriendsRepository
 import com.sanobld.laststats.system.BackupOptions
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.Surface
 import com.sanobld.laststats.system.devices.DeviceLink
 import com.sanobld.laststats.system.devices.LINK_CODE_LENGTH
 import com.sanobld.laststats.system.devices.DeviceLinkPlatform
@@ -470,6 +474,8 @@ internal fun AddDeviceDialog(onDismiss: () -> Unit, onScan: () -> Unit, onPick: 
     val paired by DeviceLink.paired.collectAsState()
     val nearby by DeviceLink.nearby.collectAsState()
     val start = remember { paired.map { it.id }.toSet() }
+    val asked by DeviceLink.offer.collectAsState()
+    LaunchedEffect(asked) { if (asked != null) onDismiss() }
     // The other device typed the code or scanned the QR code: done
     LaunchedEffect(paired) {
         val added = paired.firstOrNull { it.id !in start } ?: return@LaunchedEffect
@@ -654,6 +660,19 @@ fun DeviceLinkHost() {
     }
     val offer by DeviceLink.offer.collectAsState()
     offer?.let { SendSetupDialog(it) { DeviceLink.offer.value = null } }
+    val transfer by DeviceLink.transfer.collectAsState()
+    val receiving by DeviceLink.receiving.collectAsState()
+    // Ended after its dialog was closed: a failure is said here
+    LaunchedEffect(transfer, offer) {
+        val t = transfer ?: return@LaunchedEffect
+        val result = t.result ?: return@LaunchedEffect
+        if (offer != null) return@LaunchedEffect
+        if (result != DeviceLink.Result.Ok) M3Overlay.toast(resultText(result, t.device.name))
+        DeviceLink.transfer.value = null
+    }
+    val working = receiving?.let { tx("dev_receiving", mapOf("name" to it)) }
+        ?: transfer?.takeIf { it.sending && offer == null }?.let { tx("dev_sending", mapOf("name" to it.device.name)) }
+    working?.let { WorkingPill(it) }
     val linking by DeviceLink.linking.collectAsState()
     linking?.let { LinkingDialog(it) }
     val ringFrom by DeviceLink.ringing.collectAsState()
@@ -776,17 +795,45 @@ private fun LinkingDialog(state: Linking) {
     )
 }
 
+/** A transfer under way, floating above every page and every dialog without taking a touch from them. */
+@Composable
+private fun WorkingPill(text: String) {
+    Popup(alignment = Alignment.BottomCenter, offset = IntOffset(0, -with(LocalDensity.current) { 112.dp.roundToPx() })) {
+        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer, shadowElevation = 6.dp) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                M3LoadingIndicator(size = 24.dp, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(10.dp))
+                Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+        }
+    }
+}
+
 /** What the person can send to a new device. The account always goes. */
 @Composable
 private fun SendSetupDialog(d: PairedDevice, onDismiss: () -> Unit) {
-    val scope = rememberCoroutineScope()
     var keys by remember { mutableStateOf(true) }
+    var spotify by remember { mutableStateOf(true) }
     var look by remember { mutableStateOf(true) }
+    var layout by remember { mutableStateOf(true) }
     var notifications by remember { mutableStateOf(true) }
     var library by remember { mutableStateOf(true) }
     var history by remember { mutableStateOf(true) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val transfer by DeviceLink.transfer.collectAsState()
+    val mine = transfer?.takeIf { it.device.id == d.id }
+    val busy = transfer?.sending == true
+    val failed = mine?.result?.takeIf { it != DeviceLink.Result.Ok }
+    // Done: the dialog closes by itself
+    LaunchedEffect(mine?.result) {
+        if (mine?.result == DeviceLink.Result.Ok) {
+            DeviceLink.transfer.value = null
+            onDismiss()
+        }
+    }
+    fun close() {
+        if (!busy) DeviceLink.transfer.value = null
+        onDismiss()
+    }
 
     @Composable
     fun choice(label: String, checked: Boolean, onChange: (Boolean) -> Unit, locked: Boolean = false) {
@@ -802,7 +849,7 @@ private fun SendSetupDialog(d: PairedDevice, onDismiss: () -> Unit) {
     }
 
     AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
+        onDismissRequest = { close() },
         icon = { Icon(platformIcon(d.platform), null) },
         title = { Text(tx("dev_send_to", mapOf("name" to d.name)), textAlign = TextAlign.Center) },
         text = {
@@ -810,7 +857,9 @@ private fun SendSetupDialog(d: PairedDevice, onDismiss: () -> Unit) {
                 if (d.relay) Text(tx("dev_link_relay"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
                 choice(tx("dev_w_account"), true, {}, locked = true)
                 choice(tx("dev_w_keys"), keys, { keys = it })
+                choice(tx("dev_w_spotify"), spotify, { spotify = it })
                 choice(tx("dev_w_look"), look, { look = it })
+                choice(tx("dev_w_layout"), layout, { layout = it })
                 choice(tx("dev_w_notifs"), notifications, { notifications = it })
                 choice(tx("dev_w_library"), library, { library = it })
                 choice(tx("dev_w_history"), history, { history = it })
@@ -818,29 +867,24 @@ private fun SendSetupDialog(d: PairedDevice, onDismiss: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     M3LoadingIndicator(size = 32.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterHorizontally))
                 }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                failed?.let { Text(resultText(it, d.name), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {
             com.sanobld.laststats.ui.components.M3DialogButtons(
-                dismissLabel = com.sanobld.laststats.core.L.commonCancel,
-                onDismiss = onDismiss,
-                confirmLabel = tx("dev_send_btn"),
-                confirmEnabled = !busy,
+                dismissLabel = if (busy) null else com.sanobld.laststats.core.L.commonCancel,
+                onDismiss = { close() },
+                confirmLabel = tx(if (busy) "dev_background" else "dev_send_btn"),
                 onConfirm = {
-                    busy = true
-                    error = null
-                    // The app's scope: closing the page does not cut a long history in half
-                    AppContainer.instance.appScope.launch {
-                        val options = BackupOptions(
-                            includeSecretKey = keys, includeThemes = look, includeDashboard = look,
+                    if (busy) close()
+                    else DeviceLink.startSetup(
+                        d,
+                        BackupOptions(
+                            includeSecretKey = keys, includeSpotify = spotify, includeThemes = look, includeDashboard = layout,
                             includeNotifications = notifications, includeProfiles = library, includeFolders = library,
                             includeLibrary = library, includeScrobbles = history,
-                        )
-                        val r = DeviceLink.sendSetup(d, options)
-                        busy = false
-                        if (r == DeviceLink.Result.Ok) scope.launch { onDismiss() } else error = resultText(r, d.name)
-                    }
+                        ),
+                    )
                 },
             )
         },
@@ -881,6 +925,14 @@ fun SetupLinkDialog(onDismiss: () -> Unit, onSignedIn: () -> Unit) {
         offline = true
     }
     val scheme = MaterialTheme.colorScheme
+    var scanning by remember { mutableStateOf(false) }
+    val joined by DeviceLink.joined.collectAsState()
+    if (scanning) {
+        ScanDialog(onDismiss = { scanning = false }) { target ->
+            scanning = false
+            DeviceLink.join(target)
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -906,9 +958,21 @@ fun SetupLinkDialog(onDismiss: () -> Unit, onSignedIn: () -> Unit) {
                     M3LoadingIndicator(size = 24.dp, color = scheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        if (linked != null) tx("dev_setup_pick", mapOf("name" to linked.name)) else tx("dev_setup_waiting"),
+                        joined?.let { tx("dev_setup_asked", mapOf("name" to it)) }
+                            ?: linked?.let { tx("dev_setup_pick", mapOf("name" to it.name)) }
+                            ?: tx("dev_setup_waiting"),
                         style = MaterialTheme.typography.bodySmall,
                     )
+                }
+                // The other way round: this device has the camera, the other one (a computer) shows its code
+                if (QrCamera.supported && joined == null) {
+                    Spacer(Modifier.height(16.dp))
+                    M3LabelButton(
+                        tx("dev_setup_scan"), { scanning = true }, Modifier.fillMaxWidth(),
+                        kind = M3ButtonKind.Tonal, icon = Icons.Rounded.QrCodeScanner, height = 44.dp,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(tx("dev_setup_scan_s"), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
             }
         },

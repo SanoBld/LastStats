@@ -36,6 +36,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # The app is linked inside the Gradle JVM: 4 GB (gradle.properties) is too small
+      # for the Release link. Only this CI machine gets more.
+      - name: Give the linker more memory
+        run: |
+          mkdir -p ~/.gradle
+          echo 'org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -83,7 +90,7 @@ jobs:
           {
             echo '### Build errors'
             echo '```'
-            grep -E '^e: |: error: ' build.log | sed -E 's#^e: ##; s#(file://)?[^ ]*/(shared|app|desktop|iosApp)/#\2/#' | awk '!seen[$0]++' | head -80
+            grep -E '^e: |^error: |: error: ' build.log | sed -E 's#^e: ##; s#(file://)?[^ ]*/(shared|app|desktop|iosApp)/#\2/#' | awk '!seen[$0]++' | head -80
             grep -E 'What went wrong' -A2 build.log | head -12
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,5 +1,7 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import com.sanobld.laststats.ui.components.imageAppear
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -93,7 +95,7 @@ internal fun openArtistAbout(model: DetailModel, image: String, nav: NavControll
 internal fun Photo(url: String, maxPx: Int, modifier: Modifier, alignment: Alignment = Alignment.Center) {
     val state = rememberNetImage(url, maxPx)
     if (state is NetImageState.Ready) {
-        Image(state.bitmap, null, modifier, alignment = alignment, contentScale = ContentScale.Crop)
+        Image(state.bitmap, null, modifier.clipToBounds().imageAppear(), alignment = alignment, contentScale = ContentScale.Crop)
     } else {
         Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
     }
@@ -330,7 +332,7 @@ internal fun ArtistPhotosPage(photos: List<ArtistPhoto>, start: Int, nav: NavCon
             val state = rememberNetImage(photos[i].url, 2000)
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (state is NetImageState.Ready) {
-                    Image(state.bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    Image(state.bitmap, null, Modifier.fillMaxSize().imageAppear(), contentScale = ContentScale.Fit)
                 } else if (state is NetImageState.Loading) {
                     com.sanobld.laststats.ui.components.M3LoadingIndicator(size = 56.dp)
                 }

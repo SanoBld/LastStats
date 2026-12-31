@@ -1,5 +1,10 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.runtime.key
+import com.sanobld.laststats.ui.theme.M3Reveal
+import com.sanobld.laststats.ui.theme.M3Motion
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import com.sanobld.laststats.core.LocalClock
 import androidx.compose.foundation.Canvas
 import com.sanobld.laststats.ui.components.Glued
@@ -384,9 +389,17 @@ fun EventsCard(model: DetailModel, nav: NavController) {
     PlainCard {
         CardTitle(Icons.Rounded.Event, tx("dt_events_t"), sub)
         Spacer(Modifier.height(8.dp))
-        for (show in if (all) shows.take(30) else shows.take(3)) ShowRow(show, nav)
-        for (e in others.take(if (all) 30 else (3 - shows.size).coerceAtLeast(0))) EventRow(e)
-        for (e in old) EventRow(e)
+        Column(Modifier.fillMaxWidth().animateContentSize(tween(350, easing = M3Motion.Emphasized))) {
+            var i = 0
+            fun next() = 120 + 70 * (i++).coerceAtMost(8)
+            for (show in if (all) shows.take(30) else shows.take(3)) {
+                key(show.id) { M3Reveal(delayMs = next()) { ShowRow(show, nav) } }
+            }
+            for (e in others.take(if (all) 30 else (3 - shows.size).coerceAtLeast(0))) {
+                key(e.url, e.date) { M3Reveal(delayMs = next()) { EventRow(e) } }
+            }
+            for (e in old) key(e.url, e.date) { M3Reveal(delayMs = next()) { EventRow(e) } }
+        }
         if (upcoming == 0 && old.isEmpty()) {
             Text(tx("dt_events_none"), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
         }

@@ -70,15 +70,46 @@ object ConcertService {
     const val NEAR_KM = 150
     private const val HERE = "@"
     private const val TIMEOUT_MS = 12_000L
-    private const val PAGE = 50
+    private const val MIN_FANS = 500
+    private const val PAGE = 100
     private const val HOST = "public.opendatasoft.com"
     private const val PATH = "/api/explore/v2.1/catalog/datasets/evenements-publics-openagenda/records"
-    private const val FIELDS = "uid,title_fr,description_fr,longdescription_fr,conditions_fr,keywords_fr,image," +
+    private const val FIELDS = "uid,title_fr,description_fr,longdescription_fr,conditions_fr,keywords_fr,image,originalimage," +
         "timings,status,registration,canonicalurl,location_name,location_address,location_city,location_coordinates"
 
     /** Words that make an event a music one, asked to the server. */
     private val MUSIC = listOf("concert", "festival", "tournée", "musique")
         .joinToString(" or ", "(", ")") { "search(title_fr, \"$it\") or search(description_fr, \"$it\") or search(keywords_fr, \"$it\")" }
+
+    /** Words that say there is music on stage. */
+    private val sounds = listOf(
+        "concert", "concerts", "album", "albums", "chanteur", "chanteuse", "chanson", "chansons",
+        "musicien", "musiciens", "orchestre", "symphonique", "symphonic", "symphony", "philharmonique", "recital",
+        "chorale", "gospel", "rappeur", "rappeuse", "rap", "rock", "jazz", "metal", "punk", "reggae", "tribute",
+    )
+
+    /** Too common alone (a play "with music", a theatre "group"): two of them are needed. */
+    private val hints = listOf("musique", "music", "groupe", "live", "chante", "dj", "electro", "ep", "scene", "tour")
+
+    /** Words of the other shows that agendas file next to concerts: comedy, plays, magic, children's tales. */
+    private val otherShows = listOf(
+        "humoriste", "humour", "one man show", "one woman show", "seul en scene", "stand up", "standup", "comedy", "comedie",
+        "piece de theatre", "genre theatre", "theatre comedie", "magie", "magicien", "hypnose", "mentaliste", "marionnette",
+        "marionnettes", "conte", "contes", "don du sang", "conference", "exposition", "cirque", "sketch", "sketches",
+    )
+
+    /** False for a comedy, a play or anything else without music. */
+    fun isConcert(title: String, summary: String, keywords: String, description: String): Boolean {
+        val head = " ${words(title)} "
+        val text = " ${words("$title $summary $keywords ${description.take(2000)}")} ".replace(" comedie musicale ", " musique ")
+        if (sounds.none { " $it " in text } && hints.count { " $it " in text } < 2) return false
+        return " concert " in head || otherShows.none { " $it " in text }
+    }
+
+    private val tour = Regex("\\s*([-–—,:]\\s*|\\(\\s*)(en )?tourn[ée]e\\s*\\)?\\s*$", RegexOption.IGNORE_CASE)
+
+    /** "Zazie - Tournée" is the concert of Zazie. */
+    internal fun cleanName(title: String): String = title.replace(tour, "").replace(Regex("\\s*\\(\\s*tourn[ée]e\\s*\\)\\s*", RegexOption.IGNORE_CASE), " ").trim().ifEmpty { title }
 
     private val cityPref = StringPref("ls_concert_city") // name|lat|lon|country
 
@@ -139,13 +170,16 @@ object ConcertService {
         val next = unwrap(o["timings"]).asArray()?.mapNotNull { it.asObject()?.get("begin").text().takeIf { b -> b.length >= 16 } }
             ?.sorted()?.firstOrNull { (runCatching { LocalDate.parse(it.take(10)) }.getOrNull() ?: return@firstOrNull false) >= today }
             ?: return null
+        val title = o["title_fr"].text()
+        // An artist's own dates are already checked by isBy
+        if (artist.isEmpty() && !isConcert(title, o["description_fr"].text(), o["keywords_fr"].text(), plain(o["longdescription_fr"].text()))) return null
         val status = unwrap(o["status"]).asObject()?.get("id").text()
         val links = unwrap(o["registration"]).asArray()?.mapNotNull { it.asObject() }.orEmpty()
         val pos = unwrap(o["location_coordinates"]).asObject()
         return Show(
             id = o["uid"].text(),
             artist = artist,
-            name = o["title_fr"].text(),
+            name = cleanName(title),
             date = LocalDate.parse(next.take(10)),
             time = next.substring(11, 16),
             venue = o["location_name"].text(),
@@ -154,7 +188,7 @@ object ConcertService {
             summary = o["description_fr"].text(),
             description = plain(o["longdescription_fr"].text()),
             price = o["conditions_fr"].text(),
-            image = o["image"].text(),
+            image = o["originalimage"].text().takeIf { it.startsWith("http") } ?: o["image"].text(),
             ticketUrl = links.firstOrNull { it["type"].text() == "link" }?.get("value").text().takeIf { it.startsWith("http") }.orEmpty(),
             pageUrl = o["canonicalurl"].text(),
             lat = pos?.get("lat").text().toDoubleOrNull(),
@@ -177,6 +211,20 @@ object ConcertService {
     private fun unique(list: List<Show>, key: (Show) -> String): List<Show> =
         list.groupBy(key).values.map { same -> same.firstOrNull { it.ticketUrl.isNotEmpty() } ?: same.first() }
 
+    /** "JULIEN CLERC" and "Julien Clerc - Une Vie" at the same time in the same town: one concert. */
+    private fun sameConcert(list: List<Show>): List<Show> {
+        val kept = ArrayList<Show>()
+        for (show in list) {
+            val k = key(show.name)
+            val double = kept.any {
+                it.date == show.date && it.time == show.time && key(it.city) == key(show.city) &&
+                    (key(it.name).startsWith(k) || k.startsWith(key(it.name)))
+            }
+            if (!double) kept.add(show)
+        }
+        return kept
+    }
+
     /**
      * Concerts matching [query] (artist, venue, festival; empty: all) within [km] of [town]
      * (null town or 0: anywhere). Soonest first. Null on network trouble.
@@ -194,7 +242,8 @@ object ConcertService {
             if (town != null && km > 0) add("within_distance(location_coordinates, geom'POINT(${town.lon} ${town.lat})', ${km}km)")
         }.joinToString(" and ")
         val (total, shows) = fetch(where, today, offset, PAGE, "") ?: return null
-        val list = unique(shows) { key(it.name) + it.date + key(it.city) }.sortedWith(compareBy({ it.date }, { it.time }))
+        val list = sameConcert(unique(shows.sortedBy { s -> s.name.none { it.isLowerCase() } }) { key(it.name) + it.date + key(it.city) })
+            .sortedWith(compareBy({ it.date }, { it.time }))
         return ShowPage(list, (offset + PAGE).takeIf { it < total && it < 9_900 })
     }
 
@@ -270,6 +319,35 @@ object ConcertService {
         return withDistance(settings, placed).onEach { known[it.id] = it }
     }
 
+    /** Who plays: the searched artist, or the first part of the event's name. */
+    fun headliner(show: Show): String = show.artist.ifEmpty { show.name.split(separators).first().trim() }
+
+    private val photos = HashMap<String, String>()
+
+    /** A large picture of [name] from Deezer, empty when no well known artist has exactly that name. */
+    suspend fun photo(name: String): String {
+        val k = key(name)
+        if (k.length < 2) return ""
+        photos[k]?.let { return it }
+        val found = try {
+            val res = ApiHttp.get(ApiHttp.url("api.deezer.com", "/search/artist", mapOf("q" to name, "limit" to "10")), timeoutMs = TIMEOUT_MS)
+            if (res.status != 200) return ""
+            val list = parseJsonAsync(res.text).asObject()?.get("data").asArray() ?: return ""
+            list.mapNotNull { it.asObject() }
+                .filter { key(it["name"].text()) == k && (it["nb_fan"].text().toIntOrNull() ?: 0) >= MIN_FANS }
+                .maxByOrNull { it["nb_fan"].text().toIntOrNull() ?: 0 }
+                ?.let { it["picture_xl"].text().ifEmpty { it["picture_big"].text() } }
+                // Deezer's grey silhouette
+                ?.takeUnless { "/artist//" in it }.orEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return ""
+        }
+        photos[k] = found
+        return found
+    }
+
     /** Lower case, no accents, words separated by one space. */
     private fun words(s: String): String = buildString {
         for (c in s.lowercase()) {
@@ -291,6 +369,11 @@ object ConcertService {
     private val separators = Regex("\\s[-–—]\\s|\\s?[:|/+•,(]\\s?|\\)")
     private val filler = setOf("en", "concert", "tour", "tournee", "live", "le", "la", "arena", "stadium", "nouveau", "nouvel", "album")
     private val tribute = listOf("tribute", "hommage", "immersif", "cover", "reprises", "chante ", "musee", "exposition")
+    /** Words beside an artist's name that give away a show about them. */
+    private val homage = listOf(
+        "show", "experience", "music of", "story", "legacy", "legend", "legends", "australian", "best of", "years of",
+        "symphonic", "symphonique", "plays", "performed by",
+    )
     private val musical = listOf("concert", "musique", "tournee", "tour", "festival", "live", "rap", "pop", "rock", "chanson", "scene")
 
     /**
@@ -302,11 +385,18 @@ object ConcertService {
         if (want.isEmpty()) return false
         val title = words(show.name)
         if (tribute.any { it in "$title " && it.trim() !in want }) return false
-        val named = show.name.split(separators).any { part ->
+        val alone = show.name.split(separators).any { part ->
             val w = words(part)
             w == want || w.split(' ').filter { it !in filler && !(it.length == 4 && it.toIntOrNull() != null) }.joinToString(" ") == want
-        } || (' ' in want && " $title ".contains(" $want "))
-        if (!named) return false
+        }
+        if (!alone) {
+            // A longer name found inside a sentence: "The Australian Pink Floyd Show" is not Pink Floyd
+            if (' ' !in want || !" $title ".contains(" $want ")) return false
+            val around = " $title ".replace(" $want ", " ")
+            if (homage.any { " $it " in around }) return false
+            val about = " ${words(show.summary + " " + show.description.take(1500))} "
+            if (listOf("tribute", "hommage", "cover band").any { " $it " in about }) return false
+        }
         val text = words(show.name + " " + show.summary + " " + show.description.take(600))
         return musical.any { " $text ".contains(" $it ") } || show.ticketUrl.isNotEmpty()
     }

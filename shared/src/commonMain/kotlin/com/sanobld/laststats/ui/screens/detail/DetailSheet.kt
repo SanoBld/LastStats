@@ -1,5 +1,12 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import com.sanobld.laststats.ui.components.singleLineMarquee
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.material.icons.rounded.BorderClear
+import androidx.compose.material.icons.rounded.BorderOuter
+import com.sanobld.laststats.ui.components.imageAppear
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.asPaddingValues
@@ -130,7 +137,7 @@ private fun typeLabel(type: String): String = when (type) {
 internal fun FillImage(url: String, maxPx: Int, modifier: Modifier, fallback: @Composable () -> Unit) {
     val state = rememberNetImage(url, maxPx)
     if (state is NetImageState.Ready) {
-        Image(state.bitmap, null, modifier, contentScale = ContentScale.Crop)
+        Image(state.bitmap, null, modifier.clipToBounds().imageAppear(), contentScale = ContentScale.Crop)
     } else {
         fallback()
     }
@@ -393,8 +400,9 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
         }
         }
 
+        // Width of the back / video buttons: they widen while pressed, the bar title moves along with them
+        var buttonsWidth by remember { mutableStateOf(0) }
         if (barK > 0.01f) {
-            val twoButtons = model.motionUrl != null
             Box(
                 Modifier.fillMaxWidth()
                     .graphicsLayer {
@@ -407,14 +415,17 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
             ) {
                 Text(
                     name,
-                    Modifier.align(Alignment.CenterStart).padding(start = if (twoButtons) 132.dp else 80.dp, end = 16.dp),
+                    Modifier.align(Alignment.CenterStart)
+                        .padding(start = 16.dp + with(LocalDensity.current) { buttonsWidth.toDp() } + 12.dp, end = 16.dp)
+                        .clipToBounds()
+                        .singleLineMarquee(),
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                     color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         // Connected buttons that widen when pressed; there is room on their right, so the others barely move
-        com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 16.dp), fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
+        com.sanobld.laststats.ui.components.M3PressRow(Modifier.statusBarsPadding().padding(top = 8.dp, start = 16.dp).onSizeChanged { buttonsWidth = it.width }, fill = false, spacing = 3.dp, expandedRatio = 0.3f, minGrowth = 14.dp) {
             M3TonalButton(
                 onClick = { nav.pop() }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
                 radius = if (model.motionChecked && model.motionUrl != null) M3Corners(24.dp, 8.dp, 8.dp, 24.dp) else M3Corners.all(24.dp),
@@ -452,6 +463,9 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
     var infoOpen by remember { mutableStateOf(false) }
     val tier = AchievementsEngine.tierForPlays(model.userPlays)
     val ready = com.sanobld.laststats.ui.theme.rememberPageReady()
+    val achievementsOn by AppContainer.instance.settings.collectAsState(Prefs.achievementsEnabled)
+    val borderOn by AppContainer.instance.settings.collectAsState(Prefs.cardBorder)
+    val canBorder = achievementsOn && tier != com.sanobld.laststats.data.model.CardTier.None
     DisposableEffect(model) {
         model.viewerOpen = true
         onDispose { model.viewerOpen = false }
@@ -579,7 +593,8 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
                             }
                         }
                     },
-                    width = w, height = h, tier = tier, showTierChip = false,
+                    width = w, height = h, showTierChip = false,
+                    tier = if (borderOn) tier else com.sanobld.laststats.data.model.CardTier.None,
                 )
             }
         }
@@ -597,9 +612,23 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
             // Sources and play tier (as in the original app's viewer).
             M3TonalButton(
                 onClick = { infoOpen = true }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
-                radius = if (hasVideo) M3Corners.all(8.dp) else M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
+                radius = if (hasVideo || canBorder) M3Corners.all(8.dp) else M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
                 padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
             ) { Icon(Icons.Rounded.Info, tx("src_title"), tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(23.dp)) }
+            // Shows or hides the outline of the play level around the card
+            if (canBorder) {
+                M3TonalButton(
+                    onClick = { AppContainer.instance.settings.put(Prefs.cardBorder, !borderOn) }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),
+                    radius = if (hasVideo) M3Corners.all(8.dp) else M3Corners(8.dp, 24.dp, 24.dp, 8.dp),
+                    padding = androidx.compose.foundation.layout.PaddingValues(0.dp), color = s.secondaryContainer,
+                ) {
+                    Icon(
+                        if (borderOn) Icons.Rounded.BorderOuter else Icons.Rounded.BorderClear,
+                        tx(if (borderOn) "card_border_hide" else "card_border_show"),
+                        tint = s.onSecondaryContainer, modifier = Modifier.align(Alignment.Center).size(22.dp),
+                    )
+                }
+            }
             if (hasVideo) {
                 M3TonalButton(
                     onClick = { model.showMotion = !model.showMotion }, width = 52.dp, height = 48.dp, modifier = Modifier.ownWidth(),

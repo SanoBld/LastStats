@@ -62,16 +62,17 @@ object DeviceRelay {
             val head = "LSP1$id".encodeToByteArray() + byteArrayOf(i.toByte(), count.toByte())
             val part = SyncCrypto.encrypt(head + body.copyOfRange(i * PART, minOf(body.size, (i + 1) * PART)), key)
             var status = 0
-            // A lost connection is tried again; a full quota is not, it frees up after 3 hours only
-            for (attempt in 1..3) {
+            // A lost connection is tried again, and so is "too many requests" (429), which passes in a few
+            // seconds. A file over the quota (413) frees up after 3 hours only.
+            for (attempt in 1..4) {
                 status = attempt {
                     syncHttp.put("$base/${topic(key, way)}") {
                         header("Filename", "data.bin")
                         setBody(part)
                     }.status.value
                 } ?: 0
-                if (status == 200 || status == 413 || status == 429) break
-                delay(POLL_MS)
+                if (status == 200 || status == 413) break
+                if (attempt < 4) delay(POLL_MS * attempt)
             }
             if (status == 413 || status == 429) return Sent.NoRoom
             if (status != 200) return Sent.NoAnswer
@@ -139,6 +140,11 @@ object DeviceRelay {
     }
 
     suspend fun receive(key: String): Received? = take(key, "up")
+
+    /** A new device that scanned a code asks for the account. */
+    suspend fun ask(key: String, message: String): Boolean = put(key, "ask", messageId(), message) == Sent.Ok
+
+    suspend fun takeAsk(key: String): Received? = take(key, "ask")
 
     suspend fun answer(key: String, id: String, ok: Boolean) {
         put(key, "down", messageId(), if (ok) "ok:$id" else "no:$id")

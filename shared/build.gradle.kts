@@ -1,5 +1,6 @@
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -130,6 +131,14 @@ kotlin {
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true
+        }
+        // Release linking runs out of Java heap in this optimisation pass (Kotlin 2.4.21,
+        // 7 GB CI runner). Skipping it only costs a little speed at runtime.
+        // Remove it after moving to Kotlin 2.5 or later, if the iOS build still passes.
+        target.binaries.matching { it.buildType == NativeBuildType.RELEASE }.configureEach {
+            linkTaskProvider.configure {
+                toolOptions.freeCompilerArgs.add("-Xdisable-phases=RemoveRedundantCallsToStaticInitializersPhase")
+            }
         }
     }
 

@@ -53,6 +53,8 @@ data class BackupOptions(
     val includeProfiles: Boolean = true,
     /** Puts the whole listening history in the file too (can be big). */
     val includeScrobbles: Boolean = false,
+    /** The Spotify login used for the Canvas videos. Null: goes with [includeSecretKey]. */
+    val includeSpotify: Boolean? = null,
 )
 
 class BackupResult(
@@ -128,7 +130,16 @@ object BackupService {
         // Also part of the look: font (custom one included), floating bar, moving covers on the dashboard
         "ls_app_font", "ls_custom_font_b64", "ls_custom_font_name", "ls_nav_floating", "ls_nav_style", "ls_dash_motion",
         "ls_motion_yt_dash", "ls_last_artwork_color",
+        // The rest of the Appearance settings: text size, animations, card outline, lyrics, vibrations
+        "ls_text_scale", "ls_anim_level", "ls_card_border", "ls_preview_lyrics", "ls_haptic_feedback",
+        "ls_preview_haptics", "ls_year_haptics", "ls_year_auto_play",
     )
+
+    /** Look settings that depend on the screen or the phone: in the file, never pushed to another device. */
+    private val ownScreenKeys = setOf("ls_text_scale", "ls_anim_level")
+
+    /** The launcher icon is not a setting (the system holds it): it gets this name in a backup file. */
+    private const val APP_ICON_KEY = "ls_app_icon"
 
     private val libraryKeys = setOf("ls_merge_versions", "ls_split_collabs")
 
@@ -160,7 +171,8 @@ object BackupService {
         "ls_merge_lfm_user", "ls_merge_lfm_key",
     )
 
-    private val secretKeys = setOf("ls_secret_key", "ls_session_key", "ls_spotify_sp_dc")
+    private const val SPOTIFY_LOGIN = "ls_spotify_sp_dc"
+    private val secretKeys = setOf("ls_secret_key", "ls_session_key", SPOTIFY_LOGIN)
 
     /** Settings stored as a JSON array text here, and written as a real array in the file (same as the old app). */
     private val listKeys = setOf(
@@ -223,7 +235,11 @@ object BackupService {
         if (!key.startsWith("ls_")) return false
         if (excluded.contains(key)) return false
         if (!o.includeApiKey && loginKeys.contains(key)) return false
-        if (!o.includeSecretKey && secretKeys.contains(key)) return false
+        if (key == SPOTIFY_LOGIN) {
+            if (!(o.includeSpotify ?: o.includeSecretKey)) return false
+        } else if (!o.includeSecretKey && secretKeys.contains(key)) {
+            return false
+        }
         if (!o.includeFolders && folderKeys.contains(key)) return false
         if (!o.includeThemes && themeKeys.contains(key)) return false
         if (!o.includeLibrary && libraryKeys.contains(key)) return false
@@ -263,6 +279,7 @@ object BackupService {
             if (!keepKey(key, o)) continue
             toJson(key, v)?.let { prefs[key] = it }
         }
+        if (o.includeThemes && AppIconService.supported) prefs[APP_ICON_KEY] = JsonPrimitive(AppIconService.current())
 
         var activeUser = ""
         var activeKey = ""
@@ -319,13 +336,13 @@ object BackupService {
             ),
         )
         val root = json.parseToJsonElement(full) as? JsonObject ?: return full
-        val prefs = (root["prefs"] as? JsonObject)?.filterKeys { it in themeKeys }.orEmpty()
+        val prefs = (root["prefs"] as? JsonObject)?.filterKeys { it in themeKeys && it !in ownScreenKeys }.orEmpty()
         return JsonObject(root + ("prefs" to JsonObject(prefs))).toString()
     }
 
     /** A short fingerprint of the current look: it changes when any theme setting changes. */
     fun themeSignature(): String =
-        settings.asMap().filterKeys { it in themeKeys }.entries.sortedBy { it.key }
+        settings.asMap().filterKeys { it in themeKeys && it !in ownScreenKeys }.entries.sortedBy { it.key }
             .joinToString("|") { it.key + "=" + it.value }.hashCode().toString(16)
 
     fun defaultFileName(): String {
@@ -351,8 +368,8 @@ object BackupService {
         val account = loginKeys + secretKeys + "ls_source"
         val entries = ArrayList<Pair<String, ByteArray>>()
         if (o.includeApiKey || o.includeSecretKey) entries.add("account.json" to part({ it in account }, withLogin = true))
-        if (o.includeThemes) entries.add("theme.json" to part({ it in themeKeys }))
-        entries.add("settings.json" to part({ it !in account && it !in themeKeys }))
+        if (o.includeThemes) entries.add("theme.json" to part({ it in themeKeys || it == APP_ICON_KEY }))
+        entries.add("settings.json" to part({ it !in account && it !in themeKeys && it != APP_ICON_KEY }))
         val history = root["scrobbles"]
         if (history != null) {
             entries.add("history.json" to part({ false }, scrobbles = history))
@@ -549,6 +566,8 @@ object BackupService {
         }
 
         applyPrefs(prefsMap)
+        // Android changes the icon when the app goes to the background
+        prefsMap[APP_ICON_KEY].str().takeIf { it in AppIconService.keys && it != AppIconService.current() }?.let { AppIconService.set(it) }
         if (restoreApiKey) {
             DataSource.load(settings)
             LbAuth.reconcileAfterRestore(settings, accounts, fallbackUser = username, fallbackKey = apiKey)
@@ -633,7 +652,7 @@ object BackupService {
             for ((key, v) in prefs) {
                 if (!key.startsWith("ls_")) continue
                 // Old files: keep this device's own pick and folders
-                if (key == "ls_internal_key" || key == "ls_auto_backup_dir") continue
+                if (key == "ls_internal_key" || key == "ls_auto_backup_dir" || key == APP_ICON_KEY) continue
                 writeValue(m, key, v)
             }
             // The look of the old Nothing OS style is gone: the default style only.

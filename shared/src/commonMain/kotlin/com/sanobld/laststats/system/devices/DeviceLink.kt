@@ -273,6 +273,71 @@ object DeviceLink {
     /** A device without an account was just paired: ask what to send it. */
     val offer = MutableStateFlow<PairedDevice?>(null)
 
+    /** What is being sent to a new device, or how the last try ended. Lives here: leaving the screen stops nothing. */
+    class Transfer(val device: PairedDevice, val result: Result? = null) {
+        val sending: Boolean get() = result == null
+    }
+
+    val transfer = MutableStateFlow<Transfer?>(null)
+
+    /** Name of the device whose account or history is being put away here. */
+    val receiving = MutableStateFlow<String?>(null)
+
+    /** This new device scanned the QR code of another one: that one's name, while its answer is awaited. */
+    val joined = MutableStateFlow<String?>(null)
+    private var joinKey = ""
+
+    fun startSetup(dev: PairedDevice, options: BackupOptions) {
+        if (transfer.value?.sending == true) return
+        transfer.value = Transfer(dev)
+        hold("transfer")
+        scope.launch {
+            val result = try {
+                sendSetup(dev, options)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Result.Unreachable
+            } finally {
+                release("transfer")
+            }
+            // A direct transfer says so by itself
+            if (result == Result.Ok && dev.relay) notices.value = com.sanobld.laststats.core.tx("dev_sent", mapOf("name" to dev.name))
+            transfer.value = Transfer(dev, result)
+        }
+    }
+
+    /**
+     * On a device without an account: scanned the QR code of one that has it. That device is then asked what to
+     * send, over the local network when it answers, else through the relay.
+     */
+    fun join(target: QrTarget) {
+        if (joined.value != null) return
+        joined.value = target.name
+        scope.launch {
+            var result = Result.Unreachable
+            for (host in target.hosts) {
+                result = pair(host, target.port, token = target.token, joining = true)
+                if (result != Result.Unreachable) break
+            }
+            if (result == Result.Ok || joined.value == null) return@launch
+            if (result == Result.Unreachable && target.relay && DeviceRelay.enabled) {
+                val ask = LinkMsg("ask", id = deviceId, name = deviceName, platform = PlatformCaps.name)
+                if (DeviceRelay.ask(target.token, json.encodeToString(LinkMsg.serializer(), ask))) {
+                    joinKey = target.token
+                    return@launch
+                }
+            }
+            joined.value = null
+            notices.value = com.sanobld.laststats.core.tx(if (result == Result.Refused) "dev_refused" else "dev_unreachable")
+        }
+    }
+
+    fun cancelJoin() {
+        joined.value = null
+        joinKey = ""
+    }
+
     /** A paired device made this one ring: its name, while the alert shows. */
     val ringing = MutableStateFlow<String?>(null)
 
@@ -311,7 +376,8 @@ object DeviceLink {
         scope.launch {
             combine(AppVisibility.visible, holders, _paired, settings.flow(autoThemePref), settings.flow(enabledPref)) { visible, h, p, _, enabled ->
                 // Paired devices stay reachable while the app is open (slow beacons), so actions work from either side
-                enabled && visible && (h.isNotEmpty() || p.isNotEmpty())
+                // A transfer under way goes on when the app is left
+                enabled && (visible && (h.isNotEmpty() || p.isNotEmpty()) || "transfer" in h)
             }.distinctUntilChanged().collectLatest { on -> if (on) startEngine() else stopEngine() }
         }
         // Turned off: the meet radio stops too
@@ -354,6 +420,7 @@ object DeviceLink {
     }
 
     fun closeAdding() {
+        cancelJoin()
         _linkCode.value = ""
         release("add")
     }
@@ -520,7 +587,8 @@ object DeviceLink {
                     val output = s.openWriteChannel(autoFlush = true)
                     val line = withTimeoutOrNull(300_000) { input.readUTF8Line(MAX_LINE) } ?: return@use
                     val msg = runCatching { json.decodeFromString(LinkMsg.serializer(), line) }.getOrNull()
-                    val reply = if (msg == null) LinkMsg("err", error = "bad") else handle(msg)
+                    val from = (s.remoteAddress as? InetSocketAddress)?.hostname.orEmpty()
+                    val reply = if (msg == null) LinkMsg("err", error = "bad") else handle(msg, from)
                     output.writeStringUtf8(json.encodeToString(LinkMsg.serializer(), reply) + "\n")
                     output.flushAndClose()
                 }
@@ -528,7 +596,7 @@ object DeviceLink {
         }
     }
 
-    private suspend fun handle(m: LinkMsg): LinkMsg {
+    private suspend fun handle(m: LinkMsg, from: String): LinkMsg {
         val me = LinkMsg("ok", id = deviceId, name = deviceName, platform = PlatformCaps.name, ok = true)
         when (m.t) {
             "hello" -> return me
@@ -561,8 +629,12 @@ object DeviceLink {
                 if (byCode) _linkCode.value = newLinkCode()
                 val fresh = settings.get(Prefs.username).isEmpty()
                 trustedUntil[m.id] = now() + if (fresh && m.enc) TRUST_NEW_MS else TRUST_MS
-                updatePaired(PairedDevice(m.id, m.name.take(40), m.platform, secret, lastSeen = now(), secure = m.enc))
+                // A new device that scanned our code says where to reach it: what to send is asked here
+                val joining = byQr && m.fresh && m.port > 0 && !fresh
+                val dev = PairedDevice(m.id, m.name.take(40), m.platform, secret, if (joining) from else "", m.port, now(), m.enc)
+                updatePaired(dev)
                 unforget(m.id)
+                if (joining) offer.value = dev
                 notices.value = com.sanobld.laststats.core.tx("dev_paired_with", mapOf("name" to m.name))
                 return me.copy(fresh = fresh)
             }
@@ -632,6 +704,22 @@ object DeviceLink {
     }
 
     private suspend fun receive(dev: PairedDevice, kind: LinkKind, data: String): Boolean {
+        if (kind != LinkKind.Setup && kind != LinkKind.History) return put(dev, kind, data)
+        receiving.value = dev.name
+        hold("transfer")
+        return try {
+            put(dev, kind, data)
+        } finally {
+            receiving.value = null
+            // Left a moment on: the answer to the sender still has to leave
+            scope.launch {
+                delay(5_000)
+                release("transfer")
+            }
+        }
+    }
+
+    private suspend fun put(dev: PairedDevice, kind: LinkKind, data: String): Boolean {
         when (kind) {
             LinkKind.Theme -> {
                 BackupService.applyBackupJson(data, restoreApiKey = false, restoreSecretKey = false)
@@ -706,7 +794,7 @@ object DeviceLink {
      * the other side, everything encrypted); otherwise [code] is shown here and the other device asks its
      * owner to check it.
      */
-    suspend fun pair(host: String, port: Int, token: String = "", code: String = ""): Result {
+    suspend fun pair(host: String, port: Int, token: String = "", code: String = "", joining: Boolean = false): Result {
         val secret = secureHex(24)
         val secure = token.isNotEmpty()
         val r = call(
@@ -714,12 +802,15 @@ object DeviceLink {
             LinkMsg(
                 "pair", id = deviceId, name = deviceName, platform = PlatformCaps.name, code = code,
                 secret = if (secure) seal(secret, token) else secret, enc = secure,
+                port = if (joining) serverPort else 0, fresh = joining,
             ),
         ) ?: return Result.Unreachable
         if (!r.ok || r.id.isEmpty()) return Result.Refused
         val dev = PairedDevice(r.id, r.name.take(40), r.platform, secret, host, port, now(), secure)
         updatePaired(dev)
         unforget(r.id)
+        // Having scanned its code, what it sends back is expected: no second question here
+        if (joining) trustedUntil[r.id] = now() + TRUST_NEW_MS
         // The newest goes last, so [connectQr] finds it
         writePaired(_paired.value.filterNot { it.id == dev.id } + dev)
         if (secure && r.fresh && settings.get(Prefs.username).isNotEmpty()) offer.value = dev
@@ -866,22 +957,38 @@ object DeviceLink {
         }
     }
 
-    /** While this device shows its QR code: takes what a device on another network leaves on the relay. */
+    /**
+     * The relay side of a QR code, for devices that no local network joins. A new device takes what is left for
+     * it, under the key of the code it shows or of the one it scanned. A device with an account, while it shows
+     * its code, waits for a new device to ask.
+     */
     private suspend fun relayLoop() {
         while (currentCoroutineContextActive()) {
-            val key = _qrToken.value
-            if (_linkCode.value.isNotEmpty() && key.isNotEmpty()) {
-                val left = DeviceRelay.receive(key)
-                val msg = left?.let { runCatching { json.decodeFromString(LinkMsg.serializer(), it.text) }.getOrNull() }
-                if (msg != null && msg.kind == LinkKind.Setup.id) {
-                    val from = PairedDevice(msg.id, msg.name.take(40), msg.platform, key, secure = true, relay = true)
-                    val ok = receive(from, LinkKind.Setup, msg.data)
-                    DeviceRelay.answer(key, left.id, ok)
-                    if (ok) _qrToken.value = secureHex(16)
-                }
+            val showing = _linkCode.value.isNotEmpty()
+            val key = joinKey.ifEmpty { if (showing) _qrToken.value else "" }
+            if (key.isNotEmpty()) {
+                if (joinKey.isEmpty() && settings.get(Prefs.username).isNotEmpty()) takeAsk(key) else takeSetup(key)
             }
             delay(DeviceRelay.POLL_MS)
         }
+    }
+
+    private suspend fun takeAsk(key: String) {
+        val msg = DeviceRelay.takeAsk(key)?.let { runCatching { json.decodeFromString(LinkMsg.serializer(), it.text) }.getOrNull() } ?: return
+        if (msg.t == "ask") offer.value = PairedDevice("relay", msg.name.take(40), msg.platform, key, secure = true, relay = true)
+    }
+
+    private suspend fun takeSetup(key: String) {
+        val left = DeviceRelay.receive(key) ?: return
+        val msg = runCatching { json.decodeFromString(LinkMsg.serializer(), left.text) }.getOrNull() ?: return
+        if (msg.kind != LinkKind.Setup.id) return
+        val from = PairedDevice(msg.id, msg.name.take(40), msg.platform, key, secure = true, relay = true)
+        // On the link's own scope: stopping the engine does not leave the account half written
+        scope.launch {
+            val ok = receive(from, LinkKind.Setup, msg.data)
+            DeviceRelay.answer(key, left.id, ok)
+            if (ok) _qrToken.value = secureHex(16)
+        }.join()
     }
 
     suspend fun pull(dev: PairedDevice, kind: LinkKind): Result {

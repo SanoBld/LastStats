@@ -145,23 +145,56 @@ fun AdaptiveScaffold(
             else -> maxWidth >= WIDE_BREAKPOINT
         }
         androidx.compose.runtime.SideEffect { onWideChange(wide) }
-        if (wide) {
-            WideLayout(
-                selectedIndex = selectedIndex,
-                collapsed = collapsed,
-                onToggleCollapsed = { settings.put(Prefs.railCollapsed, !collapsed) },
-                onSelect = select,
-                onEscape = onEscape,
-                onRefresh = onRefresh,
-                contentModifier = contentModifier,
-                pageOpen = pageOpen,
-                overlay = overlay,
-                pageContent = pageContent,
-            )
-        } else {
-            // Settings has no place in the bottom bar. A saved index of 5 shows the last bar tab.
-            // On a phone the pages cover the whole screen, the bottom bar included.
-            Box(Modifier.fillMaxSize()) {
+        val railWidth by animateDpAsState(
+            targetValue = if (collapsed) RAIL_COLLAPSED_WIDTH else RAIL_EXPANDED_WIDTH,
+            animationSpec = tween(300, easing = M3Motion.Emphasized),
+            label = "railWidth",
+        )
+        val focus = remember { FocusRequester() }
+        var hasFocus by remember { mutableStateOf(false) }
+        // A click on the rail drops the focus: take it back so Escape and the shortcuts keep working.
+        LaunchedEffect(wide, selectedIndex, pageOpen) {
+            if (!wide) return@LaunchedEffect
+            kotlinx.coroutines.delay(100)
+            if (hasFocus) return@LaunchedEffect
+            // Some platforms refuse focus before the first layout. The shortcuts then wait for a click.
+            try {
+                focus.requestFocus()
+            } catch (_: Exception) {
+            }
+        }
+        val shortcuts = if (!wide) Modifier else Modifier
+                    .focusRequester(focus)
+                    .onFocusChanged { hasFocus = it.hasFocus }
+                    .focusable()
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        val command = event.isCtrlPressed || event.isMetaPressed
+                        when {
+                            command && event.key == Key.One -> { onSelect(0); true }
+                            command && event.key == Key.Two -> { onSelect(1); true }
+                            command && event.key == Key.Three -> { onSelect(2); true }
+                            command && event.key == Key.Four -> { onSelect(3); true }
+                            command && event.key == Key.Five -> { onSelect(4); true }
+                            command && event.key == Key.F -> { onSelect(AppTab.SEARCH_INDEX); true }
+                            event.key == Key.Escape -> onEscape()
+                            event.key == Key.F5 -> { onRefresh(); true }
+                            else -> false
+                        }
+                    }
+        Box(Modifier.fillMaxSize().then(shortcuts)) {
+            if (wide) {
+                WideLayout(
+                    selectedIndex = selectedIndex,
+                    collapsed = collapsed,
+                    railWidth = railWidth,
+                    onToggleCollapsed = { settings.put(Prefs.railCollapsed, !collapsed) },
+                    onSelect = select,
+                    contentModifier = contentModifier,
+                    pageContent = pageContent,
+                )
+            } else {
+                // Settings has no place in the bottom bar. A saved index of 5 shows the last bar tab.
                 Box(contentModifier) {
                     NarrowLayout(
                         selectedIndex = selectedIndex.coerceIn(0, AppTab.NARROW_COUNT - 1),
@@ -171,8 +204,16 @@ fun AdaptiveScaffold(
                         pageContent = pageContent,
                     )
                 }
-                overlay()
             }
+            // The open pages: the whole screen on a phone, beside the rail on a wide one. The same node
+            // in both layouts, so turning the phone keeps the pages and gives them the right system bars.
+            Box(
+                if (!wide) Modifier.fillMaxSize()
+                else Modifier.fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(start = railWidth, top = 8.dp, end = 8.dp, bottom = 8.dp)
+                    .clip(RoundedCornerShape(28.dp)),
+            ) { overlay() }
         }
     }
 }
@@ -368,57 +409,18 @@ private fun ExpressiveTabToolbar(selectedIndex: Int, showLabels: Boolean, onSele
 private fun WideLayout(
     selectedIndex: Int,
     collapsed: Boolean,
+    railWidth: Dp,
     onToggleCollapsed: () -> Unit,
     onSelect: (Int) -> Unit,
-    onEscape: () -> Boolean,
-    onRefresh: () -> Unit,
     contentModifier: Modifier,
-    pageOpen: Boolean,
-    overlay: @Composable () -> Unit,
     pageContent: @Composable (Int) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val railWidth by animateDpAsState(
-        targetValue = if (collapsed) RAIL_COLLAPSED_WIDTH else RAIL_EXPANDED_WIDTH,
-        animationSpec = tween(300, easing = M3Motion.Emphasized),
-        label = "railWidth",
-    )
-    val focus = remember { FocusRequester() }
-    var hasFocus by remember { mutableStateOf(false) }
-    // A click on the rail drops the focus: take it back so Escape and the shortcuts keep working.
-    LaunchedEffect(selectedIndex, pageOpen) {
-        kotlinx.coroutines.delay(100)
-        if (hasFocus) return@LaunchedEffect
-        // Some platforms refuse focus before the first layout. The shortcuts then wait for a click.
-        try {
-            focus.requestFocus()
-        } catch (_: Exception) {
-        }
-    }
-
     Box(
         Modifier
             .fillMaxSize()
             .background(scheme.surfaceContainer)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .focusRequester(focus)
-            .onFocusChanged { hasFocus = it.hasFocus }
-            .focusable()
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                val command = event.isCtrlPressed || event.isMetaPressed
-                when {
-                    command && event.key == Key.One -> { onSelect(0); true }
-                    command && event.key == Key.Two -> { onSelect(1); true }
-                    command && event.key == Key.Three -> { onSelect(2); true }
-                    command && event.key == Key.Four -> { onSelect(3); true }
-                    command && event.key == Key.Five -> { onSelect(4); true }
-                    command && event.key == Key.F -> { onSelect(AppTab.SEARCH_INDEX); true }
-                    event.key == Key.Escape -> onEscape()
-                    event.key == Key.F5 -> { onRefresh(); true }
-                    else -> false
-                }
-            },
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         Row(Modifier.fillMaxSize()) {
             // Rail
@@ -474,8 +476,6 @@ private fun WideLayout(
                         }
                     }
                 }
-                // Pages opened from a tab stay in this panel, so the rail is always reachable.
-                overlay()
             }
         }
     }

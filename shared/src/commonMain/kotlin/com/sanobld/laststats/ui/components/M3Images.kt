@@ -168,6 +168,21 @@ fun rememberNetImage(url: String, maxPx: Int = 0): NetImageState {
     return state
 }
 
+/** A picture that just arrived: it fades in and settles from a slight zoom. Put a clip before it. */
+@Composable
+fun Modifier.imageAppear(): Modifier {
+    if (com.sanobld.laststats.ui.theme.LocalReducedMotion.current) return this
+    val v = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { v.animateTo(1f, tween(600, easing = com.sanobld.laststats.ui.theme.M3Motion.EaseOutCubic)) }
+    return graphicsLayer {
+        val k = v.value
+        alpha = k
+        val sc = 1.12f - 0.12f * k
+        scaleX = sc
+        scaleY = sc
+    }
+}
+
 /** The shape setting of the app (mix, square, circle or one chosen shape). */
 @Composable
 private fun rememberImageShapeMode(): String {
