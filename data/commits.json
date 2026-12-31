@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-31T05:23:24Z",
+  "updated": "2026-12-31T10:53:03Z",
   "commits": [
+    {
+      "sha": "4074ef8425c2ae3f3f3cc252b5cf91d217bdff21",
+      "message": "Refactor code structure for improved readability and maintainability",
+      "date": "2026-12-31T10:52:27Z",
+      "author": "SanoBld",
+      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/4074ef8425c2ae3f3f3cc252b5cf91d217bdff21",
+      "tags": []
+    },
     {
       "sha": "1e541c77f086a74a8ab03e9dc08bc0972a7ccf38",
       "message": "Refactor code structure for improved readability and maintainability",
@@ -2713,15 +2722,6 @@
       "tags": [
         "v4.2.0"
       ]
-    },
-    {
-      "sha": "617841dbd97b77afa4b4d2acbf425496b254fcf2",
-      "message": "feat: améliorer la gestion de la connexion Spotify et ajouter des notes de performance",
-      "date": "2026-10-18T20:05:46Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/617841dbd97b77afa4b4d2acbf425496b254fcf2",
-      "tags": []
     }
   ]
 }
