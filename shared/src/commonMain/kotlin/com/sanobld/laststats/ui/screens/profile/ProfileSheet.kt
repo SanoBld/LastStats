@@ -311,7 +311,7 @@ fun ProfilePage(username: String, nav: NavController) {
                         }
                     }
                     // Both services connected: say this friend is the same person on the other one
-                    if (com.sanobld.laststats.core.DataSource.canMerge(AppContainer.instance.settings)) {
+                    if (FriendsRepository.otherLabel().isNotEmpty()) {
                         var linkOpen by remember { mutableStateOf(false) }
                         M3TonalButton(
                             onClick = { linkOpen = true },
@@ -322,8 +322,8 @@ fun ProfilePage(username: String, nav: NavController) {
                         ) {
                             val linked = FriendsRepository.links()[username.lowercase()]
                             Text(
-                                if (linked != null) "@$linked · " + (if (com.sanobld.laststats.core.DataSource.lb) "Last.fm" else "ListenBrainz")
-                                else tx("fl_link_t", mapOf("other" to if (com.sanobld.laststats.core.DataSource.lb) "Last.fm" else "ListenBrainz")),
+                                if (linked != null) "@$linked · " + FriendsRepository.otherLabel()
+                                else tx("fl_link_t", mapOf("other" to FriendsRepository.otherLabel())),
                                 Modifier.align(Alignment.Center), color = s.onSurface, fontWeight = FontWeight.SemiBold,
                             )
                         }

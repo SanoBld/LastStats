@@ -9,7 +9,9 @@ import com.sanobld.laststats.data.local.ScrobblesStore
 import com.sanobld.laststats.data.model.Scrobble
 import com.sanobld.laststats.data.model.UserProfile
 import com.sanobld.laststats.data.remote.LastFmService
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.data.remote.LbAdapter
+import com.sanobld.laststats.data.remote.TealAdapter
 import com.sanobld.laststats.domain.HistoryMerge
 import com.sanobld.laststats.domain.ServiceOrder
 import kotlin.concurrent.Volatile
@@ -168,7 +170,12 @@ object ScrobblesRepository {
         val out = ArrayList<Scrobble>()
         if (DataSource.lb) {
             return try {
-                val rows = LbAdapter.fetchRange(service.username, from, to) { n -> onProgress(n, 0) }
+                val progress = { n: Int -> onProgress(n, 0) }
+                val rows = if (DataSource.main == Service.TEAL) {
+                    TealAdapter.fetchRange(service.username, from, to, progress)
+                } else {
+                    LbAdapter.of(DataSource.main).fetchRange(service.username, from, to, progress)
+                }
                 for (r in rows) out.add(Scrobble(r.ts, r.track, r.artist, r.album))
                 Fetched(out, true)
             } catch (e: CancellationException) {
@@ -241,10 +248,10 @@ object ScrobblesRepository {
             val fetched = fetchMain(service, from, to) { l, t -> onProgress?.invoke(l, t) }
             var ok = fetched.ok
             val own = withContext(Dispatchers.Default) { dedupeSorted(fetched.records) }
-            var other: List<Scrobble> = emptyList()
+            var others: Map<String, List<Scrobble>> = emptyMap()
             if (DataSource.mergeActive(settings)) {
                 try {
-                    other = HistoryMerge.fetchOther(settings, from, to)
+                    others = HistoryMerge.fetchOthers(settings, from, to)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -260,13 +267,13 @@ object ScrobblesRepository {
                 val order = ServiceOrder.order(settings)
                 records = withContext(Dispatchers.Default) {
                     ServiceOrder.combine(
-                        mapOf(ServiceOrder.mainId() to own, ServiceOrder.otherId() to other) + imported,
+                        mapOf(ServiceOrder.mainId() to own) + others + imported,
                         order,
                     )
                 }
                 // The imported plays all stay kept, even those the services have too: the order can change
                 // later and put Spotify first, its copy must then still be there.
-                ImportedPlaysStore.remember(own + other, records, imported.values.flatten())
+                ImportedPlaysStore.remember(own + others.values.flatten(), records, imported.values.flatten())
                 ScrobblesStore.setYear(year, records, complete = ok)
             }
             // An older year says nothing about the newest scrobbles: it does not move the date of the last sync
@@ -355,20 +362,20 @@ object ScrobblesRepository {
                 val pending = settings.get(Prefs.mergePending).toLong()
                 val from = if (pending > 0L && pending < fetchFrom) pending else fetchFrom
                 try {
-                    val other = HistoryMerge.fetchOther(settings, from = from)
-                    if (other.isNotEmpty()) {
+                    val others = HistoryMerge.fetchOthers(settings, from = from)
+                    if (others.values.any { it.isNotEmpty() }) {
                         val base = ArrayList<Scrobble>()
                         for (y in yearOf(from)..yearOf(now)) {
                             base.addAll(ScrobblesStore.getRecords(y).orEmpty().filter { it.ts >= from - HistoryMerge.TOLERANCE })
                         }
-                        // Both services' new plays, joined in the chosen order on top of what is saved
+                        // The new plays of every service, joined in the chosen order on top of what is saved
                         val mainNew = ArrayList(newRecords)
                         newRecords.clear()
                         newRecords.addAll(
                             withContext(Dispatchers.Default) {
                                 ServiceOrder.addOn(
                                     base,
-                                    mapOf(ServiceOrder.mainId() to mainNew, ServiceOrder.otherId() to other),
+                                    mapOf(ServiceOrder.mainId() to mainNew) + others,
                                     ServiceOrder.order(settings),
                                 )
                             },
@@ -559,7 +566,8 @@ object ScrobblesRepository {
                     continue
                 }
                 val (from, to) = yearRange(y)
-                val other = if (merged) HistoryMerge.fetchOther(settings, from, to) else emptyList()
+                val others = if (merged) HistoryMerge.fetchOthers(settings, from, to) else emptyMap()
+                val other = others.values.flatten()
                 ImportedPlaysStore.mergeLock.withLock {
                     val bySource = ImportedPlaysStore.bySource(from, to).mapValues { (_, l) -> l.filter { it.ts <= cutoff } }
                     val imported = bySource.values.flatten()
@@ -568,7 +576,7 @@ object ScrobblesRepository {
                     val joined = withContext(Dispatchers.Default) {
                         val main = ServiceOrder.mainOnly(local, other, imported)
                         ServiceOrder.combine(
-                            mapOf(ServiceOrder.mainId() to main, ServiceOrder.otherId() to other) + bySource,
+                            mapOf(ServiceOrder.mainId() to main) + others + bySource,
                             order,
                         )
                     }
@@ -589,7 +597,11 @@ object ScrobblesRepository {
     }
 
     /** Throws the saved history away and downloads everything again. */
-    suspend fun forceReload(service: LastFmService) = loadAll(service, force = true)
+    suspend fun forceReload(service: LastFmService) {
+        // teal.fm keeps its own copy of the plays: it goes too, or deleted plays would stay
+        TealAdapter.reset()
+        loadAll(service, force = true)
+    }
 
     /** Back to the idle state (after the sync screen showed the result). */
     fun resetProgress() {

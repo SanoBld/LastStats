@@ -158,17 +158,25 @@ internal fun SetupArt(modifier: Modifier = Modifier, height: androidx.compose.ui
                 .clip(burst)
                 .background(s.primary.copy(alpha = 0.07f)),
         )
-        // Dotted links between the services and the logo
+        // Dotted links between the four services and the logo
         val line = s.outline.copy(alpha = 0.55f)
+        val lift = minOf(50.dp, height * 0.23f)
         Canvas(Modifier.fillMaxSize()) {
-            val cy = size.height / 2f
             val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 6.dp.toPx()))
-            val x1 = side.toPx() * 0.5f + 26.dp.toPx()
-            val x2 = size.width / 2f - logoBox.toPx() / 2f
-            drawLine(line, Offset(x1, cy + wave * 4.dp.toPx()), Offset(x2, cy), strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = dash)
-            val x3 = size.width / 2f + logoBox.toPx() / 2f
-            val x4 = size.width - side.toPx() * 0.5f - 26.dp.toPx()
-            drawLine(line, Offset(x3, cy), Offset(x4, cy - wave * 4.dp.toPx()), strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = dash)
+            val inner = logoBox.toPx() * 0.46f
+            val outer = side.toPx() * 0.5f + 24.dp.toPx()
+            val bobPx = wave * 4.dp.toPx()
+            for (left in listOf(true, false)) {
+                for (up in listOf(-1f, 1f)) {
+                    val x1 = if (left) outer else size.width - outer
+                    val x2 = size.width / 2f + if (left) -inner else inner
+                    drawLine(
+                        line, Offset(x1, size.height / 2f + up * lift.toPx() + bobPx * up),
+                        Offset(x2, size.height / 2f + up * lift.toPx() * 0.4f),
+                        strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = dash,
+                    )
+                }
+            }
         }
         // The logo in its cookie
         Box(Modifier.size(logoBox), contentAlignment = Alignment.Center) {
@@ -196,17 +204,23 @@ internal fun SetupArt(modifier: Modifier = Modifier, height: androidx.compose.ui
                 )
             }
         }
-        // The two services
-        Box(Modifier.align(Alignment.CenterStart).padding(start = (side * 0.5f - 26.dp).coerceAtLeast(8.dp))
-            .graphicsLayer { translationY = wave * 4.dp.toPx() }) {
-            M3CookieBadge(color = s.secondaryContainer, size = 52.dp) {
-                BrandIcon("listenbrainz", Icons.Rounded.GraphicEq, size = 26.dp, color = s.onSecondaryContainer)
-            }
-        }
-        Box(Modifier.align(Alignment.CenterEnd).padding(end = (side * 0.5f - 26.dp).coerceAtLeast(8.dp))
-            .graphicsLayer { translationY = -wave * 4.dp.toPx() }) {
-            M3CookieBadge(color = s.tertiaryContainer, size = 52.dp) {
-                BrandIcon("lastfm", Icons.Rounded.GraphicEq, size = 26.dp, color = s.onTertiaryContainer)
+        // The four services, two on each side
+        val edge = (side * 0.5f - 23.dp).coerceAtLeast(8.dp)
+        for ((i, service) in com.sanobld.laststats.core.Service.entries.withIndex()) {
+            val left = i % 2 == 1
+            val up = if (i < 2) -1f else 1f
+            Box(
+                Modifier.align(if (left) Alignment.CenterStart else Alignment.CenterEnd)
+                    .padding(start = if (left) edge else 0.dp, end = if (left) 0.dp else edge)
+                    .graphicsLayer { translationY = up * (lift.toPx() + wave * 4.dp.toPx()) },
+            ) {
+                val (back, front) = when (i) {
+                    0, 3 -> s.tertiaryContainer to s.onTertiaryContainer
+                    else -> s.secondaryContainer to s.onSecondaryContainer
+                }
+                M3CookieBadge(color = back, size = 46.dp) {
+                    BrandIcon(service.icon, Icons.Rounded.GraphicEq, size = 22.dp, color = front)
+                }
             }
         }
     }

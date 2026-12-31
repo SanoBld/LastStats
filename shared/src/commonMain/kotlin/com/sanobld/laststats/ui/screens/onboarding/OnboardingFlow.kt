@@ -114,6 +114,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.M3Haptic
 import com.sanobld.laststats.core.PlatformCaps
@@ -629,14 +630,17 @@ private fun ServicesStep(historyReady: Boolean) {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-    val lfmUser by settings.collectAsState(Prefs.mergeLfmUser)
-    val lbUser by settings.collectAsState(Prefs.lbUsername)
-    val lbToken by settings.collectAsState(Prefs.lbToken)
     val mainUser by settings.collectAsState(Prefs.username)
     val mergeOn by settings.collectAsState(Prefs.merge)
-    val both = remember(lfmUser, lbUser, lbToken, mainUser) { DataSource.canMerge(settings) }
-    val toLb = !DataSource.lb
-    val other = if (DataSource.lb) "Last.fm" else "ListenBrainz"
+    val lfmUser by settings.collectAsState(Prefs.mergeLfmUser)
+    val lbToken by settings.collectAsState(Prefs.lbToken)
+    val sonoToken by settings.collectAsState(Prefs.sonoToken)
+    val tealDid by settings.collectAsState(Prefs.tealDid)
+    val others = remember(mainUser, lfmUser, lbToken, sonoToken, tealDid) { DataSource.others(settings) }
+    val both = others.isNotEmpty()
+    val other = others.joinToString(" + ") { it.service.label }
+    val free = Service.entries.filter { s -> s != DataSource.main && others.none { it.service == s } }
+    var picked by remember { mutableStateOf<Service?>(null) }
     var input by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -648,16 +652,18 @@ private fun ServicesStep(historyReady: Boolean) {
     }
 
     fun connect() {
+        val service = picked ?: return
         if (busy || input.isBlank()) return
         focus.clearFocus()
         busy = true
         error = null
         scope.launch {
             try {
-                error = com.sanobld.laststats.ui.screens.settings.connectOtherService(settings, toLb, input)
+                error = com.sanobld.laststats.ui.screens.settings.connectOtherService(settings, service, input)
                 if (error == null) {
                     input = ""
-                    // Connecting the second service is asking for one history without holes.
+                    picked = null
+                    // Connecting another service is asking for one history without holes.
                     setMerge(true)
                 }
             } catch (e: CancellationException) {
@@ -672,20 +678,54 @@ private fun ServicesStep(historyReady: Boolean) {
 
     Step(
         Icons.Rounded.MergeType,
-        if (both) tx("onb_both_t") else tx("merge_add_other", mapOf("other" to other)),
-        if (both) tx("onb_both_s") else tx("onb_add_s", mapOf("other" to other)),
+        if (both) tx("onb_multi_t") else tx("multi_prompt_t"),
+        if (both) tx("onb_multi_s") else tx("onb_multi_add_s"),
     ) {
-        if (!both) {
+        // The connected accounts, the main one first
+        for ((service, user) in listOf(DataSource.main to mainUser) + others.map { it.service to it.user }) {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainerLow).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BrandIcon(asset = service.icon, fallback = Icons.Rounded.GraphicEq, size = 24.dp, color = scheme.primary)
+                Spacer(Modifier.size(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(service.label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    Text(user, fontSize = 12.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Icon(Icons.Rounded.CheckCircle, null, tint = scheme.primary, modifier = Modifier.size(18.dp))
+            }
+        }
+        // Each other service can still be added
+        if (free.isNotEmpty()) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (service in free) {
+                    com.sanobld.laststats.ui.components.M3Chip(
+                        label = service.label,
+                        selected = picked == service,
+                        onSelected = {
+                            picked = if (picked == service) null else service
+                            input = ""
+                            error = null
+                        },
+                        icon = Icons.Rounded.Link,
+                    )
+                }
+            }
+        }
+        val service = picked?.takeIf { it in free }
+        if (service != null) {
+            Spacer(Modifier.height(8.dp))
             Text(
-                if (toLb) tx("merge_lb_help") else tx("merge_lfm_help"),
+                com.sanobld.laststats.ui.screens.settings.connectHelp(service),
                 color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
             )
-            if (toLb) {
+            com.sanobld.laststats.ui.screens.settings.connectPage(service)?.let { page ->
                 M3LabelButton(
                     label = tx("merge_lb_get"),
                     onClick = {
                         try {
-                            uri.openUri("https://listenbrainz.org/settings/")
+                            uri.openUri(page)
                         } catch (_: Exception) {
                         }
                     },
@@ -695,18 +735,19 @@ private fun ServicesStep(historyReady: Boolean) {
                 )
             }
             Spacer(Modifier.height(8.dp))
+            val token = com.sanobld.laststats.ui.screens.settings.connectPage(service) != null
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it; error = null },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 shape = RoundedCornerShape(20.dp),
-                label = { Text(if (toLb) tx("merge_lb_token") else tx("merge_lfm_user")) },
+                label = { Text(com.sanobld.laststats.ui.screens.settings.connectLabel(service)) },
                 isError = error != null,
                 supportingText = error?.let { e -> { Text(e) } },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Go),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { connect() }),
-                trailingIcon = if (toLb) {
+                trailingIcon = if (token) {
                     {
                         androidx.compose.material3.IconButton(onClick = {
                             val t = try {
@@ -733,6 +774,8 @@ private fun ServicesStep(historyReady: Boolean) {
                 icon = Icons.Rounded.Link,
                 expand = true,
             )
+        }
+        if (!both) {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Info, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -740,26 +783,6 @@ private fun ServicesStep(historyReady: Boolean) {
                 Text(tx("onb_svc_opt"), fontSize = 12.sp, color = scheme.onSurfaceVariant)
             }
         } else {
-            // Both accounts, side by side
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for ((asset, name, user) in listOf(
-                    Triple("lastfm", "Last.fm", lfmUser.ifEmpty { if (!DataSource.lb) mainUser else "" }),
-                    Triple("listenbrainz", "ListenBrainz", lbUser),
-                )) {
-                    Row(
-                        Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainerLow).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BrandIcon(asset = asset, fallback = Icons.Rounded.GraphicEq, size = 24.dp, color = scheme.primary)
-                        Spacer(Modifier.size(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                            Text(user, fontSize = 12.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Icon(Icons.Rounded.CheckCircle, null, tint = scheme.primary, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
             Spacer(Modifier.height(14.dp))
             OnbSwitch(tx("lfm_merge_t"), mergeOn, { setMerge(it) }, icon = Icons.Rounded.MergeType, sub = tx("lfm_merge_s"))
             if (mergeOn) {
@@ -1045,7 +1068,10 @@ private fun HomeStep() {
         OnbSwitch(tx("dash_stats"), stats, { settings.put(Prefs.showStats, it) }, icon = Icons.Rounded.BarChart)
         OnbSwitch(tx("dash_recent"), recent, { settings.put(Prefs.showRecent, it) }, icon = Icons.Rounded.History)
         OnbSwitch(tx("dash_discover"), discover, { settings.put(Prefs.showDiscover, it) }, icon = Icons.Rounded.Explore)
-        OnbSwitch(tx("dash_friends"), friends, { settings.put(Prefs.showFriends, it) }, icon = Icons.Rounded.People)
+        // Not offered when no connected service has friends
+        if (DataSource.friendsAvailable(settings)) {
+            OnbSwitch(tx("dash_friends"), friends, { settings.put(Prefs.showFriends, it) }, icon = Icons.Rounded.People)
+        }
         OnbSwitch(tx("dash_colorful_t"), colorful, { settings.put(Prefs.dashColorful, it) }, icon = Icons.Rounded.Palette, sub = tx("dash_colorful_s"))
         Spacer(Modifier.height(18.dp))
         Label(tx("dash_chart"))
@@ -1086,6 +1112,7 @@ private fun HomeStep() {
             M3Chip(L.settingsShowAllPlatformLinks, selected = "all" in picked, onSelected = { toggle("all") }, icon = Icons.Rounded.DoneAll)
             M3Chip(L.platformLastfm, selected = "lastfm" in picked, onSelected = { toggle("lastfm") })
             M3Chip("ListenBrainz", selected = "listenbrainz" in picked, onSelected = { toggle("listenbrainz") })
+            M3Chip("Sonosphere", selected = "sonosphere" in picked, onSelected = { toggle("sonosphere") })
             M3Chip(L.platformSpotify, selected = "spotify" in picked, onSelected = { toggle("spotify") })
             M3Chip(L.platformYtMusic, selected = "ytmusic" in picked, onSelected = { toggle("ytmusic") })
         }
@@ -1408,8 +1435,9 @@ private fun FavoritesStep() {
     // The main account and, when connected, the second one: their friends are listed apart
     val main = remember(username, apiKey) { LastFmService(apiKey = apiKey, username = username) }
     val other = remember(username) { FriendsRepository.otherService() }
-    val mainName = if (DataSource.lb) "ListenBrainz" else "Last.fm"
-    val otherName = if (DataSource.lb) "Last.fm" else "ListenBrainz"
+    val mainName = DataSource.main.label
+    val otherName = FriendsRepository.otherLabel()
+    val otherIcon = DataSource.others(settings).firstOrNull { it.service.friends }?.service?.icon.orEmpty()
     val mainFriends = rememberFriends(main)
     val otherFriends = rememberFriends(other)
 
@@ -1462,7 +1490,9 @@ private fun FavoritesStep() {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = RoundedCornerShape(20.dp),
-            placeholder = { Text(L.onboardFavSearchHint) },
+            placeholder = {
+                Text(if (DataSource.main.userSearch) L.onboardFavSearchHint else tx("teal_search_hint"))
+            },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             trailingIcon = if (searching) {
                 { M3Spinner(Modifier.size(18.dp)) }
@@ -1480,10 +1510,14 @@ private fun FavoritesStep() {
         }
 
         Spacer(Modifier.height(20.dp))
-        FriendSection(tx("onb_fav_friends_of", mapOf("s" to mainName)), if (DataSource.lb) "listenbrainz" else "lastfm", mainFriends, main)
+        if (DataSource.main.friends) {
+            FriendSection(tx("onb_fav_friends_of", mapOf("s" to mainName)), DataSource.main.icon, mainFriends, main)
+        } else {
+            Text(tx("svc_no_friends", mapOf("s" to mainName)), color = scheme.onSurfaceVariant)
+        }
         if (other != null) {
             Spacer(Modifier.height(18.dp))
-            FriendSection(tx("onb_fav_friends_of", mapOf("s" to otherName)), if (DataSource.lb) "lastfm" else "listenbrainz", otherFriends, other)
+            FriendSection(tx("onb_fav_friends_of", mapOf("s" to otherName)), otherIcon, otherFriends, other)
         }
 
         Spacer(Modifier.height(20.dp))
@@ -1735,7 +1769,7 @@ private fun WelcomeSplash(onDone: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             // Title: each word rises on its own
-            FlowRow(horizontalArrangement = Arrangement.Center, modifier = Modifier.padding(horizontal = 28.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 28.dp)) {
                 parts.forEachIndexed { i, w ->
                     val start = i.toFloat() / (parts.size + 1)
                     val t = ((words.value - start) / (1f - start).coerceAtLeast(0.01f) * 1.6f).coerceIn(0f, 1f)

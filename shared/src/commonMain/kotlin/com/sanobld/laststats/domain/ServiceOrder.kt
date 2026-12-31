@@ -1,6 +1,7 @@
 package com.sanobld.laststats.domain
 
 import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.data.local.SettingsStore
 import com.sanobld.laststats.data.model.Scrobble
@@ -16,18 +17,32 @@ object ServiceOrder {
     const val LB = "lb"
     const val SP = "sp"
 
+    /** Ids of the listening services (see [Service]). */
+    val services: List<String> = Service.entries.map { it.id }
+
     /** The imported platforms, in their default place after the services. */
     val imports: List<String> = ImportSource.entries.map { it.id }
 
-    fun mainId(): String = if (DataSource.lb) LB else LFM
-    fun otherId(): String = if (DataSource.lb) LFM else LB
+    fun mainId(): String = DataSource.main.id
+
+    /** The other services, in their default place. */
+    fun otherIds(): List<String> = services.filter { it != mainId() }
 
     /** Every source in the saved order (unknown or missing ones completed in the default order). */
     fun order(settings: SettingsStore): List<String> = parse(settings.get(Prefs.priority))
 
     internal fun parse(saved: String): List<String> {
-        val out = saved.split(',').map { it.trim() }.filter { it == LFM || it == LB || it in imports }.distinct().toMutableList()
-        for (id in listOf(mainId(), otherId()) + imports) if (id !in out) out.add(id)
+        val out = saved.split(',').map { it.trim() }.filter { it in services || it in imports }.distinct().toMutableList()
+        for (id in listOf(mainId()) + otherIds() + imports) {
+            if (id in out) continue
+            if (id != Service.SONO.id && id != Service.TEAL.id) {
+                out.add(id)
+                continue
+            }
+            // An order saved before these services existed: they go with the other services, not after the
+            // imported files. The main service goes first.
+            out.add(if (id == mainId()) 0 else (out.indexOfLast { it in services } + 1), id)
+        }
         return out
     }
 
@@ -35,8 +50,8 @@ object ServiceOrder {
         settings.put(Prefs.priority, parse(order.joinToString(",")).joinToString(","))
     }
 
-    /** True when the saved order is the default one (main, other, imports). */
-    fun isDefault(order: List<String>): Boolean = order == listOf(mainId(), otherId()) + imports
+    /** True when the saved order is the default one (main, others, imports). */
+    fun isDefault(order: List<String>): Boolean = order == listOf(mainId()) + otherIds() + imports
 
     /**
      * True when going from [previous] to [next] puts the main service before a source that came before it.

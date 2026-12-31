@@ -60,7 +60,7 @@ they come from the original LastStats app as they were shipped there.
 
 ### Data and pictures
 
-Data, pictures, previews, lyrics and texts come from Last.fm, ListenBrainz / MusicBrainz (CC0 data),
+Data, pictures, previews, lyrics and texts come from Last.fm, ListenBrainz / MusicBrainz (CC0 data), Sonosphere, teal.fm,
 Cover Art Archive, Deezer, Apple Music / iTunes, Spotify, YouTube Music, TheAudioDB, Wikipedia (texts under
 CC BY-SA 4.0), Wikimedia Commons (each file under its own licence), BetterLyrics, LRCLIB, lyrics.ovh, Shazam, Google Translate and GitHub. They belong to their owners and are
 used under each service's terms. LastStats is not affiliated with or endorsed by any of them.

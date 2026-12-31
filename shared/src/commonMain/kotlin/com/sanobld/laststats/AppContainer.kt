@@ -47,9 +47,9 @@ class AppContainer(
     /** True once the history, the caches and the limits are loaded. */
     val storageReady: StateFlow<Boolean> = _storageReady
 
-    /** Name that owns the user-bound caches: the active username, with a prefix for ListenBrainz. */
+    /** Name that owns the user-bound caches: the active username, with a prefix for the other services. */
     fun cacheOwnerName(): String =
-        if (DataSource.lb) settings.get(Prefs.lbUsername).let { if (it.isEmpty()) "" else "lb:$it" }
+        if (DataSource.lb) DataSource.account(settings, DataSource.main)?.let { "${DataSource.main.id}:${it.user}" } ?: ""
         else settings.get(Prefs.username)
 
     /** Opens the local storage. [AppBootstrap] runs it in the background so the first frame is not delayed. */

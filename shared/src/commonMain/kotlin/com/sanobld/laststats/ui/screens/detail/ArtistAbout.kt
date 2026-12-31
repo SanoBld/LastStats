@@ -188,7 +188,7 @@ internal fun ArtistAboutPage(model: DetailModel, image: String, nav: NavControll
                 if (model.bio.isNotEmpty()) BioCard(model)
                 ArtistFacts(model)
                 SimilarArtists(model)
-                val from = (listOf(if (com.sanobld.laststats.core.DataSource.lb) "ListenBrainz" else "Last.fm") + model.about.sources).distinct()
+                val from = (listOf(com.sanobld.laststats.core.DataSource.main.label) + model.about.sources).distinct()
                 Text(
                     tx("ui_source", mapOf("source" to from.joinToString(" · "))) + "\n" + tx("src_rights"),
                     Modifier.padding(horizontal = 20.dp, vertical = 24.dp),

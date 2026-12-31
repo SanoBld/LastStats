@@ -1,5 +1,7 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.Crossfade
 import com.sanobld.laststats.ui.components.mouseDragScroll
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -260,6 +263,11 @@ fun LinksRow(model: DetailModel, leading: (@Composable () -> Unit)? = null) {
     } else {
         defs.add(lfmLink)
         if (state.platformLinkEnabled("listenbrainz")) defs.add(lbLink)
+    }
+    if (com.sanobld.laststats.core.DataSource.main == com.sanobld.laststats.core.Service.SONO ||
+        state.platformLinkEnabled("sonosphere")
+    ) {
+        defs.add(LinkDef("Sonosphere", "sonosphere", Icons.Rounded.Public, "https://sonosphere.fm/search?q=$enc"))
     }
     if (state.platformLinkEnabled("spotify")) defs.add(LinkDef("Spotify", "spotify", Icons.Rounded.SpatialAudioOff, "https://open.spotify.com/search/$enc"))
     if (state.platformLinkEnabled("ytmusic")) defs.add(LinkDef("YT Music", "ytmusic", Icons.Rounded.MusicVideo, "https://music.youtube.com/search?q=$enc"))
@@ -553,11 +561,13 @@ fun BioCard(model: DetailModel) {
         // From Metrolist's ExpandableText: the text is cut at a line, with the system ellipsis, and the
         // "read more" pill only shows when lines are really hidden. The whole text can be tapped too.
         var overflows by remember(text) { mutableStateOf(false) }
-        FadingText(text, Modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 180f))) { shown ->
+        val unroll = rememberUnroll(expanded, model.name)
+        // The second animation is for a translation of another length, never while sliding
+        FadingText(text, if (unroll.sliding) Modifier else Modifier.animateContentSize()) { shown ->
         Text(
             shown,
             Modifier.fillMaxWidth()
-                .animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 180f))
+                .then(unroll.modifier)
                 .then(
                     if (overflows) {
                         Modifier.clickable(
@@ -566,7 +576,7 @@ fun BioCard(model: DetailModel) {
                     } else Modifier,
                 ),
             style = MaterialTheme.typography.bodyMedium, color = s.onPrimaryContainer, lineHeight = 22.sp,
-            maxLines = if (expanded) Int.MAX_VALUE else BIO_PREVIEW_LINES,
+            maxLines = if (unroll.showAll) Int.MAX_VALUE else BIO_PREVIEW_LINES,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { layout ->
                 if (!expanded && shown == text) overflows = layout.hasVisualOverflow || layout.lineCount > BIO_PREVIEW_LINES
@@ -647,6 +657,38 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         text, modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
         fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium,
     )
+}
+
+/** What a text that opens and closes needs: see [rememberUnroll]. */
+internal class Unroll(
+    /** Lay out every line: open, or still sliding. */
+    val showAll: Boolean,
+    val sliding: Boolean,
+    val modifier: Modifier,
+)
+
+/**
+ * One single motion opens and closes a long text: every line stays laid out while the card slides
+ * over them, and the closed text (with its "…") only comes back once the slide is over.
+ */
+@Composable
+internal fun rememberUnroll(expanded: Boolean, key: Any): Unroll {
+    val still = com.sanobld.laststats.ui.theme.LocalReducedMotion.current
+    val open by androidx.compose.animation.core.animateFloatAsState(
+        if (expanded) 1f else 0f,
+        if (still) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.tween(350, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+    )
+    val closedHeight = remember(key) { intArrayOf(0) }
+    val modifier = Modifier.clipToBounds().layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        if (!expanded && open == 0f) closedHeight[0] = placeable.height
+        val from = closedHeight[0].coerceAtMost(placeable.height)
+        val height = if (from == 0 || open == 1f) placeable.height
+        else from + ((placeable.height - from) * open).toInt()
+        layout(placeable.width, height) { placeable.place(0, 0) }
+    }
+    return Unroll(expanded || open > 0f, if (expanded) open < 1f else open > 0f, modifier)
 }
 
 /** A text that is replaced (the translation arriving, or going back) melts into the new one. */

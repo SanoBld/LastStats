@@ -71,7 +71,8 @@ fun FaqPage(nav: NavController) {
         FaqItem(Icons.Rounded.DevicesOther, L.faqQ3, L.faqA3),
         FaqItem(Icons.Rounded.Code, L.faqQ4, L.faqA4),
     )
-    val services = if (DataSource.lb) listOf("lb", "lfm") else listOf("lfm", "lb")
+    // The main service first
+    val services = listOf(DataSource.main.id) + com.sanobld.laststats.core.Service.entries.map { it.id }.filter { it != DataSource.main.id }
 
     SettingsPageFrame(nav, L.settingsFaq) {
         FaqHeader(L.faqSectionLabel)
@@ -79,7 +80,12 @@ fun FaqPage(nav: NavController) {
         for (svc in services) {
             FaqHeader(tx("faq_${svc}_h"))
             // Last.fm: no questions 2 and 3 (paid API notes), as in the original app.
-            for (i in if (svc == "lfm") listOf(1, 4, 5) else (1..5).toList()) {
+            val questions = when (svc) {
+                "lfm" -> listOf(1, 4, 5)
+                "lb" -> (1..5).toList()
+                else -> listOf(1, 2, 3)
+            }
+            for (i in questions) {
                 FaqEntry(
                     if (svc == "lfm") Icons.Rounded.HelpOutline else Icons.Rounded.HelpCenter,
                     tx("faq_${svc}_q$i"),

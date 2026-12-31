@@ -202,7 +202,8 @@ private fun quickLinks(): List<QuickLink> = listOf(
 )
 
 private fun buildCards(localeCode: String): List<CardData> = buildList {
-    add(CardData("connections", Icons.Rounded.Link, { it.secondaryContainer }, { it.onSecondaryContainer }, { tx("conn_title") }, { if (DataSource.lb) tx("conn_btn_s").replace("Last.fm", "ListenBrainz") else tx("conn_btn_s") }, SettingsKeywords.account, group = SettingsGroup.Account))
+    add(CardData("connections", Icons.Rounded.Link, { it.secondaryContainer }, { it.onSecondaryContainer }, { tx("conn_title") }, { if (DataSource.lb) tx("conn_btn_s").replace("Last.fm", DataSource.main.label) else tx("conn_btn_s") }, SettingsKeywords.account, group = SettingsGroup.Account))
+    add(CardData("devices", Icons.Rounded.Devices, { lerp(it.secondaryContainer, it.primaryContainer, 0.5f) }, { it.onSecondaryContainer }, { tx("dev_title") }, { tx("cs_nearby_s") }, listOf("device", "devices", "appareil", "appareils", "qr", "transfer", "transfert", "link", "wifi"), group = SettingsGroup.Account))
     add(CardData("appearance", Icons.Rounded.Palette, { it.primaryContainer }, { it.onPrimaryContainer }, { L.settingsAppearance }, { L.settingsCardAppearanceSub }, SettingsKeywords.appearance))
     add(CardData("dashboard", Icons.Rounded.Dashboard, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsDashboardSection }, { L.settingsCardDashboardSub }, SettingsKeywords.dashboard))
     add(CardData("startup", Icons.Rounded.RocketLaunch, { it.tertiaryContainer }, { it.onTertiaryContainer }, { L.settingsStartupPage }, { L.settingsCardStartupSub }, SettingsKeywords.startup))
@@ -210,10 +211,10 @@ private fun buildCards(localeCode: String): List<CardData> = buildList {
     add(CardData("notifications", Icons.Rounded.Notifications, { lerp(it.primaryContainer, it.tertiaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.settingsNotifications }, { L.settingsCardNotificationsSub }, SettingsKeywords.notifications, group = SettingsGroup.Alerts))
     add(CardData("sync", Icons.Rounded.Sync, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.syncPageTitle }, { L.settingsCardSyncSub }, SettingsKeywords.sync, group = SettingsGroup.Alerts))
     if (isMobileApp) {
-        add(CardData("battery", Icons.Rounded.BatterySaver, { it.tertiaryContainer }, { it.onTertiaryContainer }, { tx("ui_battery_saver") }, { tx("ui_save_battery_fewer_eff") }, SettingsKeywords.battery, group = SettingsGroup.Alerts))
+        add(CardData("battery", Icons.Rounded.BatterySaver, { it.tertiaryContainer }, { it.onTertiaryContainer }, { tx("ui_battery_saver") }, { tx("ui_save_battery_fewer_eff") }, SettingsKeywords.battery, group = SettingsGroup.Data))
     }
     add(CardData("cache", Icons.Rounded.Storage, { lerp(it.primaryContainer, it.tertiaryContainer, 0.5f) }, { it.onPrimaryContainer }, { L.cacheTitle }, { L.settingsCardCacheSub }, SettingsKeywords.cache, group = SettingsGroup.Data))
-    add(CardData("backup", Icons.Rounded.Backup, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsBackup }, { L.settingsCardBackupSub }, SettingsKeywords.backup + listOf("sync", "cloud", "drive", "webdav", "nextcloud", "device", "appareil", "qr"), group = SettingsGroup.Account))
+    add(CardData("backup", Icons.Rounded.Backup, { it.secondaryContainer }, { it.onSecondaryContainer }, { L.settingsBackup }, { L.settingsCardBackupSub }, SettingsKeywords.backup + listOf("sync", "cloud", "drive", "webdav", "nextcloud"), group = SettingsGroup.Account))
     add(CardData("api", Icons.Rounded.Hub, { lerp(it.secondaryContainer, it.primaryContainer, 0.5f) }, { it.onSecondaryContainer }, { L.apiTitle }, { L.apiCardSub }, SettingsKeywords.api, group = SettingsGroup.Data))
     add(CardData("updates", Icons.Rounded.SystemUpdate, { it.tertiaryContainer }, { it.onTertiaryContainer }, { L.settingsUpdates }, { L.settingsCardUpdatesSub }, SettingsKeywords.updates, updateBadge = true, group = SettingsGroup.About))
     add(CardData("faq", Icons.Rounded.HelpOutline, { lerp(it.secondaryContainer, it.tertiaryContainer, 0.5f) }, { it.onSecondaryContainer }, { L.settingsFaq }, { L.settingsCardFaqSub }, SettingsKeywords.faq, group = SettingsGroup.About))

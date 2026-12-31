@@ -1,6 +1,6 @@
 package com.sanobld.laststats.ui.screens.settings
 
-// settings-search: backup
+// settings-search: devices
 
 import androidx.compose.ui.focus.focusRequester
 import com.sanobld.laststats.core.M3Haptic

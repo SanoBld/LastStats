@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.nowMillis
 import com.sanobld.laststats.core.tx
@@ -160,12 +161,28 @@ private fun statusOf(s: ApiStat): ApiStatus {
 private fun logoAsset(id: String): String? = when (id) {
     "lastfm" -> "assets/icons/lastfm.svg"
     "listenbrainz" -> "assets/icons/listenbrainz.svg"
+    "sonosphere" -> "assets/icons/sonosphere.svg"
+    "atproto" -> "assets/icons/tealfm.svg"
     "musicbrainz" -> "assets/icons/musicbrainz.svg"
     "deezer" -> "assets/icons/deezer.svg"
     "itunes", "applemusic" -> "assets/icons/applemusic.svg"
     "ytmusic" -> "assets/icons/ytmusic.svg"
     "github", "githubstatic" -> "assets/icons/github.svg"
     else -> null
+}
+
+/** A listening service shows when it is the main one, connected, or was really used. */
+private fun shown(s: ApiStat): Boolean {
+    val service = when (s.def.id) {
+        "lastfm" -> Service.LFM
+        "listenbrainz" -> Service.LB
+        "sonosphere" -> Service.SONO
+        "atproto" -> Service.TEAL
+        else -> return true
+    }
+    val settings = AppContainer.instance.settings
+    // Without its own Last.fm account, Last.fm is only called for public facts
+    return DataSource.main == service || s.total > 0 || DataSource.account(settings, service) != null
 }
 
 /** Settings > API: where images and videos come from, and every service with its limits and live use. */
@@ -193,15 +210,7 @@ fun ApiPage(nav: NavController) {
     LaunchedEffect(Unit) {
         var tick = 0
         while (true) {
-            // ListenBrainz mode: Last.fm only shows when something used it (history merge).
-            // Last.fm mode: ListenBrainz only shows when it was really used.
-            val list = (ApiRegistry.all + ApiRegistry.cdn).map { ApiUsage.stat(it) }.filter { s ->
-                when {
-                    DataSource.lb && s.def.id == "lastfm" -> s.total > 0
-                    !DataSource.lb && s.def.id == "listenbrainz" -> s.total > 0
-                    else -> true
-                }
-            }
+            val list = (ApiRegistry.all + ApiRegistry.cdn).map { ApiUsage.stat(it) }.filter(::shown)
             userKey = settings.get(Prefs.apiKey)
             backupOn = InternalKeys.fallbackOn(settings)
             // The disk scan is heavier: first time, then about every 15 s.
@@ -303,13 +312,7 @@ fun ApiPage(nav: NavController) {
                         resetDialog = false
                         scope.launch {
                             ApiUsage.reset()
-                            stats = (ApiRegistry.all + ApiRegistry.cdn).map { ApiUsage.stat(it) }.filter { s ->
-                                when {
-                                    DataSource.lb && s.def.id == "lastfm" -> s.total > 0
-                                    !DataSource.lb && s.def.id == "listenbrainz" -> s.total > 0
-                                    else -> true
-                                }
-                            }
+                            stats = (ApiRegistry.all + ApiRegistry.cdn).map { ApiUsage.stat(it) }.filter(::shown)
                             M3Overlay.toast(L.apiResetDone)
                         }
                     },
@@ -489,7 +492,13 @@ private fun ApiTile(s: ApiStat, userKey: String, backupOn: Boolean, lastfmStored
     val isLastfm = s.def.id == "lastfm"
     val isLb = s.def.id == "listenbrainz"
     val lbMode = DataSource.lb
-    var open by remember(s.def.id) { mutableStateOf(isLastfm || (isLb && lbMode)) }
+    val isMain = s.def.id == when (DataSource.main) {
+        Service.LFM -> "lastfm"
+        Service.LB -> "listenbrainz"
+        Service.SONO -> "sonosphere"
+        Service.TEAL -> "atproto"
+    }
+    var open by remember(s.def.id) { mutableStateOf(isLastfm || isMain) }
     val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "turn")
     val st = statusOf(s)
     val (label, color) = when (st) {

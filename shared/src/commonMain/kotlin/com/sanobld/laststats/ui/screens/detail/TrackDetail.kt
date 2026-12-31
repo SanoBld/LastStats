@@ -1,6 +1,5 @@
 package com.sanobld.laststats.ui.screens.detail
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -110,12 +109,11 @@ fun LyricsCard(model: DetailModel) {
             else -> {
                 val lines = model.lyrics.lines()
                 val cut = lines.size > LYRICS_PREVIEW
+                val unroll = rememberUnroll(expanded, model.lyrics)
                 Text(
-                    if (cut && !expanded) lines.take(LYRICS_PREVIEW).joinToString("\n") + "…" else model.lyrics,
+                    if (cut && !unroll.showAll) lines.take(LYRICS_PREVIEW).joinToString("\n") + "…" else model.lyrics,
                     // The lyrics unroll smoothly when opened and roll back up when closed
-                    Modifier.fillMaxWidth().animateContentSize(
-                        androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 180f),
-                    ),
+                    Modifier.fillMaxWidth().then(unroll.modifier),
                     color = s.onPrimaryContainer, lineHeight = 22.sp,
                     style = MaterialTheme.typography.bodyMedium,
                 )

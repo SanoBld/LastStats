@@ -20,7 +20,7 @@
   const isBackup = (o) => !!o && typeof o === 'object' && o.app === 'LastStats' && !!o.scrobbles && typeof o.scrobbles === 'object';
 
   // The plays of a backup, by source: the imported ones under their platform ("sp", "dz"...), all the
-  // others (scrobbled by Last.fm or ListenBrainz) under "ls". Null when the backup has no history.
+  // others (read from an account service) under "ls". Null when the backup has no history.
   function read(o) {
     if (!isBackup(o)) return null;
     const out = new Map();

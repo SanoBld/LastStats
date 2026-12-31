@@ -56,7 +56,10 @@ fun PageScaffold(
                     Text(
                         title,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
+                        // A long title gets smaller on a phone before it is ever cut
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 17.sp, maxFontSize = 24.sp),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
                         modifier = Modifier.semantics { heading() },

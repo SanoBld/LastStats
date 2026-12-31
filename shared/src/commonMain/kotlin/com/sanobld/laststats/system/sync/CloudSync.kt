@@ -115,7 +115,8 @@ object CloudSync {
 
     /** The login of a device is only filled in when it has none: switching account on one never switches the others. */
     private val adoptOnly = setOf(
-        "ls_username", "ls_apikey", "ls_active_account", "ls_source", "ls_lb_username", "ls_lb_token", "ls_secret_key", "ls_session_key",
+        "ls_username", "ls_apikey", "ls_active_account", "ls_source", "ls_lb_username", "ls_lb_token",
+        "ls_sono_username", "ls_sono_token", "ls_teal_handle", "ls_teal_did", "ls_teal_pds", "ls_secret_key", "ls_session_key",
     )
 
     private val settings get() = AppContainer.instance.settings

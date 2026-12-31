@@ -374,15 +374,20 @@ fun DashboardSettingsPage(nav: NavController, part: String = "main") {
                 SettingSwitchRow(Icons.Rounded.History, L.dashRecentPlaysLabel, showRecent, { settings.put(Prefs.showRecent, it) })
             }
             row {
+                // Greyed out when no connected service has friends
+                val canFriends = com.sanobld.laststats.core.DataSource.friendsAvailable(settings)
                 SettingSwitchRow(
-                    Icons.Rounded.People, L.settingsFriendsSection, showFriends,
-                    { settings.put(Prefs.showFriends, it) },
-                    subtitle = L.settingsFriendsSectionSub,
+                    Icons.Rounded.People, L.settingsFriendsSection, canFriends && showFriends,
+                    if (canFriends) ({ v -> settings.put(Prefs.showFriends, v) }) else null,
+                    modifier = Modifier.alpha(if (canFriends) 1f else 0.45f),
+                    subtitle = if (canFriends) L.settingsFriendsSectionSub
+                    else tx("svc_no_friends", mapOf("s" to com.sanobld.laststats.core.DataSource.main.label)),
                 )
             }
             row {
-                // ListenBrainz favourites need no secret key
-                val enabled = com.sanobld.laststats.core.DataSource.lb || sessionKey.isNotEmpty()
+                // Only Last.fm favourites need the secret key; teal.fm has no loved tracks at all
+                val main = com.sanobld.laststats.core.DataSource.main
+                val enabled = main.loves && (main != com.sanobld.laststats.core.Service.LFM || sessionKey.isNotEmpty())
                 SettingSwitchRow(
                     Icons.Rounded.Favorite, L.settingsFavoritesSection, enabled && showFavorites,
                     if (enabled) ({ v ->
@@ -391,7 +396,11 @@ fun DashboardSettingsPage(nav: NavController, part: String = "main") {
                         if (v && "favorites_count" !in cards) settings.put(Prefs.statCards, cards + "favorites_count")
                     }) else null,
                     modifier = Modifier.alpha(if (enabled) 1f else 0.45f),
-                    subtitle = if (enabled) L.settingsFavoritesSectionSub else L.settingsFavoritesNeedsKey,
+                    subtitle = when {
+                        enabled -> L.settingsFavoritesSectionSub
+                        !main.loves -> tx("svc_no_love", mapOf("s" to main.label))
+                        else -> L.settingsFavoritesNeedsKey
+                    },
                 )
             }
         }

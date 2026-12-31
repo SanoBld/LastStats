@@ -487,7 +487,7 @@
     try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS) || '{}')); } catch (e) {}
     try {
       const f = JSON.parse(localStorage.getItem('ls_backup_form') || '{}');
-      $('sh-name').value = localStorage.getItem('ls_share_name') || f.lfm || f.lb || '';
+      $('sh-name').value = localStorage.getItem('ls_share_name') || f.lfm || f.lb || f.sono || f.teal || '';
     } catch (e) {}
 
     const pick = $('sh-file');

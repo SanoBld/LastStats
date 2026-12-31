@@ -512,7 +512,7 @@ private fun RecentCard(r: RecentItem, onClick: () -> Unit) {
 private fun EmptyState(tab: Int) {
     val s = MaterialTheme.colorScheme
     val hints: List<Pair<ImageVector, String>> = listOf(
-        Icons.Rounded.Person to L.searchHintProfiles,
+        Icons.Rounded.Person to if (com.sanobld.laststats.core.DataSource.main.userSearch) L.searchHintProfiles else com.sanobld.laststats.core.tx("teal_search_hint"),
         Icons.Rounded.Mic to L.searchHintArtists,
         Icons.Rounded.Album to L.searchHintAlbums,
         Icons.Rounded.MusicNote to L.searchHintTracks,

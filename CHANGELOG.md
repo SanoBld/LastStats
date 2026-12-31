@@ -33,96 +33,44 @@
 ## v5.2.0
 
 ### Highlights
-- Sync your devices through your own WebDAV server, from anywhere: settings, accounts, favourites and listening history.
-- Artist pages show the artist's own logo in place of their name, when they have one.
-- Famous albums and tracks that have their own logo show it too.
-- When Apple Music has no logo for an artist, the one on Wikimedia is used.
-- The name shows first, the logo takes its place without moving the page.
-- The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
+- Sonosphere and teal.fm join Last.fm and ListenBrainz: use one, or merge several.
+- Concerts: dates of your artists and around your town, on a map, with no key.
+- Your devices: link them by QR code and pick what to send, or sync through your own WebDAV server.
+- Artist pages, albums and tracks can show their own logo.
 
 ### Improvements
-- Modest phones: the concert map and the biggest pictures take much less memory.
+- New sign-in screen with the four services, for phones and large screens.
+- Settings reorganised: clearer names, Devices up front, long values no longer cut.
+- Smoother: pages and sections open into place, numbers change without blinking, texts unfold in one motion.
+- Lighter: optimised Android build, less memory on modest phones, less work in the background.
+- New "Connected" navigation bar style, and pages stay beside the navigation on large screens.
+- Better fit on small phones and large screens.
 - Scrobble progression: the monthly curve is back next to the bars.
-- Tags sit on one line you can slide, with "Add a tag" always there.
-- Parts of a page open into place instead of popping up, and a translated biography fades in.
-- History figures and the progression totals are centred.
-- Screen sizes: tab names stay whole on small phones, the "In brief" card is easier to read there, and detail pages keep a readable width on large screens.
-- Artist, album and track pages: changing the period moves smoothly from one number to the next, without blinking.
-- Smoother animations: pictures settle in as they arrive, and the events of an artist page appear one after the other.
-- The map of a concert opens wider, so the town is easy to tell.
-- The 3D card has a button to hide or show the outline of your play level.
-- Device transfer: the Spotify sign-in (Canvas) and the home screen layout are separate choices, progress is shown and the transfer goes on in the background.
-- New navigation bar style "Connected", like the buttons of the website: the current tab widens and takes the accent colour (Appearance, Interface).
-- Computer and tablet: pages opened from a tab stay beside the left navigation instead of covering the whole window.
-- Settings pages have clearer names, and music platform links moved to Connections.
-- Towns with the same name show their region, and input fields are ready to type in.
-- Smoother app: the Android build is now optimized and its code is prepared when installed, to remove small freezes.
-- Tap the current tab again to go back to the top of the page.
-- The back button returns to the first tab before leaving the app.
-- Concerts: a new ticket button in Search opens the concerts around your town, a search, the concerts of your most played artists and a page for each one. Also on artist pages. No key needed: artist dates worldwide, plus local listings from open data. Your approximate location (asked only there) and a map in the app's colours. Only real concerts are listed, with clearer pictures and a picture card for each date. "My artists" now covers your whole library, by artist or by place, with a date picker, a smoother map with search, and readable descriptions with links.
-- After scanning a new device's QR code, sending also works without a shared network, encrypted, through the public relay ntfy.sh. The whole listening history goes with it, plays imported from Spotify, Deezer, Apple Music, YouTube Music, Amazon Music or CSV included.
-- Navigation bar at the top on phones and computers, without the app name beside it.
-- The fifth tab is now "Share", with backup second, on the Share and Backup pages.
-- Help: illustrated tour of the app (13 screens with numbered arrows and the meaning of each icon, 10 languages).
-- A new device shows a QR code and a code: scan or type it on your other device, then pick what to send. The exchange is encrypted.
-- Google Drive sync is removed: automatic backup and your own WebDAV server cover it.
-- The home greetings that showed a raw name such as gr_winter3 are now translated.
-- Backup, sync and nearby devices are on one page, and each device picks what it shares.
-- Backups are a zip with separate files: one file brings back all your scrobbles, and a CSV opens anywhere.
-- More greetings on the home page, some about what you listen to.
-- The website makes the same zip backup as the app, and reads one back.
-- The error log can be read and copied in the app.
-- The welcome tour imports history from any app, not only Spotify.
-- The home greeting is chosen when the app opens, stays the same, and is never cut.
-- The dimmed background of the profile menu covers the whole screen.
-- On large screens, the artist's "About" card and page use the whole width.
-- The buttons of every dialog are joined in one group.
-- The shared picture of an artist, album or track no longer has a faded copy of the photo at the top.
-- A logo seen once is saved and shows right away, also after restarting the app.
-- Black or white logos follow the theme, so they stay readable on dark and light pages.
-- New switch in Appearance to turn logos off.
-- Artists, albums and tracks without a picture show their initials, and their card still opens and can be shared.
-- Detail pages open more smoothly.
-- New switch in Appearance to show or hide the lyrics during a song extract.
-- In battery saver and light mode, those lyrics are simpler and lighter on the phone.
+- Tags sit on one line you can slide.
+- 3D card: logo on the back, button for the level outline, share in the artist's style.
+- New switches for logos and for the lyrics during an extract.
+- Backups are a zip with separate files, and a CSV that opens anywhere.
+- The fifth tab is now "Share"; the illustrated help covers the whole app.
+- Google Drive sync is removed: automatic backup and WebDAV replace it.
+- Without a shared network, sending to a new device goes encrypted through the public relay ntfy.sh.
 
 ### Fixes
-- An artist named like a common word (Future, for example) now gets their own biography.
-- On a phone, the History date stays on one line and long button labels are no longer cut.
-- Detail pages: a long title in the top bar now moves aside when a button is pressed, and scrolls once to be read in full
-- The backup of your theme now keeps every appearance setting: text size, animations, card outline, lyrics, vibrations and the app icon.
-- Turning the phone to landscape and back no longer puts buttons under the status bar.
-- Connecting a new phone from a computer: the phone can now scan the computer's QR code, with or without a shared network.
-- Setting up a new device no longer replaces your theme with its default one.
-- With ListenBrainz, some texts said "ListenBrainz or ListenBrainz".
-- Translated a few settings that stayed in English in 8 languages.
-- The instructions for linking a device now give the real menu path.
-- Linking a new device by QR code works more often: the code holds every address of the device and stays right when the app comes back.
-- "Scan a profile" on the home page also reads a new device's QR code and asks what to send it. If it can't be reached, the app says why.
-- Logos with outlines or textures (Lil Nas X, for example) show their real drawing instead of a solid blot.
-- Some greetings showed a code name instead of a sentence.
-- Restored favourite folders showed only after restarting the app.
-- Animated covers from Apple Music are found more reliably.
-- Apple Music stays ahead of Spotify for animated covers: track pages now look for the album's video, and a failed Apple answer is asked again.
-- A video is shown even when no picture was found, and a track without a picture takes its album's cover.
-- Backup and sync: picture logo, shared card, chart page and year recap colour settings are now filed with appearance and layout.
+- An artist named like a common word (Future, for example) gets their own biography.
+- QR code linking works more often, and a new device no longer replaces your theme.
+- The theme backup keeps every appearance setting.
+- Rotating the phone no longer puts buttons under the status bar.
+- Long titles, dates and button labels are no longer cut.
+- With ListenBrainz, album and track pages show your play count again.
+- Service buttons are clearer and no longer touch each other.
+- Animated covers are found more reliably, and items without a picture still open.
+- Some greetings and settings showed a code name or stayed in English.
+- Restored favourite folders show without restarting.
 
 ### Website
-- Every app picture and video now has its own colours, theme and navigation bar style
-- Year in review clip shows the colours taken from each cover
-- Translations: missing links restored, app button names and formal address fixed
-- All app pictures and videos redone with the current app, in English and with several themes
-- New home page blocks: customisation, concerts and device linking
-- Help: new Concerts guide, menu names and screenshots updated to the current app
-- Legal page: services used by Concerts and Bluetooth use added
-- Every troubleshooting card and FAQ answer now has numbered steps, app screenshots, what you should see and an example.
-- The Appearance button in the navigation bar is now round, matching the end of the bar.
-- Theme, colours and language now open from one "Appearance" button in the navigation bar, as a bottom sheet on phones.
-- Help: every guide now shows where to tap, a real app screenshot and a worked example (10 languages); FAQ answers link to the matching guide.
-- New "Share" page: make a picture of an artist, album, track or top 5 from your LastStats backup (or a Spotify, Deezer, Apple Music... export), in the look of the app's share cards.
-- Pictures in 9:16, 4:5, 1:1 or 16:9, with your own colour, style, light or dark theme, picture shape and photo.
-- Backup page: send the fetched history straight to the Share page.
-- Removed the dark fade at the top of the page, behind the navigation bar.
+- New "Share" page: pictures of your artists, albums, tracks or top 5 from your backup.
+- New videos, screenshots, concert and device blocks, and a step-by-step help with examples (10 languages).
+- One "Appearance" button for theme, colours and language.
+- The backup page handles Sonosphere and teal.fm, and makes the same zip as the app.
 
 ## v5.1.1
 

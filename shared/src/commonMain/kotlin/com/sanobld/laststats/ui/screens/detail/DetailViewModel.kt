@@ -357,6 +357,15 @@ class DetailModel(
             stats = com.sanobld.laststats.data.remote.ItemStats(stats.rank, infoUserPlays)
         }
         userPlays = maxOf(stats?.plays ?: 0, if (p == Period.Overall) infoUserPlays else 0)
+        if (userPlays == 0 && type != "artists" && com.sanobld.laststats.core.DataSource.lb) {
+            userPlays = try {
+                com.sanobld.laststats.data.repository.LibraryRepository.devicePlays(type, name, startArtist, p) ?: 0
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                0
+            }
+        }
         userRank = stats?.rank ?: -1
         if (userRank in 1..200) hasRank = true
         loadingUser = false

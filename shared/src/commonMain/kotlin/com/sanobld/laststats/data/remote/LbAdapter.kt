@@ -1,6 +1,8 @@
 package com.sanobld.laststats.data.remote
 
 import com.sanobld.laststats.AppContainer
+import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.core.asArray
 import com.sanobld.laststats.core.asItems
 import com.sanobld.laststats.core.asObject
@@ -42,22 +44,47 @@ data class LbListenRow(val ts: Long, val track: String, val artist: String, val 
  * [LastFmService] and the models do not know which service is behind.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-object LbAdapter : LbHandler {
-    private const val HOST = "api.listenbrainz.org"
-    private const val TIMEOUT_MS = 20_000L
-    private const val MAX_LISTENS = 100
-    private const val CACHE_TTL_MS = 60_000L
-    private const val SIM_ALGO = "session_based_days_9000_session_300_contribution_5_threshold_15_limit_50_skip_30"
+class LbAdapter private constructor(
+    /** ListenBrainz, or Sonosphere which answers the same API at its own address. */
+    private val service: Service,
+    private val host: String,
+) : LbHandler {
+    companion object {
+        private const val LB_HOST = "api.listenbrainz.org"
+        private const val TIMEOUT_MS = 20_000L
+        private const val MAX_LISTENS = 100
+        private const val CACHE_TTL_MS = 60_000L
+        private const val SIM_ALGO = "session_based_days_9000_session_300_contribution_5_threshold_15_limit_50_skip_30"
+
+        /** Sonosphere gives at most this many rows of a top list per request. */
+        private const val SONO_STATS_MAX = 100
+
+        val lb = LbAdapter(Service.LB, LB_HOST)
+        val sono = LbAdapter(Service.SONO, "sonosphere.fm")
+
+        fun of(service: Service): LbAdapter = if (service == Service.SONO) sono else lb
+
+        /** Registers the adapters so [LbRouting] can reach them. */
+        fun install() {
+            LbRouting.register(Service.LB, lb)
+            LbRouting.register(Service.SONO, sono)
+        }
+
+        /** Forgets the "network is down" pause (after the person taps retry). */
+        fun resetCooldown() {
+            lb.downUntil = 0
+            sono.downUntil = 0
+        }
+
+        // MusicBrainz asks for one request a second from the whole app
+        private val mbGate = Mutex()
+        private var mbLast = 0L
+    }
 
     private val ranges = mapOf(
         "overall" to "all_time", "7day" to "week", "1month" to "month",
         "3month" to "quarter", "6month" to "half_yearly", "12month" to "year",
     )
-
-    /** Registers the adapter so [LbRouting] can reach it. */
-    fun install() {
-        LbRouting.handler = this
-    }
 
     /** Last status line, shown in network error messages. */
     var lastCode: String = ""
@@ -78,26 +105,25 @@ object LbAdapter : LbHandler {
     private val mbCache = HashMap<String, JsonObject>()
     private var downUntil = 0L
 
-    /** Forgets the "network is down" pause (after the person taps retry). */
-    fun resetCooldown() {
-        downUntil = 0
-    }
-
     private fun isNet(e: Throwable): Boolean {
         val m = e.toString().lowercase()
         return m.contains("handshake") || m.contains("socket") || m.contains("timeout") ||
             m.contains("connect") || m.contains("host") || m.contains("resolve") || m.contains("network") || m.contains("ssl")
     }
 
+    private fun tokenPref() = if (service == Service.SONO) Prefs.sonoToken else Prefs.lbToken
+
+    private fun neterr() = tx("lb_neterr").replace("ListenBrainz", service.label)
+
     private fun authHeaders(url: String): Map<String, String> {
-        if (!url.startsWith("https://$HOST")) return emptyMap()
-        val token = AppContainer.instanceOrNull?.settings?.get(Prefs.lbToken) ?: ""
+        if (!url.startsWith("https://$host/")) return emptyMap()
+        val token = AppContainer.instanceOrNull?.settings?.get(tokenPref()) ?: ""
         return if (token.isEmpty()) emptyMap() else mapOf("Authorization" to "Token $token")
     }
 
     private fun staleResponse(url: String): ApiResponse? {
         val bytes = LbStaleCache.load(url) ?: return null
-        return ApiResponse(200, mapOf("content-type" to "application/json", "x-laststats-stale" to "1"), bytes, HOST)
+        return ApiResponse(200, mapOf("content-type" to "application/json", "x-laststats-stale" to "1"), bytes, host)
     }
 
     /** A GET with retries, a pause when the network is down, and saved answers as a last resort. */
@@ -105,7 +131,7 @@ object LbAdapter : LbHandler {
         val headers = authHeaders(url)
         if (nowMillis() < downUntil) {
             staleResponse(url)?.let { return it }
-            throw Exception("${tx("lb_neterr")}\nCode: pause")
+            throw Exception("${neterr()}\nCode: pause")
         }
         var last: Exception? = null
         for (i in 0 until 4) {
@@ -138,11 +164,11 @@ object LbAdapter : LbHandler {
         if (l != null && isNet(l)) {
             downUntil = nowMillis() + 60_000
             val short = (l.toString().replace('\n', ' ')).take(200)
-            NetStatus.report("${tx("lb_neterr")}\nCode: $short")
+            NetStatus.report("${neterr()}\nCode: $short")
             staleResponse(url)?.let { return it }
-            throw Exception("${tx("lb_neterr")}\nCode: ${short.take(110)}")
+            throw Exception("${neterr()}\nCode: ${short.take(110)}")
         }
-        throw l ?: Exception("ListenBrainz error")
+        throw l ?: Exception("${service.label} error")
     }
 
     /** Same as [fetch], with a one minute memory cache. */
@@ -161,21 +187,21 @@ object LbAdapter : LbHandler {
     private fun gone(status: Int): Boolean = status == 204 || status == 404 || status == 410
 
     /** Payload of a ListenBrainz call, or the body itself. Null when there is nothing. */
-    private suspend fun getAny(path: String, q: Map<String, String> = emptyMap(), host: String = HOST): JsonElement? {
+    private suspend fun getAny(path: String, q: Map<String, String> = emptyMap(), host: String = this.host): JsonElement? {
         val res = getRetry(ApiHttp.url(host, path, q))
         if (gone(res.status)) return null
-        if (res.status != 200) throw Exception("ListenBrainz error\nCode: HTTP ${res.status} $path")
+        if (res.status != 200) throw Exception("${service.label} error\nCode: HTTP ${res.status} $path")
         val body = ApiHttp.decodeJsonAsync(res)
         return body.asObject()?.get("payload") ?: body
     }
 
     private suspend fun get(path: String, q: Map<String, String> = emptyMap()): JsonObject? {
-        val res = getRetry(ApiHttp.url(HOST, path, q))
+        val res = getRetry(ApiHttp.url(host, path, q))
         if (gone(res.status)) return null
         if (res.status == 429) {
-            throw Exception("ListenBrainz rate limit reached\nCode: HTTP 429 ${if (res.skipped) "(client limiter)" else "(server)"}")
+            throw Exception("${service.label} rate limit reached\nCode: HTTP 429 ${if (res.skipped) "(client limiter)" else "(server)"}")
         }
-        if (res.status != 200) throw Exception("ListenBrainz error\nCode: HTTP ${res.status} $path")
+        if (res.status != 200) throw Exception("${service.label} error\nCode: HTTP ${res.status} $path")
         val body = ApiHttp.decodeJsonAsync(res).asObject() ?: return null
         return body["payload"].asObject() ?: body
     }
@@ -207,7 +233,7 @@ object LbAdapter : LbHandler {
 
     private fun rank(n: Int): JsonObject = buildJsonObject { put("rank", "$n") }
 
-    private fun userUrl(name: String) = "https://listenbrainz.org/user/${ApiHttp.encode(name)}/"
+    private fun userUrl(name: String) = service.profileUrl(ApiHttp.encode(name))
 
     private fun date(ts: Long): String {
         val d = Instant.fromEpochSeconds(ts).toLocalDateTime(TimeZone.UTC)
@@ -267,14 +293,14 @@ object LbAdapter : LbHandler {
             "artist.search" -> mbSearchArtists(name, limit, page)
             "album.search" -> mbSearchAlbums(params["album"] ?: "", limit, page)
             "track.search" -> mbSearchTracks(params["track"] ?: "", limit, page)
-            else -> throw Exception("Not available with ListenBrainz ($method)")
+            else -> throw Exception("Not available with ${service.label} ($method)")
         }
     }
 
     /** Love and unlove go through the recording feedback of ListenBrainz. */
     override suspend fun callSigned(params: Map<String, String>, token: String): JsonElement {
         val method = params["method"] ?: ""
-        if (method != "track.love" && method != "track.unlove") throw Exception("Not available with ListenBrainz ($method)")
+        if (method != "track.love" && method != "track.unlove") throw Exception("Not available with ${service.label} ($method)")
         val look = get("/1/metadata/lookup/", mapOf("artist_name" to (params["artist"] ?: ""), "recording_name" to (params["track"] ?: "")))
         val mbid = look?.get("recording_mbid").text()
         if (mbid.isEmpty()) throw Exception("Recording not found")
@@ -283,12 +309,12 @@ object LbAdapter : LbHandler {
             put("score", if (method == "track.love") 1 else 0)
         }
         val res = ApiHttp.postJson(
-            ApiHttp.url(HOST, "/1/feedback/recording-feedback"),
+            ApiHttp.url(host, "/1/feedback/recording-feedback"),
             body.toString(),
             headers = mapOf("Authorization" to "Token $token"),
             timeoutMs = TIMEOUT_MS,
         )
-        if (res.status != 200) throw Exception("ListenBrainz error\nCode: HTTP ${res.status} /1/feedback/recording-feedback")
+        if (res.status != 200) throw Exception("${service.label} error\nCode: HTTP ${res.status} /1/feedback/recording-feedback")
         return JsonObject(emptyMap())
     }
 
@@ -298,10 +324,10 @@ object LbAdapter : LbHandler {
     private suspend fun healUser(stale: String): String? {
         val c = AppContainer.instanceOrNull ?: return null
         return try {
-            val token = c.settings.get(Prefs.lbToken)
+            val token = c.settings.get(tokenPref())
             if (token.isEmpty()) return null
             val res = ApiHttp.get(
-                ApiHttp.url(HOST, "/1/validate-token"),
+                ApiHttp.url(host, "/1/validate-token"),
                 headers = mapOf("Authorization" to "Token $token"),
                 timeoutMs = TIMEOUT_MS,
             )
@@ -309,11 +335,16 @@ object LbAdapter : LbHandler {
             val name = if (b != null && b["valid"].bool()) b["user_name"].text() else ""
             if (name.isEmpty() || name.equals(stale, ignoreCase = true)) return null
             withContext(serial) { aliases[stale] = name }
-            c.settings.putAll {
-                Prefs.username.write(it, name)
-                Prefs.lbUsername.write(it, name)
+            val userPref = if (service == Service.SONO) Prefs.sonoUsername else Prefs.lbUsername
+            if (DataSource.main == service) {
+                c.settings.putAll {
+                    Prefs.username.write(it, name)
+                    userPref.write(it, name)
+                }
+                c.accounts.setSingle(AccountEntry(name, token))
+            } else {
+                c.settings.put(userPref, name)
             }
-            c.accounts.setSingle(AccountEntry(name, token))
             name
         } catch (e: CancellationException) {
             throw e
@@ -380,11 +411,26 @@ object LbAdapter : LbHandler {
         }
     }
 
-    private suspend fun stats(user: String, entity: String, period: String?, limit: Int, page: Int): JsonObject? =
-        get(
+    private suspend fun stats(user: String, entity: String, period: String?, limit: Int, page: Int): JsonObject? {
+        suspend fun ask(count: Int, offset: Int) = get(
             "/1/stats/user/${ApiHttp.encode(user)}/$entity",
-            mapOf("range" to (ranges[period ?: "overall"] ?: "all_time"), "count" to "$limit", "offset" to "${(page - 1) * limit}"),
+            mapOf("range" to (ranges[period ?: "overall"] ?: "all_time"), "count" to "$count", "offset" to "$offset"),
         )
+        val start = (page - 1) * limit
+        if (service != Service.SONO || limit <= SONO_STATS_MAX) return ask(limit, start)
+        // A longer list is read in several requests, then put back together
+        val key = if (entity == "release-groups") "release_groups" else entity
+        var head: JsonObject? = null
+        val rows = ArrayList<JsonElement>()
+        while (rows.size < limit) {
+            val d = ask(minOf(SONO_STATS_MAX, limit - rows.size), start + rows.size) ?: break
+            if (head == null) head = d
+            val part = d[key].asItems()
+            rows.addAll(part)
+            if (part.size < SONO_STATS_MAX) break
+        }
+        return head?.let { JsonObject(it + (key to JsonArray(rows))) }
+    }
 
     private suspend fun topArtists(user: String, period: String?, limit: Int, page: Int): JsonElement {
         val d = stats(user, "artists", period, limit, page)
@@ -596,9 +642,9 @@ object LbAdapter : LbHandler {
         while (true) {
             val q = mutableMapOf("count" to "1000")
             if (max != null) q["max_ts"] = "$max"
-            val res = fetch(ApiHttp.url(HOST, "/1/user/$enc/listens", q))
+            val res = fetch(ApiHttp.url(host, "/1/user/$enc/listens", q))
             if (res.status == 204 || res.status == 404) break
-            if (res.status != 200) throw Exception("ListenBrainz error\nCode: HTTP ${res.status}")
+            if (res.status != 200) throw Exception("${service.label} error\nCode: HTTP ${res.status}")
             val body = ApiHttp.decodeJsonAsync(res).asObject()
             val ls = body?.get("payload").asObject()?.get("listens").asItems().mapNotNull { it.asObject() }
             if (ls.isNullOrEmpty()) break
@@ -733,9 +779,6 @@ object LbAdapter : LbHandler {
 
     // ── MusicBrainz (one request per 1.1 s, as they ask) ─────────────────────
 
-    private val mbGate = Mutex()
-    private var mbLast = 0L
-
     private suspend fun mb(path: String, q: Map<String, String>): JsonObject? {
         val key = "$path?" + q.entries.joinToString("&") { "${it.key}=${it.value}" }
         withContext(serial) { mbCache[key] }?.let { return it }
@@ -828,7 +871,7 @@ object LbAdapter : LbHandler {
         return try {
             val field = kind.replace('-', '_')
             val body = buildJsonObject { put("${field}_mbids", buildJsonArray { add(JsonPrimitive(mbid)) }) }
-            val res = ApiHttp.postJson(ApiHttp.url(HOST, "/1/popularity/$kind"), body.toString(), timeoutMs = TIMEOUT_MS)
+            val res = ApiHttp.postJson(ApiHttp.url(LB_HOST, "/1/popularity/$kind"), body.toString(), timeoutMs = TIMEOUT_MS)
             if (res.status != 200) return none
             val m = ApiHttp.decodeJsonAsync(res).asArray()?.firstOrNull()?.asObject() ?: return none
             val r = "${i(m["total_listen_count"])}" to "${i(m["total_user_count"])}"
@@ -949,7 +992,7 @@ object LbAdapter : LbHandler {
         val empty = buildJsonObject { put("toptracks", buildJsonObject { put("track", JsonArray(emptyList())) }) }
         return try {
             val id = artistId(name, mbid)
-            val d = if (id == null) null else getAny("/1/popularity/top-recordings-for-artist/$id")
+            val d = if (id == null) null else getAny("/1/popularity/top-recordings-for-artist/$id", host = LB_HOST)
             buildJsonObject {
                 put("toptracks", buildJsonObject {
                     put("track", buildJsonArray {
@@ -974,7 +1017,7 @@ object LbAdapter : LbHandler {
         val empty = buildJsonObject { put("topalbums", buildJsonObject { put("album", JsonArray(emptyList())) }) }
         return try {
             val id = artistId(name, mbid)
-            val d = if (id == null) null else getAny("/1/popularity/top-release-groups-for-artist/$id")
+            val d = if (id == null) null else getAny("/1/popularity/top-release-groups-for-artist/$id", host = LB_HOST)
             buildJsonObject {
                 put("topalbums", buildJsonObject {
                     put("album", buildJsonArray {

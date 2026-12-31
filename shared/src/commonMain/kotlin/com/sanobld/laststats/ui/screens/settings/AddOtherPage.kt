@@ -30,6 +30,12 @@ import androidx.compose.ui.unit.dp
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.DataSource
 import com.sanobld.laststats.core.tx
+import com.sanobld.laststats.core.Service
+import com.sanobld.laststats.core.txFor
+import com.sanobld.laststats.data.remote.TealAuth
+import com.sanobld.laststats.data.remote.TealError
+import com.sanobld.laststats.data.remote.TealException
+import com.sanobld.laststats.data.remote.TealRepo
 import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.data.remote.InternalKeys
 import com.sanobld.laststats.data.remote.LastFmService
@@ -40,45 +46,51 @@ import com.sanobld.laststats.ui.navigation.NavController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Asks once, after a login, to also connect the other service (set by the setup screen). */
+/** Asks once, after a login, to also connect another service (set by the setup screen). */
 object OtherServicePrompt {
     var pending by mutableStateOf(false)
 }
 
 /**
- * Connects the second service without changing the main one. Returns the error text, or null
- * when the account is saved (shared by the settings page and the welcome tour).
+ * Connects another service without changing the main one. [input] is what the person typed: a user
+ * token (ListenBrainz, Sonosphere), a Last.fm name or a teal.fm handle. Returns the error text, or
+ * null when the account is saved (shared by the settings pages and the welcome tour).
  */
 internal suspend fun connectOtherService(
     settings: com.sanobld.laststats.data.local.SettingsStore,
-    toLb: Boolean,
+    service: Service,
     input: String,
 ): String? {
-    if (toLb) {
-        val r = LbAuth.validate(input)
-        if (!r.ok) return tx("lbl_err_invalid")
-        settings.putAll {
-            Prefs.lbUsername.write(it, r.userName)
-            Prefs.lbToken.write(it, r.token)
+    when (service) {
+        Service.LB, Service.SONO -> {
+            val r = LbAuth.validate(input, service)
+            if (!r.ok) return txFor(service, "lbl_err_invalid")
+            LbAuth.remember(settings, service, r.userName, r.token)
         }
-        return null
+        Service.TEAL -> {
+            val account = try {
+                TealRepo.resolve(input)
+            } catch (e: TealException) {
+                return tx(if (e.reason == TealError.Network) "teal_err_net" else "teal_err_notfound")
+            }
+            TealAuth.remember(settings, account)
+        }
+        Service.LFM -> {
+            val name = input.trim()
+            val key = InternalKeys.pick(settings)
+            if (name.isEmpty() || key.isEmpty()) return tx("ui_profile_not_found")
+            val info = LfmInLb.allow { LastFmService(apiKey = key, username = name).getUserInfo(name) }
+                ?: return tx("ui_profile_not_found")
+            settings.put(Prefs.mergeLfmUser, info.name.ifEmpty { name })
+            if (settings.get(Prefs.apiKey).isEmpty()) settings.put(Prefs.apiKey, key)
+        }
     }
-    val name = input.trim()
-    val key = InternalKeys.pick(settings)
-    if (name.isEmpty() || key.isEmpty()) return tx("ui_profile_not_found")
-    val info = LfmInLb.allow { LastFmService(apiKey = key, username = name).getUserInfo(name) }
-        ?: return tx("ui_profile_not_found")
-    settings.put(Prefs.mergeLfmUser, info.name.ifEmpty { name })
-    if (settings.get(Prefs.apiKey).isEmpty()) settings.put(Prefs.apiKey, key)
     return null
 }
 
-/** Name of the service that is not the main one. */
-private fun otherName(): String = if (DataSource.lb) "Last.fm" else "ListenBrainz"
-
 /**
- * Shown on the main screens: after a login with one service, proposes the other one
- * (only when it is not connected yet).
+ * Shown on the main screens: after a login with one service, proposes the others
+ * (only when none is connected yet).
  */
 @Composable
 fun OtherServicePromptHost(nav: NavController) {
@@ -88,10 +100,9 @@ fun OtherServicePromptHost(nav: NavController) {
         OtherServicePrompt.pending = false
         return
     }
-    val other = otherName()
     AlertDialog(
         onDismissRequest = { OtherServicePrompt.pending = false },
-        title = { Text(tx("merge_add_other", mapOf("other" to other))) },
+        title = { Text(tx("multi_prompt_t")) },
         text = { Text(tx("merge_add_other_s")) },
         confirmButton = {
             com.sanobld.laststats.ui.components.M3DialogButtons(
@@ -100,36 +111,54 @@ fun OtherServicePromptHost(nav: NavController) {
                 confirmLabel = tx("merge_connect"),
                 onConfirm = {
                     OtherServicePrompt.pending = false
-                    nav.push("settings_add_other") { AddOtherPage(it) }
+                    val username = settings.get(Prefs.username)
+                    nav.push("settings_connections") { ConnectionsPage(it, username) }
                 },
             )
         },
     )
 }
 
+/** What connecting [service] asks for: the help text, the field label and the page to open, if any. */
+internal fun connectHelp(service: Service): String = when (service) {
+    Service.LFM -> tx("add_lfm_help")
+    Service.LB -> tx("add_lb_help")
+    Service.SONO -> tx("sono_step1_s")
+    Service.TEAL -> tx("teal_intro")
+}
+
+internal fun connectLabel(service: Service): String = when (service) {
+    Service.LFM -> tx("merge_lfm_user")
+    Service.LB -> tx("merge_lb_token")
+    Service.SONO -> txFor(service, "merge_lb_token")
+    Service.TEAL -> tx("teal_handle")
+}
+
+/** The page where the token is copied; Last.fm and teal.fm need none. */
+internal fun connectPage(service: Service): String? =
+    if (service == Service.LB || service == Service.SONO) LbAuth.tokenPage(service) else null
+
 /**
- * Connects the second service without changing the main one: a ListenBrainz token when the app
- * uses Last.fm, a Last.fm name when it uses ListenBrainz. Then offers to merge both histories.
+ * Connects [service] without changing the main one, then offers to merge the histories.
  */
 @Composable
-fun AddOtherPage(nav: NavController) {
+fun AddOtherPage(nav: NavController, service: Service) {
     val settings = AppContainer.instance.settings
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
-    val toLb = !DataSource.lb
-    val other = otherName()
+    val title = tx("merge_add_other", mapOf("other" to service.label))
     var input by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var askMerge by remember { mutableStateOf(false) }
 
     fun connect() {
-        if (busy) return
+        if (busy || input.isBlank()) return
         busy = true
         error = null
         scope.launch {
             try {
-                val e = connectOtherService(settings, toLb, input)
+                val e = connectOtherService(settings, service, input)
                 if (e != null) error = e else askMerge = true
             } catch (e: CancellationException) {
                 throw e
@@ -141,16 +170,13 @@ fun AddOtherPage(nav: NavController) {
         }
     }
 
-    SettingsPageFrame(nav, tx("merge_add_other", mapOf("other" to other))) {
+    SettingsPageFrame(nav, title) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(
-                if (toLb) tx("merge_lb_help") else tx("merge_lfm_help"),
-                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-            )
-            if (toLb) {
+            Text(connectHelp(service), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            connectPage(service)?.let { page ->
                 TextButton({
                     try {
-                        uri.openUri("https://listenbrainz.org/settings/")
+                        uri.openUri(page)
                     } catch (_: Exception) {
                     }
                 }) { Text(tx("merge_lb_get")) }
@@ -159,10 +185,11 @@ fun AddOtherPage(nav: NavController) {
             OutlinedTextField(
                 value = input, onValueChange = { input = it; error = null },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(if (toLb) tx("merge_lb_token") else tx("merge_lfm_user")) },
+                label = { Text(connectLabel(service)) },
                 isError = error != null,
                 supportingText = error?.let { e -> { Text(e) } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { connect() }),
             )
             Spacer(Modifier.height(12.dp))
             Button(onClick = { connect() }, enabled = !busy && input.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
@@ -181,7 +208,7 @@ fun AddOtherPage(nav: NavController) {
         AlertDialog(
             onDismissRequest = { askMerge = false; nav.pop() },
             title = { Text(tx("merge_ask_t")) },
-            text = { Text(tx("merge_ask_s", mapOf("other" to other))) },
+            text = { Text(tx("merge_ask_s", mapOf("other" to service.label))) },
             confirmButton = {
                 com.sanobld.laststats.ui.components.M3DialogButtons(
                     dismissLabel = tx("merge_ask_no"),

@@ -89,10 +89,11 @@ class AppState(
         }
 
         if (DataSource.lb) {
-            val lbUser = settings.get(Prefs.lbUsername)
-            val lbToken = settings.get(Prefs.lbToken)
-            if (lbUser.isNotEmpty() && lbUser != settings.get(Prefs.username)) settings.put(Prefs.username, lbUser)
-            if (lbToken.isNotEmpty() && lbToken != settings.get(Prefs.apiKey)) settings.put(Prefs.apiKey, lbToken)
+            val acc = DataSource.account(settings, DataSource.main)
+            if (acc != null) {
+                if (acc.user != settings.get(Prefs.username)) settings.put(Prefs.username, acc.user)
+                if (acc.token != settings.get(Prefs.apiKey)) settings.put(Prefs.apiKey, acc.token)
+            }
         }
 
         if (settings.get(legacyShowAllPlatformLinks)) {
@@ -188,7 +189,7 @@ class AppState(
     // ── Loved tracks ─────────────────────────────────────────────────────────
 
     val favoritesEnabled: Boolean
-        get() = DataSource.lb || settings.get(Prefs.sessionKey).isNotEmpty()
+        get() = DataSource.main.loves && (DataSource.lb || settings.get(Prefs.sessionKey).isNotEmpty())
 
     fun setLovedTracks(keys: Set<String>) {
         _lovedTrackKeys.value = keys

@@ -10,7 +10,7 @@
   const trigger = document.getElementById('download-trigger');
   if (!trigger) return;
 
-  const repo = trigger.getAttribute('data-repo') || 'SanoBld/LastStats-App';
+  const repo = trigger.getAttribute('data-repo') || 'SanoBld/LastStats';
   const releasesUrl = `https://github.com/${repo}/releases`;
 
   // File formats: label is language-neutral, subKey is translated (i18n.js).

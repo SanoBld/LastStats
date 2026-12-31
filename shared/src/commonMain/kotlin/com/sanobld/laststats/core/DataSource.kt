@@ -4,19 +4,26 @@ import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.data.local.SettingsStore
 
 /**
- * Which service the listening data comes from.
- * Last.fm: normal mode. ListenBrainz: no Last.fm request is made at all.
+ * Which service the listening data comes from, and which other accounts are connected.
+ * The main one gives the profile, the friends and the first copy of each play; the others
+ * can be joined to its history. Without Last.fm as the main one, no Last.fm account call is made.
  */
 object DataSource {
-    var lb: Boolean = false
+    var main: Service = Service.LFM
         private set
 
-    /** True: the history of both services is joined. [lb] stays the main service. */
+    /** The main service is not Last.fm: its calls are answered by an adapter (see LbRouting). */
+    val lb: Boolean get() = main != Service.LFM
+
+    /** True: the histories of the connected services are joined. [main] stays the main one. */
     var merge: Boolean = false
         private set
 
-    /** Names of the two accounts. Empty text when one is unknown. */
-    data class Accounts(val lfmUser: String, val lbUser: String, val lbToken: String)
+    /**
+     * A connected account. [token] is what signs its requests: the user token of ListenBrainz and
+     * Sonosphere, empty for Last.fm (read with an API key) and teal.fm (public records).
+     */
+    data class Account(val service: Service, val user: String, val token: String)
 
     /** Reads the saved choice. Call once at startup. */
     fun load(settings: SettingsStore) {
@@ -27,7 +34,7 @@ object DataSource {
                 settings.put(Prefs.cacheSource, "lfm")
             }
         }
-        lb = settings.get(Prefs.source) == "lb"
+        main = Service.of(settings.get(Prefs.source)) ?: Service.LFM
         merge = settings.get(Prefs.merge)
     }
 
@@ -36,22 +43,59 @@ object DataSource {
         settings.put(Prefs.merge, on)
     }
 
-    fun accounts(settings: SettingsStore): Accounts {
-        val lfm = settings.get(Prefs.mergeLfmUser).ifEmpty { if (lb) "" else settings.get(Prefs.username) }.trim()
-        return Accounts(lfm, settings.get(Prefs.lbUsername).trim(), settings.get(Prefs.lbToken).trim())
+    /** The saved account of [service], null when it is not connected. */
+    fun account(settings: SettingsStore, service: Service): Account? {
+        val (user, token) = when (service) {
+            Service.LFM -> settings.get(Prefs.mergeLfmUser).ifEmpty { if (lb) "" else settings.get(Prefs.username) } to ""
+            Service.LB -> settings.get(Prefs.lbUsername) to settings.get(Prefs.lbToken)
+            Service.SONO -> settings.get(Prefs.sonoUsername) to settings.get(Prefs.sonoToken)
+            Service.TEAL -> settings.get(Prefs.tealHandle) to settings.get(Prefs.tealDid)
+        }
+        val u = user.trim()
+        val t = token.trim()
+        if (u.isEmpty() || (service != Service.LFM && t.isEmpty())) return null
+        return Account(service, u, t)
     }
 
-    /** Both accounts are known: Last.fm name, ListenBrainz name and token. */
-    fun canMerge(settings: SettingsStore): Boolean {
-        val a = accounts(settings)
-        return a.lfmUser.isNotEmpty() && a.lbUser.isNotEmpty() && a.lbToken.isNotEmpty()
-    }
+    /** The connected services other than the main one. */
+    fun others(settings: SettingsStore): List<Account> =
+        Service.entries.filter { it != main }.mapNotNull { account(settings, it) }
 
-    /** The merge is switched on and both accounts exist. */
+    /** At least one other account is connected. */
+    fun canMerge(settings: SettingsStore): Boolean = others(settings).isNotEmpty()
+
+    /** The merge is switched on and there is something to join. */
     fun mergeActive(settings: SettingsStore): Boolean = merge && canMerge(settings)
 
-    fun set(settings: SettingsStore, listenbrainz: Boolean) {
-        lb = listenbrainz
-        settings.put(Prefs.source, if (listenbrainz) "lb" else "lfm")
+    /** True when the main service or, with the merge, a joined one has friends. */
+    fun friendsAvailable(settings: SettingsStore): Boolean =
+        main.friends || others(settings).any { it.service.friends }
+
+    /** Forgets the saved account of a service that is not the main one. */
+    fun disconnect(settings: SettingsStore, service: Service) {
+        when (service) {
+            Service.LFM -> {
+                settings.remove(Prefs.mergeLfmUser)
+                settings.remove(Prefs.mergeLfmKey)
+            }
+            Service.LB -> {
+                settings.remove(Prefs.lbUsername)
+                settings.remove(Prefs.lbToken)
+            }
+            Service.SONO -> {
+                settings.remove(Prefs.sonoUsername)
+                settings.remove(Prefs.sonoToken)
+            }
+            Service.TEAL -> {
+                settings.remove(Prefs.tealHandle)
+                settings.remove(Prefs.tealDid)
+                settings.remove(Prefs.tealPds)
+            }
+        }
+    }
+
+    fun set(settings: SettingsStore, service: Service) {
+        main = service
+        settings.put(Prefs.source, service.id)
     }
 }

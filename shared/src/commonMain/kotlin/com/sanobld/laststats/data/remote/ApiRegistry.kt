@@ -30,6 +30,20 @@ object ApiRegistry {
             headerLimits = true, maxWaitMs = 120_000, needsUserAgent = true,
             official = ApiRule(1, 1_000), ceiling = ApiRule(1, 1_000),
         ),
+        // Sonosphere answers the ListenBrainz API, 100 calls in 10 seconds
+        ApiDef(
+            id = "sonosphere", name = "Sonosphere", category = ApiCategory.Listening,
+            hosts = listOf("sonosphere.fm"), needsUserAgent = true,
+            official = ApiRule(100, 10_000), ceiling = ApiRule(8, 1_000),
+            headerLimits = true, maxWaitMs = 30_000,
+        ),
+        // teal.fm has no server of its own: a name is found on Bluesky's directory, then the records are
+        // read on the person's own server (counted with the other downloads, its address varies)
+        ApiDef(
+            id = "atproto", name = "teal.fm (AT Protocol)", category = ApiCategory.Listening,
+            hosts = listOf("public.api.bsky.app", "plc.directory"), needsUserAgent = true,
+            ceiling = ApiRule(8, 1_000), maxWaitMs = 10_000,
+        ),
         ApiDef(
             id = "musicbrainz", name = "MusicBrainz", category = ApiCategory.Metadata,
             hosts = listOf("musicbrainz.org"),

@@ -98,6 +98,8 @@ fun SettingTile(
     danger: Boolean = false,
     /** What a tap on the row says (a switch row says on or off). */
     tapHaptic: M3Haptic = M3Haptic.Light,
+    /** Something under the texts (a value too long to sit beside them on a phone). */
+    below: (@Composable () -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptic = rememberHaptics()
@@ -143,6 +145,10 @@ fun SettingTile(
                     color = scheme.onSurfaceVariant,
                 )
             }
+            if (below != null) {
+                Spacer(Modifier.size(8.dp))
+                below()
+            }
         }
         if (trailing != null) {
             Spacer(Modifier.width(8.dp))
@@ -154,11 +160,11 @@ fun SettingTile(
 
 /** Small tonal pill with the current value of a row. */
 @Composable
-fun ValuePill(label: String, modifier: Modifier = Modifier) {
+fun ValuePill(label: String, modifier: Modifier = Modifier, maxWidth: androidx.compose.ui.unit.Dp = 148.dp) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier
-            .widthIn(max = 148.dp)
+            .widthIn(max = maxWidth)
             .clip(RoundedCornerShape(20.dp))
             .background(scheme.secondaryContainer)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -267,18 +273,25 @@ fun SettingChoiceRow(
             icon = if (options.any { it.icon != null }) ({ o -> o.icon?.let { ic -> Icon(ic, null) } }) else null,
         )
     }
+    // On a phone a long value goes under the title: beside it, both were cut
+    val phone = with(androidx.compose.ui.platform.LocalDensity.current) {
+        androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() < 420.dp
+    }
+    val under = phone && (current?.length ?: 0) > 8
+    val pill: (@Composable () -> Unit)? = if (current == null) null else ({
+        Box {
+            ValuePill(current, maxWidth = if (under) 260.dp else 148.dp)
+            menu()
+        }
+    })
     Box(contentAlignment = Alignment.CenterEnd) {
         SettingTile(
             title = title,
             modifier = modifier,
             icon = icon,
             subtitle = description,
-            trailing = if (current == null) null else ({
-                Box {
-                    ValuePill(current)
-                    menu()
-                }
-            }),
+            trailing = if (under) null else pill,
+            below = if (under) pill else null,
             onClick = { if (fontFamilyFor == null && options.size <= 14) bubble = true else sheet = true },
         )
         // No pill to hang the menu on: open it at the end of the row

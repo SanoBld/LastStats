@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Group
@@ -59,6 +58,9 @@ import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.fmtCompact
 import com.sanobld.laststats.core.tx
+import com.sanobld.laststats.core.Service
+import com.sanobld.laststats.core.txFor
+import androidx.compose.material.icons.rounded.Public
 import com.sanobld.laststats.data.remote.MotionArtworkService
 import com.sanobld.laststats.data.remote.SpotifyCanvasService
 import com.sanobld.laststats.ui.components.BrandIcon
@@ -85,83 +87,92 @@ fun ConnectionsPage(nav: NavController, username: String) {
     }
 
     SettingsPageFrame(nav, tx("conn_title")) {
-        if (DataSource.lb) {
-            ServiceCard(
-                logo = { BrandIcon("assets/icons/listenbrainz.svg", Icons.Rounded.Favorite, size = 24.dp, color = scheme.onPrimaryContainer) },
-                title = "ListenBrainz",
-                status = "@$username",
-                connected = true,
-                description = { Text(tx("conn_lb_desc"), style = body) },
-                actions = {
-                    ActionButton(BtnStyle.Filled, Icons.Rounded.Key, tx("acct_lb_token")) { openAccount(true) }
-                    ActionButton(BtnStyle.Tonal, Icons.Rounded.ManageAccounts, tx("conn_manage")) { openAccount(false) }
-                },
-            )
-        } else {
-            ServiceCard(
-                logo = { BrandIcon("assets/icons/lastfm.svg", Icons.Rounded.BarChart, size = 24.dp, color = scheme.onPrimaryContainer) },
-                title = "Last.fm",
-                status = "@$username",
-                connected = true,
-                description = { Text(tx("conn_lfm_desc"), style = body) },
-                actions = {
-                    ActionButton(BtnStyle.Filled, Icons.Rounded.Key, "${tx("conn_keys")} (${tx("rec")})") { openAccount(true) }
-                    ActionButton(BtnStyle.Tonal, Icons.Rounded.ManageAccounts, tx("conn_manage")) { openAccount(false) }
-                },
-            )
+        val settings = AppContainer.instance.settings
+        val main = DataSource.main
+        // Counts disconnections so the cards and the merge section follow
+        var changes by remember { mutableStateOf(0) }
+        val others = remember(changes) { DataSource.others(settings) }
+        val both = others.isNotEmpty()
+        var askOff by remember { mutableStateOf<Service?>(null) }
+
+        @Composable
+        fun logo(service: Service) {
+            BrandIcon(service.icon, Icons.Rounded.GraphicEq, size = 24.dp, color = scheme.onPrimaryContainer)
         }
 
-        // The second service: connect it here (the main one stays), then merge both histories.
-        // Both services get the same options: merge (either one into the app's history), disconnect.
-        val settings = com.sanobld.laststats.AppContainer.instance.settings
-        var both by remember { mutableStateOf(DataSource.canMerge(settings)) }
-        val otherLb = !DataSource.lb
-        val otherAcc = remember(both) { DataSource.accounts(settings) }
-        var askOff by remember { mutableStateOf(false) }
+        // The main service
+        ServiceCard(
+            logo = { logo(main) },
+            title = main.label,
+            status = "@$username · " + tx("conn_main"),
+            connected = true,
+            description = { Text(tx("conn_desc_" + main.id), style = body) },
+            actions = {
+                when (main) {
+                    Service.LFM -> ActionButton(BtnStyle.Filled, Icons.Rounded.Key, "${tx("conn_keys")} (${tx("rec")})") { openAccount(true) }
+                    Service.LB, Service.SONO -> ActionButton(BtnStyle.Filled, Icons.Rounded.Key, txFor(main, "acct_lb_token")) { openAccount(true) }
+                    // Nothing to set up: the records are public
+                    Service.TEAL -> Unit
+                }
+                ActionButton(BtnStyle.Tonal, Icons.Rounded.ManageAccounts, tx("conn_manage")) { openAccount(false) }
+            },
+        )
+
+        // Every other service: connect it here (the main one stays), then merge the histories.
         if (both) {
-            // Both are connected: say it clearly, with the merge right there
             androidx.compose.material3.Surface(
-                color = scheme.tertiaryContainer, shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                color = scheme.tertiaryContainer, shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             ) {
-                androidx.compose.foundation.layout.Row(Modifier.padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    BrandIcon("assets/icons/lastfm.svg", Icons.Rounded.BarChart, size = 24.dp, color = scheme.onTertiaryContainer)
-                    Text(" + ", color = scheme.onTertiaryContainer, style = MaterialTheme.typography.titleMedium)
-                    BrandIcon("assets/icons/listenbrainz.svg", Icons.Rounded.Favorite, size = 24.dp, color = scheme.onTertiaryContainer)
-                    androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
-                    Text(tx("conn_both_on"), color = scheme.onTertiaryContainer, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    for (service in listOf(main) + others.map { it.service }) {
+                        BrandIcon(service.icon, Icons.Rounded.GraphicEq, size = 24.dp, color = scheme.onTertiaryContainer)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        tx("conn_multi_on", mapOf("n" to "${others.size + 1}")),
+                        color = scheme.onTertiaryContainer, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
-        ServiceCard(
-            logo = {
-                if (otherLb) BrandIcon("assets/icons/listenbrainz.svg", Icons.Rounded.Favorite, size = 24.dp, color = scheme.onPrimaryContainer)
-                else BrandIcon("assets/icons/lastfm.svg", Icons.Rounded.BarChart, size = 24.dp, color = scheme.onPrimaryContainer)
-            },
-            title = if (otherLb) "ListenBrainz" else "Last.fm",
-            status = if (both) "@" + (if (otherLb) otherAcc.lbUser else otherAcc.lfmUser) else tx("sp_off"),
-            connected = both,
-            description = { Text(tx(if (both) "conn_other_on" else "merge_add_other_s"), style = body) },
-            actions = {
-                if (both) {
-                    ActionButton(BtnStyle.Filled, Icons.Rounded.MergeType, tx("merge_title")) {
-                        nav.push("settings_merge") { MergePage(it) }
+        for (service in Service.entries.filter { it != main }) {
+            val account = others.firstOrNull { it.service == service }
+            ServiceCard(
+                logo = { logo(service) },
+                title = service.label,
+                status = account?.let { "@" + it.user } ?: tx("sp_off"),
+                connected = account != null,
+                description = {
+                    Column {
+                        Text(tx("conn_desc_" + service.id), style = body)
+                        if (account != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(tx("conn_other_on"), style = small, color = scheme.onSurfaceVariant)
+                        }
                     }
-                    ActionButton(BtnStyle.Outlined, Icons.Rounded.Logout, tx("conn_disconnect")) { askOff = true }
-                } else {
-                    ActionButton(BtnStyle.Filled, Icons.Rounded.Login, tx("conn_connect")) {
-                        nav.push("settings_add_other") { AddOtherPage(it) }
+                },
+                actions = {
+                    if (account != null) {
+                        ActionButton(BtnStyle.Outlined, Icons.Rounded.Logout, tx("conn_disconnect")) { askOff = service }
+                    } else {
+                        ActionButton(BtnStyle.Tonal, Icons.Rounded.Login, tx("conn_connect")) {
+                            nav.push("settings_add_other_" + service.id) { AddOtherPage(it, service) }
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
         if (both) {
-            // Options of the two services together, in one group like the other settings
+            // Options of the services together, in one group like the other settings
             var mergeOn by remember { mutableStateOf(DataSource.merge) }
             var friendsOn by remember { mutableStateOf(settings.get(Prefs.friendsCombine)) }
-            SettingsSection(tx("conn_both_section")) {
+            // Friend lists can only be joined when two connected services have friends
+            val twoFriendLists = (listOf(main) + others.map { it.service }).count { it.friends } >= 2
+            SettingsSection(tx("conn_multi_section")) {
                 row {
-                    // New plays of the second service join the history at each sync
+                    // New plays of the other services join the history at each sync
                     SettingSwitchRow(
                         icon = Icons.Rounded.MergeType,
                         title = tx("lfm_merge_t"),
@@ -170,28 +181,38 @@ fun ConnectionsPage(nav: NavController, username: String) {
                         onChanged = {
                             DataSource.setMerge(settings, it)
                             mergeOn = it
-                            // Years already saved lack the other service: fill them now, not only the next 3 days
+                            // Years already saved lack the other services: fill them now, not only the next 3 days
                             if (it && DataSource.mergeActive(settings)) MergeJob.start(autoAdd = true)
                             else if (!it) MergeJob.reset()
                         },
                     )
                 }
                 row {
-                    // Friends of both services in one list (the same person is proposed to be shown once)
-                    SettingSwitchRow(
-                        icon = Icons.Rounded.Group,
-                        title = tx("fl_combine_t"),
-                        subtitle = tx("fl_combine_s"),
-                        value = friendsOn,
-                        onChanged = {
-                            settings.put(Prefs.friendsCombine, it)
-                            friendsOn = it
-                        },
+                    SettingActionRow(
+                        icon = Icons.Rounded.MergeType,
+                        title = tx("multi_check_t"),
+                        subtitle = tx("merge_open_s"),
+                        onClick = { nav.push("settings_merge") { MergePage(it) } },
                     )
                 }
-                if (friendsOn) {
+                if (twoFriendLists) {
                     row {
-                        // Same name on both services: only proposed when asked for (a stranger can share a name)
+                        // Friends of the services in one list (the same person is proposed to be shown once)
+                        SettingSwitchRow(
+                            icon = Icons.Rounded.Group,
+                            title = tx("fl_combine_t"),
+                            subtitle = tx("fl_combine_s"),
+                            value = friendsOn,
+                            onChanged = {
+                                settings.put(Prefs.friendsCombine, it)
+                                friendsOn = it
+                            },
+                        )
+                    }
+                }
+                if (twoFriendLists && friendsOn) {
+                    row {
+                        // Same name on two services: only proposed when asked for (a stranger can share a name)
                         var sameOn by remember { mutableStateOf(settings.get(Prefs.friendsSameName)) }
                         SettingSwitchRow(
                             icon = Icons.Rounded.Group,
@@ -215,27 +236,25 @@ fun ConnectionsPage(nav: NavController, username: String) {
                 }
             }
         }
-        if (askOff) {
+        askOff?.let { service ->
             androidx.compose.material3.AlertDialog(
-                onDismissRequest = { askOff = false },
-                title = { Text(tx("conn_other_off_t", mapOf("other" to if (otherLb) "ListenBrainz" else "Last.fm"))) },
+                onDismissRequest = { askOff = null },
+                title = { Text(tx("conn_other_off_t", mapOf("other" to service.label))) },
                 text = { Text(tx("conn_other_off_s")) },
                 confirmButton = {
                     com.sanobld.laststats.ui.components.M3DialogButtons(
                         dismissLabel = L.commonCancel,
-                        onDismiss = { askOff = false },
+                        onDismiss = { askOff = null },
                         confirmLabel = tx("conn_disconnect"),
                         onConfirm = {
-                            askOff = false
-                            // Forgets the second account only; the main one and the saved history stay
-                            if (otherLb) {
-                                settings.remove(Prefs.lbUsername)
-                                settings.remove(Prefs.lbToken)
-                            } else {
-                                settings.remove(Prefs.mergeLfmUser)
+                            askOff = null
+                            // Forgets this account only; the main one and the saved history stay
+                            DataSource.disconnect(settings, service)
+                            if (!DataSource.canMerge(settings)) {
+                                DataSource.setMerge(settings, false)
+                                MergeJob.reset()
                             }
-                            DataSource.setMerge(settings, false)
-                            both = false
+                            changes++
                             M3Overlay.toast(tx("conn_other_off_done"))
                         },
                     )
@@ -313,8 +332,8 @@ private fun ActionButton(style: BtnStyle, icon: ImageVector, label: String, onCl
     val sc = MaterialTheme.colorScheme
     val (bg, fg) = when (style) {
         BtnStyle.Filled -> sc.primary to sc.onPrimary
-        BtnStyle.Tonal -> sc.secondaryContainer to sc.onSecondaryContainer
-        BtnStyle.Outlined -> sc.surfaceContainerHighest to sc.onSurface
+        BtnStyle.Tonal -> sc.surface to sc.primary
+        BtnStyle.Outlined -> sc.surface to sc.onSurfaceVariant
     }
     M3TonalButton(
         onClick = onClick,
@@ -415,6 +434,7 @@ private fun MusicPlatformSection() {
                         "all" to Icons.Rounded.DoneAll,
                         "lastfm" to Icons.Rounded.BarChart,
                         "listenbrainz" to Icons.Rounded.Album,
+                        "sonosphere" to Icons.Rounded.Public,
                         "spotify" to Icons.Rounded.SpatialAudioOff,
                         "ytmusic" to Icons.Rounded.MusicVideo,
                     )
@@ -424,6 +444,7 @@ private fun MusicPlatformSection() {
                                 "all" -> L.settingsShowAllPlatformLinks
                                 "lastfm" -> L.platformLastfm
                                 "listenbrainz" -> "ListenBrainz"
+                                "sonosphere" -> "Sonosphere"
                                 "spotify" -> L.platformSpotify
                                 else -> L.platformYtMusic
                             },

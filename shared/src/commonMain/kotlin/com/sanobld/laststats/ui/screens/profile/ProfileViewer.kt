@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.core.encodePng
 import com.sanobld.laststats.core.fmtCompact
 import com.sanobld.laststats.core.tx
@@ -82,7 +83,7 @@ fun ProfileViewerPage(username: String, displayName: String, image: String, scro
     var share by remember { mutableStateOf<String?>(null) } // QR payload ("" = no QR)
     val dark = s.surface.luminance() < 0.5f
     val edge = if (dark) lerp(s.surface, Color.Black, 0.6f) else s.surface
-    val source = if (DataSource.lb) "ListenBrainz" else "Last.fm"
+    val source = DataSource.main.label
     BoxWithConstraints(Modifier.fillMaxSize().background(edge)) {
         val w = (maxWidth * 0.8f).coerceAtMost(340.dp)
         val h = (maxHeight * 0.62f).coerceAtMost(w * 1.35f)
@@ -140,12 +141,15 @@ fun ProfileViewerPage(username: String, displayName: String, image: String, scro
                 // One choice per line: the app, the Last.fm page or the ListenBrainz page (both services), or no code
                 Column {
                     Text(tx("ui_add_a_qr_code_to_the_s"), Modifier.padding(bottom = 12.dp))
-                    val options = listOf(
-                        Triple(tx("ui_to_the_app"), "laststats", QrLinkService.appLink(username)),
-                        Triple("Last.fm", "lastfm", QrLinkService.lastfmLink(username)),
-                        Triple("ListenBrainz", "listenbrainz", QrLinkService.listenBrainzLink(username)),
-                        Triple(tx("ui_no_qr"), "", ""),
-                    )
+                    val main = DataSource.main
+                    val options = buildList {
+                        add(Triple(tx("ui_to_the_app"), "laststats", QrLinkService.appLink(username)))
+                        add(Triple(main.label, main.icon, QrLinkService.webLink(username)))
+                        // Last.fm and ListenBrainz names are often the same: the other page stays offered
+                        if (main == Service.LFM) add(Triple("ListenBrainz", "listenbrainz", QrLinkService.listenBrainzLink(username)))
+                        if (main == Service.LB) add(Triple("Last.fm", "lastfm", QrLinkService.lastfmLink(username)))
+                        add(Triple(tx("ui_no_qr"), "", ""))
+                    }
                     options.forEachIndexed { i, (label, brand, link) ->
                         val shape = RoundedCornerShape(
                             topStart = if (i == 0) 20.dp else 6.dp, topEnd = if (i == 0) 20.dp else 6.dp,

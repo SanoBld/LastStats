@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.core.LocaleManager
 import com.sanobld.laststats.core.forEachZipEntry
 import com.sanobld.laststats.core.looksLikeZip
@@ -61,6 +62,7 @@ class BackupResult(
     val success: Boolean,
     val username: String? = null,
     val apiKey: String? = null,
+    /** The main service is not Last.fm. */
     val isListenBrainz: Boolean = false,
 )
 
@@ -73,8 +75,11 @@ class BackupPreview(
     /** Epoch milliseconds of the backup date, null when unknown. */
     val exportedAt: Long? = null,
     val hasScrobbles: Boolean = false,
-    val isListenBrainz: Boolean = false,
-)
+    /** The main service of the file. */
+    val service: Service = Service.LFM,
+) {
+    val isListenBrainz: Boolean get() = service == Service.LB
+}
 
 /** What to do with years of history that failed the check. */
 enum class ScrobbleConflictMode {
@@ -167,7 +172,8 @@ object BackupService {
 
     private val loginKeys = setOf(
         "ls_apikey", "ls_username", "ls_accounts", "ls_active_account", "ls_lb_token", "ls_lb_username",
-        // Second service (Last.fm + ListenBrainz together): its account goes with the logins
+        "ls_sono_token", "ls_sono_username", "ls_teal_handle", "ls_teal_did", "ls_teal_pds",
+        // Other connected services: their accounts go with the logins
         "ls_merge_lfm_user", "ls_merge_lfm_key",
     )
 
@@ -316,7 +322,7 @@ object BackupService {
         root["app"] = JsonPrimitive("LastStats")
         root["version"] = JsonPrimitive("4")
         root["exported_at"] = JsonPrimitive(Clock.System.now().toString())
-        root["source"] = JsonPrimitive(if (DataSource.lb) "lb" else "lfm")
+        root["source"] = JsonPrimitive(DataSource.main.id)
         root["username"] = JsonPrimitive(activeUser)
         root["api_key"] = JsonPrimitive(activeKey)
         root["prefs"] = JsonObject(prefs)
@@ -466,7 +472,7 @@ object BackupService {
         var hasApiKey = false
         var hasSecret = false
         var hasScrobbles = false
-        var isLb = false
+        var service = Service.LFM
         var exportedAt: Long? = null
 
         if (parsed["app"].str() == "LastStats") {
@@ -474,12 +480,12 @@ object BackupService {
             if (prefs != null) {
                 hasApiKey = prefs["ls_apikey"].str().isNotEmpty() || parsed["api_key"].str().isNotEmpty()
                 hasSecret = prefs["ls_secret_key"].str().isNotEmpty()
-                if (prefs["ls_lb_token"].str().isNotEmpty()) hasApiKey = true
+                if (listOf("ls_lb_token", "ls_sono_token", "ls_teal_did").any { prefs[it].str().isNotEmpty() }) hasApiKey = true
             }
             username = parsed["username"].str()
             hasScrobbles = (parsed["scrobbles"] as? JsonObject)?.isNotEmpty() == true
             exportedAt = parseDate(parsed["exported_at"].str())
-            isLb = prefs?.get("ls_source").str() == "lb" || parsed["source"].str() == "lb"
+            service = serviceOf(prefs?.get("ls_source").str(), parsed["source"].str())
         } else {
             // Simple format: {"username":"...","api_key":"..."}
             val k = parsed["api_key"].str().ifEmpty { parsed["apiKey"].str() }.ifEmpty { parsed["api-key"].str() }
@@ -489,9 +495,12 @@ object BackupService {
         return BackupPreview(
             raw = raw, hasApiKey = hasApiKey, hasSecretKey = hasSecret,
             username = username.ifEmpty { null }, exportedAt = exportedAt,
-            hasScrobbles = hasScrobbles, isListenBrainz = isLb,
+            hasScrobbles = hasScrobbles, service = service,
         )
     }
+
+    /** The main service a file was made with. Old and simple files carry none: they are Last.fm ones. */
+    private fun serviceOf(vararg ids: String): Service = ids.firstNotNullOfOrNull { Service.of(it) } ?: Service.LFM
 
     private fun scrobblesOf(raw: String): Map<String, String>? {
         val parsed = parseRoot(raw) ?: return null
@@ -537,7 +546,7 @@ object BackupService {
 
         // Drop the secrets the person chose not to restore.
         val drop = HashSet<String>()
-        val backupLb = prefsMap["ls_source"].str() == "lb" || parsed["source"].str() == "lb"
+        val backupService = serviceOf(prefsMap["ls_source"].str(), parsed["source"].str())
         if (!restoreApiKey) {
             // Without the login, the service stays as on this device.
             drop.addAll(loginKeys)
@@ -554,13 +563,20 @@ object BackupService {
         prefsMap.keys.removeAll(drop)
         if (restoreApiKey) {
             // Old and simple files carry no service: they are Last.fm ones.
-            prefsMap["ls_source"] = JsonPrimitive(if (backupLb) "lb" else "lfm")
-            if (backupLb && !prefsMap.containsKey("ls_lb_token")) {
-                val k = (apiKey ?: "").trim()
-                val u = (username ?: "").trim()
-                if (LbAuth.looksLikeToken(k) && u.isNotEmpty()) {
-                    prefsMap["ls_lb_token"] = JsonPrimitive(LbAuth.clean(k))
-                    prefsMap["ls_lb_username"] = JsonPrimitive(u)
+            prefsMap["ls_source"] = JsonPrimitive(backupService.id)
+            val k = (apiKey ?: "").trim()
+            val u = (username ?: "").trim()
+            if (u.isNotEmpty()) {
+                val token = if (backupService == Service.SONO) "ls_sono_token" else "ls_lb_token"
+                val name = if (backupService == Service.SONO) "ls_sono_username" else "ls_lb_username"
+                if (backupService == Service.TEAL) {
+                    if (k.startsWith("did:") && !prefsMap.containsKey("ls_teal_did")) {
+                        prefsMap["ls_teal_did"] = JsonPrimitive(k)
+                        prefsMap["ls_teal_handle"] = JsonPrimitive(u)
+                    }
+                } else if (backupService != Service.LFM && !prefsMap.containsKey(token) && LbAuth.looksLikeToken(k)) {
+                    prefsMap[token] = JsonPrimitive(LbAuth.clean(k))
+                    prefsMap[name] = JsonPrimitive(u)
                 }
             }
         }
@@ -578,7 +594,7 @@ object BackupService {
         if (restoreScrobbles && scrobbleMode != ScrobbleConflictMode.CancelScrobbles && history != null) {
             val mode = if (scrobbleMode == ScrobbleConflictMode.SkipAndRefetch) "refetch" else "keep"
             ScrobblesStore.importRawFromBackup(history, mode)
-            settings.put(Prefs.cacheSource, if (backupLb) "lb" else "lfm")
+            settings.put(Prefs.cacheSource, backupService.id)
         }
 
         reloadRuntime()

@@ -220,7 +220,7 @@ private fun DashboardContent(state: DashboardState, service: LastFmService, onRe
     val savedSources by settings.collectAsState(Prefs.discoverSources)
     val discoverSources = remember(savedSources) { loadDiscoverSources() }
     val sessionKey by settings.collectAsState(Prefs.sessionKey)
-    val favoritesEnabled = DataSource.lb || sessionKey.isNotEmpty()
+    val favoritesEnabled = DataSource.main.loves && (DataSource.lb || sessionKey.isNotEmpty())
     val savedOrder by settings.collectAsState(Prefs.sectionOrder)
     val order = remember(savedOrder) { SettingsLogic.migrateSectionOrder(savedOrder) }
     var showMenu by remember { mutableStateOf(false) }

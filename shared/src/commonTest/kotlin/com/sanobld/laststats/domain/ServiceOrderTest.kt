@@ -12,11 +12,11 @@ class ServiceOrderTest {
     fun parseCompletesAndDropsUnknown() {
         // DataSource.lb is false in tests: Last.fm is the main service
         val later = listOf("dz", "am", "yt", "az", "csv")
-        assertEquals(listOf("lfm", "lb", "sp") + later, ServiceOrder.parse(""))
-        assertEquals(listOf("sp", "lfm", "lb") + later, ServiceOrder.parse("sp,xx,sp"))
-        assertEquals(listOf("lb", "sp", "lfm") + later, ServiceOrder.parse("lb,sp,lfm"))
+        assertEquals(listOf("lfm", "lb", "sono", "teal", "sp") + later, ServiceOrder.parse(""))
+        assertEquals(listOf("sp", "lfm", "lb", "sono", "teal") + later, ServiceOrder.parse("sp,xx,sp"))
+        assertEquals(listOf("lb", "sp", "lfm", "sono", "teal") + later, ServiceOrder.parse("lb,sp,lfm"))
         // An order saved with other platforms keeps their place
-        assertEquals(listOf("dz", "lfm", "sp", "lb", "am", "yt", "az", "csv"), ServiceOrder.parse("dz,lfm,sp"))
+        assertEquals(listOf("dz", "lfm", "sp", "lb", "sono", "teal", "am", "yt", "az", "csv"), ServiceOrder.parse("dz,lfm,sp"))
     }
 
     @Test

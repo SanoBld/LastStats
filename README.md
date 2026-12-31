@@ -12,7 +12,7 @@
   <a href="https://discord.gg/JjqmkQgZBs"><img src="https://img.shields.io/badge/Discord-Join-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
-LastStats is a free app that shows what you really listen to. It reads your Last.fm and ListenBrainz history, plus the files exported from your music services, and turns it into stats, rankings, recaps and animated artist pages. It is written in Kotlin with Compose Multiplatform and Material 3 Expressive: one code base for Android, Windows, macOS, Linux and iPhone.
+LastStats is a free app that shows what you really listen to. It reads your Last.fm, ListenBrainz, Sonosphere and teal.fm history, plus the files exported from your music services, and turns it into stats, rankings, recaps and animated artist pages. It is written in Kotlin with Compose Multiplatform and Material 3 Expressive: one code base for Android, Windows, macOS, Linux and iPhone.
 
 🌐 [Website](https://sanobld.github.io/LastStats/) · 💬 [Discord](https://discord.gg/JjqmkQgZBs)
 
@@ -25,16 +25,17 @@ LastStats is a free app that shows what you really listen to. It reads your Last
 ## What you can do with it
 
 - **Dashboard:** now playing, recent tracks, friends activity, an activity card and a calendar of your recent weeks.
-- **Your whole history:** connect Last.fm, ListenBrainz or both and merge them. Add your history from Spotify, Deezer, Apple Music, YouTube Music, Amazon Music or any CSV.
+- **Your whole history:** connect Last.fm, ListenBrainz, Sonosphere or teal.fm, one or several, and merge them. Add your history from Spotify, Deezer, Apple Music, YouTube Music, Amazon Music or any CSV.
 - **Artist, album and track pages:** your stats, global stats, the songs you listened to, song credits, an artist "About" page with photos and biography, tags, animated covers and a 3D flip cover.
 - **Lyrics:** they follow the 30-second preview, word by word when the source provides it.
 - **Look back:** charts with "Me vs me" to compare two of your years, rankings, day-by-day history, daily, weekly and monthly recaps, and a full screen year in review (one year or all of them) you can share as images.
-- **Friends:** follow friends from both services and get a music compatibility score by artists, genres, tracks and albums. Profile cards can carry a QR code, and you can find people around you at a concert.
-- **Your devices:** link your phone and your computer over Wi-Fi to share your theme, settings, history or account.
+- **Concerts:** dates of your artists and around your town, on a map, with tickets links. No key needed.
+- **Friends:** follow friends (not on teal.fm) and get a music compatibility score by artists, genres, tracks and albums. Profile cards can carry a QR code, and you can find people around you at a concert.
+- **Your devices:** link your phone and your computer over Wi-Fi or by QR code to share your theme, settings, history or account, or sync them through your own WebDAV server.
 - **Favorites and achievements:** love tracks, artists and albums, sort them in folders, and level up from your real listening.
 - **Make it yours:** light, dark or AMOLED theme, your own accent color or dynamic color, 10 languages, notifications, home screen widgets, vibrations that follow the music, backups, a power saving mode and a lite mode.
 
-Your plays come from Last.fm, ListenBrainz and the files you import. Nothing is simulated.
+Your plays come from the services you connect and the files you import. Nothing is simulated.
 
 The [website](https://sanobld.github.io/LastStats/) can also back up your whole history to a file for the app, Excel, a web report or a PDF.
 
@@ -50,9 +51,9 @@ The [website](https://sanobld.github.io/LastStats/) can also back up your whole 
 |---|---|---|
 | <img src="docs/screenshots/history.png" width="230" alt="Day-by-day history"> | <img src="docs/screenshots/discover.png" width="230" alt="For you and world charts"> | <img src="docs/screenshots/weekly_recap.png" width="230" alt="Weekly recap"> |
 
-| Track page | Cover, full screen | Profile |
-|---|---|---|
-| <img src="docs/screenshots/artist_detail.png" width="230" alt="Track page"> | <img src="docs/screenshots/album_view.png" width="230" alt="Cover in full screen"> | <img src="docs/screenshots/profile.png" width="230" alt="Profile page"> |
+| Track page | Profile |
+|---|---|
+| <img src="docs/screenshots/artist_detail.png" width="230" alt="Track page"> | <img src="docs/screenshots/profile.png" width="230" alt="Profile page"> |
 
 More, including the 3D flip cover and the achievements, in the [gallery on the website](https://sanobld.github.io/LastStats/#gallery).
 
@@ -126,9 +127,9 @@ Run the tests with `./gradlew :shared:desktopTest` (or `:shared:testDebugUnitTes
 
 ## Legal
 
-**Independent project.** LastStats is not affiliated with or endorsed by Last.fm, Spotify, YouTube, Apple, Deezer, Amazon, Shazam, TheAudioDB, MusicBrainz, Wikipedia or GitHub. Their names and logos belong to their owners.
+**Independent project.** LastStats is not affiliated with or endorsed by Last.fm, ListenBrainz, Sonosphere, teal.fm, Spotify, YouTube, Apple, Deezer, Amazon, Shazam, TheAudioDB, MusicBrainz, Wikipedia or GitHub. Their names and logos belong to their owners.
 
-**Your data.** Everything stays on your device, and we keep no copy. The camera is only used to scan QR codes.
+**Your data.** Everything stays on your device, and we keep no copy. It only leaves it for the services you connect, your own sync server and, when you send to a new device without a shared network, encrypted through ntfy.sh. The camera is only used to scan QR codes, and your approximate location only for concerts near you.
 
 **License.** GNU GPL v3, © 2026 Sano Bld. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
 

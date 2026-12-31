@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanobld.laststats.AppContainer
 import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.AccountEntry
@@ -196,7 +197,11 @@ fun AccountPage(nav: NavController, username: String, keysOnly: Boolean = false)
         if (active == null) return@SettingsPageFrame
 
         if (keysOnly) {
-            if (lb) {
+            if (DataSource.main == Service.TEAL) {
+                SettingsSection("teal.fm") {
+                    row { SettingTile(title = "@${active.username}", icon = Icons.Rounded.Key, subtitle = tx("teal_no_key")) }
+                }
+            } else if (lb) {
                 LbTokenSection(active, obscureKey, { obscureKey = !obscureKey }, ::copyValue)
             } else {
                 ApiKeysSection(
@@ -332,38 +337,30 @@ fun AccountPage(nav: NavController, username: String, keysOnly: Boolean = false)
                 }
             }
 
-            SettingsSection(if (lb) tx("acct_lb_profile") else L.acctLastfmProfileSection) {
+            val main = DataSource.main
+            SettingsSection(if (lb) tx("acct_profile_of", mapOf("s" to main.label)) else L.acctLastfmProfileSection) {
                 row {
                     SettingTile(
-                        title = if (lb) tx("acct_lb_view") else L.acctViewOnLastfm,
+                        title = if (lb) tx("acct_view_on", mapOf("s" to main.label)) else L.acctViewOnLastfm,
                         icon = Icons.Rounded.OpenInNew,
-                        subtitle = if (lb) "listenbrainz.org/user/${active.username}" else "last.fm/user/${active.username}",
+                        subtitle = main.profileUrl(active.username).substringAfter("://").removePrefix("www.").removeSuffix("/"),
                         onClick = {
-                            M3Overlay.openUrl(
-                                if (lb) "https://listenbrainz.org/user/${encodeUser(active.username)}/"
-                                else "https://www.last.fm/user/${encodeUser(active.username)}",
-                            )
+                            M3Overlay.openUrl(main.profileUrl(encodeUser(active.username)))
                         },
                     )
                 }
             }
 
-            // The second service, right under the main profile (when it is connected too)
-            val acc2 = remember { DataSource.accounts(settings) }
-            val second = if (lb) acc2.lfmUser else acc2.lbUser
-            if (DataSource.canMerge(settings) && second.isNotEmpty()) {
-                SettingsSection(if (lb) L.acctLastfmProfileSection else tx("acct_lb_profile")) {
+            // The other connected services, right under the main profile
+            val others = remember { DataSource.others(settings) }
+            for (acc in others) {
+                SettingsSection(tx("acct_profile_of", mapOf("s" to acc.service.label))) {
                     row {
                         SettingTile(
-                            title = "@$second",
+                            title = "@${acc.user}",
                             icon = Icons.Rounded.OpenInNew,
-                            subtitle = if (lb) "last.fm/user/$second" else "listenbrainz.org/user/$second",
-                            onClick = {
-                                M3Overlay.openUrl(
-                                    if (lb) "https://www.last.fm/user/${encodeUser(second)}"
-                                    else "https://listenbrainz.org/user/${encodeUser(second)}/",
-                                )
-                            },
+                            subtitle = acc.service.profileUrl(acc.user).substringAfter("://").removePrefix("www.").removeSuffix("/"),
+                            onClick = { M3Overlay.openUrl(acc.service.profileUrl(encodeUser(acc.user))) },
                         )
                     }
                 }
@@ -486,10 +483,9 @@ private suspend fun logoutAll(settings: com.sanobld.laststats.data.local.Setting
     com.sanobld.laststats.system.sync.CloudSync.disconnect()
     settings.remove(Prefs.accounts)
     settings.remove(Prefs.activeAccount)
-    settings.remove(Prefs.lbUsername)
-    settings.remove(Prefs.lbToken)
+    for (service in com.sanobld.laststats.core.Service.entries) DataSource.disconnect(settings, service)
+    com.sanobld.laststats.data.local.TealStore.clearAll()
     settings.remove(Prefs.merge)
-    settings.remove(Prefs.mergeLfmUser)
     settings.remove(Prefs.mergePending)
     // Last.fm data must not outlive the session.
     CacheOwner.purge(settings)

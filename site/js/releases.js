@@ -2,7 +2,7 @@
 // Repo comes from this script tag's data-repo attribute.
 (function () {
   const tag = document.currentScript;
-  const repo = (tag && encodeURI(tag.getAttribute('data-repo') || '')) || 'SanoBld/LastStats-App';
+  const repo = (tag && encodeURI(tag.getAttribute('data-repo') || '')) || 'SanoBld/LastStats';
   const PAGE = 8; // cards shown at once
   const G = () => (window.gsap && !matchMedia('(prefers-reduced-motion: reduce)').matches ? window.gsap : null);
   // entrance for cards (initial load, filter change, infinite scroll) + download counter count-up

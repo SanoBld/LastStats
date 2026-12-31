@@ -1,5 +1,6 @@
 package com.sanobld.laststats.data.remote
 
+import com.sanobld.laststats.core.Service
 import kotlinx.serialization.json.JsonElement
 
 /** Answers Last.fm style calls from ListenBrainz data (see the ListenBrainz adapter). */
@@ -12,15 +13,22 @@ interface LbHandler {
 }
 
 /**
- * In ListenBrainz mode, [LastFmService] sends its calls here instead of to Last.fm.
- * The adapter registers itself at startup.
+ * When the main service is not Last.fm, [LastFmService] sends its calls here: each service has
+ * its handler, registered at startup.
  */
 object LbRouting {
-    var handler: LbHandler? = null
+    private val handlers = HashMap<Service, LbHandler>()
 
-    private fun ready(): LbHandler = handler ?: throw IllegalStateException("ListenBrainz is not ready yet")
+    fun register(service: Service, handler: LbHandler) {
+        handlers[service] = handler
+    }
 
-    suspend fun call(params: Map<String, String>, username: String): JsonElement = ready().call(params, username)
+    private fun ready(service: Service): LbHandler =
+        handlers[service] ?: throw IllegalStateException("${service.label} is not ready yet")
 
-    suspend fun callSigned(params: Map<String, String>, token: String): JsonElement = ready().callSigned(params, token)
+    suspend fun call(service: Service, params: Map<String, String>, username: String): JsonElement =
+        ready(service).call(params, username)
+
+    suspend fun callSigned(service: Service, params: Map<String, String>, token: String): JsonElement =
+        ready(service).callSigned(params, token)
 }

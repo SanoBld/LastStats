@@ -25,8 +25,8 @@ import com.sanobld.laststats.core.L
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.repository.FriendsRepository
 
-private fun otherName() = if (DataSource.lb) "Last.fm" else "ListenBrainz"
-private fun mainName() = if (DataSource.lb) "ListenBrainz" else "Last.fm"
+private fun otherName() = FriendsRepository.otherLabel()
+private fun mainName() = DataSource.main.label
 
 /** Asks, one pair at a time, whether two friends with the same name on both services are the same person. */
 @Composable

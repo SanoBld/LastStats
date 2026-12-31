@@ -8,7 +8,7 @@ object AppConstants {
     const val REPO_OWNER = "SanoBld"
     const val REPO_NAME = "LastStats"
     const val REPO_URL = "https://github.com/SanoBld/LastStats"
-    const val APP_REPO_URL = "https://github.com/SanoBld/LastStats-App"
+    const val APP_REPO_URL = "https://github.com/SanoBld/LastStats"
     const val SITE_URL = "https://sanobld.github.io/LastStats/"
     const val NEWS_URL = "https://sanobld.github.io/LastStats/news.json"
     const val RELEASES_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases"

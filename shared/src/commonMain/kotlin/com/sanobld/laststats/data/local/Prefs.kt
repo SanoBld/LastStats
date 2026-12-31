@@ -7,7 +7,13 @@ object Prefs {
     val apiKey = StringPref("ls_apikey")
     val lbUsername = StringPref("ls_lb_username")
     val lbToken = StringPref("ls_lb_token")
-    val source = StringPref("ls_source")            // 'lfm' | 'lb'
+    val source = StringPref("ls_source")            // 'lfm' | 'lb' | 'sono' | 'teal'
+    val sonoUsername = StringPref("ls_sono_username")
+    val sonoToken = StringPref("ls_sono_token")
+    /** teal.fm: handle, its permanent AT Protocol id and the server that holds its records. */
+    val tealHandle = StringPref("ls_teal_handle")
+    val tealDid = StringPref("ls_teal_did")
+    val tealPds = StringPref("ls_teal_pds")
     val cacheSource = StringPref("ls_cache_source")
     val merge = BoolPref("ls_merge", false)
     val mergeLfmUser = StringPref("ls_merge_lfm_user")
@@ -15,7 +21,7 @@ object Prefs {
     /** The person's own Last.fm API key for the second account (empty: the built-in one). */
     val mergeLfmKey = StringPref("ls_merge_lfm_key")
     val mergePending = IntPref("ls_merge_pending", 0)
-    /** Order of the sources when two of them have the same play, first wins: "lfm,lb,sp" (empty: main, other, Spotify). */
+    /** Order of the sources when two of them have the same play, first wins: "lfm,lb,sono,teal,sp" (empty: main, others, imports). */
     val priority = StringPref("ls_priority")
     val cacheOwner = StringPref("ls_cache_owner")
     val sessionOnly = BoolPref("ls_session_only", false) // "remember me" was off: sign out at next launch

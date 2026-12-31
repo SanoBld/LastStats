@@ -37,8 +37,9 @@ object WidgetService {
      * Fetches fresh data and redraws every widget on the home screen.
      * [force] false: skipped when it already ran in the last 2 minutes (saves battery).
      * [themeOnly] true: only the colours are sent (no network).
+     * [background] true: nothing is downloaded when no widget is on the home screen.
      */
-    suspend fun updateAll(force: Boolean = true, themeOnly: Boolean = false) {
+    suspend fun updateAll(force: Boolean = true, themeOnly: Boolean = false, background: Boolean = false) {
         if (!host.supported) return
         val t = nowMs()
         if (!themeOnly) {
@@ -70,6 +71,7 @@ object WidgetService {
             // Colours changed: redraw right away, before any network call.
             host.update(WidgetNames.all)
             if (themeOnly) return
+            if (background && !host.anyPlaced()) return
 
             val api = LastFmService(apiKey = apiKey, username = username)
             val data = LinkedHashMap<String, Any>()

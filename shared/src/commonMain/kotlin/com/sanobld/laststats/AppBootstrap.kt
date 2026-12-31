@@ -64,6 +64,7 @@ object AppBootstrap {
         ApiUsage.load(settings)
         InternalKeys.loadFallback(settings)
         LbAdapter.install()
+        com.sanobld.laststats.data.remote.TealAdapter.install()
         scope.launch { container.initStorage() }
         SystemStartup.start(container)
         com.sanobld.laststats.system.NotificationCenter.watchSync(scope)

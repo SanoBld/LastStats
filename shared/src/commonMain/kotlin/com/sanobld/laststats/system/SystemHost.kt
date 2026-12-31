@@ -117,6 +117,9 @@ interface WidgetHost {
     /** Asks the system to redraw these widgets. */
     fun update(providers: List<String>)
 
+    /** False only when no widget at all sits on the home screen. */
+    fun anyPlaced(): Boolean = true
+
     /** True when the launcher can add a widget from inside the app. */
     val canPin: Boolean get() = false
 

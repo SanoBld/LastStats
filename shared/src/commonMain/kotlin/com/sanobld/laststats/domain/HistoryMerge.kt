@@ -1,11 +1,13 @@
 package com.sanobld.laststats.domain
 
 import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.SettingsStore
 import com.sanobld.laststats.data.model.Scrobble
 import com.sanobld.laststats.data.remote.LastFmService
 import com.sanobld.laststats.data.remote.LbAdapter
+import com.sanobld.laststats.data.remote.TealAdapter
 import com.sanobld.laststats.data.remote.InternalKeys
 import com.sanobld.laststats.data.remote.LfmInLb
 import kotlinx.coroutines.delay
@@ -158,37 +160,62 @@ object HistoryMerge {
         (main + fill(main, other)).sortedBy { it.ts }
 
     /**
-     * History of the service that is not the main one, from [from] to [to] (unix seconds, both optional).
-     * Throws when a page fails, so the caller can retry later.
+     * Histories of the connected services other than the main one, from [from] to [to] (unix seconds, both
+     * optional), by service id. Throws when a page of one fails, so the caller can retry later.
      */
-    suspend fun fetchOther(
+    suspend fun fetchOthers(
         settings: SettingsStore,
         from: Long? = null,
         to: Long? = null,
         onProgress: ((Int) -> Unit)? = null,
-    ): List<Scrobble> {
-        val acc = DataSource.accounts(settings)
-        if (!DataSource.lb) {
-            // Main is Last.fm, the other one is ListenBrainz.
-            return LbAdapter.fetchRange(acc.lbUser, from, to, onProgress)
-                .map { Scrobble(it.ts, it.track, it.artist, it.album) }
+    ): Map<String, List<Scrobble>> {
+        val out = LinkedHashMap<String, List<Scrobble>>()
+        var before = 0
+        for (acc in DataSource.others(settings)) {
+            val list = fetchFrom(settings, acc, from, to) { n -> onProgress?.invoke(before + n) }
+            before += list.size
+            out[acc.service.id] = list
         }
-        // Main is ListenBrainz, the other one is Last.fm.
+        return out
+    }
+
+    private suspend fun fetchFrom(
+        settings: SettingsStore,
+        acc: DataSource.Account,
+        from: Long?,
+        to: Long?,
+        onProgress: (Int) -> Unit,
+    ): List<Scrobble> {
+        val rows = when (acc.service) {
+            Service.LB, Service.SONO -> LbAdapter.of(acc.service).fetchRange(acc.user, from, to, onProgress)
+            Service.TEAL -> TealAdapter.fetchRange(acc.user, from, to, onProgress)
+            Service.LFM -> return fetchLastfm(settings, acc.user, from, to, onProgress)
+        }
+        return rows.map { Scrobble(it.ts, it.track, it.artist, it.album) }
+    }
+
+    private suspend fun fetchLastfm(
+        settings: SettingsStore,
+        user: String,
+        from: Long?,
+        to: Long?,
+        onProgress: (Int) -> Unit,
+    ): List<Scrobble> {
         val key = settings.get(com.sanobld.laststats.data.local.Prefs.mergeLfmKey).ifEmpty { InternalKeys.pick(settings) }
         if (key.isEmpty()) throw Exception(tx("lbl_key_needed"))
-        val svc = LastFmService(apiKey = key, username = acc.lfmUser)
+        val svc = LastFmService(apiKey = key, username = user)
         val out = ArrayList<Scrobble>()
         LfmInLb.allow {
             var page = 1
             var pages = 1
             do {
-                val res = svc.getRecentTracks(limit = 200, page = page, from = from, to = to, user = acc.lfmUser)
+                val res = svc.getRecentTracks(limit = 200, page = page, from = from, to = to, user = user)
                 pages = res.totalPages
                 for (t in res.tracks) {
                     if (t.nowPlaying || t.playedAt <= 0L) continue
                     out.add(Scrobble(t.playedAt, t.name, t.artist, t.album))
                 }
-                onProgress?.invoke(out.size)
+                onProgress(out.size)
                 page++
                 if (page <= pages) delay(PAGE_DELAY_MS)
             } while (page <= pages)

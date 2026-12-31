@@ -169,6 +169,22 @@ object LibraryRepository {
         return ItemStats(i + 1, list[i].second.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
     }
 
+    /**
+     * Plays of an album or a track counted from the history saved on the device, for a service that
+     * gives no number for them (ListenBrainz). Null when the device has none.
+     */
+    suspend fun devicePlays(type: String, name: String, artist: String, period: Period): Int? {
+        val records = localRecords(period)
+        return withContext(Dispatchers.Default) {
+            val n = when (type) {
+                "albums" -> LocalTops.albumKey(name, artist).let { k -> LocalTops.albums(records).firstOrNull { LocalTops.albumKey(it.name, it.artist) == k }?.playCount }
+                "tracks" -> LocalTops.trackKey(name, artist).let { k -> LocalTops.tracks(records).firstOrNull { LocalTops.trackKey(it.name, it.artist) == k }?.playCount }
+                else -> null
+            }
+            n?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt()
+        }
+    }
+
     suspend fun topArtists(s: LastFmService, period: Period, limit: Int, page: Int = 1, user: String? = null): List<Artist> {
         if (useLocal(s, user)) {
             val list = cached(artistHits, keyOf(s, user, "artists", period), localRev()) {

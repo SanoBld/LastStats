@@ -7,6 +7,8 @@ object QrLinkService {
     private val appPattern = Regex("^laststats://profile/([^/?#]+)")
     private val lastfmPattern = Regex("^https?://(?:www\\.)?last\\.fm/user/([^/?#]+)")
     private val lbPattern = Regex("^https?://(?:www\\.|api\\.)?listenbrainz\\.org/user/([^/?#]+)")
+    private val sonoPattern = Regex("^https?://(?:www\\.)?sonosphere\\.fm/user/([^/?#]+)")
+    private val tealPattern = Regex("^https?://(?:www\\.)?bsky\\.app/profile/([^/?#]+)")
 
     fun appLink(username: String): String = "laststats://profile/${ApiHttp.encode(username)}"
 
@@ -14,15 +16,13 @@ object QrLinkService {
 
     fun listenBrainzLink(username: String): String = "https://listenbrainz.org/user/${ApiHttp.encode(username)}/"
 
-    fun webLink(username: String): String =
-        if (DataSource.lb) "https://listenbrainz.org/user/${ApiHttp.encode(username)}/"
-        else "https://www.last.fm/user/${ApiHttp.encode(username)}"
+    fun webLink(username: String): String = DataSource.main.profileUrl(ApiHttp.encode(username))
 
     /** User name found in a scanned code, or null. */
     fun usernameFromScan(raw: String): String? {
         val text = raw.trim()
         if (text.isEmpty()) return null
-        for (p in listOf(appPattern, lastfmPattern, lbPattern)) {
+        for (p in listOf(appPattern, lastfmPattern, lbPattern, sonoPattern, tealPattern)) {
             p.find(text)?.let { return decode(it.groupValues[1]) }
         }
         return null

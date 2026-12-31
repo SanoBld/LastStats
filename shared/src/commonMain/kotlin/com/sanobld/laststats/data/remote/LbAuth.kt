@@ -1,6 +1,7 @@
 package com.sanobld.laststats.data.remote
 
 import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.core.asObject
 import com.sanobld.laststats.core.bool
 import com.sanobld.laststats.core.parseJson
@@ -22,7 +23,10 @@ data class LbAuthResult(
     val ok: Boolean get() = status == LbAuthStatus.Ok
 }
 
-/** ListenBrainz login: the person pastes the user token, found on listenbrainz.org/settings. */
+/**
+ * Token login of ListenBrainz and of Sonosphere, which speaks the same API: the person pastes the
+ * user token, found on listenbrainz.org/settings or sonosphere.fm/settings/applications.
+ */
 object LbAuth {
     private val uuid = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     private val junk = Regex("[\"'\\s]")
@@ -36,14 +40,20 @@ object LbAuth {
 
     fun looksLikeToken(s: String): Boolean = uuid.containsMatchIn(s)
 
-    /** Asks ListenBrainz whether the token is valid and which user it belongs to. */
-    suspend fun validate(input: String): LbAuthResult {
+    private fun host(service: Service) = if (service == Service.SONO) "sonosphere.fm" else "api.listenbrainz.org"
+
+    /** Where the person copies their token. */
+    fun tokenPage(service: Service) =
+        if (service == Service.SONO) "https://sonosphere.fm/settings/applications" else "https://listenbrainz.org/settings/"
+
+    /** Asks the service whether the token is valid and which user it belongs to. */
+    suspend fun validate(input: String, service: Service = Service.LB): LbAuthResult {
         val token = clean(input)
         if (token.isEmpty()) return LbAuthResult(LbAuthStatus.Empty)
         if (!looksLikeToken(token)) return LbAuthResult(LbAuthStatus.BadFormat)
         try {
             val res = ApiHttp.get(
-                ApiHttp.url("api.listenbrainz.org", "/1/validate-token"),
+                ApiHttp.url(host(service), "/1/validate-token"),
                 headers = mapOf("Authorization" to "Token $token", "Accept" to "application/json"),
                 timeoutMs = 20_000,
             )
@@ -67,43 +77,83 @@ object LbAuth {
         }
     }
 
-    /** Saves a validated login and switches the app to ListenBrainz mode. */
-    fun save(settings: SettingsStore, accounts: AccountManager, name: String, token: String) {
+    /** Keeps a validated account without making it the main one. */
+    fun remember(settings: SettingsStore, service: Service, name: String, token: String) {
+        settings.putAll {
+            (if (service == Service.SONO) Prefs.sonoUsername else Prefs.lbUsername).write(it, name)
+            (if (service == Service.SONO) Prefs.sonoToken else Prefs.lbToken).write(it, token)
+        }
+    }
+
+    /** Saves a validated login and makes [service] the main one. */
+    fun save(settings: SettingsStore, accounts: AccountManager, name: String, token: String, service: Service = Service.LB) {
+        remember(settings, service, name, token)
+        activate(settings, accounts, service, name, token)
+    }
+
+    /** Makes a remembered account the main one: its name and token are the ones the app signs with. */
+    fun activate(settings: SettingsStore, accounts: AccountManager, service: Service, name: String, token: String) {
         settings.putAll {
             Prefs.username.write(it, name)
             Prefs.apiKey.write(it, token)
-            Prefs.lbUsername.write(it, name)
-            Prefs.lbToken.write(it, token)
         }
         settings.remove(Prefs.secretKey)
         settings.remove(Prefs.sessionKey)
         accounts.setSingle(AccountEntry(name, token))
-        DataSource.set(settings, listenbrainz = true)
+        DataSource.set(settings, service)
     }
 
     /**
-     * After a backup restore, makes the ListenBrainz login consistent again.
+     * After a backup restore, makes the login of a main service other than Last.fm consistent again.
      * Falls back to Last.fm when the user or the token is missing.
      */
     fun reconcileAfterRestore(settings: SettingsStore, accounts: AccountManager, fallbackUser: String? = null, fallbackKey: String? = null) {
-        if (!DataSource.lb) return
-        var u = settings.get(Prefs.lbUsername)
-        var k = settings.get(Prefs.lbToken)
+        val service = DataSource.main
+        if (service == Service.LFM) return
+        val saved = DataSource.account(settings, service)
+        var u = saved?.user.orEmpty()
+        var k = saved?.token.orEmpty()
         if (u.isEmpty()) u = settings.get(Prefs.username).ifEmpty { fallbackUser ?: "" }.trim()
         if (k.isEmpty()) {
             val a = settings.get(Prefs.apiKey).ifEmpty { fallbackKey ?: "" }.trim()
-            if (looksLikeToken(a)) k = clean(a)
+            if (service == Service.TEAL) {
+                if (a.startsWith("did:")) k = a
+            } else if (looksLikeToken(a)) {
+                k = clean(a)
+            }
         }
         if (u.isEmpty() || k.isEmpty()) {
-            DataSource.set(settings, listenbrainz = false)
+            DataSource.set(settings, Service.LFM)
             return
         }
+        if (service == Service.TEAL) {
+            settings.putAll {
+                Prefs.tealHandle.write(it, u)
+                Prefs.tealDid.write(it, k)
+            }
+        } else {
+            remember(settings, service, u, k)
+        }
         settings.putAll {
-            Prefs.lbUsername.write(it, u)
-            Prefs.lbToken.write(it, k)
             Prefs.username.write(it, u)
             Prefs.apiKey.write(it, k)
         }
         accounts.setSingle(AccountEntry(u, k))
+    }
+}
+
+/** teal.fm login: a handle is enough, its records are public. No password is ever asked. */
+object TealAuth {
+    fun remember(settings: SettingsStore, account: TealAccount) {
+        settings.putAll {
+            Prefs.tealHandle.write(it, account.handle)
+            Prefs.tealDid.write(it, account.did)
+            Prefs.tealPds.write(it, account.pds)
+        }
+    }
+
+    fun save(settings: SettingsStore, accounts: AccountManager, account: TealAccount) {
+        remember(settings, account)
+        LbAuth.activate(settings, accounts, Service.TEAL, account.handle, account.did)
     }
 }

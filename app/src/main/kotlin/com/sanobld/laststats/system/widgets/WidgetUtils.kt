@@ -109,6 +109,16 @@ class AndroidWidgets(private val context: Context) : WidgetHost {
         CardWidgets.publishPreviews(context)
     }
 
+    override fun anyPlaced(): Boolean = try {
+        val manager = AppWidgetManager.getInstance(context)
+        WidgetNames.all.any { name ->
+            val cls = WidgetUtils.providerClass(name)
+            cls != null && manager.getAppWidgetIds(ComponentName(context, cls)).isNotEmpty()
+        }
+    } catch (_: Throwable) {
+        true
+    }
+
     override val canPin: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && try {
             AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported

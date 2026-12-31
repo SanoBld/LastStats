@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Policy
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Storage
@@ -286,6 +287,8 @@ fun AboutPage(nav: NavController) {
                 { LinkRow(Icons.Rounded.Image, "Cover Art Archive", "https://coverartarchive.org") },
                 { LinkRow(Icons.Rounded.MenuBook, "Wikipedia / Wikimedia Commons", "https://www.wikipedia.org", asset = "wikipedia") },
                 { LinkRow(Icons.Rounded.QueueMusic, "ListenBrainz", "https://listenbrainz.org", asset = "listenbrainz") },
+                { LinkRow(Icons.Rounded.Public, "Sonosphere", "https://sonosphere.fm", asset = "sonosphere") },
+                { LinkRow(Icons.Rounded.GraphicEq, "teal.fm", "https://teal.fm", asset = "tealfm") },
                 { LinkRow(Icons.Rounded.Lyrics, "LRCLIB", "https://lrclib.net", asset = "lrclib") },
                 { LinkRow(Icons.Rounded.Lyrics, "lyrics.ovh", "https://lyrics.ovh") },
                 { LinkRow(Icons.Rounded.Translate, "Google Translate", "https://translate.google.com", asset = "googletranslate") },
@@ -464,6 +467,8 @@ val OpenSourceCode = listOf(
 val DataServices = listOf(
     OpenSourceLib("Last.fm", "Last.fm API Terms", "https://www.last.fm/api/tos"),
     OpenSourceLib("ListenBrainz / MusicBrainz", "CC0 / CC BY-NC-SA", "https://metabrainz.org/social-contract"),
+    OpenSourceLib("Sonosphere (ListenBrainz-compatible API)", "Apache-2.0", "https://github.com/sonosphere-fm/sonosphere"),
+    OpenSourceLib("teal.fm (play record lexicons)", "MIT", "https://github.com/teal-fm/teal"),
     OpenSourceLib("Cover Art Archive", "Pictures © their owners", "https://coverartarchive.org"),
     OpenSourceLib("Deezer (covers, 30 s previews)", "Deezer API Terms", "https://developers.deezer.com/termsofuse"),
     OpenSourceLib("Apple Music / iTunes (covers, animated covers)", "Apple Media Services Terms", "https://www.apple.com/legal/internet-services/itunes/"),

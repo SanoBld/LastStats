@@ -369,14 +369,14 @@ internal fun currentLanguageLabel(code: String): Pair<String, String> {
 }
 
 /**
- * Asked when the service changes while a history is saved: send it to ListenBrainz (only when going
- * to ListenBrainz), merge it with the new service, or start from scratch. Null when closed.
+ * Asked when the main service changes while a history is saved: send it to the new one (only
+ * ListenBrainz and Sonosphere accept it), merge it, or start from scratch. Null when closed.
  */
 @Composable
-fun SourceSwitchDialog(count: Int, toLb: Boolean, onResult: (com.sanobld.laststats.data.repository.SwitchChoice?) -> Unit) {
+fun SourceSwitchDialog(count: Int, to: com.sanobld.laststats.core.Service, onResult: (com.sanobld.laststats.data.repository.SwitchChoice?) -> Unit) {
     val s = MaterialTheme.colorScheme
     val options = buildList {
-        if (toLb) add(Triple(com.sanobld.laststats.data.repository.SwitchChoice.Transfer, Icons.Rounded.Upload, "sw_transfer"))
+        if (com.sanobld.laststats.data.repository.SourceSwitch.accepts(to)) add(Triple(com.sanobld.laststats.data.repository.SwitchChoice.Transfer, Icons.Rounded.Upload, "sw_transfer"))
         add(Triple(com.sanobld.laststats.data.repository.SwitchChoice.Merge, Icons.Rounded.MergeType, "sw_merge"))
         add(Triple(com.sanobld.laststats.data.repository.SwitchChoice.Fresh, Icons.Rounded.DeleteSweep, "sw_fresh"))
     }

@@ -131,7 +131,7 @@ object BackgroundTasks {
         }
         // Keep the home screen widgets fresh on every background run.
         try {
-            WidgetService.updateAll()
+            WidgetService.updateAll(background = true)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

@@ -94,7 +94,10 @@ internal object MergeJob {
                     com.sanobld.laststats.system.NotificationCenter.showMergeProgress(i, total)
                     val base = ScrobblesStore.getRecords(y).orEmpty()
                     val (from, to) = com.sanobld.laststats.data.repository.ScrobblesRepository.yearRange(y)
-                    val fetched = HistoryMerge.fetchOther(settings, from, to)
+                    // The services one after the other, in the chosen order, so a play two of them have counts once
+                    val fetched = com.sanobld.laststats.domain.ServiceOrder.combine(
+                        HistoryMerge.fetchOthers(settings, from, to), com.sanobld.laststats.domain.ServiceOrder.order(settings),
+                    )
                     years.add(MergeYear(y, base.size, HistoryMerge.fill(base, fetched)))
                     step = (i + 1f) / total
                 }
@@ -152,8 +155,8 @@ fun MergePage(nav: NavController) {
     val loading = MergeJob.loading || !MergeJob.done
     val error = MergeJob.error
     var saving by remember { mutableStateOf(false) }
-    val other = if (DataSource.lb) "Last.fm" else "ListenBrainz"
-    val main = if (DataSource.lb) "ListenBrainz" else "Last.fm"
+    val other = DataSource.others(settings).joinToString(" + ") { it.service.label }
+    val main = DataSource.main.label
 
     // Starts the analysis once (it keeps running if the page is left)
     LaunchedEffect(Unit) { if (!MergeJob.loading && !MergeJob.done) MergeJob.start() }

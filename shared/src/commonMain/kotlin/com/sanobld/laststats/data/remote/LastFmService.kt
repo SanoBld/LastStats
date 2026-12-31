@@ -2,6 +2,7 @@ package com.sanobld.laststats.data.remote
 
 import com.sanobld.laststats.data.local.DataCache
 import com.sanobld.laststats.core.DataSource
+import com.sanobld.laststats.core.Service
 import com.sanobld.laststats.core.LocaleManager
 import com.sanobld.laststats.core.asItems
 import com.sanobld.laststats.core.asObject
@@ -65,8 +66,8 @@ class LastFmService(
     val secret: String = "",
     val sessionKey: String = "",
     /**
-     * Which service answers, whatever the app's main one is: "" = the main one, "lb" = always
-     * ListenBrainz, "lfm" = always Last.fm. Used for the second account (friends, profiles).
+     * Which service answers, whatever the app's main one is: "" = the main one, else the id of a
+     * [Service]. Used for the other accounts (friends, profiles).
      */
     val route: String = "",
 ) {
@@ -97,7 +98,8 @@ class LastFmService(
     }
 
     private suspend fun call(params: Map<String, String>): JsonElement {
-        if (route == "lb") return LbRouting.call(params, username)
+        val forced = Service.of(route)
+        if (forced != null && forced != Service.LFM) return LbRouting.call(forced, params, username)
         if (route != "lfm" && DataSource.lb && !LfmInLb.active()) {
             // ListenBrainz mode: public facts about artists, albums and songs (listeners, plays,
             // bio, tags, similar...) still come from Last.fm with a built-in key, so both modes
@@ -114,7 +116,7 @@ class LastFmService(
                     // Falls back to ListenBrainz below.
                 }
             }
-            return LbRouting.call(params, username)
+            return LbRouting.call(DataSource.main, params, username)
         }
         // Answers are kept for a while (memory + disk): opening a page again shows its data at once
         // instead of downloading it again. A failed download falls back to the last answer.
@@ -185,7 +187,10 @@ class LastFmService(
     }
 
     private suspend fun callSigned(params: Map<String, String>, post: Boolean = false, forceLfm: Boolean = false): JsonElement {
-        if (!forceLfm && (route == "lb" || (route != "lfm" && DataSource.lb))) return LbRouting.callSigned(params, apiKey)
+        val forced = Service.of(route)?.takeIf { it != Service.LFM }
+        if (!forceLfm && (forced != null || (route != "lfm" && DataSource.lb))) {
+            return LbRouting.callSigned(forced ?: DataSource.main, params, apiKey)
+        }
         val base = params + ("api_key" to apiKey)
         val full = base + mapOf("api_sig" to sign(base), "format" to "json")
         val res = if (post) {
@@ -228,7 +233,7 @@ class LastFmService(
 
     /** Null when tags can be written, otherwise the reason they cannot. */
     fun tagBlocker(): TagError? = when {
-        route == "lb" || DataSource.lb -> TagError.Unsupported
+        (route.isNotEmpty() && route != "lfm") || DataSource.lb -> TagError.Unsupported
         sessionKey.isEmpty() -> TagError.NoSession
         secret.ifEmpty { InternalKeys.secretFor(apiKey) }.isEmpty() -> TagError.NoSecret
         else -> null
@@ -309,7 +314,7 @@ class LastFmService(
      */
     fun lastfmChartsReal(): Boolean = when {
         route == "lfm" -> true
-        route == "lb" -> false
+        route.isNotEmpty() -> false
         !DataSource.lb -> true
         else -> InternalKeys.enabled && InternalKeys.pool.any { it.isNotEmpty() }
     }

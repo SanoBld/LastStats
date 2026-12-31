@@ -20,8 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
@@ -57,11 +55,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Display name of a source of [ServiceOrder]. */
-internal fun sourceName(id: String): String = when (id) {
-    ServiceOrder.LFM -> "Last.fm"
-    ServiceOrder.LB -> "ListenBrainz"
-    else -> com.sanobld.laststats.domain.ImportSource.of(id)?.label ?: id
-}
+internal fun sourceName(id: String): String =
+    com.sanobld.laststats.core.Service.of(id)?.label ?: com.sanobld.laststats.domain.ImportSource.of(id)?.label ?: id
 
 /**
  * Joins the saved history again in the new order. Runs in the app, not in the page: the page can be left,
@@ -109,7 +104,7 @@ internal object OrderJob {
 }
 
 /**
- * Which source wins when Last.fm, ListenBrainz and a Spotify export hold the same play. Only the sources in use
+ * Which source wins when the listening services and the imported files hold the same play. Only the sources in use
  * are listed. Changing the order joins the saved history again: the main service is already on the device and
  * the Spotify plays are kept apart, so only the other service is downloaded again, in the background.
  */
@@ -122,7 +117,8 @@ fun PriorityPage(nav: NavController) {
     val imported = remember { com.sanobld.laststats.data.local.ImportedPlaysStore.sources() }
 
     // The sources in use, in the saved order
-    fun inUse(id: String) = id == ServiceOrder.mainId() || (id == ServiceOrder.otherId() && merged) || id in imported
+    val connected = remember { DataSource.others(settings).map { it.service.id } }
+    fun inUse(id: String) = id == ServiceOrder.mainId() || (id in connected && merged) || id in imported
     var saved by remember { mutableStateOf(ServiceOrder.order(settings)) }
     val order = remember { mutableStateListOf<String>() }
     LaunchedEffect(Unit) {
@@ -150,11 +146,9 @@ fun PriorityPage(nav: NavController) {
                                     Modifier.size(40.dp).clip(CircleShape).background(if (i == 0) scheme.primaryContainer else scheme.surfaceContainerHighest),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    when (id) {
-                                        ServiceOrder.LFM -> BrandIcon("assets/icons/lastfm.svg", Icons.Rounded.BarChart, size = 22.dp, color = scheme.onPrimaryContainer)
-                                        ServiceOrder.LB -> BrandIcon("assets/icons/listenbrainz.svg", Icons.Rounded.Favorite, size = 22.dp, color = scheme.onPrimaryContainer)
-                                        else -> BrandIcon(com.sanobld.laststats.domain.ImportSource.of(id)?.icon.orEmpty(), Icons.Rounded.GraphicEq, size = 22.dp, color = scheme.onPrimaryContainer)
-                                    }
+                                    val logo = com.sanobld.laststats.core.Service.of(id)?.icon
+                                        ?: com.sanobld.laststats.domain.ImportSource.of(id)?.icon.orEmpty()
+                                    BrandIcon(logo, Icons.Rounded.GraphicEq, size = 22.dp, color = scheme.onPrimaryContainer)
                                 }
                             },
                             trailing = {
@@ -201,7 +195,7 @@ fun PriorityPage(nav: NavController) {
 
     if (ask) {
         // What will happen, before anything changes: the reload is partial but can take a while
-        val other = sourceName(ServiceOrder.otherId())
+        val other = connected.joinToString(", ") { sourceName(it) }
         val main = sourceName(ServiceOrder.mainId())
         AlertDialog(
             onDismissRequest = { ask = false },

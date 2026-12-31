@@ -3,7 +3,23 @@ package com.sanobld.laststats.core
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 
-private fun s(key: String): String = StringTable.get(key)
+private fun s(key: String): String =
+    StringTable.get(key).let { if (key.endsWith("_lb")) forService(key, it) else it }
+
+/** A text written for ListenBrainz, for [service], whichever service is the main one. */
+fun txFor(service: Service, key: String, args: Map<String, String>? = null): String {
+    var out = StringTable.getOrNull("tx_" + key.lowercase().replace(nonKeyChars, "_")) ?: key
+    if (service == Service.SONO || service == Service.TEAL) out = out.replace("ListenBrainz", service.label)
+    args?.forEach { (k, v) -> out = out.replace("{$k}", v) }
+    return out
+}
+
+/** The texts written for ListenBrainz also serve Sonosphere and teal.fm: only the name changes. */
+private fun forService(key: String, text: String): String {
+    val main = DataSource.main
+    if (main != Service.SONO && main != Service.TEAL) return text
+    return if (lfmKeep.containsMatchIn(key)) text else text.replace("ListenBrainz", main.label)
+}
 
 private fun fmt(key: String, vararg args: Any?): String = formatArgs(StringTable.get(key), args)
 
@@ -13,7 +29,7 @@ private val lfmKeep = Regex(
     "^(svc_|lfm_|faq_lfm_|faq_lb_|conn_|sw_|key_|img_src_lastfm|ui_to_last_fm|ui_view_on_last_fm|" +
         "ui_source_last_fm|ui_original_text|wl_|about_legal_marks|acct_switch|merge_|yr_world_|yr_song_|yr_gem_|" +
         // Texts that name both services on purpose
-        "dev_w_account|su_hero_s|su_feat_merge|onb_both_s|spi_|onb_sp_s|imp_intro|cs_cat_account_s)"
+        "dev_w_account|su_hero_s|su_feat_merge|onb_both_s|spi_|onb_sp_s|imp_intro|cs_cat_account_s|add_|multi_|sono_|teal_|tile_|onb_multi|faq_sono_|faq_teal_)"
 )
 
 private val nonKeyChars = Regex("[^a-z0-9_]")
@@ -25,6 +41,7 @@ fun tx(key: String, args: Map<String, String>? = null): String {
     if (DataSource.lb && out.contains("Last.fm") && !lfmKeep.containsMatchIn(key)) {
         out = out.replace("Last.fm", "ListenBrainz")
     }
+    out = forService(key, out)
     args?.forEach { (k, v) -> out = out.replace("{$k}", v) }
     return out
 }

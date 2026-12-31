@@ -754,6 +754,8 @@ private fun DetailSourcesSheet(model: DetailModel, tier: com.sanobld.laststats.d
 private fun brandAssetOf(name: String): String = when (name) {
     "Last.fm" -> "lastfm"
     "ListenBrainz" -> "listenbrainz"
+    "Sonosphere" -> "sonosphere"
+    "teal.fm" -> "tealfm"
     "MusicBrainz" -> "musicbrainz"
     "YouTube Music" -> "ytmusic"
     "Apple Music", "iTunes" -> "applemusic"
@@ -1015,7 +1017,8 @@ internal fun rememberSourceRows(model: DetailModel): List<Triple<String, String,
         else -> "Apple Music"
     }
     val rows = buildList {
-        add(Triple(if (lb) "ListenBrainz" else "Last.fm", if (lb) "listenbrainz" else "lastfm", tx("src_scrobbles_meta")))
+        val main = com.sanobld.laststats.core.DataSource.main
+        add(Triple(main.label, main.icon, tx("src_scrobbles_meta")))
         val art = artworkSource.ifEmpty { if (lb) "MusicBrainz" else "Last.fm" }
         add(Triple(art, brandAssetOf(art), tx("src_artwork")))
         if (model.previewUrl != null) add(Triple("Deezer", "deezer", tx("src_audio_preview")))

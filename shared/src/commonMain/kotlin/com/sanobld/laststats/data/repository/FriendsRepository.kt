@@ -79,17 +79,15 @@ object FriendsRepository {
     fun serviceFor(username: String, main: LastFmService): LastFmService =
         if (otherOnly.contains(username.lowercase())) otherService() ?: main else main
 
-    /** A service reading the second account (ListenBrainz when the app uses Last.fm, and the reverse). */
+    /** A service reading another connected account that has friends, when one is joined. */
     fun otherService(): LastFmService? {
-        if (!com.sanobld.laststats.core.DataSource.canMerge(settings)) return null
-        val acc = com.sanobld.laststats.core.DataSource.accounts(settings)
-        return if (com.sanobld.laststats.core.DataSource.lb) {
-            val key = com.sanobld.laststats.data.remote.InternalKeys.pool.firstOrNull { it.isNotEmpty() } ?: return null
-            LastFmService(apiKey = key, username = acc.lfmUser, route = "lfm")
-        } else {
-            LastFmService(apiKey = acc.lbToken, username = acc.lbUser, route = "lb")
-        }
+        val acc = com.sanobld.laststats.core.DataSource.others(settings).firstOrNull { it.service.friends } ?: return null
+        return com.sanobld.laststats.data.remote.ServiceClients.of(settings, acc)
     }
+
+    /** Name of that other service, empty when there is none. */
+    fun otherLabel(): String = com.sanobld.laststats.core.DataSource.others(settings)
+        .firstOrNull { it.service.friends }?.service?.label.orEmpty()
 
     fun favFriends(): Set<String> = settings.get(Prefs.favFriends).toSet()
 
@@ -214,7 +212,8 @@ object FriendsRepository {
      * as the same person; the others are added as friends of the second service.
      */
     private suspend fun addOther(entries: List<FriendEntry>): List<FriendEntry> {
-        if (!settings.get(Prefs.friendsCombine)) {
+        // A main service without friends (teal.fm): the joined ones are the only friends there are
+        if (!settings.get(Prefs.friendsCombine) && com.sanobld.laststats.core.DataSource.main.friends) {
             otherOnly.clear()
             return entries
         }

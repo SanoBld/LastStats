@@ -6,7 +6,7 @@
 //  3. the last cached answer, if everything else fails
 // Usage: ghData.get().then(({ stars, releases, updated }) => ...)
 (function () {
-  const repo = 'SanoBld/LastStats-App';
+  const repo = 'SanoBld/LastStats';
   const STATIC_URL = 'data/releases.json';
   const MAX_STATIC_AGE = 24 * 3600 * 1000; // older than this -> try the API
   const API_TTL = 30 * 60 * 1000;          // do not hit the API more than every 30 min

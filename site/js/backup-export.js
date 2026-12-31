@@ -1,6 +1,6 @@
 // File builders of the scrobble backup page (backup.html): Excel workbook and HTML / PDF report.
 // No library: the .xlsx is a small zip written by hand, the report is one self-contained HTML file.
-// Every scrobble is {ts (unix s), track, artist, album, src ('lfm' | 'lb' | 'sp')}, sorted by time.
+// Every scrobble is {ts (unix s), track, artist, album, src ('lfm' | 'lb' | 'sono' | 'teal' | 'sp'...)}, sorted by time.
 (function () {
   'use strict';
 

@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.sanobld.laststats.AppContainer
-import com.sanobld.laststats.core.DataSource
 import com.sanobld.laststats.core.tx
 import com.sanobld.laststats.data.local.Prefs
 import com.sanobld.laststats.data.remote.LastFmService
@@ -40,7 +39,7 @@ import kotlinx.coroutines.CancellationException
 fun FriendLinksPage(nav: NavController) {
     val settings = AppContainer.instance.settings
     val scheme = MaterialTheme.colorScheme
-    val other = if (DataSource.lb) "Last.fm" else "ListenBrainz"
+    val other = FriendsRepository.otherLabel()
     var mainFriends by remember { mutableStateOf<List<String>?>(null) }
     var editing by remember { mutableStateOf<String?>(null) }
     // Read again after each change so the rows show the new links

@@ -514,7 +514,7 @@ fun BackupPage(nav: NavController, part: String = "main") {
             title = { Text(L.backupRestoreKeysTitle) },
             text = {
                 Column {
-                    Text(if (p.isListenBrainz) tx("bk_keys_desc_lb") else L.backupRestoreKeysDesc)
+                    Text(if (p.service != com.sanobld.laststats.core.Service.LFM) com.sanobld.laststats.core.txFor(p.service, "bk_keys_desc_lb") else L.backupRestoreKeysDesc)
                     val at = p.exportedAt
                     if (at != null) {
                         Spacer(Modifier.height(6.dp))
