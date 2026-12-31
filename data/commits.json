@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-31T16:58:25Z",
+  "updated": "2026-12-31T17:34:49Z",
   "commits": [
+    {
+      "sha": "4a54fa320f3f5b55109d1c83a6dc87f8ea3c0588",
+      "message": "chore: bump version to 5.2.0 [skip ci]",
+      "date": "2026-12-31T17:20:13Z",
+      "author": "github-actions[bot]",
+      "avatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "url": "https://github.com/SanoBld/LastStats/commit/4a54fa320f3f5b55109d1c83a6dc87f8ea3c0588",
+      "tags": []
+    },
     {
       "sha": "4af035adae8c28fcd017ed0de10a25f9bcb5c45e",
       "message": "Refactor repository references and add teal.fm support\n\n- Updated repository references from 'SanoBld/LastStats-App' to 'SanoBld/LastStats' in JavaScript files for consistency.\n- Introduced new Kotlin classes and methods to support teal.fm integration, including:\n  - Service.kt: Enum for listening services with associated properties.\n  - TealStore.kt: Local storage management for teal.fm plays.\n  - TealAdapter.kt: Handles interactions with teal.fm API, including fetching plays and user info.\n  - TealRepo.kt: Manages teal.fm account resolution and data retrieval.\n- Added unit tests for TealRepo to ensure proper functionality of parsing and cleaning input.\n- Updated legal.html to include references to Sonosphere and teal.fm services.",
@@ -8,7 +17,9 @@
       "author": "SanoBld",
       "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
       "url": "https://github.com/SanoBld/LastStats/commit/4af035adae8c28fcd017ed0de10a25f9bcb5c45e",
-      "tags": []
+      "tags": [
+        "v5.2.0"
+      ]
     },
     {
       "sha": "6fce45644a0c84f9891570a2184aa96156af7c9b",
@@ -2711,15 +2722,6 @@
       "tags": [
         "v4.2.1"
       ]
-    },
-    {
-      "sha": "f4407186f8ecb12d1412863ee88ce5954ee89ad0",
-      "message": "Merge branch 'master' of https://github.com/SanoBld/LastStats",
-      "date": "2026-10-20T20:20:40Z",
-      "author": "SanoBld",
-      "avatar": "https://avatars.githubusercontent.com/u/117576435?v=4",
-      "url": "https://github.com/SanoBld/LastStats/commit/f4407186f8ecb12d1412863ee88ce5954ee89ad0",
-      "tags": []
     }
   ]
 }
