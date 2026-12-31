@@ -1,6 +1,10 @@
 package com.sanobld.laststats.ui.screens.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.ChevronRight
+import com.sanobld.laststats.ui.components.RichText
+import com.sanobld.laststats.ui.components.MapCamera
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
@@ -102,11 +106,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-/** How many of the most played artists the "My artists" tab looks up. */
-private const val TOP_ARTISTS = 20
-/** Artists looked up at the same time. */
-private const val PARALLEL = 4
-
 internal fun concertsToday(): LocalDate =
     Instant.fromEpochSeconds(nowSeconds()).toLocalDateTime(TimeZone.currentSystemDefault()).date
 
@@ -118,7 +117,7 @@ internal fun openShow(show: Show, nav: NavController) {
     nav.push("detail:concert:${show.id}") { ShowPageScreen(show, it) }
 }
 
-private fun dateText(d: LocalDate): String = "${d.dayOfMonth} ${L.months.getOrElse(d.monthNumber) { "" }} ${d.year}"
+internal fun dateText(d: LocalDate): String = "${d.dayOfMonth} ${L.months.getOrElse(d.monthNumber) { "" }} ${d.year}"
 
 private fun statusText(show: Show): String? = when {
     show.cancelled -> tx("dt_events_cancelled")
@@ -168,71 +167,140 @@ internal fun ShowRow(show: Show, nav: NavController) {
     }
 }
 
-/** Everything known about one concert, with booking and map. */
+/** Everything known about one concert: the artist, the place on the map, booking and the organiser's text. */
 @Composable
 private fun ShowPageScreen(first: Show, nav: NavController) {
-    val s = MaterialTheme.colorScheme
     var show by remember { mutableStateOf(first) }
     LaunchedEffect(first.id) { show = ConcertService.placed(first) }
     PageScaffold(title = tx("dt_show_t"), onBack = { nav.pop() }, compact = true) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                ShowHeader(show)
-                Text(show.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = s.onSurface)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    listOf(dateText(show.date), show.time).filter { it.isNotEmpty() }.joinToString(" · "),
-                    style = MaterialTheme.typography.titleMedium, color = s.primary, fontWeight = FontWeight.Bold,
-                )
-                statusText(show)?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = s.error) }
-                Spacer(Modifier.height(8.dp))
-                if (show.venue.isNotEmpty()) Text(show.venue, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = s.onSurface)
-                val address = show.address.ifEmpty { show.city }
-                if (address.isNotEmpty()) Text(address, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
-                if (show.km != null) {
-                    Text(tx("dt_far", mapOf("n" to "${show.km}")), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
-                }
-                if (show.price.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(show.price, style = MaterialTheme.typography.bodyMedium, color = s.onSurface)
-                }
-                val lat = show.lat
-                val lon = show.lon
-                if (lat != null && lon != null) {
-                    Spacer(Modifier.height(16.dp))
-                    TileMap(lat, lon, if (show.approx) 9.5f else 10.5f, listOf(MapPin(show.id, lat, lon)), Modifier.fillMaxWidth().height(260.dp))
-                    if (show.approx) {
-                        Text(tx("dt_map_town"), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
+        BoxWithConstraints(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {
+            val wide = maxWidth >= 840.dp
+            Column(
+                Modifier.widthIn(max = if (wide) 1080.dp else 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            ) {
+                if (wide) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Column(Modifier.weight(1f)) { ShowFacts(show) }
+                        Column(Modifier.weight(1f)) { ShowMore(show) }
                     }
-                }
-                Spacer(Modifier.height(16.dp))
-                GluedButtons(
-                    listOfNotNull(
-                        show.ticketUrl.takeIf { it.isNotEmpty() }?.let { url ->
-                            Glued(tx("dt_show_tickets"), Icons.Rounded.ConfirmationNumber, main = true) { M3Overlay.openUrl(url) }
-                        },
-                        if (lat != null && lon != null) Glued(tx("dt_show_route"), Icons.Rounded.Directions) {
-                            // The venue by its name when only the town is known
-                            val to = if (show.approx) "query=" + ApiHttp.encode("${show.venue} ${show.city}") else "query=$lat%2C$lon"
-                            M3Overlay.openUrl("https://www.google.com/maps/search/?api=1&$to")
-                        } else null,
-                        show.artist.takeIf { it.isNotEmpty() }?.let { name ->
-                            Glued(name, Icons.Rounded.Mic) { DetailLauncher.open("artists", name, name) }
-                        },
-                        show.pageUrl.takeIf { it.isNotEmpty() }?.let { url ->
-                            Glued(tx("dt_show_page"), Icons.Rounded.OpenInNew) { M3Overlay.openUrl(url) }
-                        },
-                    ),
-                )
-                val text = show.description.ifEmpty { show.summary }
-                if (text.isNotEmpty()) {
+                } else {
+                    ShowFacts(show)
                     Spacer(Modifier.height(16.dp))
-                    Text(text, style = MaterialTheme.typography.bodyMedium, color = s.onSurface)
+                    ShowMore(show)
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(tx("dt_concerts_src"), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
+                Text(tx("dt_concerts_src"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(32.dp))
             }
+        }
+    }
+}
+
+/** Picture, name, date, venue and the buttons. */
+@Composable
+private fun ShowFacts(show: Show) {
+    val s = MaterialTheme.colorScheme
+    ShowHeader(show)
+    Text(show.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = s.onSurface)
+    Spacer(Modifier.height(8.dp))
+    Text(
+        listOf(dateText(show.date), show.time).filter { it.isNotEmpty() }.joinToString(" · "),
+        style = MaterialTheme.typography.titleMedium, color = s.primary, fontWeight = FontWeight.Bold,
+    )
+    statusText(show)?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = s.error) }
+    Spacer(Modifier.height(8.dp))
+    if (show.venue.isNotEmpty()) Text(show.venue, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = s.onSurface)
+    val address = show.address.ifEmpty { show.city }
+    if (address.isNotEmpty()) Text(address, style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant)
+    show.km?.let { Text(tx("dt_far", mapOf("n" to "$it")), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant) }
+    if (show.price.isNotEmpty()) {
+        Spacer(Modifier.height(8.dp))
+        RichText(show.price)
+    }
+    Spacer(Modifier.height(16.dp))
+    val lat = show.lat
+    val lon = show.lon
+    GluedButtons(
+        listOfNotNull(
+            show.ticketUrl.takeIf { it.isNotEmpty() }?.let { url ->
+                Glued(tx("dt_show_tickets"), Icons.Rounded.ConfirmationNumber, main = true) { M3Overlay.openUrl(url) }
+            },
+            if (lat != null && lon != null) Glued(tx("dt_show_route"), Icons.Rounded.Directions) {
+                // The venue by its name when only the town is known
+                val to = if (show.approx) "query=" + ApiHttp.encode("${show.venue} ${show.city}") else "query=$lat%2C$lon"
+                M3Overlay.openUrl("https://www.google.com/maps/search/?api=1&$to")
+            } else null,
+            show.pageUrl.takeIf { it.isNotEmpty() }?.let { url ->
+                Glued(tx("dt_show_page"), Icons.Rounded.OpenInNew) { M3Overlay.openUrl(url) }
+            },
+        ),
+    )
+}
+
+/** The artist's page, the map and the description. */
+@Composable
+private fun ShowMore(show: Show) {
+    val s = MaterialTheme.colorScheme
+    val name = ConcertService.headliner(show)
+    val photo = rememberArtistPhoto(show)
+    // Offered when the name is an artist for sure: asked from their page, or known to Deezer
+    if (show.artist.isNotEmpty() || photo.isNotEmpty()) {
+        ArtistLink(name, photo)
+        Spacer(Modifier.height(16.dp))
+    }
+    val lat = show.lat
+    val lon = show.lon
+    if (lat != null && lon != null) {
+        val zoom = if (show.approx) 9.5f else 10.5f
+        val camera = remember(lat, lon) { MapCamera(lat, lon, zoom) }
+        TileMap(
+            camera, listOf(MapPin(show.id, lat, lon)), Modifier.fillMaxWidth().height(260.dp),
+            onHome = { camera.goTo(lat, lon, zoom) }, inScroll = true,
+        )
+        if (show.approx) {
+            Text(tx("dt_map_town"), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+    val text = show.html.ifEmpty { show.description.ifEmpty { show.summary } }
+    if (text.isNotEmpty()) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(s.surfaceContainer).padding(18.dp)) {
+            Text(tx("dt_about"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = s.primary)
+            Spacer(Modifier.height(10.dp))
+            RichText(text)
+        }
+    }
+}
+
+/** The artist, one tap from their page in the app. */
+@Composable
+internal fun ArtistLink(name: String, photo: String) {
+    val s = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        Modifier.fillMaxWidth().m3Clickable({ DetailLauncher.open("artists", name, name) }, shape = shape)
+            .clip(shape).background(s.secondaryContainer).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ArtistDot(photo, 56)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = s.onSecondaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(tx("dt_see_artist"), style = MaterialTheme.typography.bodySmall, color = s.onSecondaryContainer)
+        }
+        Icon(Icons.Rounded.ChevronRight, null, tint = s.onSecondaryContainer)
+    }
+}
+
+@Composable
+internal fun ArtistDot(photo: String, size: Int) {
+    val s = MaterialTheme.colorScheme
+    val round = Modifier.size(size.dp).clip(CircleShape)
+    if (photo.isNotEmpty()) {
+        Photo(photo, 300, round)
+    } else {
+        Box(round.background(s.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Mic, null, tint = s.onSurfaceVariant)
         }
     }
 }
@@ -288,255 +356,9 @@ internal fun CityDialog(onDismiss: () -> Unit, onPick: (ConcertCity) -> Unit) {
     )
 }
 
-/** Concerts: around the town, a search, and those of the most played artists (imported history counted). */
-@Composable
-fun ConcertsPage(service: LastFmService, nav: NavController) {
-    val settings = AppContainer.instance.settings
-    val scope = rememberCoroutineScope()
-    var city by remember { mutableStateOf(ConcertService.city(settings)) }
-    var askCity by remember { mutableStateOf(false) }
-    var locating by remember { mutableStateOf(false) }
-    var denied by remember { mutableStateOf(false) }
-    var onMap by rememberSaveable { mutableStateOf(false) }
-    var picked by remember { mutableStateOf<String?>(null) }
-    val locate = rememberLocationRequest { answer ->
-        locating = false
-        when (answer) {
-            is LocationAnswer.Found -> {
-                denied = false
-                city = ConcertService.setHere(settings, tx("dt_here"), answer.lat, answer.lon)
-            }
-            else -> denied = true
-        }
-    }
-    fun ask() {
-        locating = true
-        locate?.invoke()
-    }
-    // Asked once, on this page only: the answer is kept, the "My location" button reads it again
-    var asked by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (!asked && locate != null && city == null) ask()
-        asked = true
-    }
-    var tab by rememberSaveable { mutableStateOf(0) }
-    var text by rememberSaveable { mutableStateOf("") }
-    var query by rememberSaveable { mutableStateOf("") }
-    var km by rememberSaveable { mutableStateOf(50) }
-
-    // Around me and search
-    var found by remember { mutableStateOf<List<Show>>(emptyList()) }
-    var next by remember { mutableStateOf<Int?>(null) }
-    var loading by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    var retry by remember { mutableStateOf(0) }
-
-    // My artists
-    var mine by remember { mutableStateOf<List<Show>>(emptyList()) }
-    var done by remember { mutableStateOf(0) }
-    var total by remember { mutableStateOf(0) }
-    var mineReady by remember { mutableStateOf(false) }
-    var mineFailed by remember { mutableStateOf(false) }
-
-    suspend fun page(offset: Int) {
-        loading = true
-        failed = false
-        // A search with no town, or "everywhere", is not limited by distance
-        val answer = ConcertService.search(query, city, km, concertsToday(), offset)
-        if (answer != null) {
-            found = ConcertService.locate(settings, (if (offset == 0) answer.shows else found + answer.shows).distinctBy { it.id })
-            next = answer.next
-        }
-        // A searched artist: the dates worldwide too, whatever the distance
-        val world = if (offset == 0 && query.isNotEmpty()) ConcertService.artist(settings, query, concertsToday()) else null
-        if (world != null) {
-            val days = world.mapTo(HashSet()) { it.date to it.city.lowercase() }
-            found = (world + found.filter { (it.date to it.city.lowercase()) !in days }).distinctBy { it.id }.nearFirst()
-        }
-        failed = answer == null && world == null
-        loading = false
-    }
-
-    LaunchedEffect(query, city, km, retry) {
-        found = emptyList()
-        next = null
-        // Without a town there is nothing "around": only a search runs
-        if (query.isNotEmpty() || city != null) page(0)
-    }
-
-    LaunchedEffect(tab == 1, city) {
-        if (tab != 1) return@LaunchedEffect
-        if (mineReady) {
-            mine = ConcertService.locate(settings, mine).nearFirst()
-            return@LaunchedEffect
-        }
-        mine = emptyList()
-        done = 0
-        mineFailed = false
-        try {
-            val names = LibraryRepository.topArtists(service, Period.Overall, TOP_ARTISTS).map { it.name }
-            total = names.size
-            var errors = 0
-            for (group in names.chunked(PARALLEL)) {
-                val answers = coroutineScope {
-                    group.map { name -> async { ConcertService.artist(settings, name, concertsToday()) } }.awaitAll()
-                }
-                errors += answers.count { it == null }
-                mine = (mine + answers.filterNotNull().flatten()).distinctBy { it.id }.nearFirst()
-                done += group.size
-                // No network: no point in asking for every artist
-                if (errors >= PARALLEL && errors == done) break
-            }
-            mineFailed = errors > 0 && mine.isEmpty()
-            mineReady = !mineFailed
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            mineFailed = true
-        }
-    }
-
-    fun submit() {
-        query = text.trim()
-        retry++
-    }
-
-    PageScaffold(title = tx("dt_concerts_t"), onBack = { nav.pop() }, compact = true) { pad ->
-        val s = MaterialTheme.colorScheme
-        val note = MaterialTheme.typography.bodyMedium
-        BoxWithConstraints(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {
-            val columns = if (maxWidth >= 760.dp) 2 else 1
-            LazyColumn(Modifier.widthIn(max = if (columns == 2) 960.dp else 640.dp).fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    M3TabSwitch(
-                        labels = listOf(tx("dt_concerts_around"), tx("dt_concerts_mine")),
-                        selectedIndex = tab, onSelect = { tab = it },
-                        icons = listOf(Icons.Rounded.NearMe, Icons.Rounded.Mic),
-                    )
-                }
-                item {
-                    val town = city
-                    // Where on the first row, how to see it on the second: one connected group
-                    GluedButtons(
-                        listOfNotNull(
-                            locate?.let { Glued(tx("dt_here"), Icons.Rounded.MyLocation, main = ConcertService.isHere(town)) { ask() } },
-                            Glued(
-                                town?.takeUnless { ConcertService.isHere(it) }?.label ?: tx("dt_city_t"),
-                                Icons.Rounded.Place, main = town != null && !ConcertService.isHere(town),
-                            ) { askCity = true },
-                            Glued(
-                                tx(if (onMap) "dt_view_list" else "dt_show_map"),
-                                if (onMap) Icons.Rounded.ViewList else Icons.Rounded.Map,
-                            ) { onMap = !onMap },
-                        ),
-                    )
-                }
-                if (locating) item { Text(tx("dt_locating"), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant) }
-                if (denied) item { Text(tx("dt_here_denied"), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant) }
-                if (tab == 0) {
-                    item {
-                        OutlinedTextField(
-                            value = text,
-                            onValueChange = { text = it.take(80) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(28.dp),
-                            placeholder = { Text(tx("dt_concerts_search")) },
-                            leadingIcon = { Icon(Icons.Rounded.Search, null, tint = s.primary) },
-                            trailingIcon = if (text.isEmpty()) null else {
-                                {
-                                    IconButton(onClick = { text = ""; query = "" }) { Icon(Icons.Rounded.Close, null) }
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { submit() }),
-                        )
-                    }
-                    if (city != null) item {
-                        val choices = listOf(25, 50, 150, 0)
-                        M3FilterGroup(
-                            options = choices,
-                            selected = km,
-                            onSelected = { km = it },
-                            label = { if (it == 0) tx("dt_concerts_everywhere") else "$it km" },
-                        )
-                    }
-                    if (city == null && query.isEmpty()) item { Text(tx("dt_concerts_nocity"), style = note, color = s.onSurfaceVariant) }
-                    if (onMap) item { ShowsMap(found, city, km, picked, nav) { picked = it } }
-                    else showList("f_", found, columns, nav)
-                    if (loading) item { M3LinearProgress(modifier = Modifier.fillMaxWidth()) }
-                    if (failed) item {
-                        Column {
-                            Text(tx("dt_concerts_error"), style = note, color = s.onSurfaceVariant)
-                            Spacer(Modifier.height(8.dp))
-                            M3LabelButton(L.commonRetry, onClick = { if (found.isEmpty()) retry++ else next?.let { scope.launch { page(it) } } })
-                        }
-                    }
-                    if (!loading && !failed && found.isEmpty() && (query.isNotEmpty() || city != null)) item {
-                        Text(tx("dt_concerts_none"), style = note, color = s.onSurfaceVariant)
-                    }
-                    val more = next
-                    if (more != null && !loading && !failed) item {
-                        M3LabelButton(tx("dt_events_more"), onClick = { scope.launch { page(more) } })
-                    }
-                } else {
-                    if (!mineReady && !mineFailed) item {
-                        Column {
-                            Text(tx("dt_concerts_loading", mapOf("n" to "$done", "t" to "$total")), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
-                            Spacer(Modifier.height(6.dp))
-                            M3LinearProgress(value = if (total > 0) done.toFloat() / total else 0f, modifier = Modifier.fillMaxWidth())
-                        }
-                    }
-                    if (mineFailed) item { Text(tx("dt_concerts_error"), style = note, color = s.onSurfaceVariant) }
-                    if (mineReady && mine.isEmpty()) item { Text(tx("dt_concerts_none_mine"), style = note, color = s.onSurfaceVariant) }
-                    if (onMap) item { ShowsMap(mine, city, 0, picked, nav) { picked = it } }
-                    else showList("m_", mine, columns, nav)
-                }
-                if (tab == 0 && city != null && query.isEmpty()) item {
-                    Text(tx("dt_concerts_around_note"), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
-                }
-                item {
-                    Text(tx("dt_concerts_src"), Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant)
-                }
-            }
-        }
-    }
-
-    if (askCity) CityDialog(onDismiss = { askCity = false }) { c ->
-        ConcertService.setCity(settings, c)
-        city = c
-        askCity = false
-    }
-}
-
-/** The listed concerts on the map; a tap on a marker shows its concert underneath. */
-@Composable
-private fun ShowsMap(shows: List<Show>, town: ConcertCity?, km: Int, picked: String?, nav: NavController, onPick: (String) -> Unit) {
-    // Shows at the same venue share one marker
-    val pins = remember(shows) {
-        shows.filter { it.lat != null && it.lon != null }.distinctBy { it.lat to it.lon }.map { MapPin(it.id, it.lat!!, it.lon!!) }
-    }
-    val lat = town?.lat ?: pins.firstOrNull()?.lat ?: 46.6
-    val lon = town?.lon ?: pins.firstOrNull()?.lon ?: 2.4
-    val zoom = when {
-        town == null -> 3f
-        km == 25 -> 9f
-        km == 50 -> 8f
-        km == 150 -> 6.5f
-        else -> 4f
-    }
-    val chosen = shows.firstOrNull { it.id == picked }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TileMap(lat, lon, zoom, pins, Modifier.fillMaxWidth().height(440.dp), selected = picked, onPin = onPick)
-        if (chosen != null) {
-            for (show in shows.filter { it.lat == chosen.lat && it.lon == chosen.lon }.take(5)) ShowCard(show, nav)
-        }
-    }
-}
-
 /** The artist's picture when we know who plays, empty while it loads or when unknown. */
 @Composable
-private fun rememberArtistPhoto(show: Show): String {
+internal fun rememberArtistPhoto(show: Show): String {
     val name = ConcertService.headliner(show)
     var url by remember(name) { mutableStateOf("") }
     LaunchedEffect(name) { url = ConcertService.photo(name) }
@@ -590,7 +412,7 @@ private fun DateBadge(date: LocalDate, modifier: Modifier) {
 
 /** A picture, then what, where and how far. */
 @Composable
-private fun ShowCard(show: Show, nav: NavController, modifier: Modifier = Modifier) {
+internal fun ShowCard(show: Show, nav: NavController, modifier: Modifier = Modifier) {
     val s = MaterialTheme.colorScheme
     val photo = rememberArtistPhoto(show)
     val shape = RoundedCornerShape(24.dp)
@@ -640,7 +462,7 @@ private fun ShowCard(show: Show, nav: NavController, modifier: Modifier = Modifi
 }
 
 /** The cards month by month (or in the given order), two side by side on a wide window. */
-private fun LazyListScope.showList(prefix: String, shows: List<Show>, columns: Int, nav: NavController) {
+internal fun LazyListScope.showList(prefix: String, shows: List<Show>, columns: Int, nav: NavController) {
     // nearFirst() lists can go back in time: a month then gets one header in each group
     val groups = ArrayList<MutableList<Show>>()
     for (show in shows) {
@@ -669,4 +491,3 @@ private fun LazyListScope.showList(prefix: String, shows: List<Show>, columns: I
         }
     }
 }
-

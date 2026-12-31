@@ -82,6 +82,10 @@ class DetailModel(
     var loadingUser by mutableStateOf(true)
     var userPlays by mutableStateOf(0)
     var userRank by mutableStateOf(-1)
+    /** Another period is being counted: the previous numbers stay on screen meanwhile. */
+    var refreshingUser by mutableStateOf(false)
+    /** A rank was shown once: its cell stays, so the card does not change shape from a period to another. */
+    var hasRank by mutableStateOf(false)
     private var infoUserPlays = 0
 
     var topTracks by mutableStateOf<List<Track>>(emptyList())
@@ -318,7 +322,8 @@ class DetailModel(
     }
 
     private suspend fun loadUser() {
-        loadingUser = true
+        // Only the first load shows a loader; later ones keep the old numbers until the new ones are there
+        refreshingUser = !loadingUser
         val p = period
         // Imported files and the other service add plays the main one does not know. Counted on the device,
         // so shown at once: the service can take many seconds to answer
@@ -329,10 +334,13 @@ class DetailModel(
         } catch (_: Exception) {
             null
         }
-        if (own != null) {
+        // Nothing on the device for a new period: keep the old numbers until the service answers, not "—" in between
+        if (own != null && (loadingUser || own.plays > 0)) {
             userPlays = maxOf(own.plays, if (p == Period.Overall) infoUserPlays else 0)
             userRank = own.rank
+            if (userRank in 1..200) hasRank = true
             loadingUser = false
+            refreshingUser = false
         }
         // Capped: for "All time" this can page through a whole library; past 15 s the play count
         // from the item info is shown instead of a loader that never ends.
@@ -350,7 +358,9 @@ class DetailModel(
         }
         userPlays = maxOf(stats?.plays ?: 0, if (p == Period.Overall) infoUserPlays else 0)
         userRank = stats?.rank ?: -1
+        if (userRank in 1..200) hasRank = true
         loadingUser = false
+        refreshingUser = false
     }
 
     fun changePeriod(p: Period) {

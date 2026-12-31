@@ -1,5 +1,7 @@
 package com.sanobld.laststats.ui.navigation
 
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -115,7 +117,7 @@ internal fun DockedTabBar(selectedIndex: Int, showLabels: Boolean, onSelect: (In
                     if (showLabels) {
                         Text(
                             tab.label,
-                            fontSize = 12.sp,
+                            autoSize = navLabelSize(12.sp),
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
                             maxLines = 1,
@@ -305,7 +307,7 @@ internal fun MinimalTabBar(selectedIndex: Int, showLabels: Boolean, onSelect: (I
                     if (showLabels) {
                         Text(
                             tab.label,
-                            fontSize = 11.sp,
+                            autoSize = navLabelSize(11.sp),
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = tint,
                             maxLines = 1,
@@ -413,3 +415,6 @@ fun NavStylePreview(style: String, selected: Boolean, modifier: Modifier = Modif
         }
     }
 }
+
+/** A tab name too long for its share of the bar gets smaller instead of being cut ("Classements"). */
+internal fun navLabelSize(max: TextUnit) = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = max, stepSize = 0.5.sp)

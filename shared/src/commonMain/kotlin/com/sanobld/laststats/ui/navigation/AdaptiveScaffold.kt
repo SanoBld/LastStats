@@ -304,7 +304,8 @@ private fun ClassicTabBar(selectedIndex: Int, showLabels: Boolean, onSelect: (In
                     label = if (showLabels) {
                         {
                             Text(
-                                tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                tab.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                                autoSize = navLabelSize(12.sp),
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             )
                         }

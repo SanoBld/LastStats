@@ -51,6 +51,7 @@ object DataCache {
         "track_bpm" to 90 * 24 * 60,
         // Photos and audience of an artist, and who made a song (detail pages)
         "artist_about" to 3 * 24 * 60,
+        "concerts" to 24 * 60,
         "track_credits" to 30 * 24 * 60,
         // Second of the song where its preview starts: it never moves
         "preview_start" to 90 * 24 * 60,

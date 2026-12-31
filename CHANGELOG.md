@@ -41,6 +41,8 @@
 - The logo is also on the back of the 3D card, and you can share the card in the artist's style or the basic one.
 
 ### Improvements
+- Screen sizes: tab names stay whole on small phones, the "In brief" card is easier to read there, and detail pages keep a readable width on large screens.
+- Artist, album and track pages: changing the period moves smoothly from one number to the next, without blinking.
 - Smoother animations: pictures settle in as they arrive, and the events of an artist page appear one after the other.
 - The map of a concert opens wider, so the town is easy to tell.
 - The 3D card has a button to hide or show the outline of your play level.
@@ -52,7 +54,7 @@
 - Smoother app: the Android build is now optimized and its code is prepared when installed, to remove small freezes.
 - Tap the current tab again to go back to the top of the page.
 - The back button returns to the first tab before leaving the app.
-- Concerts: a new ticket button in Search opens the concerts around your town, a search, the concerts of your most played artists and a page for each one. Also on artist pages. No key needed: artist dates worldwide, plus local listings in France. Your approximate location (asked only there) and a map in the app's colours. Only real concerts are listed, with clearer pictures and a picture card for each date.
+- Concerts: a new ticket button in Search opens the concerts around your town, a search, the concerts of your most played artists and a page for each one. Also on artist pages. No key needed: artist dates worldwide, plus local listings in France. Your approximate location (asked only there) and a map in the app's colours. Only real concerts are listed, with clearer pictures and a picture card for each date. "My artists" now covers your whole library, by artist or by place, with a date picker, a smoother map with search, and readable descriptions with links.
 - After scanning a new device's QR code, sending also works without a shared network, encrypted, through the public relay ntfy.sh. The whole listening history goes with it, plays imported from Spotify, Deezer, Apple Music, YouTube Music, Amazon Music or CSV included.
 - Navigation bar at the top on phones and computers, without the app name beside it.
 - The fifth tab is now "Share", with backup second, on the Share and Backup pages.
@@ -99,6 +101,9 @@
 - Backup and sync: picture logo, shared card, chart page and year recap colour settings are now filed with appearance and layout.
 
 ### Website
+- Every app picture and video now has its own colours, theme and navigation bar style
+- Year in review clip shows the colours taken from each cover
+- Translations: missing links restored, app button names and formal address fixed
 - All app pictures and videos redone with the current app, in English and with several themes
 - New home page blocks: customisation, concerts and device linking
 - Help: new Concerts guide, menu names and screenshots updated to the current app

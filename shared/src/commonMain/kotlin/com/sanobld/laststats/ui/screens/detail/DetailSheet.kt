@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.foundation.layout.widthIn
 import com.sanobld.laststats.ui.components.singleLineMarquee
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -327,7 +328,7 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
                         is LogoState.Ready -> ArtistLogo(shown.bitmap, name, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp))
                         // Known from an earlier visit, being read: the written name would only flash.
                         LogoState.Pending -> {}
-                        LogoState.None -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                        LogoState.None -> Column(Modifier.widthIn(max = BODY_WIDTH).fillMaxWidth().padding(horizontal = 20.dp)) {
                             Box(Modifier.clip(RoundedCornerShape(20.dp)).background(s.primary).padding(horizontal = 10.dp, vertical = 3.dp)) {
                                 Text(typeLabel(type), color = s.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
                             }
@@ -345,7 +346,9 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
                     Brush.verticalGradient(0f to s.surface.copy(alpha = 0f), 0.7f to s.surface.copy(alpha = 0.35f), 1f to s.surface),
                 ),
             )
-            Column(Modifier.fillMaxWidth().background(s.surface)) {
+            // On a wide screen the cards keep a readable width, centred like the other pages
+            Column(Modifier.fillMaxWidth().background(s.surface), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(max = BODY_WIDTH).fillMaxWidth()) {
             PeriodRow(model.period) { model.changePeriod(it) }
             androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = s.outlineVariant.copy(alpha = 0.4f))
             StatsRow(model)
@@ -396,6 +399,7 @@ fun DetailPage(type: String, name: String, artist: String, nav: NavController) {
             SourcesFooter(model)
             }
             Spacer(Modifier.height(48.dp))
+            }
             }
         }
         }
@@ -660,6 +664,8 @@ fun DetailViewerPage(model: DetailModel, image: String, nav: NavController) {
 }
 
 /** A small number with its label, on the back of the viewer card. */
+private val BODY_WIDTH = 960.dp
+
 @Composable
 private fun CardBackStat(value: String, label: String) {
     val s = MaterialTheme.colorScheme

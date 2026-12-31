@@ -1,5 +1,16 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -121,10 +132,22 @@ fun DetailStatChip(icon: androidx.compose.ui.graphics.vector.ImageVector, value:
     Column(modifier.padding(vertical = 6.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.material3.Icon(icon, null, tint = if (highlight) s.primary else s.onSurfaceVariant, modifier = Modifier.size(20.dp))
         Spacer(Modifier.height(2.dp))
-        Text(
-            value, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, maxLines = 1,
-            color = if (highlight) s.primary else s.onSurface,
-        )
+        // A new number slides in over the old one instead of replacing it at once
+        val still = com.sanobld.laststats.ui.theme.LocalReducedMotion.current
+        AnimatedContent(
+            value,
+            transitionSpec = {
+                if (still) EnterTransition.None togetherWith ExitTransition.None
+                else (fadeIn(tween(240, delayMillis = 60)) + slideInVertically(tween(300)) { it / 2 }) togetherWith
+                    (fadeOut(tween(120)) + slideOutVertically(tween(300)) { -it / 2 }) using SizeTransform(clip = false)
+            },
+            contentAlignment = Alignment.Center,
+        ) { shown ->
+            Text(
+                shown, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, maxLines = 1,
+                color = if (highlight) s.primary else s.onSurface,
+            )
+        }
         Text(
             label, fontSize = 11.sp, color = s.onSurfaceVariant, textAlign = TextAlign.Center,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -148,6 +171,11 @@ fun PeriodRow(selected: Period, onSelect: (Period) -> Unit) {
 fun StatsRow(model: DetailModel) {
     val s = MaterialTheme.colorScheme
     val cells = ArrayList<@Composable (Modifier) -> Unit>()
+    // Old numbers dim only when the new ones take a moment, so a quick change does not flicker
+    val fresh by animateFloatAsState(
+        if (model.refreshingUser) 0.4f else 1f,
+        tween(200, delayMillis = if (model.refreshingUser) 250 else 0),
+    )
     // Listeners and scrobbles of everyone, for artists, albums and tracks alike
     if (model.globalListeners > 0) {
         cells.add { m -> DetailStatChip(Icons.Rounded.People, fmtCompact(model.globalListeners), L.detailGlobalListeners, m) }
@@ -166,14 +194,21 @@ fun StatsRow(model: DetailModel) {
                     DetailStatChip(
                         Icons.Rounded.Headphones,
                         if (model.userPlays > 0) fmtCompact(model.userPlays.toLong()) else "—",
-                        L.detailUserPlays, Modifier.fillMaxWidth(), highlight = true,
+                        L.detailUserPlays, Modifier.fillMaxWidth().graphicsLayer { alpha = fresh }, highlight = true,
                     )
                 }
             }
         }
     }
-    if (!model.loadingUser && model.userRank in 1..200) {
-        cells.add { m -> com.sanobld.laststats.ui.theme.M3FadeIn(m) { DetailStatChip(Icons.Rounded.Leaderboard, "#${model.userRank}", L.detailUserRank, Modifier.fillMaxWidth(), highlight = true) } }
+    if (!model.loadingUser && model.hasRank) {
+        cells.add { m ->
+            com.sanobld.laststats.ui.theme.M3FadeIn(m) {
+                DetailStatChip(
+                    Icons.Rounded.Leaderboard, if (model.userRank in 1..200) "#${model.userRank}" else "—",
+                    L.detailUserRank, Modifier.fillMaxWidth().graphicsLayer { alpha = fresh }, highlight = true,
+                )
+            }
+        }
     }
     Box(
         Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()

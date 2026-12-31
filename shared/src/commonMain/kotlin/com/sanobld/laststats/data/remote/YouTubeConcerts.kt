@@ -71,12 +71,12 @@ internal object YouTubeConcerts {
     }
 
     /** Throws on network trouble; empty when the artist has no announced concert there. */
-    suspend fun find(artist: String, today: LocalDate): List<Show> {
+    suspend fun find(artist: String, today: LocalDate, quick: Boolean = false): List<Show> {
         val search = call("search", "query", "$artist official video")
         val own = ownVideos(search, artist)
         if (own.isEmpty()) return emptyList()
         // YouTube only attaches the dates to some answers, even for the same video: ask several times
-        for (batch in List(TRIES) { own[it % own.size] }.chunked(PARALLEL)) {
+        for (batch in List(if (quick) PARALLEL else TRIES) { own[it % own.size] }.chunked(PARALLEL)) {
             val shelf = coroutineScope {
                 batch.map { id -> async { runCatching { call("next", "videoId", id) }.getOrNull() } }.awaitAll()
             }.firstNotNullOfOrNull { find(it, "ticketShelfRenderer").firstOrNull() }

@@ -5,10 +5,19 @@ import com.sanobld.laststats.core.asObject
 import com.sanobld.laststats.core.parseJson
 import com.sanobld.laststats.core.parseJsonAsync
 import com.sanobld.laststats.core.text
+import com.sanobld.laststats.data.local.DataCache
 import com.sanobld.laststats.data.local.SettingsStore
 import com.sanobld.laststats.data.local.StringPref
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.PI
@@ -24,6 +33,7 @@ data class ConcertCity(val name: String, val lat: Double, val lon: Double, val c
     val label: String get() = if (country.length != 2) name else "$name ($country)"
 }
 
+@Serializable
 /** One upcoming concert. [km] is the distance to the picked town, null without a town or a venue position. */
 data class Show(
     val id: String,
@@ -51,7 +61,20 @@ data class Show(
     val km: Int? = null,
     /** The position is the middle of the town, not the venue. */
     val approx: Boolean = false,
+    /** The organiser's description with its formatting, empty when the source gave none. */
+    val html: String = "",
+    /** ISO code given by OpenAgenda, empty otherwise. */
+    val countryCode: String = "",
 ) {
+    /** Country in English as far as the source tells, empty when unknown. */
+    val country: String
+        get() {
+            if (countryCode == "FR") return "France"
+            val last = city.substringAfterLast(',', "").trim()
+            // "Orchard Park, NY": a two letter state means the United States
+            return if (last.length == 2) "United States" else last
+        }
+
     val near: Boolean get() = km != null && km <= ConcertService.NEAR_KM
 }
 
@@ -71,11 +94,14 @@ object ConcertService {
     private const val HERE = "@"
     private const val TIMEOUT_MS = 12_000L
     private const val MIN_FANS = 500
+    const val AGENDA_BATCH = 20
+    private const val AGENDA_PAGES = 3
+    private val listSerializer = ListSerializer(Show.serializer())
     private const val PAGE = 100
     private const val HOST = "public.opendatasoft.com"
     private const val PATH = "/api/explore/v2.1/catalog/datasets/evenements-publics-openagenda/records"
     private const val FIELDS = "uid,title_fr,description_fr,longdescription_fr,conditions_fr,keywords_fr,image,originalimage," +
-        "timings,status,registration,canonicalurl,location_name,location_address,location_city,location_coordinates"
+        "timings,status,registration,canonicalurl,location_name,location_address,location_city,location_coordinates,location_countrycode"
 
     /** Words that make an event a music one, asked to the server. */
     private val MUSIC = listOf("concert", "festival", "tournée", "musique")
@@ -196,6 +222,8 @@ object ConcertService {
             soldOut = status == "5",
             postponed = status == "4",
             cancelled = status == "6",
+            html = o["longdescription_fr"].text(),
+            countryCode = o["location_countrycode"].text(),
         )
     }
 
@@ -229,19 +257,21 @@ object ConcertService {
      * Concerts matching [query] (artist, venue, festival; empty: all) within [km] of [town]
      * (null town or 0: anywhere). Soonest first. Null on network trouble.
      */
-    suspend fun search(query: String, town: ConcertCity?, km: Int, today: LocalDate, offset: Int): ShowPage? {
+    suspend fun search(query: String, town: ConcertCity?, km: Int, today: LocalDate, offset: Int, from: LocalDate? = null, to: LocalDate? = null): ShowPage? {
         val q = quoted(query)
         val where = buildList {
             add(MUSIC)
+            val first = if (from != null && from > today) from else today
+            if (to != null) add("firstdate_begin < date'${to.plus(DatePeriod(days = 1))}'")
             if (q.isNotEmpty()) {
                 add("search(\"$q\")")
-                add("lastdate_begin >= date'$today'")
+                add("lastdate_begin >= date'$first'")
             } else {
-                add("firstdate_begin >= date'$today'")
+                add("firstdate_begin >= date'$first'")
             }
             if (town != null && km > 0) add("within_distance(location_coordinates, geom'POINT(${town.lon} ${town.lat})', ${km}km)")
         }.joinToString(" and ")
-        val (total, shows) = fetch(where, today, offset, PAGE, "") ?: return null
+        val (total, shows) = fetch(where, if (from != null && from > today) from else today, offset, PAGE, "") ?: return null
         val list = sameConcert(unique(shows.sortedBy { s -> s.name.none { it.isLowerCase() } }) { key(it.name) + it.date + key(it.city) })
             .sortedWith(compareBy({ it.date }, { it.time }))
         return ShowPage(list, (offset + PAGE).takeIf { it < total && it < 9_900 })
@@ -255,13 +285,7 @@ object ConcertService {
         val all = artists[k] ?: run {
             val open = fetch("search(title_fr, \"$q\") and lastdate_begin >= date'$today'", today, 0, 100, artist)
                 ?.second?.filter { isBy(it, artist) }
-            val world = try {
-                YouTubeConcerts.find(artist, today)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
+            val world = world(artist, today, quick = false)
             if (open == null && world == null) return null
             val merged = merge(unique(open.orEmpty()) { it.date.toString() }, world.orEmpty())
             merged.forEach { known[it.id] = it }
@@ -271,6 +295,74 @@ object ConcertService {
         }
         return locate(settings, all.filter { it.date >= today }).nearFirst()
     }
+
+    private val agendas = HashMap<String, List<Show>>()
+
+    /**
+     * The French agendas asked about many artists at once: one request for [AGENDA_BATCH] names, so that the
+     * whole library can be looked up for little data. Null on network trouble.
+     */
+    suspend fun agenda(names: List<String>, today: LocalDate): List<Show>? {
+        val asked = names.filter { key(it).length > 1 && quoted(it).isNotEmpty() }
+        if (asked.isEmpty()) return emptyList()
+        val cacheKey = "concerts_agenda:$today:" + asked.joinToString("|")
+        agendas[cacheKey]?.let { return it }
+        DataCache.getAs(cacheKey, listSerializer)?.let { kept -> kept.forEach { known[it.id] = it }; return kept }
+        val where = asked.joinToString(" or ", "(", ")") { "search(title_fr, \"${quoted(it)}\")" } +
+            " and " + MUSIC + " and lastdate_begin >= date'$today'"
+        val events = ArrayList<Show>()
+        var offset = 0
+        while (offset < AGENDA_PAGES * 100) {
+            // The artist is not known yet: isBy sorts the answers below
+            val (total, shows) = fetch(where, today, offset, 100, asked.first()) ?: return null
+            events.addAll(shows)
+            offset += 100
+            if (offset >= total) break
+        }
+        val titles = events.map { it to " ${words(it.name)} " }
+        val out = asked.flatMap { name ->
+            val want = " ${words(name)} "
+            // One artist plays in one place a day: sheets of several ticket sellers are one concert
+            val own = titles.filter { want in it.second && isBy(it.first, name) }.map { it.first.copy(artist = name) }
+            unique(own.sortedBy { s -> s.name.none { it.isLowerCase() } }) { it.date.toString() }
+        }
+        out.forEach { known[it.id] = it }
+        agendas[cacheKey] = out
+        DataCache.setAs(cacheKey, listSerializer, out)
+        return out
+    }
+
+    private val nothing = HashSet<String>()
+
+    /**
+     * The dates of one artist anywhere in the world, kept for a day. [quick] asks YouTube fewer times, for
+     * long lists; an empty quick answer is not trusted by the artist's own page. Null on network trouble.
+     */
+    suspend fun world(artist: String, today: LocalDate, quick: Boolean): List<Show>? {
+        val cacheKey = "concerts_world:" + key(artist)
+        if (quick && cacheKey in nothing) return emptyList()
+        DataCache.getAs(cacheKey, listSerializer)
+            ?.takeIf { quick || it.isNotEmpty() }
+            ?.let { kept -> return kept.filter { it.date >= today }.onEach { known[it.id] = it } }
+        val found = try {
+            YouTubeConcerts.find(artist, today, quick)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return null
+        }
+        found.forEach { known[it.id] = it }
+        // YouTube sometimes leaves the list out: "nothing" is only remembered until the app closes
+        if (found.isEmpty()) nothing.add(cacheKey) else DataCache.setAs(cacheKey, listSerializer, found)
+        return found
+    }
+
+    /** French agendas and worldwide dates of the same artists, one concert per artist and day. */
+    fun combine(open: List<Show>, world: List<Show>): List<Show> =
+        open.groupBy { it.artist }.let { byArtist ->
+            val other = world.groupBy { it.artist }
+            (byArtist.keys + other.keys).flatMap { merge(byArtist[it].orEmpty(), other[it].orEmpty()) }
+        }
 
     /** Same day, one concert: the OpenAgenda sheet says more, the YouTube one may have the booking link. */
     private fun merge(open: List<Show>, world: List<Show>): List<Show> {
@@ -285,6 +377,8 @@ object ConcertService {
     /** Position of "Lyon" or "Lisboa, Portugal", null when unknown. */
     private suspend fun position(town: String): Pair<Double, Double>? {
         if (town in towns) return towns[town]
+        val kept = "concerts_town:$town"
+        DataCache.getAs(kept, ListSerializer(Double.serializer()))?.takeIf { it.size == 2 }?.let { return (it[0] to it[1]).also { p -> towns[town] = p } }
         val name = town.substringBefore(',').trim()
         var country = town.substringAfterLast(',', "").trim()
         // "Orchard Park, NY": a two letter state means the United States
@@ -292,7 +386,10 @@ object ConcertService {
         val found = searchCity(name, "en", 20) ?: return null
         // A town of another country is worse than no distance
         val hit = if (country.isEmpty()) found.firstOrNull() else found.firstOrNull { it.countryName.equals(country, ignoreCase = true) }
-        return hit?.let { it.lat to it.lon }.also { towns[town] = it }
+        return hit?.let { it.lat to it.lon }.also { p ->
+            towns[town] = p
+            if (p != null) DataCache.setAs(kept, ListSerializer(Double.serializer()), listOf(p.first, p.second))
+        }
     }
 
     /** True when the saved town is the device's own position: it is asked again on the next visit. */
@@ -313,8 +410,13 @@ object ConcertService {
     /** Distances to the picked town, looking up the venue town when the source gave no position. */
     suspend fun locate(settings: SettingsStore, list: List<Show>): List<Show> {
         if (city(settings) == null) return list.map { it.copy(km = null) }
+        coroutineScope {
+            for (group in list.filter { it.lat == null && it.city.isNotEmpty() && it.city !in towns }.map { it.city }.distinct().chunked(4)) {
+                group.map { async { position(it) } }.awaitAll()
+            }
+        }
         val placed = list.map { s ->
-            if (s.lat != null || s.city.isEmpty()) s else position(s.city)?.let { s.copy(lat = it.first, lon = it.second, approx = true) } ?: s
+            if (s.lat != null || s.city.isEmpty()) s else towns[s.city]?.let { s.copy(lat = it.first, lon = it.second, approx = true) } ?: s
         }
         return withDistance(settings, placed).onEach { known[it.id] = it }
     }

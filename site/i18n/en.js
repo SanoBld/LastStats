@@ -1092,7 +1092,7 @@ window.I18N.en = {
   "hx.s.F23.2": "In its settings, paste your ListenBrainz token.",
   "hx.s.F23.3": "Play a track, then refresh LastStats History.",
   "hx.e.F23": "ListenBrainz listens are public: anyone can see them on your profile.",
-  "hx.s.F22.1": "On listenbrainz.org, open /import-data/ and enter your Last.fm username.",
+  "hx.s.F22.1": "On listenbrainz.org, open <a href=\"https://listenbrainz.org/import-data/\" target=\"_blank\" rel=\"noopener\" dir=\"ltr\">listenbrainz.org/import-data/</a> and enter your Last.fm username.",
   "hx.s.F22.2": "In the app, on the Connection page, add ListenBrainz.",
   "hx.e.F22": "Imports can take hours at busy times: no need to restart.",
   "hx.s.F21.1": "Open History: if your plays are there, the connection works.",

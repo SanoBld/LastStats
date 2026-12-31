@@ -1,5 +1,6 @@
 package com.sanobld.laststats.ui.screens.detail
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,9 +83,15 @@ internal fun FactsCard(facts: List<Fact>) {
                 Spacer(Modifier.width(6.dp))
                 Text(tx("dt_facts"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = s.onPrimaryContainer)
             }
-            for (pair in facts.chunked(2)) {
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (f in pair) FactTile(f, Modifier.weight(1f).fillMaxHeight())
+            // On a phone the icon goes above the text, so words are not broken in the middle
+            BoxWithConstraints {
+                val stacked = maxWidth < 420.dp
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (pair in facts.chunked(2)) {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (f in pair) FactTile(f, stacked, Modifier.weight(1f).fillMaxHeight())
+                        }
+                    }
                 }
             }
         }
@@ -92,31 +99,48 @@ internal fun FactsCard(facts: List<Fact>) {
 }
 
 @Composable
-private fun FactTile(f: Fact, modifier: Modifier) {
+private fun FactTile(f: Fact, stacked: Boolean, modifier: Modifier) {
     val s = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(20.dp)
     val click = f.onClick
     val base = (if (click != null) modifier.m3Clickable(onClick = click, shape = shape) else modifier).clip(shape).background(s.surface.copy(alpha = 0.72f))
-    Row(
-        base.padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val badge: @Composable () -> Unit = {
         Box(Modifier.size(34.dp).background(s.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
             Icon(f.icon, null, Modifier.size(18.dp), tint = s.onPrimaryContainer)
         }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
+    }
+    val words: @Composable (Modifier) -> Unit = { m ->
+        Column(m) {
             Text(f.label, fontSize = 11.sp, color = s.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 f.value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = s.onSurface,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp,
             )
         }
-        if (f.onClick != null) Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp), tint = s.primary)
+    }
+    val chevron: @Composable () -> Unit = {
+        if (click != null) Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp), tint = s.primary)
+    }
+    if (stacked) {
+        Column(base.padding(horizontal = 12.dp, vertical = 11.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                badge()
+                Spacer(Modifier.weight(1f))
+                chevron()
+            }
+            Spacer(Modifier.height(8.dp))
+            words(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(base.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            badge()
+            Spacer(Modifier.width(10.dp))
+            words(Modifier.weight(1f))
+            chevron()
+        }
     }
 }
 
-/** "1993", or a full date as dd/mm/yyyy. */
 private fun shortDate(raw: String): String =
     if (raw.length == 10) try { fmtDateDmy(kotlinx.datetime.LocalDate.parse(raw)) } catch (_: Exception) { raw.take(4) } else raw.take(4)
 

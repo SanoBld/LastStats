@@ -2,11 +2,14 @@ package com.sanobld.laststats.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,46 +24,69 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sanobld.laststats.data.remote.MapTile
 import com.sanobld.laststats.data.remote.MapTiles
 import com.sanobld.laststats.ui.theme.m3Clickable
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.atan
+import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.log2
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.tan
 
 /** A marker of the map. */
@@ -78,196 +104,351 @@ private fun latOf(y: Double): Double = (2 * atan(exp((1 - 2 * y) * PI)) - PI / 2
 private const val MIN_ZOOM = 1f
 private const val TOP_ZOOM = 17f
 
+/** Side of the picture a tile is painted into, and how many of them are kept. */
+private const val PICTURE = 1024
+private const val PICTURES = 16
+
+/** Where the map looks. Only read while drawing, so that moving it does not rebuild the screen. */
+@Stable
+class MapCamera(lat: Double, lon: Double, zoom: Float) {
+    internal var x by mutableDoubleStateOf(worldX(lon))
+    internal var y by mutableDoubleStateOf(worldY(lat))
+    var zoom by mutableFloatStateOf(zoom)
+        internal set
+
+    /** Turns true once the person moved the map themselves. */
+    var moved by mutableStateOf(false)
+        internal set
+
+    /** Size of the map on screen in pixels, and pixels per dp. */
+    internal var size by mutableStateOf(IntSize.Zero)
+    internal var density = 1f
+
+    val latitude: Double get() = latOf(y)
+    val longitude: Double get() = x * 360.0 - 180.0
+
+    /** Distance from the middle of the map to its nearest side. */
+    fun radiusKm(): Int {
+        if (size == IntSize.Zero) return 50
+        val world = 512.0 * density * 2.0.pow(zoom.toDouble())
+        val around = 40_075.0 * cos(latitude * PI / 180.0)
+        return (min(size.width, size.height) / 2.0 / world * around).roundToInt().coerceAtLeast(2)
+    }
+
+    fun goTo(lat: Double, lon: Double, zoom: Float = this.zoom) {
+        x = worldX(lon)
+        y = worldY(lat)
+        this.zoom = zoom.coerceIn(MIN_ZOOM, TOP_ZOOM)
+        moved = false
+    }
+
+    /** Shows all of [points] (latitude, longitude). */
+    fun fit(points: List<Pair<Double, Double>>) {
+        if (points.isEmpty()) return
+        val xs = points.map { worldX(it.second) }
+        val ys = points.map { worldY(it.first) }
+        val w = max(size.width, 1) * 0.75 / (512.0 * density)
+        val h = max(size.height, 1) * 0.6 / (512.0 * density)
+        val spanX = xs.max() - xs.min()
+        val spanY = ys.max() - ys.min()
+        val best = log2(min(w / max(spanX, 1e-9), h / max(spanY, 1e-9)))
+        x = (xs.max() + xs.min()) / 2
+        y = (ys.max() + ys.min()) / 2
+        zoom = best.toFloat().coerceIn(MIN_ZOOM, 12f)
+        moved = false
+    }
+}
+
+private class MapColors(
+    val land: Color, val water: Color, val green: Color, val building: Color,
+    val street: Color, val mainRoad: Color, val motorway: Color,
+)
+
+/** Paints a tile once; moving the map then only moves pictures. Line widths are in dp of a 512 dp tile. */
+private fun paint(tile: MapTile, z: Int, c: MapColors): ImageBitmap {
+    val picture = ImageBitmap(PICTURE, PICTURE)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(picture), Size(PICTURE.toFloat(), PICTURE.toFloat())) {
+        drawRect(c.land)
+        val k = PICTURE / MapTile.EXTENT
+        fun line(dp: Float) = Stroke(dp * MapTile.EXTENT / 512f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val wide = max(1f, z - 11f)
+        scale(k, k, Offset.Zero) {
+            drawPath(tile.green, c.green)
+            drawPath(tile.water, c.water)
+            drawPath(tile.rivers, c.water, style = line(1.5f))
+            if (z >= 14) drawPath(tile.buildings, c.building)
+            if (z >= 13) drawPath(tile.paths, c.street, style = line(0.8f))
+            if (z >= 12) drawPath(tile.streets, c.street, style = line(1.2f * wide))
+            if (z >= 9) drawPath(tile.rails, c.street, style = line(1f))
+            // Seen from far, only the motorways, thinner, or the roads would hide the land
+            if (z >= 7) drawPath(tile.mainRoads, c.mainRoad, style = line(1.4f * wide))
+            drawPath(tile.motorways, c.motorway, style = line(if (z >= 7) 1.8f * wide else 0.9f))
+        }
+    }
+    return picture
+}
+
+private class Cluster(var at: Offset, val pins: MutableList<MapPin>)
+
 /**
- * A map drawn in the app's own colours (so it follows the light and dark themes), with markers.
- * Drag to move, pinch or wheel to zoom. It starts again from [lat] / [lon] / [zoom] when they change.
+ * A map drawn in the app's own colours (so it follows the light and dark themes), with markers that are
+ * gathered when they are too close. Drag to move, pinch or wheel to zoom.
+ * [inScroll]: the map sits in a page that scrolls, so one finger scrolls the page and two move the map.
  */
 @Composable
 fun TileMap(
-    lat: Double,
-    lon: Double,
-    zoom: Float,
+    camera: MapCamera,
     pins: List<MapPin>,
     modifier: Modifier = Modifier,
     selected: String? = null,
     onPin: (String) -> Unit = {},
+    onHome: (() -> Unit)? = null,
+    inScroll: Boolean = false,
 ) {
     val s = MaterialTheme.colorScheme
     val density = LocalDensity.current
-    var cx by remember(lat, lon) { mutableStateOf(worldX(lon)) }
-    var cy by remember(lat, lon) { mutableStateOf(worldY(lat)) }
-    var z by remember(lat, lon, zoom) { mutableFloatStateOf(zoom) }
-    var arrived by remember { mutableIntStateOf(0) }
-    val measurer = rememberTextMeasurer()
-    val tileDp = with(density) { 512.dp.toPx() }
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val tileDp = 512f * density.density
+    camera.density = density.density
 
     // Colours of the map, all taken from the theme
     val land = s.surfaceContainerLow
-    val water = lerp(s.primaryContainer, s.primary, 0.15f)
-    val green = lerp(land, s.tertiaryContainer, 0.6f)
-    val building = s.surfaceContainerHighest
-    val street = lerp(s.outlineVariant, land, 0.2f)
-    val mainRoad = lerp(s.outlineVariant, s.outline, 0.45f)
-    val motorway = lerp(s.secondary, s.secondaryContainer, 0.35f)
+    val colors = remember(s) {
+        MapColors(
+            land = land,
+            water = lerp(s.primaryContainer, s.primary, 0.15f),
+            green = lerp(land, s.tertiaryContainer, 0.6f),
+            building = s.surfaceContainerHighest,
+            street = lerp(s.outlineVariant, land, 0.2f),
+            mainRoad = lerp(s.outlineVariant, s.outline, 0.45f),
+            motorway = lerp(s.secondary, s.secondaryContainer, 0.35f),
+        )
+    }
     val labelStyle = MaterialTheme.typography.labelMedium.copy(color = s.onSurfaceVariant, fontWeight = FontWeight.Bold)
+    val countStyle = MaterialTheme.typography.labelMedium.copy(color = s.onPrimary, fontWeight = FontWeight.Bold)
+
+    val pictures = remember(colors) { LinkedHashMap<String, ImageBitmap>() }
+    val names = remember(labelStyle) { HashMap<String, TextLayoutResult>() }
+    var arrived by remember { mutableIntStateOf(0) }
 
     val currentPins by rememberUpdatedState(pins)
     val currentOnPin by rememberUpdatedState(onPin)
 
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(28.dp)).background(land).clipToBounds()) {
-        val w = constraints.maxWidth.toFloat()
-        val h = constraints.maxHeight.toFloat()
-        val tz = floor(z).toInt().coerceIn(0, MapTiles.MAX_ZOOM)
-        val n = 1 shl tz
-        // On screen size of one tile
-        val side = tileDp * 2f.pow(z - tz)
-        val left = cx * n * side - w / 2
-        val top = cy * n * side - h / 2
-        val columns = floor(left / side).toInt()..floor((left + w) / side).toInt()
-        val rows = floor(top / side).toInt().coerceAtLeast(0)..floor((top + h) / side).toInt().coerceAtMost(n - 1)
+    fun worldPx(): Double = tileDp * 2.0.pow(camera.zoom.toDouble())
+    fun screen(lat: Double, lon: Double): Offset {
+        val world = worldPx()
+        return Offset(
+            ((worldX(lon) - camera.x) * world + camera.size.width / 2.0).toFloat(),
+            ((worldY(lat) - camera.y) * world + camera.size.height / 2.0).toFloat(),
+        )
+    }
 
-        LaunchedEffect(tz, columns, rows) {
+    fun move(pan: Offset) {
+        val world = worldPx()
+        camera.x = (camera.x - pan.x / world).mod(1.0)
+        camera.y = (camera.y - pan.y / world).coerceIn(0.0, 1.0)
+    }
+
+    /** Zooms keeping the point under the fingers or the mouse where it is. */
+    fun zoomBy(delta: Float, around: Offset) {
+        val from = Offset(camera.size.width / 2f, camera.size.height / 2f)
+        val to = (camera.zoom + delta).coerceIn(MIN_ZOOM, TOP_ZOOM)
+        val factor = 2f.pow(to - camera.zoom)
+        camera.zoom = to
+        move((around - from) * (1f - factor))
+    }
+
+    fun clusters(): List<Cluster> {
+        val reach = 30f * density.density
+        val out = ArrayList<Cluster>()
+        for (pin in currentPins) {
+            val at = screen(pin.lat, pin.lon)
+            val near = out.firstOrNull { (it.at - at).getDistanceSquared() < reach * reach }
+            if (near != null) near.pins.add(pin) else out.add(Cluster(at, mutableListOf(pin)))
+        }
+        return out
+    }
+
+    /** Level of the tiles, their side on screen and the columns and rows in sight. */
+    fun sight(): Triple<Int, IntRange, IntRange> {
+        val tz = floor(camera.zoom).toInt().coerceIn(0, MapTiles.MAX_ZOOM)
+        val n = 1 shl tz
+        val side = tileDp * 2.0.pow((camera.zoom - tz).toDouble())
+        val left = camera.x * n * side - camera.size.width / 2.0
+        val top = camera.y * n * side - camera.size.height / 2.0
+        return Triple(
+            tz,
+            floor(left / side).toInt()..floor((left + camera.size.width) / side).toInt(),
+            floor(top / side).toInt().coerceAtLeast(0)..floor((top + camera.size.height) / side).toInt().coerceAtMost(n - 1),
+        )
+    }
+
+    // Loads and paints what comes into sight; a new move drops what is no longer wanted
+    LaunchedEffect(camera, colors) {
+        snapshotFlow { if (camera.size == IntSize.Zero) null else sight() }.distinctUntilChanged().collectLatest { seen ->
+            if (seen == null) return@collectLatest
+            val (tz, columns, rows) = seen
             coroutineScope {
-                for (x in columns) for (y in rows) async {
-                    if (MapTiles.load(tz, x.mod(n), y) != null) arrived++
+                for (column in columns) for (y in rows) {
+                    val x = column.mod(1 shl tz)
+                    val key = "$tz/$x/$y"
+                    if (key in pictures) continue
+                    launch {
+                        val tile = MapTiles.load(tz, x, y) ?: return@launch
+                        val picture = withContext(Dispatchers.Default) { paint(tile, tz, colors) }
+                        pictures[key] = picture
+                        while (pictures.size > PICTURES) pictures.remove(pictures.keys.first())
+                        arrived++
+                    }
                 }
             }
         }
+    }
 
-        fun screen(pin: MapPin): Offset {
-            val world = tileDp * 2.0.pow(z.toDouble())
-            return Offset(((worldX(pin.lon) - cx) * world + w / 2).toFloat(), ((worldY(pin.lat) - cy) * world + h / 2).toFloat())
-        }
-
-        fun move(dx: Float, dy: Float) {
-            val world = tileDp * 2.0.pow(z.toDouble())
-            cx = (cx - dx / world).mod(1.0)
-            cy = (cy - dy / world).coerceIn(0.0, 1.0)
-        }
-
-        fun zoomBy(delta: Float) {
-            z = (z + delta).coerceIn(MIN_ZOOM, TOP_ZOOM)
-        }
-
+    Box(modifier.clip(RoundedCornerShape(28.dp)).background(land).clipToBounds()) {
         Canvas(
             Modifier.fillMaxSize()
-                .pointerInput(lat, lon, zoom) {
-                    detectTransformGestures { _, pan, factor, _ ->
-                        if (factor != 1f) zoomBy(log2(factor))
-                        move(pan.x, pan.y)
+                .onSizeChanged { camera.size = it }
+                .pointerInput(camera, inScroll) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var travelled = Offset.Zero
+                        var dragging = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.count { it.pressed }
+                            if (pressed == 0) break
+                            // A single finger on a map inside a page scrolls the page
+                            if (inScroll && pressed < 2 && down.type == PointerType.Touch) continue
+                            val pan = event.calculatePan()
+                            val factor = event.calculateZoom()
+                            travelled += pan
+                            if (!dragging && (pressed > 1 || travelled.getDistance() > viewConfiguration.touchSlop)) {
+                                dragging = true
+                                move(travelled - pan)
+                            }
+                            if (!dragging) continue
+                            if (factor != 1f) zoomBy(log2(factor), event.calculateCentroid(useCurrent = true))
+                            move(pan)
+                            camera.moved = true
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
                     }
                 }
-                .pointerInput(lat, lon, zoom) {
+                .pointerInput(camera) {
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent()
                             if (event.type == PointerEventType.Scroll) {
-                                val dy = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
-                                zoomBy(-dy * 0.25f)
+                                val change = event.changes.firstOrNull() ?: continue
+                                zoomBy(-change.scrollDelta.y * 0.25f, change.position)
+                                camera.moved = true
                                 event.changes.forEach { it.consume() }
                             }
                         }
                     }
                 }
-                .pointerInput(lat, lon, zoom) {
+                .pointerInput(camera) {
                     detectTapGestures { tap ->
-                        val reach = 24.dp.toPx()
-                        currentPins.minByOrNull { (screen(it) - tap).getDistanceSquared() }
-                            ?.takeIf { (screen(it) - tap).getDistance() <= reach }
-                            ?.let { currentOnPin(it.id) }
+                        val reach = 28.dp.toPx()
+                        val hit = clusters().minByOrNull { (it.at - tap).getDistanceSquared() }
+                            ?.takeIf { (it.at - tap).getDistance() <= reach } ?: return@detectTapGestures
+                        val spread = hit.pins.any { it.lat != hit.pins.first().lat || it.lon != hit.pins.first().lon }
+                        if (spread && camera.zoom < 15f) {
+                            camera.fit(hit.pins.map { it.lat to it.lon })
+                            camera.moved = true
+                        } else {
+                            currentOnPin(hit.pins.first().id)
+                        }
                     }
                 },
         ) {
             arrived // redraw when a tile arrives
+            if (camera.size == IntSize.Zero) return@Canvas
+            val (tz, columns, rows) = sight()
+            val n = 1 shl tz
+            val side = tileDp * 2.0.pow((camera.zoom - tz).toDouble())
+            val left = camera.x * n * side - size.width / 2.0
+            val top = camera.y * n * side - size.height / 2.0
             val labels = ArrayList<Pair<Offset, String>>()
-            for (x in columns) for (y in rows) {
-                val ox = (x * side - left).toFloat()
-                val oy = (y * side - top).toFloat()
-                // Until the tile is there, a wider one already loaded stands in
+            for (column in columns) for (y in rows) {
+                val x = column.mod(n)
+                val ox = (column * side - left).roundToInt()
+                val oy = (y * side - top).roundToInt()
+                val wide = ceil((column + 1) * side - left).toInt() - ox
+                val high = ceil((y + 1) * side - top).toInt() - oy
+                // Until the tile is there, a wider one already painted stands in
                 var up = 0
-                var tile: MapTile? = MapTiles.cached(tz, x.mod(n), y)
-                while (tile == null && up < tz && up < 6) {
+                var picture = pictures["$tz/$x/$y"]
+                while (picture == null && up < tz && up < 5) {
                     up++
-                    tile = MapTiles.cached(tz - up, x.mod(n) shr up, y shr up)
+                    picture = pictures["${tz - up}/${x shr up}/${y shr up}"]
                 }
-                if (tile == null) continue
-                val grow = (1 shl up).toFloat()
-                val k = side.toFloat() * grow / MapTile.EXTENT
-                val shiftX = ox - (x.mod(n) and ((1 shl up) - 1)) * side.toFloat()
-                val shiftY = oy - (y and ((1 shl up) - 1)) * side.toFloat()
-                fun line(dp: Float) = Stroke(dp.dp.toPx() / k, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                val wide = max(1f, (z - 11f))
-                clipRect(ox, oy, ox + side.toFloat() + 1f, oy + side.toFloat() + 1f) {
-                    withTransform({
-                        translate(shiftX, shiftY)
-                        scale(k, k, Offset.Zero)
-                    }) {
-                        drawPath(tile.green, green)
-                        drawPath(tile.water, water)
-                        drawPath(tile.rivers, water, style = line(1.5f))
-                        if (z >= 14f) drawPath(tile.buildings, building)
-                        if (z >= 13f) drawPath(tile.paths, street, style = line(0.8f))
-                        if (z >= 12f) drawPath(tile.streets, street, style = line(1.2f * wide))
-                        drawPath(tile.rails, street, style = line(1f))
-                        drawPath(tile.mainRoads, mainRoad, style = line(1.4f * wide))
-                        drawPath(tile.motorways, motorway, style = line(1.8f * wide))
+                if (picture == null) continue
+                val part = PICTURE shr up
+                drawImage(
+                    picture,
+                    srcOffset = IntOffset((x and ((1 shl up) - 1)) * part, (y and ((1 shl up) - 1)) * part),
+                    srcSize = IntSize(part, part),
+                    dstOffset = IntOffset(ox, oy),
+                    dstSize = IntSize(wide, high),
+                    filterQuality = FilterQuality.Low,
+                )
+                if (up == 0) MapTiles.cached(tz, x, y)?.let { tile ->
+                    val k = (side / MapTile.EXTENT).toFloat()
+                    for (l in tile.labels) {
+                        val big = l.kind == "city" || l.kind == "country"
+                        if (big || (l.kind == "town" && camera.zoom >= 8f) || camera.zoom >= 11f) {
+                            labels.add(Offset(ox + l.x * k, oy + l.y * k) to l.name)
+                        }
                     }
-                }
-                if (up == 0) for (l in tile.labels) {
-                    val big = l.kind == "city" || l.kind == "country"
-                    if (big || (l.kind == "town" && z >= 8f) || z >= 11f) labels.add(Offset(ox + l.x * k, oy + l.y * k) to l.name)
                 }
             }
             // Names, the first ones keeping their place
-            val used = ArrayList<androidx.compose.ui.geometry.Rect>()
+            val used = ArrayList<Rect>()
             for ((at, name) in labels) {
-                val text = measurer.measure(name, labelStyle, maxLines = 1)
+                val text = names.getOrPut(name) { measurer.measure(name, labelStyle, maxLines = 1) }
                 val corner = Offset(at.x - text.size.width / 2f, at.y - text.size.height / 2f)
-                val box = androidx.compose.ui.geometry.Rect(corner, Size(text.size.width.toFloat(), text.size.height.toFloat())).inflate(6f)
+                val box = Rect(corner, Size(text.size.width.toFloat(), text.size.height.toFloat())).inflate(6f)
                 if (used.any { it.overlaps(box) }) continue
                 used.add(box)
                 drawText(text, topLeft = corner)
             }
-            for (pin in pins.sortedBy { it.id == selected }) {
-                val at = screen(pin)
-                val big = pin.id == selected
-                val radius = (if (big) 13f else 9f).dp.toPx()
-                drawCircle(s.surface, radius + 3.dp.toPx(), at)
-                drawCircle(if (big) s.tertiary else s.primary, radius, at)
-                drawCircle(if (big) s.onTertiary else s.onPrimary, radius / 3f, at)
+            val found = clusters().sortedBy { c -> c.pins.any { it.id == selected } }
+            for (cluster in found) {
+                val big = cluster.pins.any { it.id == selected }
+                val many = cluster.pins.size > 1
+                val radius = (if (big || many) 13f else 9f).dp.toPx()
+                drawCircle(s.surface, radius + 3.dp.toPx(), cluster.at)
+                drawCircle(if (big) s.tertiary else s.primary, radius, cluster.at)
+                if (many) {
+                    val count = names.getOrPut("#${cluster.pins.size}/$big") {
+                        measurer.measure("${cluster.pins.size}", if (big) countStyle.copy(color = s.onTertiary) else countStyle)
+                    }
+                    drawText(count, topLeft = cluster.at - Offset(count.size.width / 2f, count.size.height / 2f))
+                } else {
+                    drawCircle(if (big) s.onTertiary else s.onPrimary, radius / 3f, cluster.at)
+                }
             }
         }
 
         // Zoom and back to the start, one glued column
         Column(Modifier.align(Alignment.CenterEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            val buttons = listOf(
-                Icons.Rounded.Add to { zoomBy(1f) },
-                Icons.Rounded.Remove to { zoomBy(-1f) },
-                Icons.Rounded.MyLocation to {
-                    cx = worldX(lon)
-                    cy = worldY(lat)
-                    z = zoom
-                },
+            val middle = { Offset(camera.size.width / 2f, camera.size.height / 2f) }
+            val buttons = listOfNotNull(
+                Icons.Rounded.Add to { zoomBy(1f, middle()); camera.moved = true },
+                Icons.Rounded.Remove to { zoomBy(-1f, middle()); camera.moved = true },
+                onHome?.let { Icons.Rounded.MyLocation to it },
             )
             buttons.forEachIndexed { i, (icon, action) ->
                 val outer = 20.dp
                 val inner = 6.dp
+                val shape = RoundedCornerShape(
+                    topStart = if (i == 0) outer else inner, topEnd = if (i == 0) outer else inner,
+                    bottomStart = if (i == buttons.lastIndex) outer else inner, bottomEnd = if (i == buttons.lastIndex) outer else inner,
+                )
                 Box(
-                    Modifier.size(40.dp)
-                        .m3Clickable(
-                            onClick = action,
-                            shape = RoundedCornerShape(
-                                topStart = if (i == 0) outer else inner, topEnd = if (i == 0) outer else inner,
-                                bottomStart = if (i == buttons.lastIndex) outer else inner, bottomEnd = if (i == buttons.lastIndex) outer else inner,
-                            ),
-                        )
-                        .background(
-                            s.secondaryContainer,
-                            RoundedCornerShape(
-                                topStart = if (i == 0) outer else inner, topEnd = if (i == 0) outer else inner,
-                                bottomStart = if (i == buttons.lastIndex) outer else inner, bottomEnd = if (i == buttons.lastIndex) outer else inner,
-                            ),
-                        ),
+                    Modifier.size(44.dp).m3Clickable(onClick = action, shape = shape).background(s.secondaryContainer, shape),
                     contentAlignment = Alignment.Center,
                 ) { Icon(icon, null, tint = s.onSecondaryContainer, modifier = Modifier.size(20.dp)) }
             }
