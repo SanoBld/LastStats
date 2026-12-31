@@ -1,7 +1,143 @@
 {
-  "updated": "2026-12-31T17:34:47Z",
+  "updated": "2026-12-31T17:59:33Z",
   "stars": 8,
   "releases": [
+    {
+      "tag_name": "v5.2.0",
+      "name": "LastStats v5.2.0",
+      "published_at": "2026-12-31T17:54:35Z",
+      "prerelease": false,
+      "draft": false,
+      "body": "## LastStats v5.2.0\n\n### Highlights\n- Sonosphere and teal.fm join Last.fm and ListenBrainz: use one, or merge several.\n- Concerts: dates of your artists and around your town, on a map, with no key.\n- Your devices: link them by QR code and pick what to send, or sync through your own WebDAV server.\n- Artist pages, albums and tracks can show their own logo.\n\n### Improvements\n- New sign-in screen with the four services, for phones and large screens.\n- Settings reorganised: clearer names, Devices up front, long values no longer cut.\n- Smoother: pages and sections open into place, numbers change without blinking, texts unfold in one motion.\n- Lighter: optimised Android build, less memory on modest phones, less work in the background.\n- New \"Connected\" navigation bar style, and pages stay beside the navigation on large screens.\n- Better fit on small phones and large screens.\n- Scrobble progression: the monthly curve is back next to the bars.\n- Tags sit on one line you can slide.\n- 3D card: logo on the back, button for the level outline, share in the artist's style.\n- New switches for logos and for the lyrics during an extract.\n- Backups are a zip with separate files, and a CSV that opens anywhere.\n- The fifth tab is now \"Share\"; the illustrated help covers the whole app.\n- Google Drive sync is removed: automatic backup and WebDAV replace it.\n- Without a shared network, sending to a new device goes encrypted through the public relay ntfy.sh.\n\n### Fixes\n- An artist named like a common word (Future, for example) gets their own biography.\n- QR code linking works more often, and a new device no longer replaces your theme.\n- The theme backup keeps every appearance setting.\n- Rotating the phone no longer puts buttons under the status bar.\n- Long titles, dates and button labels are no longer cut.\n- With ListenBrainz, album and track pages show your play count again.\n- Service buttons are clearer and no longer touch each other.\n- Animated covers are found more reliably, and items without a picture still open.\n- Some greetings and settings showed a code name or stayed in English.\n- Restored favourite folders show without restarting.\n\n### Website\n- New \"Share\" page: pictures of your artists, albums, tracks or top 5 from your backup.\n- New videos, screenshots, concert and device blocks, and a step-by-step help with examples (10 languages).\n- One \"Appearance\" button for theme, colours and language.\n- The backup page handles Sonosphere and teal.fm, and makes the same zip as the app.\n\n### Android\n| File | Use case |\n|------|----------|\n| `app-universal-release.apk` | Works on any phone (biggest file) |\n| `app-arm64-v8a-release.apk` | Most modern phones (2018+) |\n| `app-armeabi-v7a-release.apk` | Older 32-bit phones |\n| `app-x86_64-release.apk` | Emulators / x86 tablets |\n\n### Desktop\n| File | Platform |\n|------|----------|\n| `LastStats-Setup.exe` | **Windows (x64) — recommended installer** (also used by the in-app updater) |\n| `laststats-windows.zip` | Windows (x64), portable / no install |\n| `laststats-linux.deb` / `laststats-linux-arm64.deb` | **Linux (Debian/Ubuntu/Mint) — recommended** |\n| `laststats-linux.rpm` / `laststats-linux-arm64.rpm` | **Linux (Fedora/openSUSE/RHEL) — recommended** |\n| `LastStats.AppImage` / `LastStats-arm64.AppImage` | Linux x64 / ARM64, any distro (portable) |\n| `laststats-linux.zip` / `laststats-linux-arm64.zip` | Linux, manual install |\n| `LastStats-macos-arm64.dmg` | **macOS Apple Silicon (M1 and later) — recommended installer** |\n| `LastStats-macos-x64.dmg` | **macOS Intel — recommended installer** |\n| `laststats-macos-arm64.zip` / `laststats-macos-x64.zip` | macOS, manual install |\n**Full Changelog**: https://github.com/SanoBld/LastStats/compare/v5.1.1...v5.2.0",
+      "assets": [
+        {
+          "name": "app-arm64-v8a-release.apk",
+          "size": 22632528,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/app-arm64-v8a-release.apk"
+        },
+        {
+          "name": "app-armeabi-v7a-release.apk",
+          "size": 20534000,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/app-armeabi-v7a-release.apk"
+        },
+        {
+          "name": "app-universal-release.apk",
+          "size": 43818610,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/app-universal-release.apk"
+        },
+        {
+          "name": "app-x86_64-release.apk",
+          "size": 23713954,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/app-x86_64-release.apk"
+        },
+        {
+          "name": "LastStats-arm64.AppImage",
+          "size": 131885576,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/LastStats-arm64.AppImage"
+        },
+        {
+          "name": "laststats-linux-arm64.deb",
+          "size": 122329604,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/laststats-linux-arm64.deb"
+        },
+        {
+          "name": "laststats-linux-arm64.rpm",
+          "size": 134469524,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/laststats-linux-arm64.rpm"
+        },
+        {
+          "name": "laststats-linux-arm64.zip",
+          "size": 134757685,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/laststats-linux-arm64.zip"
+        },
+        {
+          "name": "laststats-linux.deb",
+          "size": 122673800,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/laststats-linux.deb"
+        },
+        {
+          "name": "laststats-linux.rpm",
+          "size": 122726141,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/laststats-linux.rpm"
+        },
+        {
+          "name": "laststats-linux.zip",
+          "size": 135121030,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/laststats-linux.zip"
+        },
+        {
+          "name": "LastStats-macos-arm64.dmg",
+          "size": 133252553,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/LastStats-macos-arm64.dmg"
+        },
+        {
+          "name": "laststats-macos-arm64.zip",
+          "size": 127825442,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/laststats-macos-arm64.zip"
+        },
+        {
+          "name": "LastStats-macos-x64.dmg",
+          "size": 135328650,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/LastStats-macos-x64.dmg"
+        },
+        {
+          "name": "laststats-macos-x64.zip",
+          "size": 129418167,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/laststats-macos-x64.zip"
+        },
+        {
+          "name": "LastStats-Setup-arm64.exe",
+          "size": 116125847,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/LastStats-Setup-arm64.exe"
+        },
+        {
+          "name": "LastStats-Setup.exe",
+          "size": 117963513,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/LastStats-Setup.exe"
+        },
+        {
+          "name": "laststats-windows-arm64.zip",
+          "size": 128258105,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/laststats-windows-arm64.zip"
+        },
+        {
+          "name": "laststats-windows.zip",
+          "size": 131208913,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/laststats-windows.zip"
+        },
+        {
+          "name": "LastStats.AppImage",
+          "size": 132286968,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/LastStats.AppImage"
+        },
+        {
+          "name": "LastStats.ipa",
+          "size": 28246821,
+          "download_count": 0,
+          "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/LastStats.ipa"
+        }
+      ]
+    },
     {
       "tag_name": "v5.1.1",
       "name": "LastStats v5.1.1",
