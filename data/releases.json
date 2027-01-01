@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T14:38:52Z",
+  "updated": "2027-01-01T23:19:48Z",
   "stars": 8,
   "releases": [
     {
@@ -25,7 +25,7 @@
         {
           "name": "app-universal-release.apk",
           "size": 43818610,
-          "download_count": 1,
+          "download_count": 2,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/app-universal-release.apk"
         },
         {
@@ -127,13 +127,13 @@
         {
           "name": "LastStats.AppImage",
           "size": 132286968,
-          "download_count": 2,
+          "download_count": 3,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/LastStats.AppImage"
         },
         {
           "name": "LastStats.ipa",
           "size": 28246821,
-          "download_count": 31,
+          "download_count": 38,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.2.0/LastStats.ipa"
         }
       ]
@@ -161,7 +161,7 @@
         {
           "name": "app-universal-release.apk",
           "size": 66220543,
-          "download_count": 3,
+          "download_count": 4,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.1/app-universal-release.apk"
         },
         {
@@ -269,7 +269,7 @@
         {
           "name": "LastStats.ipa",
           "size": 27114216,
-          "download_count": 116,
+          "download_count": 117,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.1/LastStats.ipa"
         }
       ]
@@ -297,7 +297,7 @@
         {
           "name": "app-universal-release.apk",
           "size": 66092167,
-          "download_count": 4,
+          "download_count": 5,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.1.0/app-universal-release.apk"
         },
         {
@@ -541,7 +541,7 @@
         {
           "name": "LastStats.ipa",
           "size": 28762302,
-          "download_count": 151,
+          "download_count": 152,
           "browser_download_url": "https://github.com/SanoBld/LastStats/releases/download/v5.0.1/LastStats.ipa"
         }
       ]
